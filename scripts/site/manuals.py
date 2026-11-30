@@ -39,7 +39,7 @@ def key_list(items):
     return f"<ol class='key{' two' if len(items) > 8 else ''}'>{li}</ol>"
 
 # light-page versions of the accents (the bone and pale colours vanish on white paper)
-PRINT_ACCENT = {"flatline": "#14995a", "recoil": "#e2561e", "spectrakill": "#9a1b22", "masterfuse": "#d9661c", "shrapnel": "#e2561e", "dark": "#a3121c", "transplant": "#0e8f86"}
+PRINT_ACCENT = {"flatline": "#14995a", "recoil": "#e2561e", "spectrakill": "#9a1b22", "masterfuse": "#d9661c", "shrapnel": "#e2561e", "dark": "#a3121c", "transplant": "#0e8f86", "vitals": "#d81b66"}
 
 FONT_CSS = f"""
 @font-face {{ font-family: "Chakra Petch"; src: url("{FONTS}/chakra-petch-semibold.woff2"); font-weight: 600; }}
@@ -114,7 +114,7 @@ def body_html(p):
         fig = ""
         if sp.get("figure"):
             img, w, h, alt, cap = sp["figure"]
-            fig = f"<figure class='annot' style='width:62%'><img src='{IMG}/{img.rsplit('.', 1)[0]}.jpg'></figure><p class='cap'>{cap}</p>"
+            fig = f"<figure class='annot' style='width:{'100%' if w > 4 * h else '62%'}'><img src='{IMG}/{img.rsplit('.', 1)[0]}.jpg'></figure><p class='cap'>{cap}</p>"
         steps = "".join(f"<li>{t}</li>" for t in sp["steps"])
         facts = "".join(f"<div><b>{a}</b><p>{b}</p></div>" for a, b in sp.get("facts", []))
         secs.append((sp["title"], f"<p><b>{sp['lead']}</b></p>{paras}{fig}<h3>{sp.get('steps_title', 'How to use it')}</h3><ol class='steps'>{steps}</ol><h3>Good to know</h3><div class='facts3'>{facts}</div>"))
@@ -126,10 +126,10 @@ def body_html(p):
     else:
         shot = f"<figure><img src=\"{IMG}/{jpg(p)}\" class=\"ui {p['shape']}\"></figure>"
     secs.append(("The interface", f"""{shot}
-<ul><li><b>Resize:</b> drag the bottom-right corner. The window scales from 60% to 200% and remembers its size.</li>
+{p.get("interface_notes") or f'''<ul><li><b>Resize:</b> drag the bottom-right corner. The window scales from 60% to 200% and remembers its size.</li>
 <li><b>Reset:</b> double-click a knob to return it to its default value.</li>
 <li><b>Help:</b>{help_line}</li>
-<li><b>Automation:</b> every control can be automated from your DAW.</li></ul>"""))
+<li><b>Automation:</b> every control can be automated from your DAW.</li></ul>'''}"""))
 
     if p.get("visuals"):
         v = ""
@@ -170,7 +170,7 @@ def body_html(p):
 
     if p.get("presets") and not p.get("preset_dir"):
         r = "".join(f"<tr><th>{esc(n)}</th><td>{esc(d)}</td></tr>" for n, d in p["presets"])
-        secs.append(("Presets", f"""<p>Pick a preset from the list at the top of the window, or step through them with the arrows. Each preset has a short description in the list.</p>
+        secs.append(("Presets", f"""<p>{p.get("presets_lead", "Pick a preset from the list at the top of the window, or step through them with the arrows. Each preset has a short description in the list.")}</p>
 <table class="kv">{r}</table><p>{esc(p.get('presets_note', ''))}</p>"""))
     elif p.get("presets"):
         r = "".join(f"<tr><th>{esc(n)}</th><td>{esc(d)}</td></tr>" for n, d in p["presets"])
@@ -182,7 +182,7 @@ def body_html(p):
     else:
         secs.append(("Saving your settings", "<p>All settings are saved with your project. To reuse a setting in other projects, use your DAW's own preset function for the plugin.</p>"))
 
-    secs.append(("Latency", f"<p><b>{esc(p['latency'])}.</b> Your DAW reads the plugin's latency and delays the other tracks to match, so everything stays in time on playback. " + ("When recording through the plugin live, choose the lowest-latency setting." if p.get("quality") or "depending on" in p["latency"] else "When recording through the plugin live, bypass it.") + "</p>"))
+    secs.append(("Latency", f"<p><b>{esc(p['latency'])}.</b> {p['latency_text']}</p>") if p.get("latency_text") else ("Latency", f"<p><b>{esc(p['latency'])}.</b> Your DAW reads the plugin's latency and delays the other tracks to match, so everything stays in time on playback. " + ("When recording through the plugin live, choose the lowest-latency setting." if p.get("quality") or "depending on" in p["latency"] else "When recording through the plugin live, bypass it.") + "</p>"))
 
     tips = "".join(f"<li>{t}</li>" for t in p["tips"])
     secs.append(("Tips", f"<ul class='tips'>{tips}</ul>"))
@@ -245,7 +245,7 @@ p.cap {{ font-size: 8pt; color: #6a6d74; margin: -1mm 0 4mm; line-height: 1.45; 
 ol.key {{ list-style: none; padding: 0; margin: 0 0 4mm; }}
 ol.key.two {{ columns: 2; column-gap: 8mm; }}
 ol.key li {{ position: relative; padding-left: 8mm; margin-bottom: 1.8mm; break-inside: avoid; font-size: 9pt; line-height: 1.45; }}
-ol.key li span {{ position: absolute; left: 0; top: .1mm; width: 5.4mm; height: 5.4mm; border-radius: 50%; background: {dict(flatline="#46f08f", transplant="#2ee6d6").get(p["slug"], "#ff7a3d")}; color: #111214; font-family: "Chakra Petch"; font-weight: 700; font-size: 8pt; display: flex; align-items: center; justify-content: center; }}
+ol.key li span {{ position: absolute; left: 0; top: .1mm; width: 5.4mm; height: 5.4mm; border-radius: 50%; background: {dict(flatline="#46f08f", transplant="#2ee6d6", vitals="#ff3d8b").get(p["slug"], "#ff7a3d")}; color: #111214; font-family: "Chakra Petch"; font-weight: 700; font-size: 8pt; display: flex; align-items: center; justify-content: center; }}
 ol.key li b {{ font-family: "Chakra Petch"; font-weight: 700; letter-spacing: .04em; margin-right: 1mm; }}
 img.ui {{ max-width: 100%; border-radius: 1.5mm; }}
 img.ui.tall {{ max-height: 128mm; }}

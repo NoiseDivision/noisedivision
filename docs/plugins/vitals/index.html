@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VITALS: Free Metering suite VST3 &amp; AU Plugin | Noise Division</title>
+<meta name="description" content="VITALS, the vital signs of your mix: a free metering suite for Windows and macOS (VST3, AU and a standalone app that meters what your computer plays). Loudness (LUFS), true peak, spectrum, spectrogram, stereo, key, tempo and more than 30 modules in layouts you arrange yourself, a reference track, a 9:16 SHOT view for videos, and THE STRIP: a row of visuals docked on the edge of your screen.">
+<link rel="canonical" href="https://noisedivision.net/plugins/vitals/">
+<meta name="theme-color" content="#0c0d0f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Noise Division">
+<meta property="og:title" content="VITALS: Free Metering suite VST3 &amp; AU Plugin | Noise Division">
+<meta property="og:description" content="VITALS, the vital signs of your mix: a free metering suite for Windows and macOS (VST3, AU and a standalone app that meters what your computer plays). Loudness (LUFS), true peak, spectrum, spectrogram, stereo, key, tempo and more than 30 modules in layouts you arrange yourself, a reference track, a 9:16 SHOT view for videos, and THE STRIP: a row of visuals docked on the edge of your screen.">
+<meta property="og:url" content="https://noisedivision.net/plugins/vitals/">
+<meta property="og:image" content="https://noisedivision.net/img/og/vitals.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="VITALS: Free Metering suite VST3 &amp; AU Plugin | Noise Division">
+<meta name="twitter:description" content="VITALS, the vital signs of your mix: a free metering suite for Windows and macOS (VST3, AU and a standalone app that meters what your computer plays). Loudness (LUFS), true peak, spectrum, spectrogram, stereo, key, tempo and more than 30 modules in layouts you arrange yourself, a reference track, a 9:16 SHOT view for videos, and THE STRIP: a row of visuals docked on the edge of your screen.">
+<meta name="twitter:image" content="https://noisedivision.net/img/og/vitals.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111214'/%3E%3Crect x='8' y='11' width='16' height='10' fill='none' stroke='%23c6c8cc' stroke-width='2'/%3E%3Cline x1='2' y1='16' x2='30' y2='16' stroke='%23ff3038' stroke-width='2.4'/%3E%3C/svg%3E">
+<link rel="preload" href="../../assets/fonts/chakra-petch-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=b6bb71c2">
+<style>:root { --accent: #ff3d8b; --on-accent: #ffffff; }</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://noisedivision.net/#org",
+   "name": "Noise Division",
+   "url": "https://noisedivision.net/",
+   "email": "noisedivision@proton.me",
+   "logo": "https://noisedivision.net/img/share.jpg"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "name": "VITALS",
+   "url": "https://noisedivision.net/plugins/vitals/",
+   "description": "VITALS, the vital signs of your mix: a free metering suite for Windows and macOS (VST3, AU and a standalone app that meters what your computer plays). Loudness (LUFS), true peak, spectrum, spectrogram, stereo, key, tempo and more than 30 modules in layouts you arrange yourself, a reference track, a 9:16 SHOT view for videos, and THE STRIP: a row of visuals docked on the edge of your screen.",
+   "applicationCategory": "MultimediaApplication",
+   "applicationSubCategory": "Audio plugin (Metering suite)",
+   "operatingSystem": "Windows, macOS",
+   "softwareVersion": "1.0.0",
+   "image": "https://noisedivision.net/img/vitals.webp",
+   "author": {
+    "@id": "https://noisedivision.net/#org"
+   },
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+   },
+   "@id": "https://noisedivision.net/plugins/vitals/#app",
+   "downloadUrl": "https://noisedivision.net/plugins/vitals/",
+   "softwareHelp": {
+    "@type": "CreativeWork",
+    "url": "https://noisedivision.net/manuals/VITALS-User-Manual.pdf"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Noise Division",
+     "item": "https://noisedivision.net/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Plugins",
+     "item": "https://noisedivision.net/#plugins"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "VITALS",
+     "item": "https://noisedivision.net/plugins/vitals/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body data-page="vitals">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Noise Division home"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><line x1="0" y1="7" x2="9" y2="7" stroke="#777a82" stroke-width="1.6"/><rect x="9" y="1.5" width="16" height="11" fill="none" stroke="#c6c8cc" stroke-width="1.6"/><line x1="9" y1="7" x2="25" y2="7" stroke="#ff3038" stroke-width="1.8"/><line x1="25" y1="7" x2="34" y2="7" stroke="#777a82" stroke-width="1.6"/></svg> NOISE <b>DIVISION</b></a>
+    <nav class="links" aria-label="Main">
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-controls="dd-plugins" data-current>Plugins <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1.5 5 5.5l4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="dd-panel" id="dd-plugins">
+          <a href="../../plugins/pyre/" style="--c:#ff6a1a"><span class="n">PYRE</span><span class="k">Harmonic loudness for leads</span></a>
+          <a href="../../plugins/krush/" style="--c:#ff3038"><span class="n">KRUSH</span><span class="k">Multiband distortion</span></a>
+          <a href="../../plugins/shrapnel/" style="--c:#ff7138"><span class="n">SHRAPNEL</span><span class="k">Spectral distortion</span></a>
+          <a href="../../plugins/dark/" style="--c:#c4141e"><span class="n">DARK</span><span class="k">One-knob darkener</span></a>
+          <a href="../../plugins/recoil/" style="--c:#ff7a3d"><span class="n">RECOIL</span><span class="k">Sidechain ducking</span></a>
+          <a href="../../plugins/spectrakill/" style="--c:#e6dcc8"><span class="n">SPECTRAKILL</span><span class="k">Spectral compressor</span></a>
+          <a href="../../plugins/peakslayer/" style="--c:#ff3038"><span class="n">PEAKSLAYER</span><span class="k">Soft clipper</span></a>
+          <a href="../../plugins/transplant/" style="--c:#2ee6d6"><span class="n">TRANSPLANT</span><span class="k">Match EQ</span></a>
+          <a href="../../plugins/masterfuse/" style="--c:#ffa648"><span class="n">MASTERFUSE</span><span class="k">One-knob mastering</span></a>
+          <a href="../../plugins/flatline/" style="--c:#46f08f"><span class="n">FLATLINE</span><span class="k">Loudness limiter</span></a>
+          <a href="../../plugins/vitals/" style="--c:#ff3d8b" aria-current="page"><span class="n">VITALS</span><span class="k">Metering suite</span></a>
+          <a class="all" href="../../#plugins">All plugins <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="../../contact/">Contact</a>
+      <a class="hot" href="../../donate/">Donate</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="p-hero xwide" aria-labelledby="p-title">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Home</a></li><li><a href="../../#plugins">Plugins</a></li><li aria-current="page">VITALS</li></ol></nav>
+      <div class="info">
+        <p class="label kind">The vital signs of your mix</p>
+        <h1 id="p-title">VITALS</h1>
+        <a class="new-link" href="#strip">New: the strip <span aria-hidden="true">→</span></a>
+        <p class="pitch">A patient monitor for your mix. VITALS puts loudness, true peak, spectrum, stereo, key and tempo on one screen, with more than 30 modules to arrange as you like. Dock THE STRIP on the edge of your screen and the vital signs stay in view while you work, or run the standalone app and meter anything your computer plays, no DAW needed.</p>
+        <div class="ctas">
+          <a class="btn primary" href="#" data-download="vitals" data-os="win"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.6 6.6 1.8v5.5H1zM7.4 1.7 15 .6v6.7H7.4zM1 8.1h5.6v5.5L1 12.8zM7.4 8.1H15v6.8l-7.6-1.1z" fill="currentColor"/></svg> Vitals for Windows</a>
+          <a class="btn mac" href="#" data-download="vitals" data-os="mac"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M11.6 8.5c0-2 1.6-2.9 1.7-3-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7s-1.6-.7-2.6-.7C3.4 4 2.1 4.8 1.4 6c-1.5 2.6-.4 6.4 1.1 8.5.7 1 1.5 2.2 2.6 2.1 1-.1 1.4-.7 2.7-.7s1.6.7 2.7.6c1.1 0 1.8-1 2.5-2.1.8-1.2 1.1-2.3 1.1-2.4 0 0-2.5-.9-2.5-3.5zM9.6 2.5c.6-.7 1-1.6.9-2.5-.8 0-1.8.5-2.4 1.2-.5.6-1 1.6-.9 2.5.9.1 1.8-.5 2.4-1.2z" fill="currentColor"/></svg> Vitals for <span class="kc">macOS</span></a>
+        </div>
+        <p class="dl-note" data-note="vitals">Free · Windows: .zip with the VST3 and the app · macOS: installer with AU, VST3 and the app, for Apple Silicon and Intel</p>
+        <a class="manual-link" href="../../manuals/VITALS-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> User manual (PDF)</a>
+        <a class="suite-link" href="../../#suite">Want them all? Get the full suite of 11 <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="shot"><img src="../../img/vitals.webp" alt="VITALS: a dark patient-monitor style screen of meters: integrated loudness at -9.1 LUFS with a short-term history against Spotify&#x27;s target, a pink spectrum with a dashed reference curve, green true peak bars, a stereo goniometer, a spectrogram, a 174 BPM heartbeat trace, a Camelot key wheel showing E minor, a multi-band coloured waveform and two VU needles" width="2200" height="1375" fetchpriority="high"></figure>
+    </div>
+  </section>
+
+  <nav class="toc" aria-label="On this page">
+    <div class="wrap">
+      <a href="#overview">Overview</a>
+      <a href="#strip">The strip</a>
+      <a href="#how">How it works</a>
+      <a href="#start">Quick start</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#controls">Controls</a>
+      <a href="#presets">Presets</a>
+      <a href="#tips">Tips</a>
+      <a href="#install">Install</a>
+      <a href="#help">Help</a>
+    </div>
+  </nav>
+
+
+  <section class="sec" id="overview" aria-labelledby="ov-title">
+    <div class="wrap">
+      <p class="label">Overview</p>
+      <h2 id="ov-title">What it does</h2>
+      <div class="two">
+        <div class="prose">
+            <p>VITALS is the meter you leave open. Its MONITOR is a grid of modules, each one a reading: the loudness as streaming services measure it, the true peaks between the samples, the spectrum and the spectrogram, the stereo image, the key with its Camelot code, the tempo as a heartbeat. Pick one of the factory layouts (MASTERING, MIXING, LOW END, CLUB, STREAMING and more), or start from EMPTY and fill it yourself: drag modules to swap them, drag the lines between them to resize.</p>
+            <p>Load a reference track and its curves appear beside yours wherever they compare well: tonal balance, spectrum, loudness, dynamics, stereo. SHOT turns the modules into a 9:16 picture for TikTok, Reels and Shorts. And THE STRIP takes the visuals out of the plugin window altogether: a thin row docked on the top or bottom of your screen, edge to edge, always in view.</p>
+        </div>
+        <div style="display:grid;gap:28px;align-content:start">
+          <ul class="features">
+            <li><span><b>THE STRIP</b>: a row of visuals docked on your screen's edge, always on top. 12 factory strips, 20 visuals, 11 palettes, your own presets</span></li>
+            <li><span><b>More than 30 modules</b>: loudness (BS.1770 / EBU R128), true peak, spectrum, spectrogram, stereo, key, tempo, tonal balance, dynamics and more</span></li>
+            <li><span><b>15 layouts</b> plus EMPTY, with suggested shapes to fill. Drag to swap and resize, save your own</span></li>
+            <li><span><b>REFERENCE</b>: a finished track's curves beside yours, in every module that compares well</span></li>
+            <li><span><b>Standalone app</b>: meters what your computer plays, with no virtual cable and no DAW</span></li>
+            <li><span><b>MASKING MAP</b>: where two tracks fight, from a sidechain or another VITALS in the same project</span></li>
+            <li><span><b>SHOT</b>: a 9:16 view for TikTok, Reels and Shorts, on screen or in its own window</span></li>
+          </ul>
+          <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Master bus</span><span class="chip">Mixing</span><span class="chip">Checking against a reference</span><span class="chip">Streaming loudness</span><span class="chip">Low end and key</span><span class="chip">Videos and streams</span></div></div>
+        </div>
+      </div>
+      <dl class="specs">
+        <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
+        <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
+        <div><dt>Latency</dt><dd>None. VITALS only listens: the sound passes through untouched</dd></div>
+        <div><dt>Version · Price</dt><dd>1.0.0 · Free</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec spotlight" id="strip" aria-labelledby="sp-title">
+    <div class="wrap">
+      <p class="label">New</p>
+      <h2 id="sp-title">THE STRIP: your mix, edge to edge</h2>
+      <p class="lead">A row of visuals docked on the edge of your screen, made to be watched rather than read.</p>
+      <div class="prose spot-prose">
+          <p>THE STRIP takes VITALS out of its window. It docks on the top or the bottom of your screen and runs the full width, always on top: levels, the waveform coloured by what sounds in it, the spectrum against your reference, the stereo image, the kick as a heartbeat. Each visual fills the strip's height, and the only text is the number that matters (the LUFS, the BPM, the bass note) in a small tag. Hover a visual to see its name.</p>
+          <p>Pick one of the 12 factory strips, or build your own: add any of the 20 visuals, drop one on another to swap them, drop one low on another to stack them, drag the lines between them to resize. One palette colours the whole strip (VITALS, MAGMA, MATRIX, ICE and seven more), and your strips are saved for every project.</p>
+          <p>On Windows the strip can be a toolbar: it reserves its edge like the taskbar does, so maximised windows end where it starts. Elsewhere it floats over your windows, solid or see-through.</p>
+      </div>
+      <figure class="spot-fig playlist" data-playlist='["../../video/vitals/strip1.mp4", "../../video/vitals/strip2.mp4", "../../video/vitals/strip3.mp4", "../../video/vitals/strip4.mp4", "../../video/vitals/strip5.mp4", "../../video/vitals/strip6.mp4"]' style="--ar:1918/96">
+        <div class="pl-stage"><video class="on" src="../../video/vitals/strip1.mp4" poster="../../video/vitals/poster.webp" muted playsinline autoplay loop preload="auto" aria-label="THE STRIP: levels, a coloured waveform, the spectrum against a reference, a goniometer and a heartbeat trace in one thin row"></video><video muted playsinline preload="auto" aria-hidden="true"></video></div>
+        <figcaption><span class="pl-dots"><button type="button" aria-label="Clip 1" aria-current="true"></button><button type="button" aria-label="Clip 2"></button><button type="button" aria-label="Clip 3"></button><button type="button" aria-label="Clip 4"></button><button type="button" aria-label="Clip 5"></button><button type="button" aria-label="Clip 6"></button></span>THE STRIP on a 1920-pixel screen, six of its looks one after another.</figcaption></figure>
+      <h3 class="spot-h">How to use it</h3>
+      <ol class="steps">
+          <li><span><b>Click STRIP</b> at the top of VITALS. The strip opens on the top of your screen; the plugin window rests while it's on, so only one of them draws.</span></li>
+          <li><span><b>Pick a strip</b> with the arrows on the strip, or from its menu (≡). The factory strips come first, then yours.</span></li>
+          <li><span><b>Make it yours</b>: in the menu, <b>Edit</b>, then drop a visual on another to swap them, on an edge to move it, low to stack it; drag the lines to resize. <b>Add a visual</b> adds one; right-click a visual to remove it. <b>Done</b> when you're happy, then <b>Save as a new strip</b>.</span></li>
+          <li><span><b>Set the look</b>: Colours (11 palettes), Height (48 to 200 px), Dock to top or bottom, Background solid or see-through, and on Windows Mode: Toolbar or Overlay.</span></li>
+          <li><span><b>Close it</b> with × on the strip, or <b>CLOSE THE STRIP</b> in VITALS. The monitor comes back where you left it.</span></li>
+      </ol>
+      <dl class="spot-facts">
+          <div><dt>Standalone</dt><dd>The strip works best with the standalone app metering Computer audio: it then follows whatever plays, from any app, with no DAW open.</dd></div>
+          <div><dt>Toolbar</dt><dd>Windows only. macOS doesn't let apps reserve a screen edge, so there the strip floats on top.</dd></div>
+          <div><dt>CPU</dt><dd>The strip and the monitor never draw at the same time. Fewer, wider visuals and a lower height are lighter still.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <p class="label">Under the hood</p>
+      <h2 id="how-title">How it works</h2>
+      <p class="lead">VITALS only listens. The sound passes through untouched; everything below is measured beside it.</p>
+      <ol class="chain">
+        <li><h3>Audio thread</h3><p>The meters that must not miss a sample: loudness to ITU-R BS.1770-5 and EBU R128 (momentary, short-term, gated integrated, LRA), true peak 4x oversampled, sample peak and clipped samples.</p></li>
+        <li><h3>Analysis</h3><p>On the screen&#x27;s side, 60 times a second: the spectrum (up to 16384 points), the stereo readings by band, the bass notes, the key (the same reading as TRANSPLANT 1.7), the tempo and the hits.</p></li>
+        <li><h3>Session</h3><p>What builds up while you play: the long-term spectrum, the tonal balance, the dynamics, the sections, DNA. RESET clears it.</p></li>
+        <li><h3>Reference</h3><p>A reference track runs through the same engine once, in the background; its averages are drawn beside yours.</p></li>
+        <li><h3>Drawing</h3><p>Each module draws 30 times a second, the strip 60. Hidden views rest.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="start" aria-labelledby="qs-title">
+    <div class="wrap">
+      <p class="label">Quick start</p>
+      <h2 id="qs-title">Up and running</h2>
+      <ol class="steps">
+          <li><span>Put VITALS last on your master bus (after the limiter), or open the standalone app and choose <b>Computer audio</b> under LISTENING TO.</span></li>
+          <li><span>Pick a layout from the list at the top: <b>MASTERING</b> is a good start. Step through them with the arrows.</span></li>
+          <li><span>Play your song. The integrated loudness, LRA and the true peak maxima count from the start; <b>RESET</b> starts them again.</span></li>
+          <li><span>Right-click any module for its options, or to change it to another module.</span></li>
+          <li><span>Click <b>STRIP</b> to dock the visuals on the edge of your screen. The plugin window can be closed; the strip stays.</span></li>
+          <li><span>Click <b>REF</b> to load a reference track (WAV, AIFF, FLAC or MP3), or drop one on VITALS.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="workflow" aria-labelledby="wf-title">
+    <div class="wrap">
+      <p class="label">Workflow</p>
+      <h2 id="wf-title">Checking a mix against a reference</h2>
+      <p class="lead">VITALS reads your track and a finished one with the same engine, so the comparison is fair.</p>
+      <ol class="steps">
+          <li><span><b>Load a reference</b> with REF (or drop the file on VITALS). It's analysed once, in the background; VITALS offers the REFERENCE layout when it's done.</span></li>
+          <li><span><b>Play the loudest part of your song</b>, then the whole song once. The modules compare as they go: your curve is drawn over the reference's.</span></li>
+          <li><span><b>TONAL BALANCE</b>: your track against the EDM range and the reference, the way TRANSPLANT shows it. A bump over the range is where to look first.</span></li>
+          <li><span><b>LOUDNESS and DYNAMICS</b>: the integrated loudness, LRA, PLR and PSR, with the reference's numbers beside each (REF −8.2).</span></li>
+          <li><span><b>STEREO, MONO · PHASE and LOW END</b>: the width per band, what mono would cost, and whether the lows stay centred.</span></li>
+          <li><span><b>Fix, then RESET</b> and play the part again: the session readings start from zero.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="controls" aria-labelledby="ct-title">
+    <div class="wrap">
+      <p class="label">Reference</p>
+      <h2 id="ct-title">Every control</h2>
+      <div class="ctls">
+          <div class="ctl-group"><h3>The top bar</h3>
+            <div class="ctl"><span class="n">Layouts</span><span class="r">15 factory · EMPTY · yours</span><p class="d">MASTERING, MIXING, SPECTRAL, DJ · KEY, QUAD, LOW END, STEREO CHECK, STREAMING, CLUB, LAB, SESSION, MIX DOCTOR, MELODY, REFERENCE, TRACK VS TRACK. The arrows step through them: your favourites first, then the factory ones.</p></div>
+            <div class="ctl"><span class="n">★</span><span class="r"></span><p class="d">Stars the layout. Favourites come first in the list and on the arrows.</p></div>
+            <div class="ctl"><span class="n">⋯</span><span class="r"></span><p class="d">Save as a new layout, rename or delete yours, undo your changes to a factory layout, show the layouts file. On Windows also <b>Draw with the GPU</b> (see Help).</p></div>
+            <div class="ctl"><span class="n">EDIT</span><span class="r"></span><p class="d">Drop a module on another to swap them; drag a line between two to resize both. DONE keeps it, RESET puts the layout back.</p></div>
+            <div class="ctl"><span class="n">MONITOR · SHOT · STRIP</span><span class="r"></span><p class="d">The grid, the 9:16 view, or the strip on your screen's edge. Only one draws at a time: the others rest.</p></div>
+            <div class="ctl"><span class="n">RESET</span><span class="r"></span><p class="d">Starts every session reading again: integrated loudness, peaks, key, dynamics, the session's sections and its DNA.</p></div>
+            <div class="ctl"><span class="n">REF</span><span class="r"></span><p class="d">Load a reference (WAV, AIFF, FLAC, MP3), show or hide its curves, open the REFERENCE layout, or remove it.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Modules</h3>
+            <div class="ctl"><span class="n">Right-click</span><span class="r"></span><p class="d">The module's options (targets, scales, smoothing, what it shows) and <b>Change to</b>: any other module.</p></div>
+            <div class="ctl"><span class="n">EMPTY</span><span class="r"></span><p class="d">A layout of empty places in a shape you choose. Click a place to pick its module.</p></div>
+            <div class="ctl"><span class="n">METERS</span><span class="r">10 modules</span><p class="d">LOUDNESS (momentary, short-term, integrated, LRA, PLR, PSR, against a streaming target), TRUE PEAK (4x oversampled, overs, clipped samples), SPECTRUM, SPECTROGRAM, WAVEFORM, STEREO, OSCILLOSCOPE, VU, KEY, PULSE.</p></div>
+            <div class="ctl"><span class="n">MASTERING PRO</span><span class="r">5 modules</span><p class="d">DYNAMICS (PSR, PLR, crest, DR), STEREO BANDS, MONO · PHASE (what mono costs per 1/3 octave), BITS · DC · CLIPS (the technical checks), TONAL BALANCE (against the EDM range).</p></div>
+            <div class="ctl"><span class="n">MIXING</span><span class="r">6 modules</span><p class="d">BEAT GRID, PUMP (the level over one beat), STEREO SPECTROGRAM, MUD · HARSH, TAILS (how full the gaps between the hits are), MASKING MAP.</p></div>
+            <div class="ctl"><span class="n">MUSIC</span><span class="r">2 modules</span><p class="d">PITCH LINE (the strongest melody) and CHORDS (the last 32 seconds).</p></div>
+            <div class="ctl"><span class="n">VITALS ORIGINALS</span><span class="r">5 modules</span><p class="d">TRANSLATE (how it plays on a phone, laptop, earbuds, car and club, simulated), BASS TUNER (the bass note and its tuning against the key), CLASH (the kick over the bass, hit by hit), ENERGY MAP (the session's sections), RECORD · CLIP (the last 60 seconds, always: drag them into your DAW).</p></div>
+            <div class="ctl"><span class="n">LAB</span><span class="r">7 modules</span><p class="d">TERRAIN, GALAXY, AURA (a colour field for video backgrounds), PHOSPHOR, GROOVE (your timing against the 1/16 grid), DNA (the whole session as one image), SUB CONE.</p></div>
+          </div>
+          <div class="ctl-group"><h3>The strip</h3>
+            <div class="ctl"><span class="n">‹ ›</span><span class="r"></span><p class="d">Step through the strips: the factory ones, then yours.</p></div>
+            <div class="ctl"><span class="n">≡ (menu)</span><span class="r"></span><p class="d">Strips, Save, Edit, Add a visual, Colours, Height, Mode, Dock to, Background, Close the strip.</p></div>
+            <div class="ctl"><span class="n">Edit</span><span class="r"></span><p class="d">Drop a visual on another to swap them, on an edge to move it, low to stack two; drag the lines to resize. Right-click a visual to remove it or unstack it.</p></div>
+            <div class="ctl"><span class="n">Colours</span><span class="r">11 palettes</span><p class="d">VITALS, SLATE, MAGMA, EMBER, TIDE, MATRIX, NEON, ICE, SUNSET, GOLD, MONO.</p></div>
+            <div class="ctl"><span class="n">Height</span><span class="r">48 – 200 px · default 96</span><p class="d">How tall the strip is. Everything scales with it.</p></div>
+            <div class="ctl"><span class="n">Mode</span><span class="r">Toolbar · Overlay · default Toolbar</span><p class="d">Toolbar reserves the edge (Windows only). Overlay floats over your windows.</p></div>
+            <div class="ctl"><span class="n">Dock to</span><span class="r">Top · Bottom · default Top</span><p class="d">Which edge of the screen.</p></div>
+            <div class="ctl"><span class="n">Background</span><span class="r">Solid · A little see-through · Very see-through</span><p class="d">How much of your screen shows through.</p></div>
+            <div class="ctl"><span class="n">×</span><span class="r"></span><p class="d">Closes the strip; the monitor comes back.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Standalone app</h3>
+            <div class="ctl"><span class="n">LISTENING TO</span><span class="r">Computer audio · any input</span><p class="d">Computer audio: everything your computer plays, captured directly, with no virtual cable (Windows 10 and 11; macOS 14.2 or newer). Or any input. VITALS never plays anything back.</p></div>
+            <div class="ctl"><span class="n">Tempo</span><span class="r"></span><p class="d">With no DAW, PULSE and the grids follow the tempo VITALS detects.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Comparing two tracks</h3>
+            <div class="ctl"><span class="n">MASKING MAP</span><span class="r"></span><p class="d">Where this track and another fight for the same frequencies. The other track comes from VITALS's sidechain input, or from another VITALS in the same project (pick it in the module's options). The TRACK VS TRACK layout is built around it.</p></div>
+            <div class="ctl"><span class="n">Sidechain</span><span class="r"></span><p class="d">Route a track into VITALS's sidechain input in your DAW: the masking map hears it, the meters still read your main track.</p></div>
+          </div>
+      </div>
+      <p class="note">The window can be resized from 960 × 600 to 2880 × 1800: drag the bottom-right corner. Module options are shared by every module of the same kind.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="presets" aria-labelledby="pr-title">
+    <div class="wrap">
+      <p class="label">Presets</p>
+      <h2 id="pr-title">12 factory strips</h2>
+      <ul class="presets">
+        <li><span class="n">VITALS</span><span class="d">Levels, waveform, spectrum, goniometer and the heartbeat</span></li>
+        <li><span class="n">MASTER</span><span class="d">Goniometer, levels, a wide spectrum, a VU and the scope</span></li>
+        <li><span class="n">SPECTRAL</span><span class="d">A waterfall, the waveform and the 14-second overview</span></li>
+        <li><span class="n">MIX CHECK</span><span class="d">Waveform, spectrum heat, tonal balance, goniometer, levels</span></li>
+        <li><span class="n">LOW END</span><span class="d">The overview, levels, the bass notes, the sub cone and spectrum heat</span></li>
+        <li><span class="n">SHOW</span><span class="d">Waveform over the overview, polar, phosphor and the spectrum, 128 px</span></li>
+        <li><span class="n">STREAMING</span><span class="d">Levels, loudness against −14, the spectrum and a VU</span></li>
+        <li><span class="n">DJ · SET</span><span class="d">The heartbeat, a long overview, the spectrum and levels</span></li>
+        <li><span class="n">TIMELINE</span><span class="d">A wide spectrogram, the overview and levels</span></li>
+        <li><span class="n">MINIMAL</span><span class="d">Four visuals at 56 px</span></li>
+        <li><span class="n">STEREO</span><span class="d">Stereo spectrogram, stereo bands, goniometer, phosphor, levels</span></li>
+        <li><span class="n">GROOVE</span><span class="d">Beat grid, the heartbeat, the overview and levels</span></li>
+      </ul>
+      <p class="note">The 12 factory strips. Your own strips and layouts are kept for every project in Noise Division/VITALS (Strips.xml and Layouts.xml) in AppData\Roaming on Windows and ~/Library/Application Support on a Mac.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="tips" aria-labelledby="tp-title">
+    <div class="wrap">
+      <p class="label">Tips</p>
+      <h2 id="tp-title">Getting the most out of it</h2>
+      <ul class="tips">
+        <li>Leave the standalone app running with Computer audio and the strip docked: every reference you play on YouTube or Spotify gets measured too.</li>
+        <li>Streaming check: the STREAMING layout, then play the whole song once. LOUDNESS says how far Spotify would turn it down.</li>
+        <li>Low end in doubt? The LOW END layout: BASS TUNER says whether the bass note is in tune with the key, MONO · PHASE what mono costs.</li>
+        <li>Kick and bass fighting? CLASH shows the kick over the bass, hit by hit; the MASKING MAP with the bass routed into the sidechain shows where.</li>
+        <li>Making a video? SHOT, then pop it out and screen-record the window. AURA makes a background that moves with the music.</li>
+        <li>Start a layout from EMPTY: pick a shape, then click each place to choose its module. Save it with ⋯.</li>
+        <li>Strip too busy? Fewer, wider visuals read better from a distance: try MINIMAL or a height of 64 px.</li>
+        <li>On Windows, if the GPU option is on and drawing stutters or a window goes black, turn it off in ⋯: the software renderer is the steadier one.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="install" aria-labelledby="in-title">
+    <div class="wrap">
+      <p class="label">Install</p>
+      <h2 id="in-title">Up and running in a minute</h2>
+      <div class="os-cols">
+        <div class="os-col">
+          <h3 class="os-title">Windows</h3>
+          <ol class="steps">
+            <li><h3>Unzip</h3><p>Open the downloaded <code>.zip</code>. Inside is the plugin (<code>.vst3</code>) and a standalone app.</p></li>
+            <li><h3>Copy the .vst3</h3><p>Move the <code>.vst3</code> to <code>C:\Program Files\Common Files\VST3</code>. Every Windows DAW looks there.</p></li>
+            <li><h3>Rescan</h3><p>Let your DAW scan for new plugins. The plugin shows up under <b>Noise Division</b>.</p></li>
+          </ol>
+          <p class="reqs">Windows 10 or 11, 64-bit. VST3 host or the standalone app.</p>
+        </div>
+        <div class="os-col">
+          <h3 class="os-title"><span class="kc">macOS</span></h3>
+          <ol class="steps">
+            <li><h3>Open the installer</h3><p>Double-click the <code>.pkg</code>. It installs the Audio Unit, the VST3 and the standalone app.</p></li>
+            <li><h3>If macOS blocks it</h3><p>Open System Settings, Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. This shows once, because the installers aren't from the App Store.</p></li>
+            <li><h3>Open your DAW</h3><p>Logic and GarageBand find the AU on their next start. Ableton Live, FL Studio, Reaper, Bitwig and Studio One use the VST3.</p></li>
+          </ol>
+          <p class="reqs">macOS 10.13 or newer, Apple Silicon or Intel. AU or VST3 host, or the standalone app.</p>
+        </div>
+      </div>
+      <div class="manual-box">
+        <div class="ico" aria-hidden="true">PDF</div>
+        <div><h3>VITALS user manual</h3><p>Installation, every control, presets, tips and troubleshooting in one PDF to keep next to your DAW.</p></div>
+        <a class="btn ghost" href="../../manuals/VITALS-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> Download PDF</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="help" aria-labelledby="hp-title">
+    <div class="wrap">
+      <p class="label">Help</p>
+      <h2 id="hp-title">Troubleshooting</h2>
+      <div class="faq">
+      <details><summary>The standalone shows nothing</summary><p>Choose Computer audio (or an input) under LISTENING TO, and play something. On a Mac, allow VITALS in System Settings, Privacy &amp; Security, Screen &amp; System Audio Recording.</p></details>
+      <details><summary>Computer audio is greyed out on my Mac</summary><p>It needs macOS 14.2 or newer. On older versions pick an input instead, with a loopback driver such as BlackHole.</p></details>
+      <details><summary>The windows don't make room for the strip</summary><p>Toolbar mode is Windows only, and maximised windows adjust when the strip docks. On a Mac the strip floats on top: dock it where it covers least, or make it see-through.</p></details>
+      <details><summary>The strip covers part of my DAW</summary><p>Dock it to the other edge, lower its height, or switch Mode to Overlay with a see-through background.</p></details>
+      <details><summary>The tempo or key is wrong</summary><p>PULSE follows your DAW's tempo when it has one; in the standalone it's detected. KEY needs about 30 seconds of music and says close call when it isn't sure.</p></details>
+      <details><summary>The masking map shows no other track</summary><p>Route a track into VITALS's sidechain input, or put another VITALS on the other track; then pick it in the module's options.</p></details>
+      <details><summary>It uses a lot of CPU</summary><p>Large layouts with many spectrograms are the heaviest. Use a smaller layout, close the plugin window while the strip is on (it rests anyway), or try the GPU option on Windows.</p></details>
+      <details><summary>Drawing stutters or a window goes black on Windows</summary><p>Turn off <b>Draw with the GPU</b> in the ⋯ menu. VITALS draws with the software renderer by default, which is the steadier choice on most graphics drivers.</p></details>
+      <details><summary>My layouts or strips are missing on another computer</summary><p>They're files: copy Layouts.xml and Strips.xml from Noise Division/VITALS (⋯, Show the layouts file).</p></details>
+      <details><summary>The plugin doesn't show up</summary><p>Check the <code>.vst3</code> is in <code>C:\Program Files\Common Files\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW.</p></details>
+      <details><summary>No name, maker or category in FL Studio</summary><p>Rescan with <b>Verify plugins</b> ticked in the plugin manager.</p></details>
+      <details><summary>macOS says the installer can't be opened</summary><p>System Settings, Privacy &amp; Security, <b>Open Anyway</b>. The installers aren't signed with an Apple developer certificate yet.</p></details>
+      <details><summary>Windows SmartScreen warns about the app</summary><p>Click <b>More info</b>, then <b>Run anyway</b>. This only concerns the standalone app.</p></details>
+      <details><summary>Something else is wrong</summary><p>E-mail <a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a> with the plugin name, version, your DAW and your operating system.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec others" aria-labelledby="ot-title">
+    <div class="wrap">
+      <p class="label">More from Noise Division</p>
+      <h2 id="ot-title">The rest of the arsenal</h2>
+      <div class="cards">
+        <article class="card" style="--c:#ff6a1a">
+          <div class="stage"><img src="../../img/pyre.webp" alt="" width="1840" height="1240" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Harmonic loudness</p>
+            <h3><a href="../../plugins/pyre/">PYRE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3038">
+          <div class="stage"><img src="../../img/krush.webp" alt="" width="2000" height="1232" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Multiband distortion</p>
+            <h3><a href="../../plugins/krush/">KRUSH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff7138">
+          <div class="stage"><img src="../../img/shrapnel.webp" alt="" width="2200" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Spectral distortion</p>
+            <h3><a href="../../plugins/shrapnel/">SHRAPNEL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#c4141e">
+          <div class="stage"><img src="../../img/dark.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">One-knob darkener</p>
+            <h3><a href="../../plugins/dark/">DARK</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff7a3d">
+          <div class="stage"><img src="../../img/recoil.webp" alt="" width="2200" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Precision sidechain</p>
+            <h3><a href="../../plugins/recoil/">RECOIL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e6dcc8">
+          <div class="stage"><img src="../../img/spectrakill.webp" alt="" width="2080" height="1400" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Spectral compressor</p>
+            <h3><a href="../../plugins/spectrakill/">SPECTRAKILL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3038">
+          <div class="stage"><img src="../../img/peakslayer.webp" alt="" width="1520" height="1484" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Soft clipper</p>
+            <h3><a href="../../plugins/peakslayer/">PEAKSLAYER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2ee6d6">
+          <div class="stage"><img src="../../img/transplant.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Section-aware match EQ</p>
+            <h3><a href="../../plugins/transplant/">TRANSPLANT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffa648">
+          <div class="stage"><img src="../../img/masterfuse.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">One-knob mastering</p>
+            <h3><a href="../../plugins/masterfuse/">MASTERFUSE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#46f08f">
+          <div class="stage"><img src="../../img/flatline.webp" alt="" width="2200" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clean loudness</p>
+            <h3><a href="../../plugins/flatline/">FLATLINE</a></h3>
+            
+            
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="donate slim" aria-labelledby="do-title">
+    <div class="wrap">
+      <div class="txt">
+        <p class="label" style="color:var(--orange)">Support</p>
+        <h2 id="do-title">Keep the plugins free</h2>
+        <p>Everything here is free and stays free. If a plugin made it into your tracks and you want to say thanks, a donation pays for the time that goes into new plugins and updates.</p>
+      </div>
+      <div>
+        <div class="donate-options">
+          <a class="donate-option beer" href="#" data-donate="bmc"><span><strong>Buy me a beer <span class="emoji" aria-hidden="true">🍺</span></strong><span>On Buy Me a Coffee: one beer, a round, or monthly</span></span><span class="go">Cheers →</span></a>
+          <a class="donate-option paypal" href="#" data-donate="paypal"><span><strong>PayPal</strong><span>Send any amount directly</span></span><span class="go">Donate →</span></a>
+        </div>
+        <p class="donate-msg" id="donate-msg" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="about">
+      <a class="brand" href="../../">NOISE <b>DIVISION</b></a>
+      <p>Free VST3 and AU plugins for Windows and macOS. Free to use in commercial and personal music.</p>
+      <p>© 2026 Noise Division</p>
+    </div>
+    <div>
+      <h2>Plugins</h2>
+      <ul>
+        <li><a href="../../plugins/pyre/">PYRE</a></li>
+        <li><a href="../../plugins/krush/">KRUSH</a></li>
+        <li><a href="../../plugins/shrapnel/">SHRAPNEL</a></li>
+        <li><a href="../../plugins/dark/">DARK</a></li>
+        <li><a href="../../plugins/recoil/">RECOIL</a></li>
+        <li><a href="../../plugins/spectrakill/">SPECTRAKILL</a></li>
+        <li><a href="../../plugins/peakslayer/">PEAKSLAYER</a></li>
+        <li><a href="../../plugins/transplant/">TRANSPLANT</a></li>
+        <li><a href="../../plugins/masterfuse/">MASTERFUSE</a></li>
+        <li><a href="../../plugins/flatline/">FLATLINE</a></li>
+        <li><a href="../../plugins/vitals/">VITALS</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Noise Division</h2>
+      <ul>
+        <li><a href="../../contact/">Contact</a></li>
+        <li><a href="../../donate/">Donate</a></li>
+        <li><a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+<script src="../../assets/site.js?v=0253c148" defer></script>
+</body>
+</html>

@@ -19,6 +19,7 @@ const FILES = {
   pyre:        { win: "PYRE-Windows.zip",        mac: "PYRE-macOS.pkg" },
   flatline:    { win: "FLATLINE-Windows.zip",    mac: "FLATLINE-macOS.pkg" },
   transplant:  { win: "TRANSPLANT-Windows.zip",  mac: "TRANSPLANT-macOS.pkg" },
+  vitals:      { win: "VITALS-Windows.zip",      mac: "VITALS-macOS.pkg" },
   // every plugin in one download
   suite:       { win: "NoiseDivision-Suite-Windows.zip", mac: "NoiseDivision-Suite-macOS.pkg" },
 };
@@ -239,3 +240,34 @@ for (const ab of document.querySelectorAll(".ab")) {
   window.addEventListener("resize", draw);
   showClip();
 }
+
+/* clips that play one after another, on a loop (VITALS: the strip). Two <video>s: one plays while the next loads. */
+document.querySelectorAll("[data-playlist]").forEach((box) => {
+  const files = JSON.parse(box.dataset.playlist), vids = [...box.querySelectorAll("video")], dots = [...box.querySelectorAll(".pl-dots button")];
+  if (files.length < 2 || vids.length < 2) return;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let at = 0, front = 0, visible = true;
+  vids.forEach((v) => { v.loop = false; v.muted = true; });
+  if (still) { vids[0].autoplay = false; vids[0].pause(); vids[0].controls = true; }
+  const mark = () => dots.forEach((d, i) => d.setAttribute("aria-current", i === at ? "true" : "false"));
+  const preload = () => { const back = vids[1 - front]; back.src = files[(at + 1) % files.length]; back.load(); };
+  const play = (v) => { if (visible && !(still && !v.controls)) { const p = v.play(); if (p) p.catch(() => {}); } };
+  const swapTo = (k, v) => {
+    const old = vids[front]; front = vids.indexOf(v); at = k;
+    v.classList.add("on"); old.classList.remove("on"); old.pause(); old.removeAttribute("aria-label");
+    v.setAttribute("aria-label", vids[0].getAttribute("aria-label") || ""); if (still) { v.controls = true; old.controls = false; }
+    mark(); setTimeout(preload, 300);
+  };
+  vids.forEach((v) => v.addEventListener("ended", () => {
+    if (v !== vids[front]) return;
+    const next = vids[1 - front]; next.currentTime = 0; swapTo((at + 1) % files.length, next); play(next);
+  }));
+  dots.forEach((d, k) => d.addEventListener("click", () => {
+    if (k === at) return;
+    const next = vids[1 - front]; next.src = files[k]; next.load(); swapTo(k, next); play(next);
+  }));
+  mark(); preload();
+  if ("IntersectionObserver" in window) new IntersectionObserver((es) => es.forEach((e) => {
+    visible = e.isIntersecting; if (visible) play(vids[front]); else vids[front].pause();
+  })).observe(box);
+});

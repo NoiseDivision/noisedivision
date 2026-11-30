@@ -25,6 +25,8 @@ juce_add_plugin(SHRAPNEL
     COMPANY_NAME "Noise Division"                    # shown as the vendor in FL Studio and other hosts
     COMPANY_COPYRIGHT "Copyright 2026 Noise Division"
     BUNDLE_ID com.noisedivision.shrapnel
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icon.png"      # the app icon: Windows .ico and macOS .icns are made from these
+    ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icon-small.png"
     PLUGIN_MANUFACTURER_CODE Nsdv                    # the same for all Noise Division plugins
     PLUGIN_CODE Shrp
     FORMATS VST3 AU Standalone                       # AU is built on macOS only (Logic, GarageBand)

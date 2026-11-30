@@ -264,7 +264,7 @@ def write(path, text):
 def trace(R):
     # the signal chain under the hero: IN -> the plugins in the order you'd chain them in a DAW -> OUT, each node links to its page
     # (plugin, x, width) along the chain; the path dips between the boxes
-    W = {"pyre": 76, "krush": 88, "shrapnel": 118, "dark": 76, "recoil": 96, "spectrakill": 144, "peakslayer": 118, "masterfuse": 128, "flatline": 104, "transplant": 136}
+    W = {"pyre": 76, "krush": 88, "shrapnel": 118, "dark": 76, "recoil": 96, "spectrakill": 144, "peakslayer": 118, "masterfuse": 128, "flatline": 104, "transplant": 136, "vitals": 90}
     nodes, x = [], 50
     for p in PLUGINS:                                  # the site order is the chain order
         nodes.append((p["slug"], x, W.get(p["slug"], 100))); x += W.get(p["slug"], 100) + 28
@@ -469,7 +469,16 @@ def spotlight_sec(p):
         return ""
     paras = "\n          ".join(f"<p>{t}</p>" for t in sp["paras"])
     fig = ""
-    if sp.get("figure"):
+    if sp.get("videos"):
+        # clips that play one after another, on a loop (site.js swaps between two <video>s so there's no gap); full width
+        img, w, h, alt, cap = sp["figure"]
+        files = [f"../../{v}" for v in sp["videos"]]
+        poster = f'../../{sp["poster"]}' if sp.get("poster") else f"../../img/{img}"
+        dots = "".join(f'<button type="button" aria-label="Clip {i + 1}"{" aria-current=\"true\"" if i == 0 else ""}></button>' for i in range(len(files)))
+        fig = f'''<figure class="spot-fig playlist" data-playlist='{json.dumps(files)}' style="--ar:{w}/{h}">
+        <div class="pl-stage"><video class="on" src="{files[0]}" poster="{poster}" muted playsinline autoplay loop preload="auto" aria-label="{esc(alt)}"></video><video muted playsinline preload="auto" aria-hidden="true"></video></div>
+        <figcaption><span class="pl-dots">{dots}</span>{cap}</figcaption></figure>'''
+    elif sp.get("figure"):
         img, w, h, alt, cap = sp["figure"]
         fig = f'<figure class="spot-fig"><img src="../../img/{img}" alt="{esc(alt)}" width="{w}" height="{h}" loading="lazy" decoding="async"><figcaption>{cap}</figcaption></figure>'
     steps = "\n          ".join(f"<li><span>{t}</span></li>" for t in sp["steps"])
@@ -625,7 +634,7 @@ def build_plugin(p):
         <p class="note" style="margin-top:14px">The latency is reported to your DAW, which delays everything else to match, so tracks stay in time on playback.</p>
       </div>
 """
-    body += """      <p class="note">Every plugin window scales from 60% to 200%: drag the bottom-right corner. Double-click a knob to return it to its default.</p>
+    body += f"""      <p class="note">{p.get("controls_note", "Every plugin window scales from 60% to 200%: drag the bottom-right corner. Double-click a knob to return it to its default.")}</p>
     </div>
   </section>
 """
@@ -668,7 +677,7 @@ def build_plugin(p):
   <section class="sec" id="presets" aria-labelledby="pr-title">
     <div class="wrap">
       <p class="label">Presets</p>
-      <h2 id="pr-title">{len(p['presets'])} factory presets</h2>
+      <h2 id="pr-title">{len(p['presets'])} factory {p.get('presets_word', 'presets')}</h2>
       <ul class="presets">
         {pre}
       </ul>

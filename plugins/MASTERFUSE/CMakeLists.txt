@@ -25,6 +25,8 @@ juce_add_plugin(MASTERFUSE
     COMPANY_NAME "Noise Division"                    # shown as the vendor in FL Studio and other hosts
     COMPANY_COPYRIGHT "Copyright 2026 Noise Division"
     BUNDLE_ID com.noisedivision.masterfuse
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icon.png"      # the app icon: Windows .ico and macOS .icns are made from these
+    ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icon-small.png"
     PLUGIN_MANUFACTURER_CODE Nsdv                    # 4 letters, first one upper case; the same for all Noise Division plugins
     PLUGIN_CODE Tknb                                 # kept from The Knob, so existing projects still find the plugin
     FORMATS VST3 AU Standalone                       # AU is built on macOS only (Logic, GarageBand)

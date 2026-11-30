@@ -433,3 +433,14 @@ kbd { font-family: var(--display); font-weight: 700; font-size: 0.8em; border: 1
 .spot-facts div { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 16px 18px; }
 .spot-facts dt { font-family: var(--display); font-weight: 600; font-size: 0.75rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
 .spot-facts dd { margin: 0; color: var(--silver); font-size: 0.93rem; }
+
+/* a row of clips that play one after another (VITALS: the strip), the full width of the window */
+.spot-fig.playlist { margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); }
+.pl-stage { position: relative; width: 100%; aspect-ratio: var(--ar, 20 / 1); min-height: 64px; background: #05070a; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); overflow: hidden; }
+.pl-stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left center; opacity: 0; transition: opacity .25s linear; }
+.pl-stage video.on { opacity: 1; }
+.spot-fig.playlist figcaption { width: min(1180px, 100% - 48px); margin: 12px auto 0; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.pl-dots { display: inline-flex; gap: 6px; }
+.pl-dots button { width: 22px; height: 4px; padding: 0; border: 0; border-radius: 2px; background: var(--line-2); cursor: pointer; }
+.pl-dots button[aria-current="true"] { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.pl-dots button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
