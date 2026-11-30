@@ -268,7 +268,9 @@
           <div class="ctl-group"><h3>The top bar</h3>
             <div class="ctl"><span class="n">Layouts</span><span class="r">15 factory · EMPTY · yours</span><p class="d">MASTERING, MIXING, SPECTRAL, DJ · KEY, QUAD, LOW END, STEREO CHECK, STREAMING, CLUB, LAB, SESSION, MIX DOCTOR, MELODY, REFERENCE, TRACK VS TRACK. The arrows step through them: your favourites first, then the factory ones.</p></div>
             <div class="ctl"><span class="n">★</span><span class="r"></span><p class="d">Stars the layout. Favourites come first in the list and on the arrows.</p></div>
-            <div class="ctl"><span class="n">⋯</span><span class="r"></span><p class="d">Save as a new layout, rename or delete yours, undo your changes to a factory layout, show the layouts file. On Windows also <b>Draw with the GPU</b> (see Help).</p></div>
+            <div class="ctl"><span class="n">⋯</span><span class="r"></span><p class="d">Save as a new layout, rename or delete yours, undo your changes to a factory layout, show the layouts file.</p></div>
+            <div class="ctl"><span class="n">DRAW</span><span class="r">Low · Medium · High · default Medium</span><p class="d">How smoothly VITALS draws. LOW: modules at 20 fps, the strip at 30. MEDIUM: modules at 30, the strip at 60. HIGH: everything at 60, for a fast computer. Below it, <b>DRAW WITH THE GPU</b> (Windows): Direct2D, smoother and lighter on the CPU; off at first. Both are kept for this computer, in every project.</p></div>
+            <div class="ctl"><span class="n">?</span><span class="r">On / Off · default Off</span><p class="d">Pop-up explanations when you hover a button or a control. Remembered for this computer.</p></div>
             <div class="ctl"><span class="n">EDIT</span><span class="r"></span><p class="d">Drop a module on another to swap them; drag a line between two to resize both. DONE keeps it, RESET puts the layout back.</p></div>
             <div class="ctl"><span class="n">MONITOR · SHOT · STRIP</span><span class="r"></span><p class="d">The grid, the 9:16 view, or the strip on your screen's edge. Only one draws at a time: the others rest.</p></div>
             <div class="ctl"><span class="n">RESET</span><span class="r"></span><p class="d">Starts every session reading again: integrated loudness, peaks, key, dynamics, the session's sections and its DNA.</p></div>
@@ -342,7 +344,7 @@
         <li>Making a video? SHOT, then pop it out and screen-record the window. AURA makes a background that moves with the music.</li>
         <li>Start a layout from EMPTY: pick a shape, then click each place to choose its module. Save it with ⋯.</li>
         <li>Strip too busy? Fewer, wider visuals read better from a distance: try MINIMAL or a height of 64 px.</li>
-        <li>On Windows, if the GPU option is on and drawing stutters or a window goes black, turn it off in ⋯: the software renderer is the steadier one.</li>
+        <li>On Windows, open DRAW and try <b>DRAW WITH THE GPU</b>: it is usually much smoother. With a fast computer, set the quality to HIGH as well. If drawing ever stutters or a window goes black, turn the GPU off again.</li>
       </ul>
     </div>
   </section>
@@ -390,8 +392,9 @@
       <details><summary>The strip covers part of my DAW</summary><p>Dock it to the other edge, lower its height, or switch Mode to Overlay with a see-through background.</p></details>
       <details><summary>The tempo or key is wrong</summary><p>PULSE follows your DAW's tempo when it has one; in the standalone it's detected. KEY needs about 30 seconds of music and says close call when it isn't sure.</p></details>
       <details><summary>The masking map shows no other track</summary><p>Route a track into VITALS's sidechain input, or put another VITALS on the other track; then pick it in the module's options.</p></details>
-      <details><summary>It uses a lot of CPU</summary><p>Large layouts with many spectrograms are the heaviest. Use a smaller layout, close the plugin window while the strip is on (it rests anyway), or try the GPU option on Windows.</p></details>
-      <details><summary>Drawing stutters or a window goes black on Windows</summary><p>Turn off <b>Draw with the GPU</b> in the ⋯ menu. VITALS draws with the software renderer by default, which is the steadier choice on most graphics drivers.</p></details>
+      <details><summary>It uses a lot of CPU</summary><p>Large layouts with many spectrograms are the heaviest. Set DRAW to LOW, use a smaller layout, or on Windows turn on DRAW WITH THE GPU.</p></details>
+      <details><summary>It looks laggy</summary><p>Open DRAW. On Windows, turn on <b>DRAW WITH THE GPU</b>; on a fast computer, set the quality to HIGH (60 fps). If the computer struggles, LOW is the lightest.</p></details>
+      <details><summary>Drawing stutters or a window goes black on Windows</summary><p>Open DRAW and turn <b>DRAW WITH THE GPU</b> off. Some graphics drivers handle Direct2D badly; the software renderer always works.</p></details>
       <details><summary>My layouts or strips are missing on another computer</summary><p>They're files: copy Layouts.xml and Strips.xml from Noise Division/VITALS (⋯, Show the layouts file).</p></details>
       <details><summary>The plugin doesn't show up</summary><p>Check the <code>.vst3</code> is in <code>C:\Program Files\Common Files\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW.</p></details>
       <details><summary>No name, maker or category in FL Studio</summary><p>Rescan with <b>Verify plugins</b> ticked in the plugin manager.</p></details>

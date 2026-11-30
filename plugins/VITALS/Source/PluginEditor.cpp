@@ -363,7 +363,7 @@ namespace
             setResizable (true, false); setResizeLimits (270, 480, 2160, 3840);
             centreWithSize (getWidth(), getHeight());
         }
-        void visibilityChanged() override { if (isOnDesktop()) vt::applyRenderer (*this, (bool) proc.state.getProperty ("gpu", false)); }
+        void visibilityChanged() override { if (isOnDesktop()) vt::applyRenderer (*this, vt::prefs::gpu()); }
         void closeButtonPressed() override { juce::MessageManager::callAsync ([&pr = proc] { pr.setShotOpen (false); }); }
         VitalsProcessor& proc;
     };
@@ -487,7 +487,7 @@ void StripWindow::attach()
     if (isOnDesktop()) { if (auto* peer = getPeer()) vt::appbar::detach (peer->getNativeHandle()); removeFromDesktop(); }
     setOpaque (solid);
     addToDesktop (juce::ComponentPeer::windowIsTemporary | (solid ? 0 : juce::ComponentPeer::windowIsSemiTransparent));
-    vt::applyRenderer (*this, (bool) proc.state.getProperty ("gpu", false));
+    vt::applyRenderer (*this, vt::prefs::gpu());
     dock();
     setVisible (true);
 }
@@ -883,6 +883,14 @@ VitalsEditor::VitalsEditor (VitalsProcessor& p) : AudioProcessorEditor (p), proc
     refPrompt.later.onClick = [this] { refPrompt.setVisible (false); };
     refPrompt.never.onClick = [this] { refPrompt.setVisible (false); proc.state.setProperty ("refPrompt", "never", nullptr); };
     p.onReferenceReady = [safe = juce::Component::SafePointer<VitalsEditor> (this)] { if (safe != nullptr) safe->askAboutReferenceLayout(); };
+    drawBtn.setTooltip ("DRAW: how smoothly VITALS draws (LOW, MEDIUM, HIGH) and whether the GPU draws it. For this computer, every project.");
+    drawBtn.onClick = [this] { showDrawPanel(); };
+    helpBtn.setTooltip ("Help: explanations pop up when you hover a button or a control. Click again to turn them off.");
+    helpBtn.setClickingTogglesState (false);
+    helpBtn.onClick = [this] { setHelp (! vt::prefs::help()); };
+    addAndMakeVisible (drawBtn); addAndMakeVisible (helpBtn);
+    setHelp (vt::prefs::help());
+    gpuWas = vt::prefs::gpu();
     setResizable (true, true);
     setResizeLimits (960, 600, 2880, 1800);
     setSize (juce::jlimit (960, 2880, savedW), juce::jlimit (600, 1800, savedH));
@@ -1011,10 +1019,6 @@ void VitalsEditor::presetMenu()
     m.addSeparator();
     m.addItem (4, "Undo my changes to this factory layout", ! mine && proc.state.getChildWithName ("LAYOUT" + id.substring (1)).isValid());
     m.addItem (5, "Show the layouts file", UserLayouts::file().existsAsFile());
-   #if JUCE_WINDOWS
-    m.addSeparator();
-    m.addItem (6, "Draw with the GPU (Direct2D: lighter on the CPU, less steady on some graphics drivers)", true, (bool) proc.state.getProperty ("gpu", false));
-   #endif
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&moreBtn), [safe = juce::Component::SafePointer<VitalsEditor> (this), id] (int r)
     {
         if (safe == nullptr || r <= 0) return;
@@ -1034,7 +1038,6 @@ void VitalsEditor::presetMenu()
         if (r == 3) { UserLayouts::get().remove (id.substring (2)); safe->choosePreset ("f0"); }
         if (r == 4) { auto c = safe->proc.state.getChildWithName ("LAYOUT" + id.substring (1)); safe->proc.state.removeChild (c, nullptr); safe->monitor.rebuild(); }
         if (r == 5) UserLayouts::file().revealToUser();
-        if (r == 6) { safe->proc.state.setProperty ("gpu", ! (bool) safe->proc.state.getProperty ("gpu", false), nullptr); safe->applyRenderers(); }
     });
 }
 
@@ -1086,14 +1089,103 @@ void VitalsEditor::stripChanged()
 
 void VitalsEditor::applyRenderers()
 {
-    const bool gpu = (bool) proc.state.getProperty ("gpu", false);
+    const bool gpu = vt::prefs::gpu(); gpuWas = gpu;
     vt::applyRenderer (*this, gpu);
     if (proc.strip != nullptr) vt::applyRenderer (*proc.strip, gpu);
+    if (proc.shotWindow != nullptr) vt::applyRenderer (*proc.shotWindow, gpu);
+}
+
+void VitalsEditor::setHelp (bool on)
+{
+    vt::prefs::set ("help", on);
+    helpBtn.setToggleState (on, juce::dontSendNotification);
+    if (on && tips == nullptr) tips = std::make_unique<juce::TooltipWindow> (this, 600);
+    if (! on) tips.reset();
+}
+
+namespace
+{
+// the DRAW drawer: three qualities and the GPU
+class DrawPanel : public juce::Component
+{
+public:
+    std::function<void (int)> onQuality; std::function<void (bool)> onGpu;
+    DrawPanel()
+    {
+        const char* qn[] = { "LOW", "MEDIUM", "HIGH" };
+        for (int i = 0; i < 3; ++i)
+        {
+            q[i].setButtonText (qn[i]); q[i].setClickingTogglesState (false);
+            q[i].onClick = [this, i] { vt::prefs::set ("quality", i); if (onQuality) onQuality (i); sync(); };
+            addAndMakeVisible (q[i]);
+        }
+        gpu.setClickingTogglesState (false);
+        gpu.onClick = [this] { const bool on = ! vt::prefs::gpu(); vt::prefs::set ("gpu", on); if (onGpu) onGpu (on); sync(); };
+       #if ! JUCE_WINDOWS
+        gpu.setEnabled (false);
+       #endif
+        addAndMakeVisible (gpu);
+        sync();
+        setSize (360, 236);
+    }
+    void sync()
+    {
+        for (int i = 0; i < 3; ++i) q[i].setToggleState (vt::prefs::quality() == i, juce::dontSendNotification);
+        gpu.setToggleState (vt::prefs::gpu(), juce::dontSendNotification);
+        gpu.setButtonText (vt::prefs::gpu() ? "DRAW WITH THE GPU: ON" : "DRAW WITH THE GPU: OFF");
+        repaint();
+    }
+    void resized() override
+    {
+        auto r = getLocalBounds().reduced (16, 14);
+        r.removeFromTop (22);
+        auto row = r.removeFromTop (34); const int w = (row.getWidth() - 12) / 3;
+        for (int i = 0; i < 3; ++i) { q[i].setBounds (row.removeFromLeft (w)); row.removeFromLeft (6); }
+        r.removeFromTop (44);
+        r.removeFromTop (22);
+        gpu.setBounds (r.removeFromTop (34));
+    }
+    void paint (juce::Graphics& g) override
+    {
+        using namespace vtc;
+        auto r = getLocalBounds().reduced (16, 14);
+        g.setFont (Fonts::get().title (11.5f, 0.2f)); g.setColour (dim);
+        g.drawText ("QUALITY", r.removeFromTop (22), juce::Justification::topLeft);
+        r.removeFromTop (34);
+        const int qq = vt::prefs::quality();
+        const juce::String fps = juce::String (vt::prefs::moduleFps (qq)) + " fps on the monitor and SHOT, " + juce::String (vt::prefs::stripFps (qq)) + " on the strip. "
+                               + (qq == 2 ? "The smoothest, for a fast computer." : qq == 1 ? "Smooth and light: the default." : "The lightest, for a busy session or an older computer.");
+        g.setFont (Fonts::get().body (11.5f)); g.setColour (text.withAlpha (0.8f));
+        g.drawFittedText (fps, r.removeFromTop (44).withTrimmedTop (6), juce::Justification::topLeft, 3, 1.0f);
+        g.setFont (Fonts::get().title (11.5f, 0.2f)); g.setColour (dim);
+        g.drawText ("GPU", r.removeFromTop (22), juce::Justification::topLeft);
+        r.removeFromTop (34);
+       #if JUCE_WINDOWS
+        const juce::String note = "Direct2D: smoother, lighter on the CPU. If drawing stutters or a window goes black, turn it off.";
+       #else
+        const juce::String note = "Windows only. Here VITALS always draws with the system's own renderer.";
+       #endif
+        g.setFont (Fonts::get().body (11.5f)); g.setColour (text.withAlpha (0.8f));
+        g.drawFittedText (note, r.withTrimmedTop (6), juce::Justification::topLeft, 3, 1.0f);
+    }
+private:
+    juce::TextButton q[3], gpu;
+};
+}
+
+void VitalsEditor::showDrawPanel()
+{
+    auto panel = std::make_unique<DrawPanel>();
+    juce::Component::SafePointer<VitalsEditor> safe (this);
+    panel->onQuality = [safe] (int qq) { if (safe != nullptr) safe->proc.engine.setQuality (qq); };
+    panel->onGpu = [safe] (bool) { if (safe != nullptr) safe->applyRenderers(); };
+    juce::CallOutBox::launchAsynchronously (std::move (panel), drawBtn.getBounds(), this);
 }
 
 void VitalsEditor::timerCallback()
 {
-    if (getPeer() != nullptr && ! rendererSet) { rendererSet = true; applyRenderers(); }
+    if (getPeer() != nullptr && (! rendererSet || vt::prefs::gpu() != gpuWas)) { rendererSet = true; applyRenderers(); }   // (also when another VITALS changed it)
+    if (proc.engine.drawQuality() != vt::prefs::quality()) proc.engine.setQuality (vt::prefs::quality());
     if (proc.stripOpen() != stripWas || proc.shotOpen() != popWas) stripChanged();
     stripBtn.setToggleState (proc.stripOpen(), juce::dontSendNotification);
     refBtn.setToggleState (proc.engine.refProfile != nullptr && proc.engine.refShown, juce::dontSendNotification);
@@ -1113,7 +1205,7 @@ void VitalsEditor::paint (juce::Graphics& g)
     auto mark = vBeat (logo.removeFromLeft (44).withSizeKeepingCentre (44, 28.6f));
     g.setColour (pulse.withAlpha (0.25f)); g.strokePath (mark, juce::PathStrokeType (6.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     g.setColour (pulse); g.strokePath (mark, juce::PathStrokeType (3.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    g.setFont (Fonts::get().logo (21.0f)); g.setColour (text); g.drawText ("VITALS", logo.withTrimmedLeft (12), juce::Justification::centredLeft);
+    if (getWidth() >= 1080) { g.setFont (Fonts::get().logo (21.0f)); g.setColour (text); g.drawText ("VITALS", logo.withTrimmedLeft (12), juce::Justification::centredLeft); }
     // status, in the space left
     auto& h = proc.host;
     juce::String st = juce::String (proc.engine.sampleRate() / 1000.0, proc.engine.sampleRate() == 44100.0 ? 1 : 0) + " kHz";
@@ -1129,7 +1221,7 @@ void VitalsEditor::paint (juce::Graphics& g)
    #endif
     const int left = (shotMode ? popBtn : refBtn).getRight() + 16;
     g.setFont (Fonts::get().body (11.5f)); g.setColour (dim);
-    g.drawFittedText (st, juce::Rectangle<int> (left, 0, getWidth() - 16 - left, 56), juce::Justification::centredRight, 1, 0.9f);
+    g.drawFittedText (st, juce::Rectangle<int> (left, 0, drawBtn.getX() - 12 - left, 56), juce::Justification::centredRight, 1, 0.9f);
 }
 
 void VitalsEditor::paintResting (juce::Graphics& g)
@@ -1160,7 +1252,9 @@ void VitalsEditor::resized()
     proc.state.setProperty ("uiW", getWidth(), nullptr); proc.state.setProperty ("uiH", getHeight(), nullptr);
     auto r = getLocalBounds();
     auto head = r.removeFromTop (56).reduced (16, 0);
-    head.removeFromLeft (184);
+    helpBtn.setBounds (head.removeFromRight (34).withSizeKeepingCentre (32, 32)); head.removeFromRight (6);
+    drawBtn.setBounds (head.removeFromRight (66).withSizeKeepingCentre (62, 32)); head.removeFromRight (10);
+    head.removeFromLeft (getWidth() < 1080 ? 52 : 184);   // a narrow window: the mark without the name
     prevBtn.setBounds (head.removeFromLeft (28).withSizeKeepingCentre (26, 34)); head.removeFromLeft (2);
     auto box = head.removeFromLeft (170).withSizeKeepingCentre (170, 34);
     presetBox.setBounds (box); sceneBox.setBounds (box);

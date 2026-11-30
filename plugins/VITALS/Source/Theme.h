@@ -72,6 +72,13 @@ public:
         setColour (juce::TooltipWindow::backgroundColourId, panel);
         setColour (juce::TooltipWindow::textColourId, text);
     }
+    void drawCallOutBoxBackground (juce::CallOutBox&, juce::Graphics& g, const juce::Path& path, juce::Image&) override
+    {
+        g.setColour (juce::Colours::black.withAlpha (0.5f)); g.fillPath (path, juce::AffineTransform::translation (0, 3));
+        g.setColour (panel); g.fillPath (path);
+        g.setColour (grid); g.strokePath (path, juce::PathStrokeType (1.0f));
+    }
+    int getCallOutBoxBorderSize (const juce::CallOutBox&) override { return 14; }
     juce::Font getPopupMenuFont() override { return Fonts::get().body (13.0f); }
     juce::Font getComboBoxFont (juce::ComboBox&) override { return Fonts::get().title (13.0f, 0.1f); }
     void drawPopupMenuBackground (juce::Graphics& g, int w, int h) override

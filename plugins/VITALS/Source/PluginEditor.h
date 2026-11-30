@@ -224,5 +224,8 @@ private:
     bool stripWas = false, popWas = false; juce::TextButton stripBackBtn { "CLOSE THE STRIP" };
     juce::TextButton monitorBtn { "MONITOR" }, shotBtn { "SHOT" }, stripBtn { "STRIP" }, resetBtn { "RESET" }, popBtn { "POP OUT" };
     bool shotMode = false;
-    juce::TooltipWindow tips { this, 600 };
+    // DRAW: the drawing quality (frames per second) and the GPU, for this computer. ?: the pop-up help (off at first)
+    juce::TextButton drawBtn { "DRAW" }, helpBtn { "?" };
+    void showDrawPanel(); void setHelp (bool on);
+    std::unique_ptr<juce::TooltipWindow> tips; bool gpuWas = false;
 };

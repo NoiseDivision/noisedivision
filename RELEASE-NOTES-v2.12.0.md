@@ -19,9 +19,11 @@ A free metering suite: the vital signs of your mix on one screen. VST3 and stand
   - Windows 10/11: WASAPI loopback.
   - macOS 14.2 or newer.
 - MASKING MAP: where two tracks fight. The other track comes from the sidechain input or another VITALS in the same project.
+- DRAW (top right) sets how VITALS draws on this computer:
+  - Quality: LOW (modules at 20 fps, strip at 30), MEDIUM (30 and 60, the default), HIGH (everything at 60).
+  - DRAW WITH THE GPU (Windows): Direct2D, smoother and lighter on the CPU. Off at first; turn it off again if a graphics driver misbehaves.
+- ? turns pop-up help on and off. It starts off.
 - Built for long sessions:
-  - Windows draws with the software renderer by default. Direct2D can be chosen in the ⋯ menu.
-  - Modules draw at 30 fps.
   - The monitor, SHOT and the strip never draw at the same time.
   - Closing the strip or the pop-out is safe in every host.
 

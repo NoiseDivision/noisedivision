@@ -6,6 +6,7 @@
 #include "Loudness.h"
 #include "KeyDetect.h"
 #include "Analysis.h"
+#include "Prefs.h"
 #include <deque>
 
 namespace vt
@@ -44,8 +45,12 @@ public:
     void prepare (double sampleRate);
     double sampleRate() const { return fs; }
     // views (also outside the editor: the strip) register; the engine runs while any is shown
-    // every: repaint on every n-th tick (60 per second / n). The monitor's modules draw at 30, the strip at 60.
-    void addView (juce::Component* c, int every = 1) { if (! views.contains (c)) { views.add (c); viewEvery.add (std::max (1, every)); } if (! isTimerRunning()) startTimerHz (60); }
+    // rate: kFast (the strip) or kModule (the monitor's and SHOT's modules). How often each repaints follows the
+    // drawing quality (prefs::moduleFps, stripFps): the engine ticks 60 times a second either way.
+    enum { kFast = 1, kModule = 2 };
+    void setQuality (int q) { quality = juce::jlimit (0, 2, q); }
+    int drawQuality() const { return quality; }
+    void addView (juce::Component* c, int every = kFast) { if (! views.contains (c)) { views.add (c); viewEvery.add (std::max (1, every)); } if (! isTimerRunning()) startTimerHz (60); }
     void removeView (juce::Component* c) { const int i = views.indexOf (c); if (i >= 0) { views.remove (i); viewEvery.remove (i); } if (views.isEmpty() && ! keepOn) stopTimer(); }
     void keepRunning (bool on) { keepOn = on; if (on && ! isTimerRunning() && fs > 0) startTimerHz (30); if (! on && views.isEmpty()) stopTimer(); }   // for the masking map
 
@@ -140,9 +145,10 @@ private:
     {
         tick(); ++frame;
         const auto vs = views; const auto ev = viewEvery;   // (a view may come or go while it runs)
-        for (int i = 0; i < vs.size(); ++i) if (frame % (juce::uint32) ev[i] == 0 && views.contains (vs[i])) vs[i]->repaint();
+        const juce::uint32 nMod = (juce::uint32) (60 / vt::prefs::moduleFps (quality)), nFast = (juce::uint32) (60 / vt::prefs::stripFps (quality));
+        for (int i = 0; i < vs.size(); ++i) if (frame % (ev[i] == kModule ? nMod : nFast) == 0 && views.contains (vs[i])) vs[i]->repaint();
     }
-    juce::uint32 frame = 0; juce::Array<int> viewEvery;
+    juce::uint32 frame = 0; juce::Array<int> viewEvery; int quality = vt::prefs::quality();
     void prepareFFT();
     void column();
     void process (const float* l, const float* r, int n);

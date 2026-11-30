@@ -293,7 +293,7 @@ public:
         if (pos.isNotEmpty()) restoreWindowStateFromString (pos);
         else if (juce::Desktop::getInstance().getDisplays().getPrimaryDisplay() != nullptr) centreWithSize (getWidth(), getHeight());
         setVisible (true);
-        vt::applyRenderer (*this, (bool) p.state.getProperty ("gpu", false));
+        vt::applyRenderer (*this, vt::prefs::gpu());
     }
     ~MainWindow() override { settings.setValue ("window", getWindowStateAsString()); }
     void closeButtonPressed() override { juce::JUCEApplication::getInstance()->systemRequestedQuit(); }
