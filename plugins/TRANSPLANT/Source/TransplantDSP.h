@@ -68,8 +68,11 @@ struct Slice
 {
     float t = 0;                       // song time of the slice's start, seconds
     float loud = -120;                 // loudness, dB (roughly K-weighted)
-    Spec pow {};                       // power per bin (linear)
-    std::array<float, 12> chroma {};   // pitch classes C..B (normalised)
+    Spec pow {};                       // power per bin (linear), of the mid (L+R)/2
+    Spec side {};                      // power per bin of the side (L-R)/2
+    std::array<float, 12> chroma {};   // pitch classes C..B (normalised): the key reading of 1.6 and earlier
+    // the key (1.7): the bass notes played, and the notes of the chords and melody, on a 1/3-semitone grid (bin 3n = note n at A440)
+    std::array<float, 36> bass36 {}, treb36 {};
 };
 
 class SliceMaker
@@ -100,30 +103,39 @@ public:
             kw[(size_t) k] = shelf * shelf * hp;
             if (f >= 50.0 && f <= 2000.0) pc[(size_t) k] = (((int) std::lround (12.0 * std::log2 (f / 261.6256))) % 12 + 12) % 12;
         }
-        X.resize ((size_t) N);
+        X.resize ((size_t) N); sbuf.assign ((size_t) N, 0.0f); sring.assign ((size_t) N, 0.0f);
+        // the key: a long window (fine bass resolution), every ~85 ms
+        NK = fs > 70000.0 ? 65536 : 32768; hopK = NK / 8;
+        fftK.init (NK); XK.resize ((size_t) NK); winK.resize ((size_t) NK); kring.assign ((size_t) NK, 0.0f); kpos = kfill = ksince = 0;
+        for (int i = 0; i < NK; ++i) winK[(size_t) i] = (float) (0.5 - 0.5 * std::cos (2.0 * kPi * i / NK));
+        kmax = (int) (3700.0 * NK / fs) + 3;
+        hist.assign (9, std::vector<float> ((size_t) kmax, 0.0f)); histT.assign (9, -1.0); histN = 0;
+        // bass candidates: MIDI 28 (E1) to 59.67 in thirds of a semitone, with their first four harmonics
+        cand.clear();
+        for (int j = 0; j < 96; ++j)
+        {
+            Cand cd; const double m = 28.0 + j / 3.0, f0 = 440.0 * std::pow (2.0, (m - 69.0) / 12.0);
+            const double hw[4] = { 1.0, 0.7, 0.5, 0.35 };
+            for (int h = 0; h < 4; ++h) { const double k = f0 * (h + 1) * NK / fs; cd.k[h] = (int) k; cd.fr[h] = (float) (k - (int) k); cd.w[h] = (float) hw[h]; }
+            cd.bin = (84 + j) % 36; cand.push_back (cd);
+        }
     }
-    // mono samples; t0 = the song time of x[0]
-    void push (const float* x, int n, double t0)
+    // mid (and side) samples; t0 = the song time of x[0]
+    void push (const float* x, const float* sd, int n, double t0)
     {
         for (int i = 0; i < n; ++i)
         {
-            ring[(size_t) rpos] = x[i]; rpos = (rpos + 1) % N;
+            ring[(size_t) rpos] = x[i]; sring[(size_t) rpos] = sd ? sd[i] : 0.0f; rpos = (rpos + 1) % N;
+            kring[(size_t) kpos] = x[i]; kpos = (kpos + 1) % NK;
+            if (kfill < NK) ++kfill;
+            if (++ksince >= hopK && kfill == NK) { ksince = 0; keyFrame (t0 + (i + 1) / fs - 0.5 * NK / fs); }
             if (fill < N) ++fill;
             if (++sinceHop >= hop && fill == N)
             {
                 sinceHop = 0;
-                for (int k = 0; k < N; ++k) buf[(size_t) k] = ring[(size_t) ((rpos + k) % N)];
+                for (int k = 0; k < N; ++k) { buf[(size_t) k] = ring[(size_t) ((rpos + k) % N)]; sbuf[(size_t) k] = sring[(size_t) ((rpos + k) % N)]; }
                 frame (t0 + (i + 1) / fs - 0.5 * N / fs);
             }
-        }
-    }
-    // a faster push for whole files: hop through the samples directly
-    void analyseFile (const std::vector<float>& mono)
-    {
-        for (size_t start = 0; start + (size_t) N <= mono.size(); start += (size_t) hop)
-        {
-            std::copy (mono.begin() + (long) start, mono.begin() + (long) start + N, buf.begin());
-            frame ((start + 0.5 * N) / fs);
         }
     }
     std::vector<Slice> slices() const
@@ -133,25 +145,92 @@ public:
         {
             if (a.n == 0) continue;
             Slice s; s.t = (float) (idx * kSlice); s.loud = (float) toDb (a.loud / a.n);
-            for (int b = 0; b < kBins; ++b) s.pow[(size_t) b] = (float) (a.pow[(size_t) b] / a.n);
+            for (int b = 0; b < kBins; ++b) { s.pow[(size_t) b] = (float) (a.pow[(size_t) b] / a.n); s.side[(size_t) b] = (float) (a.side[(size_t) b] / a.n); }
+            if (auto it = keyAcc.find (idx); it != keyAcc.end())
+                for (int k = 0; k < 36; ++k) { s.bass36[(size_t) k] = (float) it->second.bass[(size_t) k]; s.treb36[(size_t) k] = (float) it->second.treb[(size_t) k]; }
             double cs = 0; for (double c : a.chroma) cs += c;
             for (int c = 0; c < 12; ++c) s.chroma[(size_t) c] = (float) (cs > 0 ? a.chroma[(size_t) c] / cs : 0.0);
             out.push_back (s);
         }
         return out;
     }
-    void clear() { acc.clear(); fill = 0; sinceHop = 0; rpos = 0; std::fill (ring.begin(), ring.end(), 0.0f); }
-    void resetStream() { fill = 0; sinceHop = 0; rpos = 0; }   // a jump in the song: don't mix audio from before it into the next frame
+    void clear() { acc.clear(); keyAcc.clear(); fill = 0; sinceHop = 0; rpos = 0; std::fill (ring.begin(), ring.end(), 0.0f); std::fill (sring.begin(), sring.end(), 0.0f); resetKey(); }
+    void resetStream() { fill = 0; sinceHop = 0; rpos = 0; resetKey(); }   // a jump in the song: don't mix audio from before it into the next frame
     double seconds() const { return acc.empty() ? 0.0 : (double) acc.size() * kSlice; }
 
 private:
-    struct Acc { std::array<double, kBins> pow {}; std::array<double, 12> chroma {}; double loud = 0; int n = 0; };
+    struct Acc { std::array<double, kBins> pow {}, side {}; std::array<double, 12> chroma {}; double loud = 0; int n = 0; };
+    // ---- the key: frames of the long window; a median over 9 of them keeps notes and drops drum hits
+    struct KeyAcc { std::array<double, 36> bass {}, treb {}; };
+    struct Cand { int k[4]; float fr[4], w[4]; int bin; };
+    void resetKey() { kfill = ksince = kpos = 0; histN = 0; for (auto& t : histT) t = -1.0; }
+    void keyFrame (double tCentre)
+    {
+        for (int i = 0; i < NK; ++i) XK[(size_t) i] = { (double) kring[(size_t) ((kpos + i) % NK)] * winK[(size_t) i], 0.0 };
+        fftK.run (XK.data(), false);
+        auto& slot = hist[(size_t) (histN % 9)];
+        for (int k = 0; k < kmax; ++k) slot[(size_t) k] = (float) std::abs (XK[(size_t) k]);
+        histT[(size_t) (histN % 9)] = tCentre; ++histN;
+        if (histN < 9) return;
+        // the median frame, centred on the frame 4 back
+        const double tMid = histT[(size_t) ((histN - 5) % 9)];
+        if (tMid < 0) return;
+        med.resize ((size_t) kmax);
+        float v[9];
+        for (int k = 0; k < kmax; ++k) { for (int j = 0; j < 9; ++j) v[j] = hist[(size_t) j][(size_t) k]; std::nth_element (v, v + 4, v + 9); med[(size_t) k] = v[4]; }
+        auto& a = keyAcc[(int) std::floor (tMid / kSlice)];
+        // the bass note: the candidate whose harmonics are strongest
+        double best = 0, sum = 0; int bi = 0;
+        for (size_t j = 0; j < cand.size(); ++j)
+        {
+            const auto& cd = cand[j]; double s = 0;
+            for (int h = 0; h < 4; ++h) if (cd.k[h] + 1 < kmax && cd.k[h] * fs / NK < 800.0) s += cd.w[h] * (med[(size_t) cd.k[h]] * (1 - cd.fr[h]) + med[(size_t) cd.k[h] + 1] * cd.fr[h]);
+            sum += s; if (s > best) { best = s; bi = (int) j; }
+        }
+        const double clar = best / (sum / (double) cand.size() + 1e-12);
+        if (best > 0) a.bass[(size_t) cand[(size_t) bi].bin] += best * std::min (1.0, std::max (0.0, (clar - 1.0) / 2.0));
+        // the chords and melody: spectral peaks 200 Hz - 3.5 kHz, each counted at its note and as a possible harmonic (2nd-4th)
+        const int k0 = (int) (200.0 * NK / fs), k1 = std::min (kmax - 2, (int) (3500.0 * NK / fs));
+        float mx = 0; for (int k = k0 - 2; k <= k1 + 1; ++k) mx = std::max (mx, med[(size_t) k]);
+        if (mx <= 0) return;
+        peaks.clear();
+        for (int k = k0 - 1; k <= k1; ++k)
+        {
+            const float m0 = med[(size_t) k - 1], m1 = med[(size_t) k], m2 = med[(size_t) k + 1];
+            if (m1 > m0 && m1 >= m2 && m1 > mx * 0.01f)
+            {
+                const double la = std::log (m0 + 1e-12), lb = std::log (m1 + 1e-12), lc = std::log (m2 + 1e-12);
+                const double d = 0.5 * (la - lc) / (la - 2 * lb + lc - 1e-12);
+                peaks.push_back ({ (k + d) * fs / NK, std::exp (lb - 0.25 * (la - lc) * d) });
+            }
+        }
+        if (peaks.size() > 40) { std::partial_sort (peaks.begin(), peaks.begin() + 40, peaks.end(), [] (auto& p, auto& q) { return p.second > q.second; }); peaks.resize (40); }
+        std::array<double, 36> fv {}; double fs_ = 0;
+        const double hw[4] = { 1.0, 0.6, 0.36, 0.22 };
+        for (auto& [f, amp] : peaks)
+            for (int h = 0; h < 4; ++h)
+            {
+                const double pitch = 12.0 * std::log2 (f / (h + 1) / 440.0) + 69.0;
+                double pos = std::fmod (pitch * 3.0, 36.0); if (pos < 0) pos += 36.0;
+                const int k = (int) pos; const double r = pos - k;
+                fv[(size_t) (k % 36)] += amp * hw[h] * (1 - r); fv[(size_t) ((k + 1) % 36)] += amp * hw[h] * r;
+                fs_ += amp * hw[h];
+            }
+        if (fs_ > 0) for (int k = 0; k < 36; ++k) a.treb[(size_t) k] += fv[(size_t) k] / fs_ * std::sqrt (fs_);
+    }
+    int NK = 32768, hopK = 4096, kpos = 0, kfill = 0, ksince = 0, kmax = 0, histN = 0;
+    FFT<double> fftK; std::vector<std::complex<double>> XK; std::vector<float> winK, kring, med;
+    std::vector<std::vector<float>> hist; std::vector<double> histT; std::vector<Cand> cand;
+    std::vector<std::pair<double, double>> peaks;
+    std::map<int, KeyAcc> keyAcc;
     void frame (double tCentre)
     {
         if (tCentre < 0) return;
-        for (int i = 0; i < N; ++i) X[(size_t) i] = { (double) buf[(size_t) i] * win[(size_t) i], 0.0 };
+        // mid in the real part, side in the imaginary part: one FFT for both
+        for (int i = 0; i < N; ++i) X[(size_t) i] = { (double) buf[(size_t) i] * win[(size_t) i], (double) sbuf[(size_t) i] * win[(size_t) i] };
         fft.run (X.data(), false);
-        auto P = [&] (int k) { return std::norm (X[(size_t) k]) * norm; };
+        auto P = [&] (int k) { const auto a = X[(size_t) k], b = std::conj (X[(size_t) ((N - k) % N)]); return std::norm (0.5 * (a + b)) * norm; };
+        auto PS = [&] (int k) { const auto a = X[(size_t) k], b = std::conj (X[(size_t) ((N - k) % N)]); return std::norm (0.5 * (a - b)) * norm; };
         auto& a = acc[(int) std::floor (tCentre / kSlice)];
         double loud = 0;
         for (int k = 1; k <= N / 2; ++k)
@@ -163,22 +242,24 @@ private:
         for (int b = 0; b < kBins; ++b)
         {
             const int k0 = lo[(size_t) b], k1 = std::min (hi[(size_t) b], N / 2);
-            double v;
-            if (k1 > k0) { v = 0; for (int k = k0; k < k1; ++k) v += P (k); v /= (k1 - k0); }
-            else { const double c = centre[(size_t) b]; const int k = (int) c; const double fr = c - k; v = P (k) * (1 - fr) + P (std::min (k + 1, N / 2)) * fr; }
-            a.pow[(size_t) b] += v;
+            double v, vs;
+            if (k1 > k0) { v = vs = 0; for (int k = k0; k < k1; ++k) { v += P (k); vs += PS (k); } v /= (k1 - k0); vs /= (k1 - k0); }
+            else { const double c = centre[(size_t) b]; const int k = (int) c; const double fr = c - k, k2 = std::min (k + 1, N / 2);
+                   v = P (k) * (1 - fr) + P ((int) k2) * fr; vs = PS (k) * (1 - fr) + PS ((int) k2) * fr; }
+            a.pow[(size_t) b] += v; a.side[(size_t) b] += vs;
         }
         a.loud += loud; ++a.n;
     }
     double fs = 48000, norm = 1; int N = 8192, hop = 2048, fill = 0, sinceHop = 0, rpos = 0;
     FFT<double> fft; std::vector<std::complex<double>> X;
-    std::vector<float> win, buf, ring; std::vector<int> lo, hi, pc; std::vector<double> centre, kw;
+    std::vector<float> win, buf, ring, sbuf, sring; std::vector<int> lo, hi, pc; std::vector<double> centre, kw;
     std::map<int, Acc> acc;
 };
 
 // ---------------------------------------------------------------- key
 struct Key { int tonic = -1; bool minor = true; float confidence = 0; };   // tonic: 0 = C
-inline const char* noteName (int pc) { static const char* n[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" }; return pc >= 0 ? n[pc % 12] : "?"; }
+// spelled as on the Camelot wheel (Mixed In Key, DJ software): Db, Eb, Ab, Bb; F# stays F#
+inline const char* noteName (int pc) { static const char* n[12] = { "C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" }; return pc >= 0 ? n[pc % 12] : "?"; }
 inline std::string keyName (const Key& k) { return k.tonic < 0 ? std::string ("?") : std::string (noteName (k.tonic)) + (k.minor ? " MIN" : " MAJ"); }
 
 inline Key findKey (const std::vector<Slice>& s)
@@ -208,6 +289,102 @@ inline Key findKey (const std::vector<Slice>& s)
     k.confidence = (float) std::clamp (0.5 + (best - second) * 4.0, 0.0, 1.0) * (float) std::clamp (best, 0.0, 1.0);
     return k;
 }
+// ---- the key from the bass and the chords (1.7): the scale from both, the tonic mostly from the bass
+inline int camelotNumber (const Key& k) { if (k.tonic < 0) return 0; const int t = k.minor ? k.tonic : (k.tonic + 9) % 12; return (7 * t + 4) % 12 + 1; }
+inline std::string camelot (const Key& k) { return k.tonic < 0 ? std::string() : std::to_string (camelotNumber (k)) + (k.minor ? "A" : "B"); }
+inline double keyCorr (const std::array<double, 12>& a, const double* p, int t)
+{
+    double ma = 0, mb = 0; for (int i = 0; i < 12; ++i) { ma += a[(size_t) i]; mb += p[i]; } ma /= 12; mb /= 12;
+    double ab = 0, aa = 0, bb_ = 0;
+    for (int i = 0; i < 12; ++i) { const double x = a[(size_t) ((i + t) % 12)] - ma, y = p[i] - mb; ab += x * y; aa += x * x; bb_ += y * y; }
+    return ab / std::sqrt (aa * bb_ + 1e-30);
+}
+struct KeyScores { std::array<double, 24> s {}; double cents = 0; std::array<double, 12> tb {}, bb {}; };   // 0-11 major C..B, 12-23 minor
+// wb: how much the bass counts (2 when there's a real bass line; less in parts without one)
+inline KeyScores scoreKeys (const std::array<double, 36>& bass36, const std::array<double, 36>& treb36, double wb = 2.0)
+{
+    KeyScores r;
+    // tuning: where within the semitone the chords' energy sits
+    double re = 0, im = 0;
+    for (int k = 0; k < 36; ++k) { const double a = 2.0 * kPi * (k % 3) / 3.0; re += treb36[(size_t) k] * std::cos (a); im += treb36[(size_t) k] * std::sin (a); }
+    r.cents = std::atan2 (im, re) / (2.0 * kPi) * 100.0;
+    auto fold = [&] (const std::array<double, 36>& c)
+    {
+        std::array<double, 36> t {}; const double sh = -r.cents / 100.0 * 3.0;
+        for (int k = 0; k < 36; ++k)
+        {
+            double src = std::fmod (k - sh, 36.0); if (src < 0) src += 36.0;
+            const int i0 = (int) src; const double fr = src - i0;
+            t[(size_t) k] = c[(size_t) (i0 % 36)] * (1 - fr) + c[(size_t) ((i0 + 1) % 36)] * fr;
+        }
+        std::array<double, 12> o {};
+        for (int n = 0; n < 12; ++n) o[(size_t) n] = t[(size_t) ((3 * n + 35) % 36)] + t[(size_t) (3 * n)] + t[(size_t) (3 * n + 1)];
+        return o;
+    };
+    const auto tb = fold (treb36), bb = fold (bass36);
+    r.tb = tb; r.bb = bb;
+    // the scale (chords and melody), and the roots a bass line plays in a key (the tonic most)
+    static const double scMaj[12] = { 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1 }, scMin[12] = { 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0 };
+    static const double bMaj[12] = { 1.0, 0, 0.35, 0, 0.3, 0.7, 0, 0.7, 0, 0.6, 0, 0.1 }, bMin[12] = { 1.0, 0, 0.15, 0.6, 0, 0.6, 0, 0.5, 0.7, 0, 0.6, 0.05 };
+    for (int t = 0; t < 12; ++t)
+    {
+        r.s[(size_t) t] = keyCorr (tb, scMaj, t) + wb * keyCorr (bb, bMaj, t);
+        r.s[(size_t) (12 + t)] = keyCorr (tb, scMin, t) + wb * keyCorr (bb, bMin, t) + 0.1;   // EDM leans minor
+    }
+    return r;
+}
+// prefer (a section): the song's key gets 'bonus', so a section keeps it unless it clearly moves to another key
+inline Key keyFromFeatures (const std::array<double, 36>& bass36, const std::array<double, 36>& treb36, const Key* prefer = nullptr, double bonus = 0, double wb = 2.0)
+{
+    double tot = 0; for (int k = 0; k < 36; ++k) tot += bass36[(size_t) k] + treb36[(size_t) k];
+    Key key; if (tot <= 0) return key;
+    auto r = scoreKeys (bass36, treb36, wb);
+    if (prefer != nullptr && prefer->tonic >= 0)
+        for (int i = 0; i < 24; ++i) { Key k; k.tonic = i % 12; k.minor = i >= 12; if (camelotNumber (k) == camelotNumber (*prefer)) r.s[(size_t) i] += bonus; }
+    int bi = 0; for (int i = 1; i < 24; ++i) if (r.s[(size_t) i] > r.s[(size_t) bi]) bi = i;
+    key.tonic = bi % 12; key.minor = bi >= 12;
+    // minor or its relative major (the same notes, so the same Camelot number and the same shift): the EDM profiles
+    // (Faraldo et al.) of the chords, and which of the two tonics the bass plays more
+    {
+        static const double eMaj[12] = { 1., 0.2875, 0.5020, 0.4048, 0.6050, 0.5614, 0.3205, 0.7966, 0.3159, 0.4506, 0.4202, 0.3889 };
+        static const double eMin[12] = { 1., 0.3096, 0.4415, 0.5827, 0.3262, 0.4948, 0.2889, 0.7804, 0.4328, 0.2903, 0.5331, 0.3217 };
+        static const double bMaj[12] = { 1.0, 0, 0.35, 0, 0.3, 0.7, 0, 0.7, 0, 0.6, 0, 0.1 }, bMin[12] = { 1.0, 0, 0.15, 0.6, 0, 0.6, 0, 0.5, 0.7, 0, 0.6, 0.05 };
+        const int tm = key.minor ? key.tonic : (key.tonic + 9) % 12, tM = (tm + 3) % 12;
+        double bs = 0; for (double v : r.bb) bs += v;
+        const double d = keyCorr (r.tb, eMin, tm) - keyCorr (r.tb, eMaj, tM) + 0.5 * (keyCorr (r.bb, bMin, tm) - keyCorr (r.bb, bMaj, tM))
+                       + 2.0 * (r.bb[(size_t) tm] - r.bb[(size_t) tM]) / (bs + 1e-30) + 0.2;
+        key.minor = d > 0; key.tonic = key.minor ? tm : tM;
+    }
+    // how sure: the lead over the best key with another Camelot number (that would change the shift)
+    double other = -1e9;
+    for (int i = 0; i < 24; ++i) { Key k; k.tonic = i % 12; k.minor = i >= 12; if (camelotNumber (k) != camelotNumber (key)) other = std::max (other, r.s[(size_t) i]); }
+    key.confidence = (float) std::clamp ((r.s[(size_t) bi] - other) / 0.3, 0.0, 1.0);
+    return key;
+}
+inline bool hasKeyFeatures (const std::vector<Slice>& s) { for (const auto& x : s) for (float v : x.treb36) if (v > 0) return true; return false; }
+// the key of the slices in [t0, t1): the 1.7 reading when the slices have it, else the old one
+inline Key keyOfSlices (const std::vector<Slice>& s, double t0, double t1, const Key* prefer = nullptr, double bonus = 0)
+{
+    if (! hasKeyFeatures (s))
+    {
+        std::vector<Slice> in; for (const auto& x : s) if (x.t >= t0 - 1e-6 && x.t < t1 - 1e-6) in.push_back (x);
+        return in.size() >= 8 ? findKey (in) : Key();
+    }
+    std::array<double, 36> b {}, tr {}; int n = 0; double bs = 0;
+    for (const auto& x : s) if (x.t >= t0 - 1e-6 && x.t < t1 - 1e-6) { ++n; for (int k = 0; k < 36; ++k) { b[(size_t) k] += x.bass36[(size_t) k]; tr[(size_t) k] += x.treb36[(size_t) k]; bs += x.bass36[(size_t) k]; } }
+    if (n < 8) return Key();
+    double wb = 2.0;
+    if (prefer != nullptr)
+    {
+        // a part of the song: its bass counts as much as there is of it (an intro or break held on a pad has no bass line to go by)
+        std::vector<double> per; per.reserve (s.size());
+        for (const auto& x : s) { double v = 0; for (float q : x.bass36) v += q; per.push_back (v); }
+        std::nth_element (per.begin(), per.begin() + (long) (per.size() * 3 / 4), per.end());
+        const double ratio = bs / n / (per[per.size() * 3 / 4] + 1e-30);
+        wb = 2.0 * std::min (1.0, ratio * ratio);
+    }
+    return keyFromFeatures (b, tr, prefer, bonus, wb);
+}
 // semitones to move the reference's low end into your key (the shorter way round); major keys count as their relative minor
 inline int keyShift (const Key& mine, const Key& ref)
 {
@@ -222,12 +399,21 @@ enum SectionType { kIntro = 0, kBuild, kDrop, kBreak, kOutro, kFull };
 inline const char* typeName (int t) { static const char* n[] = { "INTRO", "BUILD", "DROP", "BREAK", "OUTRO", "FULL" }; return n[std::clamp (t, 0, 5)]; }
 struct Section
 {
-    int type = kFull, index = 1;      // e.g. DROP 2
+    int type = kFull, index = 1;      // e.g. DROP 2 (sections of one kind in a row share the number: a drop split in two is still DROP 2)
+    int part = 0;                     // 0, then 1, 2... for the next sections of the same kind in a row ("DROP 2 B")
     bool numbered = false;            // more than one of its kind: show the number
     double t0 = 0, t1 = 0;
     Spec pow {};                      // typical spectrum (its loudest half), linear power
+    Spec side {};                     // the same for the side
+    Key key;                          // this section's own key
     float loud = -120;                // loudness of its loudest half, dB (for level matching)
-    std::string name() const { return type == kFull ? std::string ("WHOLE TRACK") : std::string (typeName (type)) + (numbered ? " " + std::to_string (index) : std::string()); }
+    std::string id, label;            // id: stays the same when the section is renamed or moved; label: a name the user gave it
+    std::string autoName() const
+    {
+        if (type == kFull) return "WHOLE TRACK";
+        return std::string (typeName (type)) + (numbered ? " " + std::to_string (index) : std::string()) + (part > 0 ? " " + std::string (1, (char) ('A' + part)) : std::string());
+    }
+    std::string name() const { return label.empty() ? autoName() : label; }
 };
 
 // the loudest half of the slices in [t0, t1), averaged
@@ -241,16 +427,20 @@ inline float typicalLoudness (const std::vector<Slice>& s, double t0, double t1)
     double a = 0; int n = 0; for (double v : p) if (v >= gate) { a += v; ++n; }
     return (float) toDb (n ? a / n : all);
 }
-inline Spec typicalSpectrum (const std::vector<Slice>& s, double t0, double t1)
+inline Spec typicalSpectrum (const std::vector<Slice>& s, double t0, double t1, bool side = false)
 {
     std::vector<const Slice*> in;
     for (const auto& x : s) if (x.t >= t0 - 1e-6 && x.t < t1 - 1e-6) in.push_back (&x);
     Spec out {}; if (in.empty()) return out;
     std::sort (in.begin(), in.end(), [] (auto* a, auto* b) { return a->loud > b->loud; });
     const size_t n = std::max<size_t> (1, (in.size() + 1) / 2);
-    for (size_t i = 0; i < n; ++i) for (int b = 0; b < kBins; ++b) out[(size_t) b] += in[i]->pow[(size_t) b] / (float) n;
+    for (size_t i = 0; i < n; ++i) for (int b = 0; b < kBins; ++b) out[(size_t) b] += (side ? in[i]->side : in[i]->pow)[(size_t) b] / (float) n;
     return out;
 }
+// the key of the slices in [t0, t1)
+inline Key keyBetween (const std::vector<Slice>& s, double t0, double t1) { return keyOfSlices (s, t0, t1); }
+constexpr double kSectionKeyBonus = 0.5;   // how much more a section needs to read as another key than the song's
+
 
 struct TrackInfo
 {
@@ -259,8 +449,34 @@ struct TrackInfo
     Section whole;                     // the whole track
     Key key;
     double length = 0;
+    bool hasSide = true;               // false: analysed by 1.5 or earlier (no side spectrum kept)
+    bool keyOld = false;               // the key was read the 1.6 way (no bass and chord features kept): less reliable
+    bool keySet = false;               // the key was set by you, not detected
+    double barLen = 0, barPhase = 0;   // the bar grid (seconds): a bar starts at barPhase + k * barLen. 0: unknown
+    float bpm = 0;
     bool valid() const { return ! slices.empty(); }
 };
+
+// spectra, side, loudness and key of a section, from the slices
+inline void fillSection (const std::vector<Slice>& s, Section& sec, const Key* songKey = nullptr)
+{
+    const double t1 = sec.type == kFull ? 1e9 : sec.t1;
+    sec.pow = typicalSpectrum (s, sec.t0, t1); sec.side = typicalSpectrum (s, sec.t0, t1, true);
+    sec.loud = typicalLoudness (s, sec.t0, t1); sec.key = keyOfSlices (s, sec.t0, t1, songKey, kSectionKeyBonus);
+}
+
+// DROP 1, BREAK, DROP 2, DROP 2 B...: a kind's number goes up each time it comes back after another kind
+inline void numberSections (std::vector<Section>& out)
+{
+    int counts[6] = {}; int prevType = -1;
+    for (auto& sec : out)
+    {
+        if (sec.type != prevType) { sec.index = ++counts[sec.type]; sec.part = 0; }
+        else { sec.index = counts[sec.type]; sec.part = (&sec - &out.front()) > 0 ? (&sec - 1)->part + 1 : 0; }
+        prevType = sec.type;
+    }
+    for (auto& sec : out) sec.numbered = counts[sec.type] > 1;
+}
 
 inline void analyseTrack (TrackInfo& tr)
 {
@@ -268,10 +484,9 @@ inline void analyseTrack (TrackInfo& tr)
     std::sort (s.begin(), s.end(), [] (const Slice& a, const Slice& b) { return a.t < b.t; });
     tr.sections.clear();
     tr.length = s.empty() ? 0.0 : s.back().t + kSlice;
-    tr.whole = Section(); tr.whole.type = kFull; tr.whole.t0 = 0; tr.whole.t1 = tr.length;
-    tr.whole.pow = typicalSpectrum (s, 0, tr.length + 1);
-    tr.whole.loud = typicalLoudness (s, 0, tr.length + 1);
-    tr.key = findKey (s);
+    tr.whole = Section(); tr.whole.type = kFull; tr.whole.t0 = 0; tr.whole.t1 = tr.length; tr.whole.id = "WHOLE TRACK";
+    tr.key = keyOfSlices (s, -1.0, 1e9); tr.keyOld = ! hasKeyFeatures (s);
+    fillSection (s, tr.whole); tr.whole.key = tr.key;
     if (s.size() < 8) { tr.sections.push_back (tr.whole); return; }
     // loudness on the slice grid (gaps: nearest heard slice), smoothed over 4 s
     const int G = (int) std::ceil (tr.length / kSlice);
@@ -341,10 +556,119 @@ inline void analyseTrack (TrackInfo& tr)
         }
         out.push_back (sec);
     }
-    int counts[6] = {};
-    for (auto& sec : out) { sec.index = ++counts[sec.type]; sec.pow = typicalSpectrum (s, sec.t0, sec.t1); sec.loud = typicalLoudness (s, sec.t0, sec.t1); }
-    for (auto& sec : out) sec.numbered = counts[sec.type] > 1;
+    for (auto& sec : out) fillSection (s, sec, &tr.key);
+    numberSections (out);
+    for (auto& sec : out) sec.id = sec.autoName();     // automatic sections are known by their names (as in 1.4 and earlier)
     tr.sections = out;
+}
+
+// sections the user laid out: boundaries, names and kinds of their own; spectra and loudness from the slices
+struct LayoutSec { std::string id, label; int type = kDrop; double t0 = 0, t1 = 0; };
+inline void applyLayout (TrackInfo& tr, const std::vector<LayoutSec>& lay)
+{
+    if (lay.empty() || ! tr.valid()) return;
+    std::vector<Section> out;
+    for (auto& l : lay)
+    {
+        Section sec; sec.type = std::clamp (l.type, (int) kIntro, (int) kOutro); sec.t0 = l.t0; sec.t1 = l.t1; sec.id = l.id; sec.label = l.label;
+        fillSection (tr.slices, sec, &tr.key);
+        out.push_back (sec);
+    }
+    std::sort (out.begin(), out.end(), [] (const Section& a, const Section& b) { return a.t0 < b.t0; });
+    out.front().t0 = 0; out.back().t1 = tr.length;
+    numberSections (out);
+    tr.sections = out;
+}
+
+// ---------------------------------------------------------------- the bar grid (for snapping section edges)
+// how strongly each moment starts a new low-end hit (kicks, mostly): the rise of the energy under 150 Hz, every 'hop' samples
+struct OnsetEnv
+{
+    // kicks (under 150 Hz) and snares and hats (over 3 kHz) together, so a half-time kick doesn't halve the tempo
+    void prepare (double fs)
+    {
+        hop = std::max (64, (int) std::lround (fs * 0.0116)); hopSec = hop / fs;
+        a = 1.0 - std::exp (-2.0 * 3.141592653589793 * 150.0 / fs); ah = 1.0 - std::exp (-2.0 * 3.141592653589793 * 3000.0 / fs);
+        env.clear(); y1 = y2 = h1 = acc = acch = 0; cnt = 0; last = lasth = 0;
+    }
+    void push (const float* x, int n)
+    {
+        for (int i = 0; i < n; ++i)
+        {
+            y1 += a * (x[i] - y1); y2 += a * (y1 - y2);
+            h1 += ah * (x[i] - h1); const double hp = x[i] - h1;
+            acc += y2 * y2; acch += hp * hp;
+            if (++cnt == hop)
+            {
+                const double e = 10.0 * std::log10 (acc / hop + 1e-12), eh = 10.0 * std::log10 (acch / hop + 1e-12);
+                env.push_back ((float) (std::max (0.0, e - last) + std::max (0.0, eh - lasth))); last = e; lasth = eh; acc = acch = 0; cnt = 0;
+            }
+        }
+    }
+    std::vector<float> env; double hopSec = 0;
+private:
+    int hop = 512, cnt = 0; double a = 0, ah = 0, y1 = 0, y2 = 0, h1 = 0, acc = 0, acch = 0, last = 0, lasth = 0;
+};
+
+// the tempo (85 - 185 BPM, favouring the faster of two that fit) and where bars start, assuming 4/4
+// and that the first drop starts on a bar
+inline void estimateBars (TrackInfo& tr, const std::vector<float>& env, double hopSec)
+{
+    tr.barLen = tr.barPhase = 0; tr.bpm = 0;
+    const int N = (int) env.size();
+    if (N < 400 || hopSec <= 0) return;
+    std::vector<double> e (env.begin(), env.end());
+    double mean = 0; for (double x : e) mean += x; mean /= N;
+    for (auto& x : e) x -= mean;
+    auto score = [&] (double lag)    // autocorrelation at a fractional lag, over a few multiples (bars line up too)
+    {
+        double s = 0;
+        for (int m = 1; m <= 4; ++m)
+        {
+            const double L = lag * m; const int li = (int) L; const double fr = L - li;
+            if (li + 1 >= N) break;
+            double a = 0;
+            for (int i = 0; i + li + 1 < N; ++i) a += e[(size_t) i] * (e[(size_t) (i + li)] * (1 - fr) + e[(size_t) (i + li + 1)] * fr);
+            s += a / (m == 1 ? 1.0 : 2.0);
+        }
+        return s;
+    };
+    double best = -1e30, bestLag = 0;
+    for (double bpm = 85; bpm <= 185; bpm += 0.25)
+    {
+        const double lag = 60.0 / bpm / hopSec, sc = score (lag);
+        if (sc > best) { best = sc; bestLag = lag; }
+    }
+    double bpm = 60.0 / (bestLag * hopSec);
+    if (bpm * 2 <= 185 && score (bestLag / 2) > 0.7 * best) { bpm *= 2; bestLag /= 2; }
+    // round to a tidy tempo when it's close (most electronic music is in whole BPM)
+    if (std::abs (bpm - std::round (bpm)) < 0.3) { bpm = std::round (bpm); bestLag = 60.0 / bpm / hopSec; }
+    // beat phase: where the hits line up best
+    double bestP = 0, bestS = -1e30;
+    for (double ph = 0; ph < bestLag; ph += 0.25)
+    {
+        double s = 0;
+        for (double t = ph; t < N - 1; t += bestLag) { const int i = (int) t; const double fr = t - i; s += e[(size_t) i] * (1 - fr) + e[(size_t) (i + 1)] * fr; }
+        if (s > bestS) { bestS = s; bestP = ph; }
+    }
+    const double beat = bestLag * hopSec, bar = 4 * beat;
+    double phase = bestP * hopSec;
+    // which of the four beats starts the bar: the one nearest the first drop's start (or the loudest section's)
+    const Section* anchor = nullptr;
+    for (auto& s : tr.sections) if (s.type == kDrop) { anchor = &s; break; }
+    if (anchor == nullptr) for (auto& s : tr.sections) if (anchor == nullptr || s.loud > anchor->loud) anchor = &s;
+    if (anchor != nullptr && anchor->t0 > 0)
+    {
+        const double k = std::round ((anchor->t0 - phase) / beat);
+        phase = phase + k * beat;
+    }
+    tr.bpm = (float) bpm; tr.barLen = bar; tr.barPhase = std::fmod (std::fmod (phase, bar) + bar, bar);
+}
+// a time moved to the nearest bar line (or to the analysis grid of half a second when the bars are unknown or snapping is off)
+inline double snapTime (const TrackInfo& tr, double t, bool bars)
+{
+    if (bars && tr.barLen > 0) return tr.barPhase + std::round ((t - tr.barPhase) / tr.barLen) * tr.barLen;
+    return std::round (t / kSlice) * kSlice;
 }
 
 // ---------------------------------------------------------------- the match curve
@@ -390,13 +714,17 @@ inline Spec tame (const Spec& db, double fromBin)
 
 inline double tiltDb (int b) { return (b - hzBin (1000.0)) * 4.5 / kPerOct; }
 // reference minus yours, level-matched over the middle of the spectrum; bins where either is (near) silent count less
-inline Spec difference (const Spec& yoursDb, const Spec& refDb)
+inline double midOffset (const Spec& yoursDb, const Spec& refDb)
+{
+    double m = 0; int n = 0;
+    for (int b = 0; b < kBins; ++b) { const double f = binHz (b); if (f > 100 && f < 6000) { m += refDb[(size_t) b] - yoursDb[(size_t) b]; ++n; } }
+    return m / std::max (1, n);
+}
+inline Spec difference (const Spec& yoursDb, const Spec& refDb, const double* offset = nullptr)
 {
     Spec d {}; const float ym = *std::max_element (yoursDb.begin(), yoursDb.end()), rm = *std::max_element (refDb.begin(), refDb.end());
     double ytMax = -300; for (int b = 0; b < kBins; ++b) ytMax = std::max (ytMax, yoursDb[(size_t) b] + tiltDb (b));
-    double m = 0; int n = 0;
-    for (int b = 0; b < kBins; ++b) { const double f = binHz (b); if (f > 100 && f < 6000) { m += refDb[(size_t) b] - yoursDb[(size_t) b]; ++n; } }
-    m /= std::max (1, n);
+    const double m = offset ? *offset : midOffset (yoursDb, refDb);
     for (int b = 0; b < kBins; ++b)
     {
         const double q = std::min (yoursDb[(size_t) b] - (ym - 75.0), refDb[(size_t) b] - (rm - 75.0));   // how far above "silent"
@@ -575,7 +903,9 @@ class Convolver
 {
 public:
     using C = std::complex<float>;
-    struct Filter { std::vector<C> H; int parts = 0; };                  // parts * 2B bins
+    // H: the filter for both channels. Mid/side: H = (mid + side) / 2 and Hd = (mid - side) / 2, applied to z = mid + j side
+    // as H z + Hd conj(z), which gives mid * hMid + j side * hSide in one complex convolution
+    struct Filter { std::vector<C> H, Hd; int parts = 0; };                  // parts * 2B bins
 
     void prepare (int blockSize, int partitions)
     {
@@ -598,7 +928,15 @@ public:
         }
         return f;
     }
+    Filter makeFilterMS (const std::vector<float>& irMid, const std::vector<float>& irSide) const
+    {
+        std::vector<float> a (irMid.size()), d (irMid.size());
+        for (size_t i = 0; i < irMid.size(); ++i) { const float s = i < irSide.size() ? irSide[i] : 0.0f; a[i] = 0.5f * (irMid[i] + s); d[i] = 0.5f * (irMid[i] - s); }
+        Filter f = makeFilter (a); f.Hd = makeFilter (d).H;
+        return f;
+    }
     int latency() const { return B; }
+    bool fading() const { return fade > 0; }
     // in place, any block size. f: the filter to use now (nullptr = pass through, delayed by the latency)
     void process (float* l, float* r, int n, const Filter* f)
     {
@@ -626,6 +964,12 @@ private:
             const C* x = fdl.data() + (size_t) (((slot - p + P) % P) * N2);
             const C* h = f->H.data() + (size_t) (p * N2);
             for (int k = 0; k < N2; ++k) out[(size_t) k] += x[k] * h[k];
+            if (! f->Hd.empty())
+            {
+                const C* hd = f->Hd.data() + (size_t) (p * N2);
+                out[0] += std::conj (x[0]) * hd[0];
+                for (int k = 1; k < N2; ++k) out[(size_t) k] += std::conj (x[N2 - k]) * hd[k];
+            }
         }
         fft.run (out.data(), true);
     }
@@ -746,6 +1090,7 @@ public:
         {
             const double k = kw[c].run (x[c]); kp += k * k;
             const double lo = lo2[c].run (lo1[c].run (x[c])), hi = hi2[c].run (hi1[c].run (x[c]));
+            lowNow[c] = lo;
             cur.low += lo * lo; cur.high += hi * hi; cur.all += (double) x[c] * x[c];
             hist[c][(size_t) hp_] = x[c];
         }
@@ -758,6 +1103,8 @@ public:
             }
         const double m = 0.5 * (l + r), sd = 0.5 * (l - r);
         cur.mid += m * m; cur.side += sd * sd; cur.k += kp;
+        cur.lr += (double) l * r; cur.ll += (double) l * l; cur.rr += (double) r * r;
+        { const double lm = 0.5 * (lowNow[0] + lowNow[1]), ls = 0.5 * (lowNow[0] - lowNow[1]); cur.lowM += lm * lm; cur.lowS += ls * ls; }
         if (++curN >= blockLen) { cur.n = curN; ring[(size_t) pos] = cur; pos = (pos + 1) % 30; filled = std::min (filled + 1, 30); cur = Block(); curN = 0; }
     }
     // read on the audio thread after a block, publish as plain numbers
@@ -765,6 +1112,10 @@ public:
     double shortTermLufs() const { Block s = sum (30); return s.n ? -0.691 + toDb (s.k / s.n) : -120; }
     double truePeakDb() const { return toDb (tpMax * tpMax); }
     double widthPct() const { Block s = sum (30); return s.mid + s.side > 1e-12 ? 100.0 * s.side / (s.mid + s.side) : 0.0; }
+    // the low end (under 150 Hz): how much of it is in the sides
+    double lowWidthPct() const { Block s = sum (30); return s.lowM + s.lowS > 1e-12 ? 100.0 * s.lowS / (s.lowM + s.lowS) : 0.0; }
+    // correlation of left and right: +1 mono, 0 unrelated, -1 out of phase
+    double correlation() const { Block s = sum (30); return s.ll * s.rr > 1e-18 ? s.lr / std::sqrt (s.ll * s.rr) : 1.0; }
     double bandDb (int band) const     // 0 low (<150 Hz), 1 mid, 2 high (>5 kHz), relative to the whole
     {
         Block s = sum (30); if (s.all <= 1e-12) return -60;
@@ -772,17 +1123,17 @@ public:
         return toDb (v / s.all);
     }
 private:
-    struct Block { double k = 0, low = 0, high = 0, all = 0, mid = 0, side = 0; int n = 0; };
+    struct Block { double k = 0, low = 0, high = 0, all = 0, mid = 0, side = 0, lr = 0, ll = 0, rr = 0, lowM = 0, lowS = 0; int n = 0; };
     Block sum (int blocks) const
     {
         Block s; const int nb = std::min (blocks, filled);
-        for (int i = 0; i < nb; ++i) { const auto& b = ring[(size_t) ((pos - 1 - i + 30) % 30)]; s.k += b.k; s.low += b.low; s.high += b.high; s.all += b.all; s.mid += b.mid; s.side += b.side; s.n += b.n; }
+        for (int i = 0; i < nb; ++i) { const auto& b = ring[(size_t) ((pos - 1 - i + 30) % 30)]; s.k += b.k; s.low += b.low; s.high += b.high; s.all += b.all; s.mid += b.mid; s.side += b.side; s.lr += b.lr; s.ll += b.ll; s.rr += b.rr; s.lowM += b.lowM; s.lowS += b.lowS; s.n += b.n; }
         return s;
     }
     double fs = 48000; int blockLen = 4800, pos = 0, filled = 0, curN = 0, hp_ = 0;
     KWeight kw[2]; KWeight::BQ lo1[2] {}, lo2[2] {}, hi1[2] {}, hi2[2] {};
     std::array<Block, 30> ring {}; Block cur;
-    float tpc[4][12] {}; std::array<std::array<float, 12>, 2> hist {}; double tpMax = 0;
+    float tpc[4][12] {}; std::array<std::array<float, 12>, 2> hist {}; double tpMax = 0; double lowNow[2] {};
 };
 
 // FIR length for a sample rate (about 0.34 s: enough for 1/24-octave detail down to ~60 Hz)

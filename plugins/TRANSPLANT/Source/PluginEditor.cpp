@@ -257,6 +257,18 @@ struct KeyDrawer : public Drawer, private juce::Timer
         modeBtn[2].setTooltip ("OFF: compare the reference's low end as it is, like an ordinary match EQ.");
         modeAtt = std::make_unique<juce::ParameterAttachment> (*mode, [this] (float v) { for (int i = 0; i < 3; ++i) modeBtn[i].setToggleState ((int) std::lround (v) == i, juce::dontSendNotification); repaint(); });
         modeAtt->sendInitialUpdate();
+        // SHIFT BY: the whole songs' keys, or each section's own (for songs that change key)
+        auto* basis = p.apvts.getParameter ("keyBasis");
+        const char* bn[2] = { "WHOLE SONG", "EACH SECTION" };
+        for (int i = 0; i < 2; ++i)
+        {
+            auto& b = basisBtn[i]; b.setButtonText (bn[i]); styleSeg (b); addAndMakeVisible (b);
+            b.onClick = [basis, i] { basis->setValueNotifyingHost ((float) i); };
+        }
+        basisBtn[0].setTooltip ("SHIFT BY WHOLE SONG: one shift for every section, from the keys of the whole songs.");
+        basisBtn[1].setTooltip ("SHIFT BY EACH SECTION: each section's own key against the key of the reference's matching part, for songs that change key. Where a section's key isn't clear, the whole songs' keys are used.");
+        basisAtt = std::make_unique<juce::ParameterAttachment> (*basis, [this] (float v) { basisBtn[0].setToggleState (v < 0.5f, juce::dontSendNotification); basisBtn[1].setToggleState (v >= 0.5f, juce::dontSendNotification); repaint(); });
+        basisAtt->sendInitialUpdate();
         auto* sh = p.apvts.getParameter ("keyShift");
         for (auto* b : { &dn, &up }) { styleSeg (*b); addAndMakeVisible (*b); }
         dn.onClick = [sh] { sh->setValueNotifyingHost (sh->convertTo0to1 (juce::jlimit (-6.0f, 6.0f, sh->convertFrom0to1 (sh->getValue()) - 1))); };
@@ -265,52 +277,144 @@ struct KeyDrawer : public Drawer, private juce::Timer
     }
     void timerCallback() override
     {
-        const bool manual = (int) proc.apvts.getRawParameterValue ("keyMode")->load() == 1;
-        dn.setVisible (manual); up.setVisible (manual);
+        const int mode = (int) proc.apvts.getRawParameterValue ("keyMode")->load();
+        dn.setVisible (mode == 1); up.setVisible (mode == 1);
+        for (auto& b : basisBtn) b.setEnabled (mode == 0);
         repaint();
     }
     void resized() override
     {
-        zone.setBounds (400, 44, 90, 92);
-        for (int i = 0; i < 3; ++i) modeBtn[i].setBounds (500, 44 + i * 30, 72, 26);
-        dn.setBounds (300, 108, 26, 22); up.setBounds (330, 108, 26, 22);
+        zone.setBounds (468, 44, 90, 92);
+        for (int i = 0; i < 3; ++i) modeBtn[i].setBounds (574, 44 + i * 30, 88, 26);
+        basisBtn[0].setBounds (468, 164, 96, 26); basisBtn[1].setBounds (566, 164, 96, 26);
+        dn.setBounds (384, 112, 26, 22); up.setBounds (414, 112, 26, 22);
+    }
+    // the section on the display (its own keys and the shift it gets)
+    void setView (const TransplantProcessor::View* v)
+    {
+        has = v != nullptr && v->name != "WHOLE TRACK";
+        if (has) { secName = v->name; kMine = v->keyMine; kRef = v->keyRef; camMine = v->camMine; camRef = v->camRef; cMine = v->confMine; cRef = v->confRef; secShift = v->shift; refSec = v->refLabel.fromFirstOccurrenceOf ("AUTO: ", false, false); }
     }
     void paint (juce::Graphics& g) override
     {
+        using namespace juce;
         paintFrame (g);
         const auto s = proc.snapshot();
-        auto col = [&] (int x, const juce::String& l, const juce::String& big, const juce::String& small, juce::Colour c)
-        {
-            g.setFont (lnf.title (10.0f, 0.18f)); g.setColour (dim); g.drawText (l, x, 48, 120, 14, juce::Justification::centredLeft);
-            g.setFont (lnf.title (28.0f, 0.04f)); g.setColour (c); g.drawText (big, x, 64, 140, 36, juce::Justification::centredLeft);
-            g.setFont (lnf.body (10.5f)); g.setColour (dim); g.drawText (small, x, 100, 140, 14, juce::Justification::centredLeft);
-        };
-        col (18, "YOUR TRACK", s.mineKey.isNotEmpty() ? s.mineKey : juce::String ("--"), s.mineKey.isNotEmpty() ? "detected " + juce::String (juce::roundToInt (s.mineConf * 100)) + "%" : "not learned yet", text);
-        juce::String rk = "--", rsmall = "no reference yet";
-        if (! s.refs.empty()) { rk = s.refs[0].key; rsmall = s.refs.size() > 1 ? juce::String ((int) s.refs.size()) + " references, each shifted" : "detected " + juce::String (juce::roundToInt (s.refs[0].conf * 100)) + "%"; }
-        if (! s.refs.empty() && s.refs[0].conf < 0.45f && s.refs.size() == 1) rsmall = "unsure (" + juce::String (juce::roundToInt (s.refs[0].conf * 100)) + "%): check MANUAL";
-        col (150, "REFERENCE", rk, rsmall, co);
         const int mode = (int) proc.apvts.getRawParameterValue ("keyMode")->load();
-        const int sh = s.refs.empty() ? 0 : s.refs[0].shift;
-        col (290, "SHIFT", mode == 2 ? juce::String ("OFF") : (sh > 0 ? "+" : sh < 0 ? minus() : juce::String()) + juce::String (std::abs (sh)) + " ST",
-             mode == 0 ? "the shorter way round" : mode == 1 ? "set by hand" : "low end compared as it is", cy);
+        const bool bySec = mode == 0 && proc.apvts.getRawParameterValue ("keyBasis")->load() > 0.5f;
+        const int cx[3] = { 142, 262, 382 };
+        auto pct = [] (float c) { return String (roundToInt (c * 100)) + "%"; };
+        auto shiftText = [&] (int sh) { return mode == 2 ? String ("OFF") : (sh > 0 ? "+" : sh < 0 ? minus() : String()) + String (std::abs (sh)) + " ST"; };
+        g.setFont (lnf.title (10.0f, 0.18f)); g.setColour (dim);
+        g.drawText ("YOUR TRACK", cx[0], 44, 110, 14, Justification::centredLeft);
+        g.drawText ("REFERENCE", cx[1], 44, 110, 14, Justification::centredLeft);
+        g.drawText ("SHIFT", cx[2], 44, 80, 14, Justification::centredLeft);
+        // the whole songs
+        const bool songUsed = ! bySec;
+        g.setFont (lnf.title (11.0f, 0.16f)); g.setColour (songUsed ? text : dim);
+        g.drawText ("WHOLE SONG", 18, 66, 120, 16, Justification::centredLeft);
+        g.setFont (lnf.body (10.0f)); g.setColour (faint);
+        g.drawText (songUsed ? "shift used" : "if a section is unclear", 18, 84, 120, 14, Justification::centredLeft);
+        // a key and its Camelot code; click it to set it yourself
+        auto bigKey = [&] (int x, const String& k, const String& cam, Colour c, bool hover)
+        {
+            g.setFont (lnf.title (24.0f, 0.04f)); g.setColour (c);
+            const float w = GlyphArrangement::getStringWidth (lnf.title (24.0f, 0.04f), k);
+            g.drawText (k, x, 60, 118, 32, Justification::centredLeft);
+            if (cam.isNotEmpty())
+            {
+                auto r = Rectangle<float> (x + w + 6, 66, 28, 20);
+                g.setColour (c.withAlpha (0.16f)); g.fillRoundedRectangle (r, 4);
+                g.setColour (c); g.setFont (lnf.title (12.0f, 0.04f)); g.drawText (cam, r.toNearestInt(), Justification::centred);
+            }
+            if (hover) { g.setColour (c.withAlpha (0.5f)); g.drawRoundedRectangle (Rectangle<float> ((float) x - 6, 58, 124, 50), 6, 1); }
+        };
+        bigKey (cx[0], s.mineKey.isNotEmpty() ? s.mineKey : String ("--"), s.mineCamelot, text, hoverKey == 0 && s.mineKey.isNotEmpty());
+        if (! s.refs.empty()) bigKey (cx[1], s.refs[0].key, s.refs[0].camelot, co, hoverKey == 1);
+        else bigKey (cx[1], "--", {}, co, false);
+        const int songShift = s.refs.empty() ? 0 : s.refs[0].shift;
+        g.setColour (songUsed ? cy : dim); g.drawText (shiftText (songShift), cx[2], 60, 80, 32, Justification::centredLeft);
         g.setFont (lnf.body (10.5f)); g.setColour (dim);
-        g.drawFittedText ("Different keys put the bass notes at different frequencies. Without this, a match EQ boosts the reference's notes and cuts yours.",
-                          18, 130, 370, 30, juce::Justification::topLeft, 2);
+        // how it was found: set by you, read by an older version, detected (and how clearly)
+        auto how = [&] (int x, bool has, bool set, bool old, float conf, const String& none)
+        {
+            g.setColour (! has ? dim : set ? cy : old || conf < 0.5f ? hot : dim);
+            g.drawText (! has ? none : set ? String ("set by you") : old ? String ("older reading: LEARN again") : conf < 0.5f ? "close call: check it" : String ("detected: clear"),
+                        x, 92, 124, 14, Justification::centredLeft);
+        };
+        how (cx[0], s.mineKey.isNotEmpty(), s.mineKeySet, s.mineKeyOld, s.mineConf, "not learned yet");
+        if (s.refs.size() > 1 && ! s.refs[0].keySet) { g.setColour (dim); g.drawText (String ((int) s.refs.size()) + " references, each shifted", cx[1], 92, 124, 14, Justification::centredLeft); }
+        else how (cx[1], ! s.refs.empty(), ! s.refs.empty() && s.refs[0].keySet, ! s.refs.empty() && s.refs[0].keyOld, s.refs.empty() ? 0.0f : s.refs[0].conf, "no reference yet");
+        if (mode != 1) g.drawText (mode == 0 ? "shorter way round" : "low end as it is", cx[2], 92, 84, 14, Justification::centredLeft);
+        else g.drawText ("set by hand", cx[2] - 0, 136, 80, 14, Justification::centredLeft);
+        g.setColour (line); g.fillRect (18, 116, 430, 1);
+        // the section on the display
+        g.setFont (lnf.title (11.0f, 0.16f)); g.setColour (bySec ? text : dim);
+        g.drawText (has ? secName : String ("THIS SECTION"), 18, 126, 120, 16, Justification::centredLeft);
+        g.setFont (lnf.body (10.0f)); g.setColour (faint);
+        g.drawText (has ? (bySec ? String ("shift used") : String ("for comparison")) : String ("pick a section"), 18, 144, 120, 14, Justification::centredLeft);
+        if (has)
+        {
+            g.setFont (lnf.title (19.0f, 0.04f));
+            g.setColour (kMine.isNotEmpty() ? text : faint); g.drawText (kMine.isNotEmpty() ? kMine + "  " + camMine : String ("unclear"), cx[0], 124, 118, 24, Justification::centredLeft);
+            g.setColour (kRef.isNotEmpty() ? co : faint); g.drawText (s.refs.empty() ? String ("--") : kRef.isNotEmpty() ? kRef + "  " + camRef : String ("unclear"), cx[1], 124, 118, 24, Justification::centredLeft);
+            if (mode != 1) { g.setColour (bySec ? cy : dim); g.drawText (shiftText (bySec ? secShift : songShift), cx[2], 124, 80, 24, Justification::centredLeft); }
+            g.setFont (lnf.body (10.5f)); g.setColour (dim);
+            // under 50%: too unsure to shift by (the whole songs' keys are used)
+            auto conf = [&] (float cf) { return cf < 0.5f ? String ("close call") : String ("clear"); };
+            if (kMine.isNotEmpty()) g.drawText (conf (cMine), cx[0], 148, 118, 14, Justification::centredLeft);
+            if (kRef.isNotEmpty() && ! s.refs.empty()) g.drawText ("REF " + refSec + "  " + conf (cRef), cx[1], 148, 118, 14, Justification::centredLeft);
+        }
+        g.setFont (lnf.title (10.0f, 0.18f)); g.setColour (mode == 0 ? dim : faint);
+        g.drawText ("SHIFT BY", 468, 146, 120, 14, Justification::centredLeft);
+        g.setFont (lnf.body (10.5f)); g.setColour (dim);
+        g.drawFittedText ("Click a key to set it yourself (if you know it). Keys are read from the bass line and the chords; the Camelot code is the one DJ software shows.",
+                          18, 172, 430, 30, Justification::topLeft, 2);
     }
     TransplantProcessor& proc; Knob zone;
-    juce::TextButton modeBtn[3], dn { "-" }, up { "+" };
-    std::unique_ptr<juce::ParameterAttachment> modeAtt;
+    juce::TextButton modeBtn[3], basisBtn[2], dn { "-" }, up { "+" };
+    std::unique_ptr<juce::ParameterAttachment> modeAtt, basisAtt;
+    bool has = false; juce::String secName, kMine, kRef, camMine, camRef, refSec; float cMine = 0, cRef = 0; int secShift = 0;
+    int hoverKey = -1;
+    // click a whole-song key: set it yourself (in Camelot order), or back to detecting it
+    int keyAt (juce::Point<int> p) const { if (p.y < 56 || p.y > 110) return -1; if (p.x >= 136 && p.x < 256) return 0; if (p.x >= 256 && p.x < 376) return 1; return -1; }
+    void mouseMove (const juce::MouseEvent& e) override { const int k = keyAt (e.getPosition()); if (k != hoverKey) { hoverKey = k; repaint(); } setMouseCursor (k >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor); }
+    void mouseExit (const juce::MouseEvent&) override { hoverKey = -1; repaint(); }
+    void mouseDown (const juce::MouseEvent& e) override
+    {
+        const int which = keyAt (e.getPosition());
+        const auto s = proc.snapshot();
+        if (which < 0 || (which == 0 && s.mineKey.isEmpty()) || (which == 1 && s.refs.empty())) return;
+        const juce::String track = which == 0 ? juce::String ("MINE") : "REF:" + s.refs[0].name;
+        const int cur = proc.keySetFor (track);
+        juce::PopupMenu m;
+        m.addSectionHeader (which == 0 ? "YOUR TRACK'S KEY" : "THE REFERENCE'S KEY (" + s.refs[0].name + ")");
+        m.addItem (1000, "Detect it", true, cur < 0);
+        m.addSeparator();
+        juce::PopupMenu mn, mj;
+        // Camelot order: 1A..12A (minor), 1B..12B (major)
+        for (int n = 1; n <= 12; ++n)
+            for (int k = 0; k < 24; ++k)
+                if (TransplantProcessor::camelotText (k) == juce::String (n) + (k >= 12 ? "A" : "B"))
+                    (k >= 12 ? mn : mj).addItem (1 + k, TransplantProcessor::camelotText (k) + "   " + TransplantProcessor::keyText (k), true, cur == k);
+        m.addSubMenu ("Minor (A)", mn); m.addSubMenu ("Major (B)", mj);
+        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this).withMousePosition(), [this, track] (int r)
+        {
+            if (r <= 0) return;
+            proc.undo.beginNewTransaction(); proc.setKey (track, r == 1000 ? -1 : r - 1);
+        });
+    }
 };
 
 // COPY TO: pick the sections that get this section's MATCH settings
 struct CopyPicker : public juce::Component
 {
-    CopyPicker (TransplantProcessor& p, TpLookAndFeel& l, juce::String from, juce::StringArray names) : proc (p), lnf (l), source (std::move (from))
+    CopyPicker (TransplantProcessor& p, TpLookAndFeel& l, juce::String from, juce::String fromName, juce::StringArray ids, juce::StringArray names)
+        : proc (p), lnf (l), source (std::move (from)), sourceName (std::move (fromName))
     {
-        for (auto& n : names)
+        for (int i = 0; i < names.size(); ++i)
         {
-            auto* b = boxes.add (new juce::TextButton (n)); styleSeg (*b); b->setClickingTogglesState (true);
+            auto* b = boxes.add (new juce::TextButton (names[i])); styleSeg (*b); b->setClickingTogglesState (true); b->setComponentID (ids[i]);
             b->onClick = [this] { refresh(); }; addAndMakeVisible (b);
         }
         styleSeg (all); all.onClick = [this] { const bool on = ! allOn(); for (auto* b : boxes) b->setToggleState (on, juce::dontSendNotification); refresh(); };
@@ -318,7 +422,7 @@ struct CopyPicker : public juce::Component
         go.getProperties().set ("kind", "fill"); addAndMakeVisible (go);
         go.onClick = [this]
         {
-            juce::StringArray to; for (auto* b : boxes) if (b->getToggleState()) to.add (b->getButtonText());
+            juce::StringArray to; for (auto* b : boxes) if (b->getToggleState()) to.add (b->getComponentID());
             if (to.isEmpty()) return;
             proc.undo.beginNewTransaction(); proc.copyMatchTo (source, to);
             if (auto* box = findParentComponentOfClass<juce::CallOutBox>()) box->dismiss();
@@ -340,10 +444,10 @@ struct CopyPicker : public juce::Component
     }
     void paint (juce::Graphics& g) override
     {
-        g.setFont (lnf.title (11.0f, 0.16f)); g.setColour (tpc::cy); g.drawText ("COPY " + source + " TO", 12, 8, getWidth() - 24, 16, juce::Justification::centredLeft);
+        g.setFont (lnf.title (11.0f, 0.16f)); g.setColour (tpc::cy); g.drawText ("COPY " + sourceName + " TO", 12, 8, getWidth() - 24, 16, juce::Justification::centredLeft);
         g.setFont (lnf.body (10.5f)); g.setColour (tpc::dim); g.drawText ("its MATCH settings (points stay)", 12, 25, getWidth() - 24, 14, juce::Justification::centredLeft);
     }
-    TransplantProcessor& proc; TpLookAndFeel& lnf; juce::String source;
+    TransplantProcessor& proc; TpLookAndFeel& lnf; juce::String source, sourceName;
     juce::OwnedArray<juce::TextButton> boxes; juce::TextButton all { "ALL" }, go { "COPY" };
 };
 
@@ -369,9 +473,10 @@ struct MatchDrawer : public Drawer
         copyAll.onClick = [this]
         {
             if (view.isEmpty()) return;
-            juce::StringArray names; for (auto& w : proc.snapshot().views) if (w.name != view) names.add (w.name);
+            const auto base = view.endsWith ("|S") ? view.dropLastCharacters (2) : view;
+            juce::StringArray ids, names; for (auto& w : proc.snapshot().views) if (w.id != base) { ids.add (w.id); names.add (w.name); }
             auto* top = getTopLevelComponent();
-            auto picker = std::make_unique<CopyPicker> (proc, lnf, view, names);
+            auto picker = std::make_unique<CopyPicker> (proc, lnf, view, viewName, ids, names);
             juce::CallOutBox::launchAsynchronously (std::move (picker), top->getLocalArea (this, copyAll.getBounds()), top);
         };
         amount.slider.setTooltip ("AMOUNT: how much of the analysed curve is applied. Points you moved or added keep their exact values.");
@@ -405,19 +510,24 @@ struct MatchDrawer : public Drawer
         copyAll.setBounds (getWidth() - 116, 80, 100, 26);
     }
     // the section the knobs belong to
-    void setView (const juce::String& name)
+    void setView (const juce::String& id, const juce::String& name)
     {
-        view = name;
-        sub = name.isEmpty() ? juce::String ("HOW THE CURVE IS MADE") : "SETTINGS FOR " + name;
+        view = id; viewName = name;
+        const bool side = id.endsWith ("|S");
+        sub = id.isEmpty() ? juce::String ("HOW THE CURVE IS MADE") : "SETTINGS FOR " + name + (side ? " SIDE" : "");
+        // the side's GAIN is its level against the mid: the width
+        out.setLabel (side ? "WIDTH" : "GAIN");
+        out.slider.setTooltip (side ? "WIDTH (the side's GAIN): the side's level against the mid in this section. Up: wider, down: narrower."
+                                    : "GAIN: this section's level after the EQ. The curve is level-matched in the mids, so this is for fine matching. The whole song's INPUT and OUTPUT are at the bottom.");
         Knob* ks[7] = { &amount, &smooth, &range, &from, &to, &out, &full };
         setting = true;
         for (int k = 0; k < 7; ++k)
             if (! ks[k]->slider.isMouseButtonDown())
-                ks[k]->slider.setValue (proc.matchValue (name, k), juce::dontSendNotification);
+                ks[k]->slider.setValue (proc.matchValue (id, k), juce::dontSendNotification);
         setting = false;
         for (auto* k : ks) k->repaint();
-        for (auto* k : ks) k->setEnabled (name.isNotEmpty());
-        copyAll.setEnabled (name.isNotEmpty());
+        for (auto* k : ks) k->setEnabled (id.isNotEmpty());
+        copyAll.setEnabled (id.isNotEmpty());
         repaint();
     }
     void paint (juce::Graphics& g) override
@@ -433,7 +543,7 @@ struct MatchDrawer : public Drawer
     TransplantProcessor& proc; Knob amount, smooth, range, from, to, out, full;
     juce::TextButton phase[2], reset { "RESET POINTS" }, copyAll { "COPY TO..." };
     std::unique_ptr<juce::ParameterAttachment> phAtt;
-    int points = 0; juce::String view; bool setting = false;
+    int points = 0; juce::String view, viewName; bool setting = false;
 };
 
 struct SectionsDrawer : public Drawer
@@ -449,16 +559,17 @@ struct SectionsDrawer : public Drawer
     }
     void update (const TransplantProcessor::Snapshot& s)
     {
-        juce::StringArray names; for (size_t i = 0; i + 1 < s.views.size(); ++i) names.add (s.views[i].name);
-        juce::StringArray refSecs; if (! s.refs.empty()) refSecs = s.refs[0].sections;
-        if (names != rowNames || refSecs != refNames) { rowNames = names; refNames = refSecs; build(); }
+        juce::StringArray names, ids; for (size_t i = 0; i + 1 < s.views.size(); ++i) { names.add (s.views[i].name); ids.add (s.views[i].id); }
+        juce::StringArray refSecs, refSecIds; if (! s.refs.empty()) { refSecs = s.refs[0].sections; refSecIds = s.refs[0].sectionIds; }
+        if (names != rowNames || ids != rowIds || refSecs != refNames || refSecIds != refIds) { rowNames = names; rowIds = ids; refNames = refSecs; refIds = refSecIds; build(); }
         for (int i = 0; i < rows.size() && i < (int) s.views.size(); ++i)
         {
             auto* r = rows[i];
-            const auto tgt = proc.sectionTarget (r->name);
-            const int id = tgt == "AUTO" ? 1 : tgt == "WHOLE TRACK" ? 2 : refNames.indexOf (tgt) + 3;
+            const auto tgt = proc.sectionTarget (r->id);
+            int id = tgt == "AUTO" ? 1 : tgt == "WHOLE TRACK" ? 2 : refIds.indexOf (tgt) + 3;
+            if (id < 3 && tgt != "AUTO" && tgt != "WHOLE TRACK") id = refNames.indexOf (tgt) + 3;   // older projects named it
             r->box.setSelectedId (juce::jmax (1, id), juce::dontSendNotification);
-            r->byp.setToggleState (proc.sectionBypassed (r->name), juce::dontSendNotification);
+            r->byp.setToggleState (proc.sectionBypassed (r->id), juce::dontSendNotification);
             r->note = s.views[(size_t) i].refLabel;
         }
         repaint();
@@ -466,21 +577,21 @@ struct SectionsDrawer : public Drawer
     void build()
     {
         rows.clear();
-        for (auto& n : rowNames)
+        for (int k = 0; k < rowNames.size(); ++k)
         {
             auto* r = rows.add (new Row());
-            r->name = n;
+            r->name = rowNames[k]; r->id = rowIds[k];
             r->box.addItem ("AUTO", 1); r->box.addItem ("WHOLE TRACK", 2);
             for (int i = 0; i < refNames.size(); ++i) r->box.addItem ("REF " + refNames[i], i + 3);
             r->box.onChange = [this, r]
             {
                 proc.undo.beginNewTransaction();
                 const int id = r->box.getSelectedId();
-                proc.setSectionTarget (r->name, id == 1 ? juce::String ("AUTO") : id == 2 ? juce::String ("WHOLE TRACK") : refNames[id - 3]);
+                proc.setSectionTarget (r->id, id == 1 ? juce::String ("AUTO") : id == 2 ? juce::String ("WHOLE TRACK") : refIds[id - 3]);
             };
             r->box.setTooltip ("Which part of the reference this section is matched to. AUTO: the same kind (a drop to a drop), the nearest stand-in if the reference has none.");
             r->byp.setButtonText ("BYPASS"); styleSeg (r->byp, true); r->byp.setClickingTogglesState (true);
-            r->byp.onClick = [this, r] { proc.undo.beginNewTransaction(); proc.setSectionBypass (r->name, r->byp.getToggleState()); };
+            r->byp.onClick = [this, r] { proc.undo.beginNewTransaction(); proc.setSectionBypass (r->id, r->byp.getToggleState()); };
             r->byp.setTooltip ("No EQ in this section (flat).");
             addAndMakeVisible (r->box); addAndMakeVisible (r->byp);
         }
@@ -519,9 +630,9 @@ struct SectionsDrawer : public Drawer
         g.setFont (lnf.body (10.5f)); g.setColour (dim);
         g.drawText ("changes by song position, crossfaded", 176, getHeight() - 42, 260, 26, juce::Justification::centredLeft);
     }
-    struct Row { juce::String name, note; juce::ComboBox box; juce::TextButton byp; };
+    struct Row { juce::String name, id, note; juce::ComboBox box; juce::TextButton byp; };
     TransplantProcessor& proc;
-    juce::OwnedArray<Row> rows; juce::StringArray rowNames, refNames;
+    juce::OwnedArray<Row> rows; juce::StringArray rowNames, rowIds, refNames, refIds;
     juce::TextButton follow { "FOLLOW PLAYHEAD" }, one { "ONE CURVE FOR ALL" };
     std::unique_ptr<juce::ButtonParameterAttachment> followAtt, oneAtt;
 };
@@ -530,41 +641,43 @@ struct MetersDrawer : public Drawer, public juce::SettableTooltipClient, private
 {
     MetersDrawer (TransplantProcessor& p, TpLookAndFeel& l) : Drawer (l, "METERS", ""), proc (p)
     {
-        setTooltip ("Your track after TRANSPLANT and the reference's matching part, measured side by side while your DAW plays (the reference plays along silently when you're not listening to it), at its own level. TONAL BALANCE: both in 1/3 octaves, inside a broad range typical of loud electronic masters (a guide, not a rule). Click to restart the true peak maxima.");
+        setTooltip ("Your track after TRANSPLANT and the reference's matching part, measured side by side while your DAW plays (the reference plays along silently when you're not listening to it), at its own level. TONAL BALANCE: both in 1/3 octaves, inside a broad range typical of loud electronic masters (a guide, not a rule). STEREO: how much of each track is in the sides, overall, in the low end and across the spectrum. Click to restart the true peak maxima.");
         startTimerHz (12);
     }
     void timerCallback() override { if (isVisible()) repaint(); }
     void mouseDown (const juce::MouseEvent&) override { proc.peakReset = true; }
+    static constexpr int kLeft = 372;   // the numbers on the left, the graphs on the right
     void paint (juce::Graphics& g) override
     {
         using namespace juce;
         paintFrame (g);
         const auto& y = proc.meterYours; const auto& r = proc.meterRef;
         const bool yv = y.valid.load(), rv = r.valid.load() && ! edm;
-        const int W = getWidth(), cY = W - 216, cR = W - 144, cD = W - 72, cw = 64;
+        const int W = getWidth(), R = kLeft, cY = R - 216, cR = R - 144, cD = R - 72, cw = 64;
         g.setFont (lnf.title (12.5f, 0.14f));
         g.setColour (dim); g.drawText (section, 100, 12, W - 118, 18, Justification::centredRight);
         g.setColour (text); g.drawText ("YOURS", cY, 42, cw, 16, Justification::centredRight);
         g.setColour (edm ? faint : co); g.drawText ("REF", cR, 42, cw, 16, Justification::centredRight);
         g.setColour (dim); g.drawText ("DIFF", cD, 42, cw, 16, Justification::centredRight);
+        g.setColour (line); g.fillRect (R + 10, 44, 1, getHeight() - 62);
         int yy = 66;
-        auto row = [&] (const String& name, const String& unit, float a, float b, bool okA, bool okB, int dec, bool showDiff = true)
+        auto row = [&] (const String& name, const String& unit, float a, float b, bool okA, bool okB, int dec, float same = -1)
         {
-            g.setColour (line); g.fillRect (18, yy + 34, W - 36, 1);
+            g.setColour (line); g.fillRect (18, yy + 34, R - 18, 1);
             g.setFont (lnf.title (13.5f, 0.12f)); g.setColour (text); g.drawText (name, 18, yy + 1, 180, 16, Justification::centredLeft);
             g.setFont (lnf.body (11.0f)); g.setColour (dim); g.drawText (unit, 18, yy + 18, 180, 14, Justification::centredLeft);
             auto fmt = [dec] (float v)
             {
-                const float q = dec == 0 ? (float) roundToInt (v) : std::round (v * 10.0f) / 10.0f;
-                return (q < 0 ? String (CharPointer_UTF8 ("\xe2\x88\x92")) : String()) + (dec == 0 ? String (std::abs (roundToInt (q))) : String (std::abs (q), 1));
+                const float q = dec == 0 ? (float) roundToInt (v) : dec == 2 ? std::round (v * 100.0f) / 100.0f : std::round (v * 10.0f) / 10.0f;
+                return (q < 0 ? String (CharPointer_UTF8 ("\xe2\x88\x92")) : String()) + (dec == 0 ? String (std::abs (roundToInt (q))) : String (std::abs (q), dec));
             };
             g.setFont (lnf.title (19.0f, 0.02f));
             g.setColour (okA ? text : faint); g.drawText (okA ? fmt (a) : String ("--"), cY, yy, cw, 34, Justification::centredRight);
             g.setColour (okB ? co : faint); g.drawText (okB ? fmt (b) : String ("--"), cR, yy, cw, 34, Justification::centredRight);
-            if (showDiff && okA && okB)
+            if (okA && okB)
             {
                 const float d = a - b;
-                g.setColour (std::abs (d) < (dec ? 0.5f : 3.0f) ? dim : hot);
+                g.setColour (std::abs (d) < (same >= 0 ? same : dec ? 0.5f : 3.0f) ? dim : hot);
                 g.drawText ((d > 0 ? "+" : "") + fmt (d), cD, yy, cw, 34, Justification::centredRight);
             }
             yy += 40;
@@ -574,28 +687,90 @@ struct MetersDrawer : public Drawer, public juce::SettableTooltipClient, private
         row ("THIS SECTION", "LUFS, integrated", ySec, rSec, ySec > -100, rv && rSec > -100, 1);
         row ("TRUE PEAK MAX", "dBTP, this section", yTp, rTp, yv && yTp > -100, rv && rTp > -100, 1);
         row ("PLR", "true peak minus loudness", yTp - ySec, rTp - rSec, yv && ySec > -100, rv && rSec > -100, 1);
-        row ("WIDTH", "% side, last 3 s", y.width.load(), r.width.load(), yv, rv, 0);
-        // ---- TONAL BALANCE: both tracks (1/3 octave, tilted +4.5 dB/oct, levelled over 100 Hz - 5 kHz) inside a guide range
-        g.setFont (lnf.title (13.5f, 0.16f)); g.setColour (cy); g.drawText ("TONAL BALANCE", 18, yy + 6, 200, 18, Justification::centredLeft);
-        g.setFont (lnf.body (11.0f)); g.setColour (dim); g.drawText ("this section, 1/3 octave", 150, yy + 6, 220, 18, Justification::centredLeft);
+        // ---- STEREO
+        g.setFont (lnf.title (13.5f, 0.16f)); g.setColour (cy); g.drawText ("STEREO", 18, yy + 8, 200, 18, Justification::centredLeft);
+        g.setFont (lnf.body (11.0f)); g.setColour (dim); g.drawText ("last 3 s", 100, yy + 8, 200, 18, Justification::centredLeft);
+        yy += 34;
+        row ("WIDTH", "% of the sound in the sides", y.width.load(), r.width.load(), yv, rv, 0);
+        row ("LOW-END WIDTH", "% side under 150 Hz", y.lowWidth.load(), r.lowWidth.load(), yv, rv, 0, 2.0f);
+        row ("CORRELATION", "+1 mono, < 0 out of phase", y.corr.load(), r.corr.load(), yv, rv, 2, 0.1f);
+        // warnings: a wide or out-of-phase low end
         {
-            g.setFont (lnf.body (11.0f));
-            float lx = (float) W - 18;
-            for (auto [col, t] : { std::pair<Colour, String> { co, edm ? "TARGET" : "REF" }, { text, "YOURS" }, { you.withAlpha (0.55f), "BEFORE" }, { cy.withAlpha (0.5f), "EDM RANGE" } })
-            {
-                const float tw = GlyphArrangement::getStringWidth (lnf.body (11.0f), t);
-                lx -= tw; g.setColour (dim); g.drawText (t, (int) lx, yy + 27, (int) tw + 2, 16, Justification::centredLeft);
-                lx -= 18; g.setColour (col); g.fillRect (lx, (float) yy + 34, 13.0f, 2.5f); lx -= 14;
-            }
+            String warn;
+            if (yv && y.corr.load() < 0.0f) warn = "Your track is partly out of phase (correlation below 0): it will lose level in mono.";
+            else if (yv && y.lowWidth.load() > 10.0f) warn = "A lot of your low end is in the sides: it can vanish in mono (HEAR ON: MONO to check).";
+            if (warn.isNotEmpty()) { g.setFont (lnf.body (11.0f)); g.setColour (hot); g.drawFittedText (warn, 18, yy + 4, R - 18, 30, Justification::topLeft, 2, 1.0f); }
+            yy += 40;
         }
-        yy += 52;
-        const auto gr = Rectangle<float> (18, (float) yy, (float) W - 36, 172);
-        balance (g, gr);
-        yy += 172 + 18;
         g.setFont (lnf.body (11.0f)); g.setColour (dim);
         g.drawFittedText (edm ? String ("No reference: your track against the middle of the EDM range. True peaks restart with each section, or click here.")
                               : String ("The reference: its matching part, at its own level, playing along in sync. True peaks restart with each section, or click here."),
-                          18, yy + 6, W - 36, 34, Justification::topLeft, 2, 1.0f);
+                          18, getHeight() - 52, R - 18, 34, Justification::topLeft, 2, 1.0f);
+        // ---- the graphs, on the right
+        const int gx = R + 30, gw = W - gx - 18;
+        auto legend = [&] (int ly, std::initializer_list<std::pair<Colour, String>> items)
+        {
+            g.setFont (lnf.body (11.0f));
+            float lx = (float) W - 18;
+            for (auto& [col, t] : items)
+            {
+                const float tw = GlyphArrangement::getStringWidth (lnf.body (11.0f), t);
+                lx -= tw; g.setColour (dim); g.drawText (t, (int) lx, ly, (int) tw + 2, 16, Justification::centredLeft);
+                lx -= 18; g.setColour (col); g.fillRect (lx, (float) ly + 7, 13.0f, 2.5f); lx -= 14;
+            }
+        };
+        g.setFont (lnf.title (13.5f, 0.16f)); g.setColour (cy); g.drawText ("TONAL BALANCE", gx, 42, 200, 18, Justification::centredLeft);
+        g.setFont (lnf.body (11.0f)); g.setColour (dim); g.drawText ("this section, 1/3 octave", gx + 130, 42, 200, 18, Justification::centredLeft);
+        legend (62, { { co, edm ? "TARGET" : "REF" }, { text, "YOURS" }, { you.withAlpha (0.55f), "BEFORE" }, { cy.withAlpha (0.5f), "EDM RANGE" } });
+        balance (g, Rectangle<float> ((float) gx, 86, (float) gw, 176));
+        g.setFont (lnf.title (13.5f, 0.16f)); g.setColour (cy); g.drawText ("STEREO WIDTH", gx, 300, 200, 18, Justification::centredLeft);
+        g.setFont (lnf.body (11.0f)); g.setColour (dim); g.drawText ("% in the sides, this section", gx + 130, 300, 220, 18, Justification::centredLeft);
+        legend (320, { { co, "REF" }, { text, "YOURS" }, { you.withAlpha (0.55f), "BEFORE" } });
+        width (g, Rectangle<float> ((float) gx, 344, (float) gw, 150));
+    }
+    // how much of each 1/3 octave is in the sides (side power / (mid + side)), from the analysis of this section
+    void width (juce::Graphics& g, juce::Rectangle<float> r)
+    {
+        using namespace juce;
+        const double f0 = 30, f1 = 20000, top = 60;
+        auto X = [&] (double f) { return r.getX() + r.getWidth() * (float) (std::log (f / f0) / std::log (f1 / f0)); };
+        auto Y = [&] (double pc) { return r.getBottom() - r.getHeight() * (float) (jlimit (0.0, top, pc) / top); };
+        g.setColour (Colour (0xff0c1316)); g.fillRoundedRectangle (r.expanded (2), 4);
+        // under 120 Hz: where the low end usually stays mono
+        g.setColour (cy.withAlpha (0.05f)); g.fillRect (Rectangle<float> (r.getX(), r.getY(), X (120) - r.getX(), r.getHeight()));
+        g.setFont (lnf.title (9.5f, 0.12f)); g.setColour (faint); g.drawText ("MONO LOWS", Rectangle<float> (r.getX(), r.getY() + 4, X (120) - r.getX(), 14).toNearestInt(), Justification::centred);
+        g.setFont (lnf.body (10.5f));
+        for (double pc : { 20.0, 40.0 })
+        {
+            g.setColour (Colour (0xff1c2a30)); g.fillRect (r.getX(), Y (pc), r.getWidth(), 1.0f);
+            g.setColour (faint); g.drawText (String ((int) pc) + "%", (int) r.getRight() - 34, (int) Y (pc) - 14, 32, 13, Justification::centredRight);
+        }
+        g.setColour (dim);
+        for (double f : { 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0 })
+            g.drawText (f >= 1000 ? String ((int) (f / 1000)) + "k" : String ((int) f), (int) X (f) - 16, (int) r.getBottom() + 4, 32, 13, Justification::centred);
+        if (! hasSide) { g.setColour (faint); g.drawText (hasCurves ? "learn your track again (and load the reference again) to see this" : "learn your track and add a reference", r.toNearestInt(), Justification::centred); return; }
+        auto pcLine = [&] (const tp::Spec& mid, const tp::Spec& side, Colour col, float w)
+        {
+            // 1/3 octave smoothing of both powers, then the share in the sides
+            const double sg = tp::kPerOct / 6.0;
+            Path p; bool started = false;
+            for (int b = 0; b < tp::kBins; ++b)
+            {
+                const double f = tp::binHz (b); if (f < f0 || f > f1) continue;
+                double am = 0, as = 0;
+                for (int k = std::max (0, b - (int) (3 * sg)); k <= std::min (tp::kBins - 1, b + (int) (3 * sg)); ++k)
+                {
+                    const double ww = std::exp (-0.5 * ((k - b) / sg) * ((k - b) / sg));
+                    am += ww * std::pow (10.0, mid[(size_t) k] / 10.0); as += ww * std::pow (10.0, side[(size_t) k] / 10.0);
+                }
+                const auto pt = Point<float> (X (f), Y (100.0 * as / (am + as + 1e-30)));
+                if (! started) { p.startNewSubPath (pt); started = true; } else p.lineTo (pt);
+            }
+            g.setColour (col); g.strokePath (p, PathStrokeType (w, PathStrokeType::curved, PathStrokeType::rounded));
+        };
+        pcLine (yoursBefore, sideBefore, you.withAlpha (0.5f), 1.2f);
+        if (! edm) pcLine (refSpec, refSide, co, 1.6f);
+        pcLine (yoursAfter, sideAfter, text, 2.0f);
     }
     // the graph: 30 Hz - 20 kHz (log); levels as they are (falling with frequency), both tracks levelled the same way
     void balance (juce::Graphics& g, juce::Rectangle<float> r)
@@ -672,7 +847,7 @@ struct MetersDrawer : public Drawer, public juce::SettableTooltipClient, private
         line (yoursBefore, you.withAlpha (0.5f), 1.2f); line (refSpec, co, 1.6f); line (yoursAfter, text, 2.0f);
     }
     TransplantProcessor& proc; juce::String section;
-    tp::Spec yoursAfter {}, yoursBefore {}, refSpec {}; bool hasCurves = false, edm = false;
+    tp::Spec yoursAfter {}, yoursBefore {}, refSpec {}, sideAfter {}, sideBefore {}, refSide {}; bool hasCurves = false, edm = false, hasSide = false;
 };
 
 struct RefsDrawer : public Drawer
@@ -736,7 +911,7 @@ struct RefsDrawer : public Drawer
                 g.setColour (co); g.fillEllipse (30, (float) y + 9, 8, 8);
                 g.setFont (lnf.body (12.0f)); g.setColour (text); g.drawText (refs[(size_t) i].name, 46, y, 260, 26, juce::Justification::centredLeft, true);
                 g.setFont (lnf.title (11.0f, 0.12f)); g.setColour (dim);
-                g.drawText ((refs[(size_t) i].fileOk ? juce::String() : juce::String ("FILE MISSING   ")) + refs[(size_t) i].key + "   " + mmss (refs[(size_t) i].length) + "   " + juce::String (refs[(size_t) i].sections.size()) + " SECTIONS",
+                g.drawText ((refs[(size_t) i].fileOk ? juce::String() : juce::String ("FILE MISSING   ")) + refs[(size_t) i].key + " " + refs[(size_t) i].camelot + "   " + mmss (refs[(size_t) i].length) + "   " + juce::String (refs[(size_t) i].sections.size()) + " SECTIONS",
                             260, y, getWidth() - 420, 26, juce::Justification::centredRight);
             }
             else { g.setFont (lnf.body (11.0f)); g.setColour (faint); g.drawText ("empty", 46, y, 200, 26, juce::Justification::centredLeft); }
@@ -766,8 +941,10 @@ struct RefsDrawer : public Drawer
 //============================================================================== display
 std::unique_ptr<juce::Component> Display::createCopyPicker (const juce::String& from)
 {
-    juce::StringArray names; for (auto& w : proc.snapshot().views) if (w.name != from) names.add (w.name);
-    return std::make_unique<CopyPicker> (proc, lnf, from, names);
+    juce::StringArray ids, names; juce::String fromName = from;
+    const auto base = from.endsWith ("|S") ? from.dropLastCharacters (2) : from;
+    for (auto& w : proc.snapshot().views) { if (w.id != base) { ids.add (w.id); names.add (w.name); } else fromName = w.name + (base != from ? " SIDE" : ""); }
+    return std::make_unique<CopyPicker> (proc, lnf, from, fromName, ids, names);
 }
 
 Display::Display (TransplantProcessor& p, TpLookAndFeel& l, TransplantContent& o) : proc (p), lnf (l), owner (o)
@@ -781,7 +958,7 @@ Display::Display (TransplantProcessor& p, TpLookAndFeel& l, TransplantContent& o
     secTab.onClick = [this] { openDrawer (top == 2 ? 0 : 2); };
     refTab.onClick = [this] { openDrawer (top == 3 ? 0 : 3); };
     matchTab.onClick = [this] { toggleMatch(); };
-    keyTab.setTooltip ("KEY: your key, the reference's key, and how its low end is moved into yours.");
+    keyTab.setTooltip ("KEY: your key and the reference's, with their Camelot codes, and how the reference's low end is moved into yours. Click a key to set it yourself.");
     secTab.setTooltip ("SECTIONS: which part of the reference each part of your track is matched to.");
     refTab.setTooltip ("REFERENCES: add or remove reference tracks (up to three).");
     matchTab.setTooltip ("MATCH: amount, smoothing, range, from/to, output and phase. Each section keeps its own settings.");
@@ -791,7 +968,7 @@ Display::Display (TransplantProcessor& p, TpLookAndFeel& l, TransplantContent& o
     matchDrawer = std::make_unique<MatchDrawer> (p, l, [this]
     {
         if (! hasView) return;
-        proc.undo.beginNewTransaction(); proc.resetPoints (v.name); selected = -1;
+        proc.undo.beginNewTransaction(); proc.resetPoints (v.id); selected = -1;
     });
     meterDrawer = std::make_unique<MetersDrawer> (p, l);
     for (auto* d : { keyDrawer.get(), secDrawer.get(), refDrawer.get(), matchDrawer.get(), meterDrawer.get() }) addChildComponent (d);
@@ -799,7 +976,7 @@ Display::Display (TransplantProcessor& p, TpLookAndFeel& l, TransplantContent& o
     pointX.onClick = [this]
     {
         if (selected < 0 || selected >= (int) nodes.size()) return;
-        proc.undo.beginNewTransaction(); proc.removePoint (v.name, nodes[(size_t) selected].bin, nodes[(size_t) selected].user); selected = -1; pointX.setVisible (false);
+        proc.undo.beginNewTransaction(); proc.removePoint (v.id, nodes[(size_t) selected].bin, nodes[(size_t) selected].user); selected = -1; pointX.setVisible (false);
     };
     pointX.setTooltip ("Remove this point.");
     addChildComponent (pointX);
@@ -807,7 +984,30 @@ Display::Display (TransplantProcessor& p, TpLookAndFeel& l, TransplantContent& o
     hearAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "hearOn", hearBox);
     hearBox.setTooltip ("HEAR ON: roughly how the track (and the reference, with REF) would sound on a club system, in a car, on a laptop, a phone or earbuds, or quietly, each at its usual level. MONO folds everything to mono, as on a mono club system or a single speaker. For your ears only: never in a bounce. Typical systems, not measurements of any product.");
     hearBox.onChange = [this] { repaint(); };
+    styleSeg (snapBtn); snapBtn.setClickingTogglesState (true);
+    snapAtt = std::make_unique<juce::ButtonParameterAttachment> (*proc.apvts.getParameter ("snapBars"), snapBtn);
+    snapBtn.onClick = [this] { repaint(); };
+    snapBtn.setTooltip ("SNAP TO BARS: section edges you move or split land on a bar line (the tempo comes from your DAW while learning, or is detected from the audio). Off, or hold Alt: half a second.");
+    addAndMakeVisible (snapBtn);
     addAndMakeVisible (hearBox);
+    // STEREO / MID/SIDE, and MID / SIDE: which curve you see and edit
+    auto* st = p.apvts.getParameter ("stereo");
+    for (auto* b : { &stereoBtn, &msBtn, &midBtn, &sideBtn }) { styleSeg (*b); addAndMakeVisible (*b); }
+    stereoBtn.onClick = [st] { st->setValueNotifyingHost (0.0f); };
+    msBtn.onClick = [st] { st->setValueNotifyingHost (1.0f); };
+    midBtn.onClick = [this] { showSide = false; selected = -1; owner.refreshAll(); };
+    sideBtn.onClick = [this] { showSide = true; selected = -1; owner.refreshAll(); };
+    stereoAtt = std::make_unique<juce::ParameterAttachment> (*st, [this] (float v)
+    {
+        stereoBtn.setToggleState (v < 0.5f, juce::dontSendNotification); msBtn.setToggleState (v >= 0.5f, juce::dontSendNotification);
+        midBtn.setVisible (v >= 0.5f); sideBtn.setVisible (v >= 0.5f); if (v < 0.5f) showSide = false;
+        repaint();
+    });
+    stereoAtt->sendInitialUpdate();
+    stereoBtn.setTooltip ("STEREO: one curve for both channels, like an ordinary EQ.");
+    msBtn.setTooltip ("MID/SIDE: the mid (what both speakers share) and the side (the width) each get a curve of their own, matched to the reference's mid and side. Under 120 Hz the side is left alone.");
+    midBtn.setTooltip ("Show and edit the mid's curve.");
+    sideBtn.setTooltip ("Show and edit the side's curve: the reference's side against yours, levelled like the mid, so a wider or narrower reference shows. Its WIDTH knob (in MATCH) turns the whole side up or down.");
     edmBtn.getProperties().set ("kind", "plain"); addChildComponent (edmBtn);
     edmBtn.setTooltip ("No reference? Match your track to the middle of the EDM tonal balance range instead. You can switch in REFERENCES.");
     edmBtn.onClick = [this] { proc.apvts.getParameter ("target")->setValueNotifyingHost (1.0f); };
@@ -839,14 +1039,17 @@ void Display::resized()
     matchTab.setBounds (W / 2 - 55, H - 28, 110, 28);
     edmBtn.setBounds (zoneDonor().withTrimmedTop (186).withHeight (30).reduced (24, 0).toNearestInt());
     hearBox.setBounds (74, H - 27, 116, 22);
+    snapBtn.setBounds ((int) plot().getX(), (int) timeline().getBottom() + 5, 92, 18);
+    stereoBtn.setBounds (12, 3, 62, 22); msBtn.setBounds (76, 3, 74, 22);
+    midBtn.setBounds (164, 3, 46, 22); sideBtn.setBounds (212, 3, 50, 22);
     yoursBtn.setBounds (W - 404, H - 30, 64, 24); refBtn.setBounds (W - 338, H - 30, 52, 24);
     matchBtn.setBounds (W - 276, H - 30, 108, 24);
-    keyDrawer->setBounds (W / 2 - 300, 34, 600, 172);
+    keyDrawer->setBounds (W / 2 - 340, 34, 680, 212);
     secDrawer->setBounds (W / 2 - 350, 34, 700, secDrawer->getHeight() > 0 ? secDrawer->getHeight() : 126);
     refDrawer->setBounds (W / 2 - 300, 34, 600, 196);
     matchDrawer->setBounds (W / 2 - 400, H - 28 - 150, 800, 148);
     meterTab.setBounds (W - 28, H / 2 - 120, 28, 110);
-    meterDrawer->setBounds (W - 28 - 430, 36, 430, 552);
+    meterDrawer->setBounds (W - 28 - 760, 36, 760, 552);
 }
 
 void Display::openDrawer (int which)
@@ -868,8 +1071,78 @@ void Display::toggleMatch()
     repaint();
 }
 
-juce::Rectangle<float> Display::plot() const { return { 52.0f, 40.0f, (float) getWidth() - 52 - 50, (float) getHeight() - 40 - 112 }; }
-juce::Rectangle<float> Display::timeline() const { const auto p = plot(); return { p.getX() + 96, p.getBottom() + 34, p.getWidth() - 96, 20 }; }
+juce::Rectangle<float> Display::plot() const { return { 52.0f, 40.0f, (float) getWidth() - 52 - 50, (float) getHeight() - 40 - 136 }; }
+juce::Rectangle<float> Display::refLane() const { const auto p = plot(); return { p.getX() + 96, p.getBottom() + 26, p.getWidth() - 96, 17 }; }
+juce::Rectangle<float> Display::timeline() const { const auto p = plot(); return { p.getX() + 96, p.getBottom() + 48, p.getWidth() - 96, 20 }; }
+int Display::refLaneIndex() const { return snap.refs.empty() ? -1 : juce::jlimit (0, (int) snap.refs.size() - 1, proc.listenRef()); }
+
+Display::LaneHit Display::laneAt (juce::Point<float> pos) const
+{
+    LaneHit h;
+    auto test = [&] (juce::Rectangle<float> r, const TransplantProcessor::Lane& lane, bool isRef)
+    {
+        if (lane.secs.empty() || lane.length <= 0 || pos.y < r.getY() - 4 || pos.y > r.getBottom() + 4 || pos.x < r.getX() - 6 || pos.x > r.getRight() + 6) return false;
+        h.key = lane.key; h.lane = &lane; h.r = r; h.isRef = isRef;
+        h.t = juce::jlimit (0.0, lane.length, (pos.x - r.getX()) / r.getWidth() * lane.length);
+        for (int k = 0; k + 1 < (int) lane.secs.size(); ++k)
+            if (std::abs (pos.x - (r.getX() + r.getWidth() * (float) (lane.secs[(size_t) k].t1 / lane.length))) < 5) h.edge = k;
+        for (int k = 0; k < (int) lane.secs.size(); ++k) if (h.t >= lane.secs[(size_t) k].t0 && h.t <= lane.secs[(size_t) k].t1) { h.sec = k; break; }
+        return true;
+    };
+    const int ri = refLaneIndex();
+    if (ri >= 0 && ! snap.edm && test (refLane(), snap.refs[(size_t) ri].lane, true)) return h;
+    if (snap.mineLength > 0 && test (timeline(), snap.mineLane, false)) return h;
+    return {};
+}
+double Display::snapT (const TransplantProcessor::Lane& lane, double t, bool free) const
+{
+    const bool bars = proc.apvts.getRawParameterValue ("snapBars")->load() > 0.5f && ! free;
+    if (bars && lane.barLen > 0) return lane.barPhase + std::round ((t - lane.barPhase) / lane.barLen) * lane.barLen;
+    return std::round (t / tp::kSlice) * tp::kSlice;
+}
+void Display::drawLane (juce::Graphics& g, juce::Rectangle<float> tl, const TransplantProcessor::Lane& lane, bool isRef, const juce::String& selId, const juce::String& label)
+{
+    using namespace juce;
+    const auto p = plot();
+    g.setFont (lnf.title (10.5f, 0.18f)); g.setColour (isRef ? co.withAlpha (0.85f) : (view == (int) snap.views.size() - 1 ? cy : dim));
+    g.drawText (label, (int) p.getX(), (int) tl.getY() - 2, 94, (int) tl.getHeight() + 4, Justification::centredLeft);
+    if (lane.secs.empty() || lane.length <= 0) return;
+    const bool one = ! isRef && proc.apvts.getRawParameterValue ("oneCurve")->load() > 0.5f;
+    auto X = [&] (double t) { return tl.getX() + tl.getWidth() * (float) (t / lane.length); };
+    for (int k = 0; k < (int) lane.secs.size(); ++k)
+    {
+        auto s = lane.secs[(size_t) k];
+        if (laneEdge >= 0 && laneKey == lane.key) { if (k == laneEdge) s.t1 = laneT; if (k == laneEdge + 1) s.t0 = laneT; }   // an edge being dragged
+        auto rr = Rectangle<float> (X (s.t0), tl.getY(), X (s.t1) - X (s.t0), tl.getHeight()).reduced (1, 0);
+        const bool sel = s.id == selId, drop = s.type == tp::kDrop, byp = ! isRef && proc.sectionBypassed (s.id);
+        const Colour accent = isRef ? co : cy;
+        g.setColour (one ? panel2 : sel ? accent : drop ? accent.withAlpha (0.16f) : Colour (0xff1a262b)); g.fillRoundedRectangle (rr, 4);
+        g.setColour (one ? line : drop || sel ? accent.withAlpha (0.7f) : line); g.drawRoundedRectangle (rr, 4, 1);
+        if (byp) { g.setColour (co.withAlpha (0.6f)); g.drawLine (rr.getX() + 4, rr.getBottom() - 3, rr.getRight() - 4, rr.getBottom() - 3, 1.5f); }
+        g.setFont (lnf.title (isRef ? 9.5f : 10.5f, 0.16f));
+        g.setColour (one ? faint : sel ? Colour (0xff06201d) : drop ? (isRef ? co.brighter (0.4f) : hot) : you);
+        g.drawText (s.name, rr.toNearestInt(), Justification::centred, true);
+    }
+    // the bar grid, while snapping
+    if (proc.apvts.getRawParameterValue ("snapBars")->load() > 0.5f && lane.barLen > 0)
+    {
+        const float pxBar = tl.getWidth() * (float) (lane.barLen / lane.length);
+        const int every = pxBar >= 7 ? 1 : pxBar * 4 >= 7 ? 4 : pxBar * 8 >= 7 ? 8 : 0;
+        if (every > 0)
+            for (int k = (int) std::ceil (-lane.barPhase / lane.barLen); lane.barPhase + k * lane.barLen < lane.length; ++k)
+                if (k % every == 0)
+                {
+                    const float x = X (lane.barPhase + k * lane.barLen);
+                    g.setColour ((k % (every * 4) == 0 ? dim : faint).withAlpha (0.55f)); g.fillRect (x, tl.getBottom() + 1, 1.0f, 3.0f);
+                }
+    }
+    // the edge under the mouse, or being dragged
+    if (laneKey == lane.key && laneEdge >= 0)
+    {
+        g.setColour (hot); g.fillRect (X (laneT) - 1.0f, tl.getY() - 3, 2.0f, tl.getHeight() + 6);
+        g.setFont (lnf.body (10.0f)); g.drawText (mmss (laneT) + "." + String ((int) (std::fmod (laneT, 1.0) * 10)), (int) X (laneT) - 30, (int) tl.getY() - 16, 60, 12, Justification::centred);
+    }
+}
 float Display::xOfBin (double b) const { const auto p = plot(); return p.getX() + p.getWidth() * (float) ((b + 0.5) / tp::kBins); }
 double Display::binOfX (float x) const { const auto p = plot(); return (x - p.getX()) / p.getWidth() * tp::kBins - 0.5; }
 float Display::yOfCurve (double db) const
@@ -911,25 +1184,45 @@ void Display::update (const TransplantProcessor::Snapshot& s, int vi)
     {
         if (vi != view) selected = -1;
         view = vi;
-        if (hasView) { v = snap.views[(size_t) vi]; nodes = v.nodes; curve = v.curve; }
-        else { v = {}; nodes.clear(); curve = {}; }
+        if (hasView)
+        {
+            const auto& base = snap.views[(size_t) vi];
+            const bool sd = showSide && base.ms;
+            v = sd ? TransplantProcessor::sideView (base) : base; nodes = v.nodes; curve = v.curve;
+            hasOther = base.ms; otherCurve = sd ? base.curve : base.side.curve;
+        }
+        else { v = {}; nodes.clear(); curve = {}; hasOther = false; }
     }
     specTop = -200;
-    if (hasView)
-        for (int b = 0; b < tp::kBins; ++b) specTop = juce::jmax (specTop, v.yours[(size_t) b] + tilt (b), v.hasRef ? v.ref[(size_t) b] + tilt (b) : -200.0f);
+    if (hasView)   // scaled to the mid (with MID/SIDE, the side then shows how far under the mid it is)
+    {
+        const auto& base = snap.views[(size_t) vi];
+        for (int b = 0; b < tp::kBins; ++b) specTop = juce::jmax (specTop, base.yours[(size_t) b] + tilt (b), base.hasRef ? base.ref[(size_t) b] + tilt (b) : -200.0f);
+    }
     if (specTop < -150) specTop = -20;
     static_cast<SectionsDrawer*> (secDrawer.get())->update (s);
     static_cast<RefsDrawer*> (refDrawer.get())->update (s);
     static_cast<MatchDrawer*> (matchDrawer.get())->points = (int) nodes.size();
     for (auto* b : { &refBtn, &matchBtn }) b->setEnabled (! snap.edm);
     edmBtn.setVisible (snap.refs.empty() && ! snap.edm);
-    static_cast<MatchDrawer*> (matchDrawer.get())->setView (hasView && v.hasRef ? v.name : juce::String());
+    static_cast<MatchDrawer*> (matchDrawer.get())->setView (hasView && v.hasRef ? v.id : juce::String(), v.name);
+    static_cast<KeyDrawer*> (keyDrawer.get())->setView (hasView ? &snap.views[(size_t) vi] : nullptr);
     {
         auto* md = static_cast<MetersDrawer*> (meterDrawer.get());
         md->section = hasView ? (v.name + (v.hasRef ? "  VS  " + refName (v, snap.edm) : juce::String())) : juce::String();
         md->edm = snap.edm;
         md->hasCurves = hasView && v.hasRef;
-        if (md->hasCurves) { for (int b = 0; b < tp::kBins; ++b) md->yoursAfter[(size_t) b] = v.yours[(size_t) b] + v.curve[(size_t) b] + v.full[(size_t) b]; md->refSpec = v.refRaw; md->yoursBefore = v.yours; }
+        if (md->hasCurves)
+        {
+            const auto& m = snap.views[(size_t) vi];   // the mid's view, whichever curve the display shows
+            md->hasSide = m.sideOk;
+            for (int b = 0; b < tp::kBins; ++b)
+            {
+                md->yoursAfter[(size_t) b] = m.yours[(size_t) b] + m.curve[(size_t) b] + m.full[(size_t) b];
+                md->sideAfter[(size_t) b] = m.side.yours[(size_t) b] + (m.ms ? m.side.curve[(size_t) b] + m.side.full[(size_t) b] + m.side.match[5] : m.curve[(size_t) b] + m.full[(size_t) b]);
+            }
+            md->refSpec = m.refRaw; md->yoursBefore = m.yours; md->sideBefore = m.side.yours; md->refSide = m.side.refRaw;
+        }
     }
     if (top == 2) secDrawer->setBounds (secDrawer->getBounds().withHeight (secDrawer->getHeight()));
     pointX.setVisible (selected >= 0 && selected < (int) nodes.size());
@@ -1001,7 +1294,7 @@ void Display::paint (juce::Graphics& g)
             }
             g.setColour (co.withAlpha (0.92f)); g.strokePath (specPath (v.ref, false), PathStrokeType (1.5f));
         }
-        if (liveValid) { g.setColour (Colours::white.withAlpha (0.22f)); g.strokePath (specPath (liveSpec, false), PathStrokeType (1.0f)); }
+        if (liveValid && ! v.id.endsWith ("|S")) { g.setColour (Colours::white.withAlpha (0.22f)); g.strokePath (specPath (liveSpec, false), PathStrokeType (1.0f)); }
         // the curve: during a drag, drawn from the points right here (the real one follows from the analysis)
         tp::Spec c = curve;
         if (dragging >= 0)
@@ -1019,7 +1312,20 @@ void Display::paint (juce::Graphics& g)
                 cp.lineTo (x, y);
                 if (b == tp::kBins - 1) cp.lineTo (p.getRight(), y);
             }
-            const bool byp = proc.sectionBypassed (v.name);
+            const bool byp = proc.sectionBypassed (baseId());
+            // MID/SIDE: the other channel's curve, faint, for reference
+            if (hasOther && ! byp)
+            {
+                Path op;
+                for (int b = 0; b < tp::kBins; ++b)
+                {
+                    const float x = xOfBin (b), y = yOfCurve (otherCurve[(size_t) b]);
+                    if (b == 0) op.startNewSubPath (p.getX(), y);
+                    op.lineTo (x, y);
+                    if (b == tp::kBins - 1) op.lineTo (p.getRight(), y);
+                }
+                g.setColour (cy.withAlpha (0.28f)); g.strokePath (op, PathStrokeType (1.3f, PathStrokeType::curved, PathStrokeType::rounded));
+            }
             g.setColour (cy.withAlpha (byp ? 0.08f : 0.22f)); g.strokePath (cp, PathStrokeType (7.0f, PathStrokeType::curved, PathStrokeType::rounded));
             g.setColour ((byp ? dim : hot).withAlpha (byp ? 0.5f : 1.0f)); g.strokePath (cp, PathStrokeType (2.2f, PathStrokeType::curved, PathStrokeType::rounded));
             // with FULLNESS: what the EQ does in all
@@ -1074,9 +1380,13 @@ void Display::paint (juce::Graphics& g)
         // legend
         g.setFont (lnf.body (10.0f));
         float lx = p.getX() + 8;
-        for (auto [c, t] : { std::pair<Colour, String> { you, "YOUR TRACK" }, { co, snap.edm ? "TARGET: MIDDLE OF THE EDM RANGE" : "REFERENCE, IN YOUR KEY" }, { cy, "MATCH CURVE" }, { Colours::white.withAlpha (0.5f), "OUTPUT" } })
+        const bool sideShown = v.id.endsWith ("|S");
+        for (auto [c, t] : { std::pair<Colour, String> { you, sideShown ? "YOUR SIDE" : hasOther ? "YOUR MID" : "YOUR TRACK" },
+                              { co, sideShown ? (snap.edm ? "NO SIDE TARGET: YOUR OWN POINTS ONLY" : "REFERENCE'S SIDE") : snap.edm ? "TARGET: MIDDLE OF THE EDM RANGE" : hasOther ? "REFERENCE'S MID, IN YOUR KEY" : "REFERENCE, IN YOUR KEY" },
+                              { cy, sideShown ? "SIDE CURVE" : hasOther ? "MID CURVE" : "MATCH CURVE" }, { Colours::white.withAlpha (0.5f), "OUTPUT" } })
         {
             if (! v.hasRef && c == co) continue;
+            if (sideShown && t == "OUTPUT") continue;   // the analyser shows the mid
             g.setColour (c); g.fillRect (lx, p.getY() + 1, 14.0f, 2.0f);
             g.setColour (dim); g.drawText (t, (int) lx + 20, (int) p.getY() - 6, 200, 14, Justification::centredLeft);
             lx += 34 + juce::GlyphArrangement::getStringWidth (lnf.body (10.0f), t);
@@ -1088,8 +1398,13 @@ void Display::paint (juce::Graphics& g)
         else if (listening && v.hasRef)
             g.drawText ("LISTENING: REF " + v.refLabel.fromFirstOccurrenceOf ("AUTO: ", false, false), (int) p.getRight() - 360, (int) p.getY() - 7, 360, 16, Justification::centredRight);
         else
-        g.drawText (v.name + (v.hasRef ? String (juce::CharPointer_UTF8 ("  \xe2\x86\x92  ")) + refName (v, snap.edm) : String()),
+        g.drawText (v.name + (v.id.endsWith ("|S") ? " SIDE" : hasOther ? " MID" : "") + (v.hasRef ? String (juce::CharPointer_UTF8 ("  \xe2\x86\x92  ")) + refName (v, snap.edm) : String()),
                     (int) p.getRight() - 360, (int) p.getY() - 7, 360, 16, Justification::centredRight);
+    }
+    if (snap.msMissing.isNotEmpty())
+    {
+        g.setFont (lnf.title (10.5f, 0.16f)); g.setColour (co);
+        g.drawText (snap.msMissing, 270, 3, (int) (getWidth() / 2 - 190 - 280), 22, Justification::centredLeft, true);
     }
     // HEAR ON
     {
@@ -1118,36 +1433,35 @@ void Display::paint (juce::Graphics& g)
             g.setColour (co.withAlpha (0.55f)); g.drawRoundedRectangle (r.reduced (1.5f), 12, 2.0f);
         }
     }
-    // your track's sections
-    const auto tl = timeline();
-    g.setFont (lnf.title (10.5f, 0.18f));
-    const bool wholeSel = view == (int) snap.views.size() - 1;
-    g.setColour (wholeSel ? cy : dim);
-    g.drawText ("YOUR TRACK", (int) p.getX(), (int) tl.getY(), 90, (int) tl.getHeight(), Justification::centredLeft);
-    if (snap.views.size() > 1 && snap.mineLength > 0)
+    // the sections: the reference's (to check first), then yours
     {
-        const bool one = proc.apvts.getRawParameterValue ("oneCurve")->load() > 0.5f;
-        for (size_t i = 0; i + 1 < snap.views.size(); ++i)
+        const auto tl = timeline();
+        const int ri = refLaneIndex();
+        if (snap.edm) { g.setFont (lnf.title (10.5f, 0.18f)); g.setColour (faint); g.drawText ("TARGET", (int) p.getX(), (int) refLane().getY() - 2, 94, 21, Justification::centredLeft);
+                        g.setFont (lnf.body (10.5f)); g.drawText ("the EDM balance: the same for every section", refLane().toNearestInt(), Justification::centredLeft); }
+        else if (ri >= 0) drawLane (g, refLane(), snap.refs[(size_t) ri].lane, true, hasView ? v.refId : String(), "REFERENCE");
+        else { g.setFont (lnf.title (10.5f, 0.18f)); g.setColour (faint); g.drawText ("REFERENCE", (int) p.getX(), (int) refLane().getY() - 2, 94, 21, Justification::centredLeft); }
+        if (snap.mineLength > 0 && ! snap.mineLane.secs.empty())
         {
-            const auto& s = snap.views[i];
-            auto rr = Rectangle<float> (tl.getX() + tl.getWidth() * (float) (s.t0 / snap.mineLength), tl.getY(), tl.getWidth() * (float) ((s.t1 - s.t0) / snap.mineLength), tl.getHeight()).reduced (1, 0);
-            const bool sel = (int) i == view, drop = s.name.startsWith ("DROP"), byp = proc.sectionBypassed (s.name);
-            g.setColour (one ? panel2 : sel ? cy : drop ? cy.withAlpha (0.16f) : Colour (0xff1a262b)); g.fillRoundedRectangle (rr, 4);
-            g.setColour (one ? line : drop || sel ? cy.withAlpha (0.7f) : line); g.drawRoundedRectangle (rr, 4, 1);
-            if (byp) { g.setColour (co.withAlpha (0.6f)); g.drawLine (rr.getX() + 4, rr.getBottom() - 3, rr.getRight() - 4, rr.getBottom() - 3, 1.5f); }
-            g.setColour (one ? faint : sel ? Colour (0xff06201d) : drop ? hot : you);
-            g.drawText (s.name, rr.toNearestInt(), Justification::centred, true);
+            drawLane (g, tl, snap.mineLane, false, view >= 0 && view < (int) snap.views.size() ? snap.views[(size_t) view].id : String(), "YOUR TRACK");
+            if (proc.playing.load() || proc.playTime.load() > 0)
+            {
+                const float x = tl.getX() + tl.getWidth() * (float) jlimit (0.0, 1.0, proc.playTime.load() / snap.mineLength);
+                g.setColour (proc.refAudible.load() ? co : Colours::white); g.fillRect (x - 0.75f, tl.getY() - 4, 1.5f, tl.getHeight() + 8);
+            }
         }
-        if (proc.playing.load() || proc.playTime.load() > 0)
+        else
         {
-            const float x = tl.getX() + tl.getWidth() * (float) jlimit (0.0, 1.0, proc.playTime.load() / snap.mineLength);
-            g.setColour (proc.refAudible.load() ? co : Colours::white); g.fillRect (x - 0.75f, tl.getY() - 4, 1.5f, tl.getHeight() + 8);
+            g.setFont (lnf.title (10.5f, 0.18f)); g.setColour (dim); g.drawText ("YOUR TRACK", (int) p.getX(), (int) tl.getY(), 94, (int) tl.getHeight(), Justification::centredLeft);
+            g.setColour (faint); g.setFont (lnf.body (10.5f));
+            g.drawText (snap.views.empty() ? (ri >= 0 ? "not learned yet: check the reference's sections above first" : "not learned yet") : "one section", tl.toNearestInt(), Justification::centredLeft);
         }
-    }
-    else
-    {
-        g.setColour (faint); g.setFont (lnf.body (10.5f));
-        g.drawText (snap.views.empty() ? "not learned yet" : "one section", tl.toNearestInt(), Justification::centredLeft);
+        // the tempos the bars come from
+        String bars;
+        if (ri >= 0 && ! snap.edm) bars << "REFERENCE " << (snap.refs[(size_t) ri].lane.bpm > 0 ? String (snap.refs[(size_t) ri].lane.bpm, 1) + " BPM" : String ("tempo not found"));
+        if (snap.mineLength > 0) bars << (bars.isEmpty() ? "" : "     ") << "YOUR TRACK " << (snap.mineLane.bpm > 0 ? String (snap.mineLane.bpm, 1) + " BPM" : String ("tempo not found"));
+        g.setFont (lnf.body (10.0f)); g.setColour (faint);
+        g.drawText (bars, (int) tl.getX(), (int) tl.getBottom() + 6, (int) tl.getWidth(), 16, Justification::centredLeft);
     }
 }
 
@@ -1171,7 +1485,10 @@ void Display::paintOverChildren (juce::Graphics& g)
     }
     if (emptyState() && ! proc.isLearning())
     {
-        g.setColour (bg.withAlpha (0.82f)); g.fillRoundedRectangle (getLocalBounds().toFloat().reduced (1), 12);
+        const bool lanesOpen = ! snap.refs.empty() && ! snap.edm;   // check the reference's sections before learning yours
+        g.setColour (bg.withAlpha (0.82f));
+        if (lanesOpen) g.fillRoundedRectangle (getLocalBounds().toFloat().reduced (1).withBottom (refLane().getY() - 8), 12);
+        else g.fillRoundedRectangle (getLocalBounds().toFloat().reduced (1), 12);
         auto zone = [&] (Rectangle<float> z, Colour c, const String& step, const String& big, const String& small, bool done)
         {
             g.setColour (c.withAlpha (done ? 0.10f : 0.05f)); g.fillRoundedRectangle (z, 16);
@@ -1184,7 +1501,9 @@ void Display::paintOverChildren (juce::Graphics& g)
         zone (zoneDonor(), co, "1  THE DONOR", snap.edm ? String ("EDM BALANCE") : String ("DROP A REFERENCE"),
               snap.edm ? String ("no reference: your track is matched to the middle of the EDM tonal balance range")
                        : String ("click to browse, or drop a file here\nWAV  AIFF  FLAC  MP3  OGG"), ! snap.refs.empty());
-        zone (zonePatient(), cy, "2  THE PATIENT", "PRESS LEARN", "then play your track through once from the start.\nOr drop your own bounce here.", ! snap.views.empty());
+        zone (zonePatient(), cy, "2  THE PATIENT", "PRESS LEARN",
+              lanesOpen ? String ("First check the reference's sections below: drag an edge, double-click to split, right-click to name. Then LEARN and play your track, or drop your bounce here.")
+                        : String ("then play your track through once from the start.\nOr drop your own bounce here."), ! snap.views.empty());
     }
     if (msg.isNotEmpty())
     {
@@ -1211,6 +1530,11 @@ int Display::nodeAt (juce::Point<float> pt) const
 
 void Display::mouseMove (const juce::MouseEvent& e)
 {
+    if (const auto lh = laneAt (e.position); lh.lane != nullptr)
+    {
+        setMouseCursor (lh.edge >= 0 ? juce::MouseCursor::LeftRightResizeCursor : juce::MouseCursor::PointingHandCursor);
+        return;
+    }
     const int h = hasView && v.hasRef ? nodeAt (e.position) : -1;
     if (h != hover) { hover = h; repaint(); }
     setMouseCursor (h >= 0 ? juce::MouseCursor::DraggingHandCursor : juce::MouseCursor::NormalCursor);
@@ -1218,25 +1542,27 @@ void Display::mouseMove (const juce::MouseEvent& e)
 
 void Display::mouseDown (const juce::MouseEvent& e)
 {
+    if (renameBox != nullptr && renameBox->isVisible()) renameBox->setVisible (false);
+    // the section lanes: drag an edge, right-click for more, click your section to look at it
+    if (const auto lh = laneAt (e.position); lh.lane != nullptr)
+    {
+        if (e.mods.isPopupMenu()) { laneMenu (lh); return; }
+        if (lh.edge >= 0)
+        {
+            laneKey = lh.key; laneEdge = lh.edge; laneT = lh.lane->secs[(size_t) lh.edge].t1; laneMoved = false;
+            repaint(); return;
+        }
+        if (! lh.isRef && lh.sec >= 0 && lh.sec < (int) snap.views.size()) { proc.selectedView = lh.sec; owner.refreshAll(); }
+        return;
+    }
     if (emptyState() && ! proc.isLearning())
     {
         if (zoneDonor().contains (e.position)) { owner.chooseReference(); return; }
         if (zonePatient().contains (e.position)) { if (snap.views.empty()) owner.mineMenu(); return; }
         return;
     }
-    // the section strip: pick what to look at (and what plays when not following the playhead)
-    const auto tl = timeline();
-    if (e.position.y >= tl.getY() - 4 && e.position.y <= tl.getBottom() + 4)
-    {
-        if (e.position.x < tl.getX()) { proc.selectedView = -1; }
-        else if (snap.mineLength > 0)
-        {
-            const double t = (e.position.x - tl.getX()) / tl.getWidth() * snap.mineLength;
-            for (size_t i = 0; i + 1 < snap.views.size(); ++i) if (t >= snap.views[i].t0 && t < snap.views[i].t1) proc.selectedView = (int) i;
-        }
-        owner.refreshAll();
-        return;
-    }
+    // left of your lane: the whole track
+    if (const auto tl = timeline(); e.position.y >= tl.getY() - 4 && e.position.y <= tl.getBottom() + 4 && e.position.x < tl.getX()) { proc.selectedView = -1; owner.refreshAll(); return; }
     if (! hasView || ! v.hasRef) return;
     const int n = nodeAt (e.position);
     if (e.mods.isPopupMenu()) { showPointMenu (n); return; }
@@ -1244,7 +1570,7 @@ void Display::mouseDown (const juce::MouseEvent& e)
     if (n >= 0)
     {
         proc.undo.beginNewTransaction();
-        dragging = n; dragMoved = false; dragView = v.name;
+        dragging = n; dragMoved = false; dragView = v.id;
         dragBin = nodes[(size_t) n].user ? nodes[(size_t) n].bin : -1.0f;
     }
     pointX.setVisible (selected >= 0);
@@ -1253,6 +1579,19 @@ void Display::mouseDown (const juce::MouseEvent& e)
 
 void Display::mouseDrag (const juce::MouseEvent& e)
 {
+    if (laneEdge >= 0)
+    {
+        const TransplantProcessor::Lane* lane = laneKey == "MINE" ? &snap.mineLane : nullptr;
+        for (auto& r : snap.refs) if (r.lane.key == laneKey) lane = &r.lane;
+        if (lane == nullptr || laneEdge + 1 >= (int) lane->secs.size()) return;
+        const auto r = laneKey == "MINE" ? timeline() : refLane();
+        const double raw = juce::jlimit (0.0, lane->length, (e.position.x - r.getX()) / r.getWidth() * lane->length);
+        const double lo = lane->secs[(size_t) laneEdge].t0 + 2.0, hi = lane->secs[(size_t) laneEdge + 1].t1 - 2.0;
+        double t = snapT (*lane, raw, e.mods.isAltDown());
+        if (t < lo || t > hi) t = juce::jlimit (lo, hi, std::round (raw / tp::kSlice) * tp::kSlice);
+        laneT = t; laneMoved = laneMoved || e.getDistanceFromDragStart() > 2;
+        repaint(); return;
+    }
     if (dragging < 0 || dragging >= (int) nodes.size()) return;
     if (! dragMoved && e.getDistanceFromDragStart() < 3) return;
     dragMoved = true;
@@ -1273,21 +1612,96 @@ void Display::mouseDrag (const juce::MouseEvent& e)
 
 void Display::mouseUp (const juce::MouseEvent&)
 {
+    if (laneEdge >= 0)
+    {
+        if (laneMoved) { proc.undo.beginNewTransaction(); proc.editSections (laneKey, TransplantProcessor::moveEdge, laneEdge, laneT); }
+        laneEdge = -1; laneKey = {}; repaint();
+        return;
+    }
     if (dragging >= 0 && ! dragMoved) { /* just a click: keep it selected */ }
     dragging = -1;
 }
 
 void Display::mouseDoubleClick (const juce::MouseEvent& e)
 {
+    if (const auto lh = laneAt (e.position); lh.lane != nullptr)
+    {
+        if (lh.sec >= 0 && lh.edge < 0)   // split here
+        {
+            proc.undo.beginNewTransaction();
+            proc.editSections (lh.key, TransplantProcessor::split, lh.sec, snapT (*lh.lane, lh.t, e.mods.isAltDown()));
+        }
+        return;
+    }
     if (! hasView || ! v.hasRef || ! plot().contains (e.position)) return;
     const int n = nodeAt (e.position);
     proc.undo.beginNewTransaction();
-    if (n >= 0) { proc.removePoint (v.name, nodes[(size_t) n].bin, nodes[(size_t) n].user); selected = -1; }
+    if (n >= 0) { proc.removePoint (v.id, nodes[(size_t) n].bin, nodes[(size_t) n].user); selected = -1; }
     else
     {
         const double range = (double) v.match[2];
-        proc.setUserPoint (v.name, -1, (float) juce::jlimit (0.0, tp::kBins - 1.0, binOfX (e.position.x)), (float) juce::jlimit (-range, range, curveOfY (e.position.y)));
+        proc.setUserPoint (v.id, -1, (float) juce::jlimit (0.0, tp::kBins - 1.0, binOfX (e.position.x)), (float) juce::jlimit (-range, range, curveOfY (e.position.y)));
     }
+}
+
+void Display::laneMenu (const LaneHit& lh)
+{
+    if (lh.sec < 0) return;
+    const auto& s = lh.lane->secs[(size_t) lh.sec];
+    juce::PopupMenu m, kinds;
+    m.addSectionHeader ((lh.isRef ? "REFERENCE: " : "YOUR TRACK: ") + s.name);
+    m.addItem (1, "Rename...");
+    for (int t = tp::kIntro; t <= tp::kOutro; ++t) kinds.addItem (10 + t, tp::typeName (t), true, s.type == t);
+    m.addSubMenu ("Kind (what AUTO matches it to)", kinds);
+    const double at = snapT (*lh.lane, lh.t, false);
+    m.addItem (2, "Split here", at > s.t0 + 2.0 && at < s.t1 - 2.0);
+    m.addItem (3, "Merge with the next section", lh.sec + 1 < (int) lh.lane->secs.size());
+    m.addItem (4, "Merge with the previous section", lh.sec > 0);
+    m.addSeparator();
+    m.addItem (5, "Snap edges to bars", true, proc.apvts.getRawParameterValue ("snapBars")->load() > 0.5f);
+    m.addItem (6, "Back to the automatic sections", lh.lane->edited);
+    const auto key = lh.key; const int sec = lh.sec; const auto hit = lh;
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this).withMousePosition(), [this, key, sec, at, hit] (int r)
+    {
+        if (r == 0) return;
+        if (r == 1) { startRename (hit); return; }
+        proc.undo.beginNewTransaction();
+        if (r >= 10) proc.editSections (key, TransplantProcessor::retype, sec, 0, {}, r - 10);
+        if (r == 2) proc.editSections (key, TransplantProcessor::split, sec, at);
+        if (r == 3) proc.editSections (key, TransplantProcessor::merge, sec);
+        if (r == 4) proc.editSections (key, TransplantProcessor::merge, sec - 1);
+        if (r == 5) { auto* q = proc.apvts.getParameter ("snapBars"); q->setValueNotifyingHost (q->getValue() > 0.5f ? 0.0f : 1.0f); repaint(); }
+        if (r == 6) proc.editSections (key, TransplantProcessor::resetAll, 0);
+    });
+}
+void Display::startRename (const LaneHit& lh)
+{
+    if (lh.sec < 0) return;
+    const auto& s = lh.lane->secs[(size_t) lh.sec];
+    const float x0 = lh.r.getX() + lh.r.getWidth() * (float) (s.t0 / lh.lane->length), x1 = lh.r.getX() + lh.r.getWidth() * (float) (s.t1 / lh.lane->length);
+    if (renameBox == nullptr)
+    {
+        renameBox = std::make_unique<juce::TextEditor>();
+        renameBox->setFont (lnf.title (12.0f, 0.12f)); renameBox->setJustification (juce::Justification::centred);
+        renameBox->setColour (juce::TextEditor::backgroundColourId, panel2); renameBox->setColour (juce::TextEditor::textColourId, text);
+        renameBox->setColour (juce::TextEditor::outlineColourId, cy); renameBox->setColour (juce::TextEditor::focusedOutlineColourId, cy);
+        renameBox->setInputRestrictions (24);
+        addChildComponent (*renameBox);
+    }
+    const auto key = lh.key; const int sec = lh.sec;
+    auto commit = [this, key, sec]
+    {
+        if (! renameBox->isVisible()) return;
+        renameBox->setVisible (false);
+        proc.undo.beginNewTransaction();
+        proc.editSections (key, TransplantProcessor::rename, sec, 0, renameBox->getText().toUpperCase());
+    };
+    renameBox->onReturnKey = commit; renameBox->onFocusLost = commit;
+    renameBox->onEscapeKey = [this] { renameBox->setVisible (false); };
+    renameBox->setBounds (juce::Rectangle<float> (x0, lh.r.getY() - 4, juce::jmax (120.0f, x1 - x0), lh.r.getHeight() + 8).toNearestInt());
+    renameBox->setText (s.label.isNotEmpty() ? s.label : s.name, false);
+    renameBox->setTooltip ("A name for this section. Empty: its automatic name. Enter to keep, Esc to cancel.");
+    renameBox->setVisible (true); renameBox->grabKeyboardFocus(); renameBox->selectAll();
 }
 
 void Display::showPointMenu (int n)
@@ -1301,14 +1715,14 @@ void Display::showPointMenu (int n)
     }
     m.addItem (3, "Reset all points in " + v.name);
     m.addItem (4, "Reset all points in every section");
-    const auto name = v.name; const float bin = n >= 0 ? nodes[(size_t) n].bin : 0; const bool user = n >= 0 && nodes[(size_t) n].user;
+    const auto name = v.id; const float bin = n >= 0 ? nodes[(size_t) n].bin : 0; const bool user = n >= 0 && nodes[(size_t) n].user;
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this).withMousePosition(), [this, name, bin, user] (int r)
     {
         proc.undo.beginNewTransaction();
         if (r == 1) proc.removePoint (name, bin, user);
         if (r == 2) proc.removePoint (name, bin, true);
         if (r == 3) proc.resetPoints (name);
-        if (r == 4) for (auto& vv : snap.views) proc.resetPoints (vv.name);
+        if (r == 4) for (auto& vv : snap.views) { proc.resetPoints (vv.id); proc.resetPoints (TransplantProcessor::sideId (vv.id)); }
         selected = -1;
     });
 }
@@ -1338,7 +1752,16 @@ TransplantContent::TransplantContent (TransplantProcessor& p, TpLookAndFeel& l)
     undoBtn.getProperties().set ("size", 15.0f); redoBtn.getProperties().set ("size", 15.0f);
     addAndMakeVisible (presetBox);
     refreshPresets();
-    presetBox.onChange = [this] { const int i = presetBox.getSelectedId() - 1; if (i >= 0) proc.loadPreset (i); };
+    presetBox.onChange = [this]
+    {
+        const int id = presetBox.getSelectedId();
+        if (id >= 1 && id < 100) { proc.loadPreset (id - 1); proc.currentUserPreset = {}; }
+        else if (id >= 100 && id < 500) proc.loadUserPreset (TransplantProcessor::userPresetNames()[id - 100]);
+        else if (id >= 500 && id < 900) proc.loadTemplate (TransplantProcessor::templateNames()[id - 500]);
+        else if (id == 900 || id == 901) askName (id == 900);
+        else if (id == 902) TransplantProcessor::userFolder ({}).startAsProcess();
+        refreshPresets();
+    };
     prevBtn.onClick = [this] { const int n = TransplantProcessor::presetNames().size(); proc.loadPreset ((proc.currentPreset + n - 1) % n); refreshPresets(); };
     nextBtn.onClick = [this] { const int n = TransplantProcessor::presetNames().size(); proc.loadPreset ((proc.currentPreset + 1) % n); refreshPresets(); };
     learnBtn.onClick = [this] { if (proc.isLearning()) proc.stopLearn(); else proc.startLearn(); };
@@ -1371,8 +1794,43 @@ TransplantContent::~TransplantContent() { removeMouseListener (this); }
 void TransplantContent::refreshPresets()
 {
     presetBox.clear (juce::dontSendNotification);
+    presetBox.addSectionHeading ("FACTORY");
     presetBox.addItemList (TransplantProcessor::presetNames(), 1);
-    presetBox.setSelectedId (proc.currentPreset + 1, juce::dontSendNotification);
+    const auto mine = TransplantProcessor::userPresetNames(), temps = TransplantProcessor::templateNames();
+    presetBox.addSectionHeading ("MY PRESETS");
+    for (int i = 0; i < juce::jmin (400, mine.size()); ++i) presetBox.addItem (mine[i], 100 + i);
+    presetBox.addItem ("Save preset...", 900);
+    presetBox.addSectionHeading ("SECTION TEMPLATES (SETTINGS BY KIND OF SECTION)");
+    for (int i = 0; i < juce::jmin (400, temps.size()); ++i) presetBox.addItem ("Apply: " + temps[i], 500 + i);
+    presetBox.addItem ("Save this song's settings as a template...", 901);
+    presetBox.addSeparator();
+    presetBox.addItem ("Open the presets folder", 902);
+    const int user = mine.indexOf (proc.currentUserPreset);
+    if (user >= 0) presetBox.setSelectedId (100 + user, juce::dontSendNotification);
+    else presetBox.setSelectedId (proc.currentPreset + 1, juce::dontSendNotification);
+}
+
+// a name for a new preset or template
+void TransplantContent::askName (bool preset)
+{
+    auto* w = new juce::AlertWindow (preset ? "SAVE PRESET" : "SAVE SECTION TEMPLATE",
+                                     preset ? "How the curve is made, as the section on the display has it. It shows up in every project."
+                                            : "The MATCH settings of each kind of section (intro, build, drop, break, outro) in this song, to apply to any song.",
+                                     juce::MessageBoxIconType::NoIcon, this);
+    w->addTextEditor ("name", preset ? "My preset" : "My template");
+    w->addButton ("SAVE", 1, juce::KeyPress (juce::KeyPress::returnKey)); w->addButton ("CANCEL", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    w->setLookAndFeel (&lnf);
+    w->enterModalState (true, juce::ModalCallbackFunction::create ([this, w, preset] (int r)
+    {
+        if (r == 1)
+        {
+            const auto name = w->getTextEditorContents ("name");
+            const bool ok = preset ? proc.saveUserPreset (name, display.shownViewId()) : proc.saveTemplate (name);
+            if (! ok) juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "NOT SAVED",
+                                                              preset ? "Give it a name." : "Learn your track first: a template takes its settings from your sections.", "OK", this);
+        }
+        refreshPresets();
+    }), true);
 }
 
 void TransplantContent::resized()
@@ -1469,7 +1927,8 @@ void TransplantContent::timerCallback()
                                  : "     KEY SHIFT " + juce::String (sh > 0 ? "+" : sh < 0 ? minus() : "") + juce::String (std::abs (sh)) + " ST BELOW " + hzText (proc.apvts.getRawParameterValue ("keyZone")->load()).toUpperCase();
         }
     }
-    footerR = juce::String (proc.apvts.getRawParameterValue ("phase")->load() < 0.5f ? "LINEAR PHASE" : "NATURAL PHASE") + "     " + juce::String (proc.latencyMs()) + " MS LATENCY     "
+    footerR = juce::String (proc.apvts.getRawParameterValue ("stereo")->load() > 0.5f ? "MID/SIDE     " : "")
+              + juce::String (proc.apvts.getRawParameterValue ("phase")->load() < 0.5f ? "LINEAR PHASE" : "NATURAL PHASE") + "     " + juce::String (proc.latencyMs()) + " MS LATENCY     "
               + juce::String (proc.rate.load() / 1000.0, proc.rate.load() == 44100.0 ? 1 : 0) + " KHZ";
     repaint (0, 0, kW, 64);
     repaint (0, kH - 34, kW, 34);
@@ -1532,10 +1991,10 @@ void TransplantContent::paint (juce::Graphics& g)
         if (extra.isNotEmpty()) { g.setFont (lnf.body (11.0f)); g.setColour (dim); g.drawText (extra, r.getRight() - (int) ew - 8, r.getY(), (int) ew, r.getHeight(), Justification::centredRight); }
     };
     String rv = "drop a file or click", rk;
-    if (! snap.refs.empty()) { rv = snap.refs[0].name; rk = snap.refs[0].key; if (snap.refs.size() > 1) rv += "  +" + String ((int) snap.refs.size() - 1); }
+    if (! snap.refs.empty()) { rv = snap.refs[0].name; rk = snap.refs[0].key + (snap.refs[0].camelot.isNotEmpty() ? "  " + snap.refs[0].camelot : juce::String()); if (snap.refs.size() > 1) rv += "  +" + String ((int) snap.refs.size() - 1); }
     if (snap.edm) box (refBox, cy, "TARGET", "EDM tonal balance", "middle");
     else box (refBox, co, "REFERENCE", rv, rk);
-    String mv = proc.isLearning() ? String ("learning...") : snap.views.empty() ? String ("not learned yet") : mmss (snap.mineLength), mk = snap.views.empty() ? String() : snap.mineKey;
+    String mv = proc.isLearning() ? String ("learning...") : snap.views.empty() ? String ("not learned yet") : mmss (snap.mineLength), mk = snap.views.empty() ? String() : snap.mineKey + (snap.mineCamelot.isNotEmpty() ? "  " + snap.mineCamelot : String());
     box (mineBox, you, "YOUR TRACK", mv, mk);
     g.setColour (line); g.fillRect (972, 17, 1, 24);
     // footer

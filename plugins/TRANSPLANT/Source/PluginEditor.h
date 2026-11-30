@@ -36,6 +36,7 @@ public:
     Knob (TransplantProcessor&, const juce::String& paramId, const juce::String& label, TpLookAndFeel&, bool attach = true);
     void paint (juce::Graphics&) override;
     void resized() override;
+    void setLabel (const juce::String& l) { if (l != label) { label = l; repaint(); } }
     juce::Slider slider;
 private:
     TpLookAndFeel& lnf; juce::String label;
@@ -80,6 +81,7 @@ public:
     void update (const TransplantProcessor::Snapshot&, int viewIndex);
     void updateLive();
     int shownView() const { return view; }
+    juce::String shownViewId() const { return hasView ? v.id : juce::String(); }
     void openDrawer (int which);   // 0 none, 1 KEY, 2 SECTIONS, 3 REFERENCES (MATCH is separate)
     void toggleMatch();
     bool keyOpen() const { return top == 1; }
@@ -90,6 +92,12 @@ public:
     juce::TextButton pointX { "X" };
     juce::TextButton edmBtn { "NO REFERENCE? USE THE EDM BALANCE" };
     juce::ComboBox hearBox;
+    juce::TextButton snapBtn { "SNAP TO BARS" };
+    // STEREO or MID/SIDE (the whole song), and with MID/SIDE: which curve the display shows and edits
+    juce::TextButton stereoBtn { "STEREO" }, msBtn { "MID/SIDE" }, midBtn { "MID" }, sideBtn { "SIDE" };
+    std::unique_ptr<juce::ParameterAttachment> stereoAtt;
+    bool showSide = false;
+    std::unique_ptr<juce::ButtonParameterAttachment> snapAtt;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> hearAtt;
     std::unique_ptr<juce::Component> createCopyPicker (const juce::String& from);   // COPY TO (also for the test host's screenshots)
     juce::TextButton yoursBtn { "YOURS" }, refBtn { "REF" }, matchBtn { "LEVEL MATCH" };
@@ -104,7 +112,18 @@ private:
     double curveOfY (float y) const;
     float yOfSpec (double db) const;
     juce::Rectangle<float> plot() const;
-    juce::Rectangle<float> timeline() const;
+    juce::Rectangle<float> timeline() const;          // your track's sections
+    juce::Rectangle<float> refLane() const;           // the reference's sections
+    // the section lanes: what's under the mouse, editing, drawing
+    struct LaneHit { juce::String key; const TransplantProcessor::Lane* lane = nullptr; juce::Rectangle<float> r; int edge = -1, sec = -1; double t = 0; bool isRef = false; };
+    LaneHit laneAt (juce::Point<float>) const;
+    double snapT (const TransplantProcessor::Lane&, double t, bool free) const;
+    void drawLane (juce::Graphics&, juce::Rectangle<float>, const TransplantProcessor::Lane&, bool isRef, const juce::String& selId, const juce::String& label);
+    void laneMenu (const LaneHit&);
+    void startRename (const LaneHit&);
+    int refLaneIndex() const;
+    juce::String laneKey; int laneEdge = -1; double laneT = 0; bool laneMoved = false;
+    std::unique_ptr<juce::TextEditor> renameBox;
     juce::Rectangle<float> zoneDonor() const, zonePatient() const;
     bool emptyState() const;
     int nodeAt (juce::Point<float>) const;
@@ -116,6 +135,8 @@ private:
     TransplantProcessor::View v; bool hasView = false;
     int view = -1;            // index in snap.views (the last one = whole track)
     std::vector<tp::Node> nodes; tp::Spec curve {};
+    tp::Spec otherCurve {}; bool hasOther = false;   // MID/SIDE: the curve of the channel not shown
+    juce::String baseId() const { return v.id.endsWith ("|S") ? v.id.dropLastCharacters (2) : v.id; }
     float specTop = 0;
     int hover = -1, selected = -1, dragging = -1;
     float dragBin = -1; bool dragMoved = false;
@@ -148,6 +169,7 @@ private:
     void timerCallback() override;
     void drawLogo (juce::Graphics&, juce::Rectangle<float>);
     void refreshPresets();
+    void askName (bool preset);
     Display display;
     juce::TextButton prevBtn { "<" }, nextBtn { ">" }, learnBtn { "LEARN" }, aBtn { "A" }, bBtn { "B" }, undoBtn, redoBtn, bypassBtn { "BYPASS" }, helpBtn { "?" };
     juce::ComboBox presetBox;

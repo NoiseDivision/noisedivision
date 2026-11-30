@@ -3,7 +3,7 @@
 
 namespace
 {
-    const char* const kParamIds[] = { "amount", "smooth", "range", "from", "to", "keyMode", "keyShift", "keyZone", "phase", "follow", "oneCurve", "out", "bypass", "target", "fullness" };
+    const char* const kParamIds[] = { "amount", "smooth", "range", "from", "to", "keyMode", "keyShift", "keyZone", "phase", "follow", "oneCurve", "out", "bypass", "target", "fullness", "stereo", "keyBasis" };
     juce::String fmtPoints (const std::vector<tp::Node>& v)
     {
         juce::StringArray s; for (auto& n : v) s.add (juce::String (n.bin, 2) + ":" + juce::String (n.db, 2));
@@ -77,6 +77,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout TransplantProcessor::createL
     l.add (std::make_unique<juce::AudioParameterBool> (id ("listen"), "Listen To Reference", false));
     l.add (std::make_unique<juce::AudioParameterBool> (id ("levelMatch"), "Level Match", true));
     l.add (std::make_unique<juce::AudioParameterChoice> (id ("target"), "Match To", juce::StringArray { "Reference", "EDM Balance" }, 0));
+    l.add (std::make_unique<juce::AudioParameterBool> (id ("snapBars"), "Snap To Bars", true));
+    l.add (std::make_unique<juce::AudioParameterChoice> (id ("stereo"), "Stereo Mode", juce::StringArray { "Stereo", "Mid/Side" }, 0));
+    l.add (std::make_unique<juce::AudioParameterChoice> (id ("keyBasis"), "Shift By", juce::StringArray { "Whole Song", "Each Section" }, 0));
     l.add (std::make_unique<F> (id ("fullness"), "Fullness", juce::NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.0f, pct));
     {   // HEAR ON: what you hear, never what you export
         juce::StringArray places; for (auto* n : tp::place::names) places.add (n);
@@ -131,7 +134,7 @@ void TransplantProcessor::prepareToPlay (double sampleRate, int blockSize)
     {
         // a flat filter right away (correct latency), the real ones follow from the thread
         auto p = flatProgram (linear);
-        live_.store (p.get()); inUse.store (nullptr);
+        live_.store (p.get()); inUse.store (nullptr); fadingFrom.store (nullptr); lastProgram = nullptr;
         programs.clear();
         programs.push_back (std::move (p));
         preparedRate.store (sampleRate);
@@ -171,6 +174,17 @@ void TransplantProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         {
             if (auto ts = pos->getTimeInSeconds()) { t = *ts; hasTime = true; }
             isPlaying = pos->getIsPlaying();
+            // while learning: the DAW's bar grid, for snapping section edges to bars
+            if (learning.load() && isPlaying && hasTime)
+                if (auto bpm = pos->getBpm(); bpm && *bpm > 20)
+                    if (auto ppq = pos->getPpqPosition(); ppq)
+                    {
+                        const auto sig = pos->getTimeSignature().orFallback (juce::AudioPlayHead::TimeSignature {});
+                        const double beat = 60.0 / *bpm, bar = beat * sig.numerator * 4.0 / juce::jmax (1, sig.denominator);
+                        const double barPpq = pos->getPpqPositionOfLastBarStart().orFallback (std::floor (*ppq / (sig.numerator * 4.0 / juce::jmax (1, sig.denominator))) * (sig.numerator * 4.0 / juce::jmax (1, sig.denominator)));
+                        const double start = t - (*ppq - barPpq) * beat;
+                        learnBarLen.store (bar); learnBarPhase.store (std::fmod (std::fmod (start, bar) + bar, bar)); learnBpm.store ((float) *bpm);
+                    }
         }
     playTime.store (t); playing.store (isPlaying);
 
@@ -181,8 +195,8 @@ void TransplantProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         if (fifo.getFreeSpace() >= n && stampFifo.getFreeSpace() >= 1)
         {
             fifo.prepareToWrite (n, s1, z1, s2, z2);
-            for (int i = 0; i < z1; ++i) fifoBuf[(size_t) (s1 + i)] = r ? 0.5f * (l[i] + r[i]) : l[i];
-            for (int i = 0; i < z2; ++i) fifoBuf[(size_t) (s2 + i)] = r ? 0.5f * (l[z1 + i] + r[z1 + i]) : l[z1 + i];
+            for (int i = 0; i < z1; ++i) { fifoBuf[(size_t) (s1 + i)] = r ? 0.5f * (l[i] + r[i]) : l[i]; fifoSide[(size_t) (s1 + i)] = r ? 0.5f * (l[i] - r[i]) : 0.0f; }
+            for (int i = 0; i < z2; ++i) { fifoBuf[(size_t) (s2 + i)] = r ? 0.5f * (l[z1 + i] + r[z1 + i]) : l[z1 + i]; fifoSide[(size_t) (s2 + i)] = r ? 0.5f * (l[z1 + i] - r[z1 + i]) : 0.0f; }
             fifo.finishedWrite (z1 + z2);
             stampFifo.prepareToWrite (1, s1, z1, s2, z2);
             if (z1 > 0) stamps[(size_t) s1] = { n, t }; else if (z2 > 0) stamps[(size_t) s2] = { n, t };
@@ -192,6 +206,7 @@ void TransplantProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
 
     // which filter: the section playing now, the one picked, or the whole-track one
     Program* p = live_.load();
+    if (p != lastProgram) { if (lastProgram != nullptr) fadingFrom.store (lastProgram); lastProgram = p; }   // before inUse moves on
     inUse.store (p);
     const tp::Convolver::Filter* f = nullptr;
     bool linear = true; float outDb = apvts.getRawParameterValue ("out")->load();
@@ -221,7 +236,11 @@ void TransplantProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     }
     // keep the input for the bypass path (the convolver works in place)
     for (int i = 0; i < n; ++i) { const int k = (dryPos + i) % dryLen; dryL[(size_t) k] = l[i]; dryR[(size_t) k] = r ? r[i] : l[i]; }
+    // the convolver works in mid/side (mid = real, side = imaginary): a stereo filter treats both alike, a MID/SIDE one each its own way
+    if (r) for (int i = 0; i < n; ++i) { const float a = l[i], b = r[i]; l[i] = 0.5f * (a + b); r[i] = 0.5f * (a - b); }
     conv.process (l, r, n, f);
+    if (! conv.fading()) fadingFrom.store (nullptr);
+    if (r) for (int i = 0; i < n; ++i) { const float m = l[i], sd = r[i]; l[i] = m + sd; r[i] = m - sd; }
 
     // bypass (crossfaded, latency kept) and output
     const int lat = linear ? L / 2 + B : B;
@@ -297,6 +316,7 @@ void TransplantProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     {
         o.valid.store (m.valid());
         o.st.store ((float) m.shortTermLufs()); o.tp.store ((float) m.truePeakDb()); o.width.store ((float) m.widthPct());
+        o.lowWidth.store ((float) m.lowWidthPct()); o.corr.store ((float) m.correlation());
         o.low.store ((float) m.bandDb (0)); o.mid.store ((float) m.bandDb (1)); o.high.store ((float) m.bandDb (2));
         o.sec.store (sec != nullptr && sec->valid() ? (float) (sec->db() - 0.691) : -120.0f);
     };
@@ -462,6 +482,7 @@ void TransplantProcessor::run()
             if (t.slices.size() >= 4)
             {
                 tp::analyseTrack (t);
+                t.barLen = learnBarLen.load(); t.barPhase = learnBarPhase.load(); t.bpm = learnBpm.load();
                 const juce::ScopedLock sl (modelLock);
                 mine = std::move (t); mineName = "learned from playback";
                 dirty = true;
@@ -478,7 +499,7 @@ void TransplantProcessor::run()
             for (size_t i = 0; i + 2 < programs.size();)
             {
                 auto* q = programs[i].get();
-                if (q != live_.load() && q != inUse.load() && now - retiredAt[q] > 1500) { retiredAt.erase (q); programs.erase (programs.begin() + (long) i); }
+                if (q != live_.load() && q != inUse.load() && q != fadingFrom.load() && now - retiredAt[q] > 1500) { retiredAt.erase (q); programs.erase (programs.begin() + (long) i); }
                 else ++i;
             }
             for (size_t i = 0; i < audios.size();)
@@ -503,7 +524,7 @@ void TransplantProcessor::drainLearn()
         learning.store (true);
         return;
     }
-    std::vector<float> tmp;
+    std::vector<float> tmp, tmpS;
     while (stampFifo.getNumReady() > 0)
     {
         int s1, z1, s2, z2;
@@ -511,13 +532,15 @@ void TransplantProcessor::drainLearn()
         const Stamp st = z1 > 0 ? stamps[(size_t) s1] : stamps[(size_t) s2];
         stampFifo.finishedRead (1);
         if (fifo.getNumReady() < st.n) break;
-        tmp.resize ((size_t) st.n);
+        tmp.resize ((size_t) st.n); tmpS.resize ((size_t) st.n);
         fifo.prepareToRead (st.n, s1, z1, s2, z2);
         std::copy (fifoBuf.begin() + s1, fifoBuf.begin() + s1 + z1, tmp.begin());
         std::copy (fifoBuf.begin() + s2, fifoBuf.begin() + s2 + z2, tmp.begin() + z1);
+        std::copy (fifoSide.begin() + s1, fifoSide.begin() + s1 + z1, tmpS.begin());
+        std::copy (fifoSide.begin() + s2, fifoSide.begin() + s2 + z2, tmpS.begin() + z1);
         fifo.finishedRead (z1 + z2);
         if (lastStampEnd < 0 || std::abs (st.t - lastStampEnd) > 0.05) learner.resetStream();   // a jump in the song
-        learner.push (tmp.data(), st.n, st.t);
+        learner.push (tmp.data(), tmpS.data(), st.n, st.t);
         lastStampEnd = st.t + st.n / rate.load();
     }
     learnedSecs.store (learner.seconds());
@@ -535,20 +558,29 @@ void TransplantProcessor::analyseFile (const juce::File& file, bool asMine)
         return;
     }
     tp::SliceMaker m; m.prepare (reader->sampleRate);
+    tp::OnsetEnv onsets; onsets.prepare (reader->sampleRate);
     const int chunk = 65536, nc = (int) juce::jmin (2u, reader->numChannels);
     juce::AudioBuffer<float> buf (nc, chunk);
-    std::vector<float> mono ((size_t) chunk);
+    std::vector<float> mono ((size_t) chunk), side ((size_t) chunk);
     for (juce::int64 pos = 0; pos < reader->lengthInSamples; pos += chunk)
     {
         if (threadShouldExit()) return;
         const int n = (int) juce::jmin ((juce::int64) chunk, reader->lengthInSamples - pos);
         reader->read (&buf, 0, n, pos, true, nc > 1);
-        for (int i = 0; i < n; ++i) mono[(size_t) i] = nc > 1 ? 0.5f * (buf.getSample (0, i) + buf.getSample (1, i)) : buf.getSample (0, i);
-        m.push (mono.data(), n, (double) pos / reader->sampleRate);
+        for (int i = 0; i < n; ++i)
+        {
+            mono[(size_t) i] = nc > 1 ? 0.5f * (buf.getSample (0, i) + buf.getSample (1, i)) : buf.getSample (0, i);
+            side[(size_t) i] = nc > 1 ? 0.5f * (buf.getSample (0, i) - buf.getSample (1, i)) : 0.0f;
+        }
+        m.push (mono.data(), side.data(), n, (double) pos / reader->sampleRate);
+        onsets.push (mono.data(), n);
     }
     tp::TrackInfo t; t.slices = m.slices(); tp::analyseTrack (t);
+    tp::estimateBars (t, onsets.env, onsets.hopSec);
     const juce::ScopedLock sl (modelLock);
     if (asMine) { mine = std::move (t); mineName = file.getFileName(); }
+    else if (auto same = std::find_if (refs.begin(), refs.end(), [&] (const RefTrack& r) { return r.path == file.getFullPathName(); }); same != refs.end())
+        same->info = std::move (t);
     else if (refs.size() < 3) { refs.push_back ({ file.getFileNameWithoutExtension(), file.getFullPathName(), std::move (t) }); if ((int) refs.size() - 1 == listenIdx.load() || refs.size() == 1) listenJob = true; }
     busy = {};
     dirty = true;
@@ -565,19 +597,69 @@ void TransplantProcessor::rebuild()
     { const juce::ScopedLock sl (editLock); edits = editCache; }
     tp::TrackInfo me; std::vector<RefTrack> rs; juce::String mname;
     { const juce::ScopedLock sl (modelLock); me = mine; rs = refs; mname = mineName; }
+    std::map<juce::String, std::vector<tp::LayoutSec>> lays;
+    { const juce::ScopedLock sl (editLock); lays = layoutCache; }
+    // your own section layouts, where you made them
+    auto laneOf = [&] (const tp::TrackInfo& t, const juce::String& key)
+    {
+        Lane l; l.key = key; l.length = t.length; l.barLen = t.barLen; l.barPhase = t.barPhase; l.bpm = t.bpm; l.edited = lays.count (key) > 0;
+        for (auto& sec : t.sections) l.secs.push_back ({ juce::String (sec.id), juce::String (sec.name()), juce::String (sec.label), sec.type, sec.t0, sec.t1 });
+        return l;
+    };
+    // the keys you set
+    std::map<juce::String, int> keySets; { const juce::ScopedLock sl (editLock); keySets = keyCache; }
+    auto applyKey = [&] (tp::TrackInfo& t, const juce::String& track)
+    {
+        if (auto it = keySets.find (track); it != keySets.end() && it->second >= 0 && it->second < 24)
+        { t.key.tonic = it->second % 12; t.key.minor = it->second >= 12; t.key.confidence = 1.0f; t.keySet = true; }
+    };
+    if (me.valid()) applyKey (me, "MINE");
+    for (auto& r : rs) applyKey (r.info, "REF:" + r.name);
+    // references read by an older version: read again (once), if the file is still there
+    for (auto& r : rs)
+        if (r.info.keyOld && juce::File (r.path).existsAsFile() && ! keyRequeued.count (r.path) && ! sideRequeued.count (r.path))
+        { keyRequeued.insert (r.path); const juce::ScopedLock jl (jobLock); refJobs.add (juce::File (r.path)); }
+    if (auto it = lays.find ("MINE"); it != lays.end()) tp::applyLayout (me, it->second);
+    for (auto& r : rs) if (auto it = lays.find ("REF:" + r.name); it != lays.end()) tp::applyLayout (r.info, it->second);
 
     Snapshot s;
     const bool edm = P ("target") > 0.5; s.edm = edm; edmActive.store (edm);
+    const bool keyBySec = P ("keyBasis") > 0.5 && keyMode == 0; s.keyBySection = P ("keyBasis") > 0.5;
+    // MID/SIDE needs the side of both songs: analyses from 1.5 and earlier didn't keep it
+    bool ms = P ("stereo") > 0.5;
+    if (ms)
+    {
+        juce::StringArray missing;
+        if (me.valid() && ! me.hasSide) missing.add ("LEARN YOUR TRACK AGAIN");
+        for (auto& r : rs)
+            if (! r.info.hasSide && ! edm)
+            {
+                if (juce::File (r.path).existsAsFile())
+                {
+                    if (! sideRequeued.count (r.path)) { sideRequeued.insert (r.path); const juce::ScopedLock jl (jobLock); refJobs.add (juce::File (r.path)); }
+                    if (! missing.contains ("READING THE REFERENCE AGAIN")) missing.add ("READING THE REFERENCE AGAIN");
+                }
+                else missing.add ("LOAD " + r.name.toUpperCase() + " AGAIN");
+            }
+        if (! missing.isEmpty()) { s.msMissing = "MID/SIDE: " + missing.joinIntoString (", "); ms = false; }
+    }
+    s.ms = P ("stereo") > 0.5;
     s.mineName = mname; s.mineLength = me.length;
     s.mineKey = me.valid() ? juce::String (tp::keyName (me.key)) : juce::String(); s.mineConf = me.key.confidence;
+    s.mineCamelot = me.valid() ? juce::String (tp::camelot (me.key)) : juce::String();
+    s.mineKeyIdx = me.valid() && me.key.tonic >= 0 ? me.key.tonic + (me.key.minor ? 12 : 0) : -1;
+    s.mineKeySet = me.keySet; s.mineKeyOld = me.valid() && me.keyOld && ! me.keySet;
     std::vector<int> shifts;
     for (auto& r : rs)
     {
         const int sh = keyMode == 0 ? tp::keyShift (me.key, r.info.key) : keyMode == 1 ? manual : 0;
         shifts.push_back (sh);
         Snapshot::Ref sr; sr.name = r.name; sr.key = tp::keyName (r.info.key); sr.conf = r.info.key.confidence; sr.shift = sh; sr.length = r.info.length;
+        sr.camelot = tp::camelot (r.info.key); sr.keyIdx = r.info.key.tonic >= 0 ? r.info.key.tonic + (r.info.key.minor ? 12 : 0) : -1;
+        sr.keySet = r.info.keySet; sr.keyOld = r.info.keyOld && ! r.info.keySet;
         sr.path = r.path; sr.fileOk = r.path.isNotEmpty() && juce::File (r.path).existsAsFile();
-        for (auto& sec : r.info.sections) sr.sections.add (sec.name());
+        for (auto& sec : r.info.sections) { sr.sections.add (sec.name()); sr.sectionIds.add (sec.id); }
+        sr.lane = laneOf (r.info, "REF:" + r.name);
         s.refs.push_back (sr);
     }
     // which part of a reference matches a section: the same kind and number, or the nearest stand-in
@@ -585,6 +667,7 @@ void TransplantProcessor::rebuild()
     {
         if (want.isNotEmpty() && want != "AUTO")
         {
+            for (auto& sec : r.sections) if (juce::String (sec.id) == want) return sec;
             for (auto& sec : r.sections) if (juce::String (sec.name()) == want) return sec;
             return r.whole;
         }
@@ -605,11 +688,32 @@ void TransplantProcessor::rebuild()
     for (auto* sec : mineSecs)
     {
         View v; v.name = sec == &me.whole ? juce::String ("WHOLE TRACK") : juce::String (sec->name());
+        v.id = sec == &me.whole ? juce::String ("WHOLE TRACK") : juce::String (sec->id);
         v.t0 = sec->t0; v.t1 = sec->t1;
         v.yours = tp::toDbSpec (sec->pow);
-        const auto it = edits.find (v.name);
+        const auto it = edits.find (v.id);
         const EditData ed = it != edits.end() ? it->second : EditData();
         for (int k = 0; k < kMatchN; ++k) v.match[k] = ed.has[k] ? ed.m[k] : glob[k];
+        const auto its = edits.find (sideId (v.id));
+        const EditData eds = its != edits.end() ? its->second : EditData();
+        v.ms = ms;
+        if (ms) for (int k = 0; k < kMatchN; ++k) v.side.match[k] = eds.has[k] ? eds.m[k] : glob[k];
+        v.side.yours = tp::toDbSpec (sec->side);
+        v.sideOk = me.hasSide && (edm || std::all_of (rs.begin(), rs.end(), [] (const RefTrack& r) { return r.info.hasSide; }));
+        v.keyMine = sec->key.tonic >= 0 ? juce::String (tp::keyName (sec->key)) : juce::String(); v.confMine = sec->key.confidence;
+        v.camMine = tp::camelot (sec->key);
+        // the side's curve: the reference's side against yours, levelled like the mid (so a wider or narrower reference shows);
+        // nothing under 120 Hz, where the low end should stay mono
+        auto sideCurve = [&] (const tp::Spec& target)
+        {
+            // never finer than about 1/3 octave: the side's fine detail is mostly reverb and noise, not balance
+            const auto& m = v.side.match; const double sm = juce::jmax (0.6, (double) m[1]), rg = m[2];
+            v.side.nodes = tp::mergeNodes (tp::extractNodes (tp::smoothCurve (target, sm), sm), eds.user, eds.removed, m[0]);
+            // under 120 Hz the side stays as it is: no analysis points there (your own still show)
+            v.side.nodes.erase (std::remove_if (v.side.nodes.begin(), v.side.nodes.end(), [] (const tp::Node& n) { return ! n.user && tp::binHz (n.bin) < 118.0; }), v.side.nodes.end());
+            for (auto& n : v.side.nodes) n.db = (float) juce::jlimit (-rg, rg, (double) n.db);
+            v.side.curve = ed.bypass ? tp::Spec {} : tp::limitBand (tp::limitRange (tp::curveThrough (v.side.nodes), rg), juce::jmax (120.0, (double) m[3]), m[4]);
+        };
         const double amount = v.match[0], smooth = v.match[1], range = v.match[2], from = v.match[3], to = v.match[4];
         if (edm)
         {
@@ -626,17 +730,30 @@ void TransplantProcessor::rebuild()
             v.nodes = tp::mergeNodes (tp::extractNodes (target, smooth), ed.user, ed.removed, amount);
             for (auto& n : v.nodes) n.db = (float) juce::jlimit (-range, range, (double) n.db);
             v.curve = ed.bypass ? tp::Spec {} : tp::limitBand (tp::limitRange (tp::curveThrough (v.nodes), range), from, to);
+            v.side.ref = v.side.refRaw = v.side.yours;
+            if (ms) sideCurve (tp::Spec {});   // the EDM balance has no side: only your own points
         }
         else if (! rs.empty())
         {
-            tp::Spec ref {}, raw {}; juce::String lbl;
+            tp::Spec ref {}, raw {}, refS {}, rawS {}; juce::String lbl;
             for (size_t i = 0; i < rs.size(); ++i)
             {
                 const auto& rsec = resolve (rs[i].info, ed.target, sec->type, sec->index);
-                if (i == 0) lbl = rsec.name();
-                const auto db = tp::toDbSpec (rsec.pow), sh = tp::shiftLowEnd (db, shifts[i], zone);
+                // SHIFT BY each section: this section's key against the matching part's (if both are clear), else the songs'
+                int shift = shifts[i];
+                if (keyBySec && ! me.keySet && ! rs[i].info.keySet && sec->key.tonic >= 0 && rsec.key.tonic >= 0 && sec->key.confidence >= 0.5f && rsec.key.confidence >= 0.5f) shift = tp::keyShift (sec->key, rsec.key);
+                if (i == 0)
+                {
+                    lbl = rsec.name(); v.refId = rsec.id; v.shift = shift;
+                    v.keyRef = rsec.key.tonic >= 0 ? juce::String (tp::keyName (rsec.key)) : juce::String(); v.confRef = rsec.key.confidence;
+                    v.camRef = tp::camelot (rsec.key);
+                }
+                const auto db = tp::toDbSpec (rsec.pow), sh = tp::shiftLowEnd (db, shift, zone);
                 for (int b = 0; b < tp::kBins; ++b) { ref[(size_t) b] += sh[(size_t) b] / (float) rs.size(); raw[(size_t) b] += db[(size_t) b] / (float) rs.size(); }
+                const auto dbS = tp::toDbSpec (rsec.side), ss = tp::shiftLowEnd (dbS, shift, zone);
+                for (int b = 0; b < tp::kBins; ++b) { refS[(size_t) b] += ss[(size_t) b] / (float) rs.size(); rawS[(size_t) b] += dbS[(size_t) b] / (float) rs.size(); }
             }
+            v.side.refRaw = rawS;
             v.ref = ref; v.refRaw = raw; v.hasRef = true;
             {
                 const int li = juce::jlimit (0, (int) rs.size() - 1, listenIdx.load());
@@ -646,13 +763,25 @@ void TransplantProcessor::rebuild()
             }
             v.refLabel = ed.target.isEmpty() || ed.target == "AUTO" ? "AUTO: " + lbl : lbl;
             const double tameFrom = tp::hzBin (keyMode == 2 ? 150.0 : zone) + 12.0;   // the key-matched low end keeps its notes
-            const auto target = tp::smoothCurve (tp::difference (tp::tame (v.yours, tameFrom), tp::tame (ref, tameFrom)), smooth);
+            const auto tY = tp::tame (v.yours, tameFrom), tR = tp::tame (ref, tameFrom);
+            const auto target = tp::smoothCurve (tp::difference (tY, tR), smooth);
+            if (ms)
+            {
+                v.side.ref = refS;
+                const double off = tp::midOffset (tY, tR);
+                sideCurve (tp::difference (tp::tame (v.side.yours, tameFrom), tp::tame (refS, tameFrom), &off));
+            }
             v.nodes = tp::mergeNodes (tp::extractNodes (target, smooth), ed.user, ed.removed, amount);
             for (auto& n : v.nodes) n.db = (float) juce::jlimit (-range, range, (double) n.db);
             v.curve = ed.bypass ? tp::Spec {} : tp::limitBand (tp::limitRange (tp::curveThrough (v.nodes), range), from, to);
             v.matchDb = juce::jlimit (-30.0f, 30.0f, v.matchDb + (float) tp::eqLoudnessChange (sec->pow, v.curve));
         }
         // FULLNESS: give back what the ear loses at this section's level, against the loudest section (plus 6 dB, so the drop gets some too)
+        if (ms && ! ed.bypass && v.side.match[6] > 0.001f)
+        {
+            const auto fc = tp::fullnessCurve (juce::jmax (0.0, (double) (loudest - sec->loud)) + 6.0);
+            for (int b = 0; b < tp::kBins; ++b) v.side.full[(size_t) b] = fc[(size_t) b] * v.side.match[6];
+        }
         if (! ed.bypass && v.match[6] > 0.001f)
         {
             const auto fc = tp::fullnessCurve (juce::jmax (0.0, (double) (loudest - sec->loud)) + 6.0);
@@ -665,6 +794,7 @@ void TransplantProcessor::rebuild()
         }
         s.views.push_back (v);
     }
+    if (me.valid()) s.mineLane = laneOf (me, "MINE");
     s.version = ++version;
     { const juce::ScopedLock sl (modelLock); snap = s; }
     buildProgram (false);
@@ -690,12 +820,17 @@ void TransplantProcessor::buildProgram (bool)
             p->vt0.push_back (i + 1 < s.views.size() ? v.t0 : 0.0); p->rt0.push_back (v.refT0); p->rt1.push_back (v.refT1); p->mdb.push_back (v.matchDb); p->outDb.push_back (v.match[5]);
             tp::Spec eq = v.curve;   // the match curve plus FULLNESS
             for (int b = 0; b < tp::kBins; ++b) eq[(size_t) b] = juce::jlimit (-30.0f, 30.0f, eq[(size_t) b] + v.full[(size_t) b]);
-            p->curves.push_back (eq);
+            // MID/SIDE: the side's curve, plus its GAIN (the side against the mid: the width)
+            tp::Spec eqS {};
+            if (v.ms) for (int b = 0; b < tp::kBins; ++b) eqS[(size_t) b] = juce::jlimit (-30.0f, 30.0f, v.side.curve[(size_t) b] + v.side.full[(size_t) b] + v.side.match[5]);
+            p->curves.push_back (eq); p->curvesS.push_back (eqS); p->ms.push_back (v.ms);
             bool reused = false;
             if (prev != nullptr && prev->linear == linear)
                 for (size_t j = 0; j < prev->curves.size() && ! reused; ++j)
-                    if (prev->curves[j] == eq) { p->filters.push_back (prev->filters[j]); reused = true; }
-            if (! reused) p->filters.push_back (conv.makeFilter (tp::designIR (eq, fs, L, linear)));
+                    if (prev->curves[j] == eq && j < prev->ms.size() && prev->ms[j] == v.ms && (! v.ms || prev->curvesS[j] == eqS)) { p->filters.push_back (prev->filters[j]); reused = true; }
+            if (! reused)
+                p->filters.push_back (v.ms ? conv.makeFilterMS (tp::designIR (eq, fs, L, linear), tp::designIR (eqS, fs, L, linear))
+                                           : conv.makeFilter (tp::designIR (eq, fs, L, linear)));
             if (threadShouldExit()) return;
         }
         p->whole = (int) s.views.size() - 1;
@@ -736,7 +871,7 @@ void TransplantProcessor::clearMine()
     mine = tp::TrackInfo(); mineName = {};
     dirty = true; notify();
 }
-void TransplantProcessor::startLearn() { { const juce::ScopedLock sl (modelLock); busy = {}; } learnReset = true; notify(); }
+void TransplantProcessor::startLearn() { { const juce::ScopedLock sl (modelLock); busy = {}; } learnBarLen.store (0); learnBarPhase.store (0); learnBpm.store (0); learnReset = true; notify(); }
 void TransplantProcessor::stopLearn() { learning = false; learnFinish = true; notify(); }
 
 juce::ValueTree TransplantProcessor::editsFor (const juce::String& view, bool create)
@@ -812,12 +947,193 @@ void TransplantProcessor::setMatchValue (const juce::String& view, int k, float 
     auto* prm = apvts.getParameter (matchId (k));
     editsFor (view, true).setProperty (juce::String ("m_") + matchId (k), prm->convertFrom0to1 (prm->convertTo0to1 (value)), &undo);
 }
+//============================================================================== the key, set by you
+void TransplantProcessor::setKey (const juce::String& track, int key)
+{
+    auto root = apvts.state.getChildWithName ("KEYSET");
+    if (! root.isValid()) { root = juce::ValueTree ("KEYSET"); apvts.state.appendChild (root, &undo); }
+    for (auto k : root) if (k["track"].toString() == track) { root.removeChild (k, &undo); break; }
+    if (key >= 0 && key < 24) { juce::ValueTree k ("K"); k.setProperty ("track", track, nullptr); k.setProperty ("key", key, nullptr); root.appendChild (k, &undo); }
+}
+int TransplantProcessor::keySetFor (const juce::String& track) const
+{
+    const juce::ScopedLock sl (editLock);
+    auto it = keyCache.find (track); return it != keyCache.end() ? it->second : -1;
+}
+juce::String TransplantProcessor::keyText (int key) { tp::Key k; k.tonic = key % 12; k.minor = key >= 12; return key < 0 ? juce::String ("--") : juce::String (tp::keyName (k)); }
+juce::String TransplantProcessor::camelotText (int key) { tp::Key k; k.tonic = key % 12; k.minor = key >= 12; return key < 0 ? juce::String() : juce::String (tp::camelot (k)); }
+
+//============================================================================== sections you lay out yourself
+void TransplantProcessor::editSections (const juce::String& laneKey, SectionOp op, int index, double t, const juce::String& text, int type)
+{
+    // where the lane stands now: your layout, or the automatic sections as the last snapshot shows them
+    const auto s = snapshot();
+    const Lane* lane = laneKey == "MINE" ? &s.mineLane : nullptr;
+    for (auto& r : s.refs) if (r.lane.key == laneKey) lane = &r.lane;
+    if (lane == nullptr || lane->secs.empty()) return;
+    auto root = apvts.state.getChildWithName ("LAYOUTS");
+    if (op == resetAll)
+    {
+        if (root.isValid()) for (int i = root.getNumChildren(); --i >= 0;) if (root.getChild (i)["key"].toString() == laneKey) root.removeChild (i, &undo);
+        return;
+    }
+    std::vector<LaneSec> v = lane->secs;
+    if (index < 0 || index >= (int) v.size()) return;
+    const double minLen = 2.0;
+    juce::String newId;
+    switch (op)
+    {
+        case moveEdge:
+        {
+            if (index + 1 >= (int) v.size()) return;
+            t = juce::jlimit (v[(size_t) index].t0 + minLen, v[(size_t) index + 1].t1 - minLen, t);
+            if (t <= v[(size_t) index].t0 || t >= v[(size_t) index + 1].t1) return;
+            v[(size_t) index].t1 = v[(size_t) index + 1].t0 = t;
+            break;
+        }
+        case split:
+        {
+            auto a = v[(size_t) index];
+            if (t < a.t0 + minLen || t > a.t1 - minLen) return;
+            if (! root.isValid()) { root = juce::ValueTree ("LAYOUTS"); apvts.state.appendChild (root, &undo); }
+            const int next = (int) root.getProperty ("next", 1);
+            root.setProperty ("next", next + 1, &undo);
+            newId = "S" + juce::String (next);
+            auto b = a; b.id = newId; b.t0 = t; a.t1 = t;
+            if (a.label.isNotEmpty()) b.label = a.label + " B";
+            v[(size_t) index] = a; v.insert (v.begin() + index + 1, b);
+            // the new half starts with the same points and settings (your track only: the reference has none)
+            if (laneKey == "MINE")
+                for (auto [from, to] : { std::pair<juce::String, juce::String> { a.id, newId }, { sideId (a.id), sideId (newId) } })
+                    if (auto src = editsFor (from, false); src.isValid())
+                    {
+                        auto copy = src.createCopy(); copy.setProperty ("name", to, nullptr);
+                        apvts.state.getChildWithName ("EDITS").appendChild (copy, &undo);
+                    }
+            break;
+        }
+        case merge:
+        {
+            if (index + 1 >= (int) v.size()) return;
+            v[(size_t) index].t1 = v[(size_t) index + 1].t1;
+            v.erase (v.begin() + index + 1);
+            break;
+        }
+        case rename: v[(size_t) index].label = text.trim().substring (0, 24); break;
+        case retype: v[(size_t) index].type = juce::jlimit ((int) tp::kIntro, (int) tp::kOutro, type); break;
+        default: return;
+    }
+    if (! root.isValid()) { root = juce::ValueTree ("LAYOUTS"); apvts.state.appendChild (root, &undo); }
+    juce::ValueTree l;
+    for (auto c : root) if (c["key"].toString() == laneKey) l = c;
+    juce::ValueTree fresh ("L"); fresh.setProperty ("key", laneKey, nullptr);
+    for (auto& x : v)
+    {
+        juce::ValueTree n ("S");
+        n.setProperty ("id", x.id, nullptr); n.setProperty ("label", x.label, nullptr); n.setProperty ("type", juce::jlimit ((int) tp::kIntro, (int) tp::kOutro, x.type), nullptr);
+        n.setProperty ("t0", x.t0, nullptr); n.setProperty ("t1", x.t1, nullptr);
+        fresh.appendChild (n, nullptr);
+    }
+    if (l.isValid()) root.removeChild (l, &undo);
+    root.appendChild (fresh, &undo);
+}
+
+//============================================================================== your presets and section templates
+#ifdef JucePlugin_VersionString
+static const char* const kVersionText = JucePlugin_VersionString;
+#else
+static const char* const kVersionText = "dev";
+#endif
+juce::File TransplantProcessor::userFolder (const juce::String& sub)
+{
+    auto f = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+   #if JUCE_MAC
+                 .getChildFile ("Application Support")
+   #endif
+                 .getChildFile ("Noise Division").getChildFile ("TRANSPLANT").getChildFile (sub);
+    f.createDirectory();
+    return f;
+}
+static juce::StringArray namesIn (const juce::File& dir, const juce::String& ext)
+{
+    juce::StringArray n;
+    for (auto& f : dir.findChildFiles (juce::File::findFiles, false, "*" + ext)) n.add (f.getFileNameWithoutExtension());
+    n.sortNatural();
+    return n;
+}
+juce::StringArray TransplantProcessor::userPresetNames() { return namesIn (userFolder ("Presets"), ".tpreset"); }
+juce::StringArray TransplantProcessor::templateNames() { return namesIn (userFolder ("Section Templates"), ".ttemplate"); }
+static juce::String safeName (const juce::String& n) { return juce::File::createLegalFileName (n.trim()).substring (0, 60); }
+
+// a preset: how the curve is made, as the section on the display has it, plus the plugin-wide KEY ZONE and PHASE
+bool TransplantProcessor::saveUserPreset (const juce::String& name, const juce::String& viewId)
+{
+    const auto fn = safeName (name); if (fn.isEmpty()) return false;
+    juce::XmlElement x ("TRANSPLANT_PRESET"); x.setAttribute ("version", kVersionText);
+    for (int k = 0; k < kMatchN; ++k) x.setAttribute (matchId (k), matchValue (viewId, k));
+    for (auto* id : { "keyZone", "phase" }) x.setAttribute (id, apvts.getRawParameterValue (id)->load());
+    const bool ok = x.writeTo (userFolder ("Presets").getChildFile (fn + ".tpreset"));
+    if (ok) currentUserPreset = fn;
+    return ok;
+}
+void TransplantProcessor::loadUserPreset (const juce::String& name)
+{
+    auto x = juce::XmlDocument::parse (userFolder ("Presets").getChildFile (safeName (name) + ".tpreset"));
+    if (x == nullptr || ! x->hasTagName ("TRANSPLANT_PRESET")) return;
+    undo.beginNewTransaction();
+    for (int k = 0; k < kMatchN; ++k)
+        if (x->hasAttribute (matchId (k))) if (auto* p = apvts.getParameter (matchId (k))) p->setValueNotifyingHost (p->convertTo0to1 ((float) x->getDoubleAttribute (matchId (k))));
+    for (auto* id : { "keyZone", "phase" }) if (x->hasAttribute (id)) if (auto* p = apvts.getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 ((float) x->getDoubleAttribute (id)));
+    // like a factory preset: every section
+    for (auto c : apvts.state.getChildWithName ("EDITS"))
+        for (int k = 0; k < kMatchN; ++k) c.removeProperty (juce::Identifier (juce::String ("m_") + matchId (k)), &undo);
+    currentUserPreset = safeName (name);
+}
+
+// a section template: the MATCH settings of each kind of section (the first of its kind), for any song
+bool TransplantProcessor::saveTemplate (const juce::String& name)
+{
+    const auto fn = safeName (name); if (fn.isEmpty()) return false;
+    const auto s = snapshot();
+    juce::XmlElement x ("TRANSPLANT_TEMPLATE"); x.setAttribute ("version", kVersionText);
+    for (int type = tp::kIntro; type <= tp::kOutro; ++type)
+    {
+        juce::String from;
+        for (auto& l : s.mineLane.secs) if (l.type == type) { from = l.id; break; }
+        if (from.isEmpty()) continue;
+        auto* e = x.createNewChildElement ("TYPE"); e->setAttribute ("name", tp::typeName (type));
+        for (int k = 0; k < kMatchN; ++k) e->setAttribute (matchId (k), matchValue (from, k));
+    }
+    for (auto* id : { "keyZone", "phase" }) x.setAttribute (id, apvts.getRawParameterValue (id)->load());
+    return x.getNumChildElements() > 0 && x.writeTo (userFolder ("Section Templates").getChildFile (fn + ".ttemplate"));
+}
+void TransplantProcessor::loadTemplate (const juce::String& name)
+{
+    auto x = juce::XmlDocument::parse (userFolder ("Section Templates").getChildFile (safeName (name) + ".ttemplate"));
+    if (x == nullptr || ! x->hasTagName ("TRANSPLANT_TEMPLATE")) return;
+    undo.beginNewTransaction();
+    for (auto* id : { "keyZone", "phase" }) if (x->hasAttribute (id)) if (auto* p = apvts.getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 ((float) x->getDoubleAttribute (id)));
+    const auto s = snapshot();
+    for (auto& l : s.mineLane.secs)
+        for (auto* e : x->getChildWithTagNameIterator ("TYPE"))
+            if (e->getStringAttribute ("name") == tp::typeName (l.type))
+                for (int k = 0; k < kMatchN; ++k) if (e->hasAttribute (matchId (k))) setMatchValue (l.id, k, (float) e->getDoubleAttribute (matchId (k)));
+    // the whole track (ONE CURVE FOR ALL) takes the drops' settings
+    for (auto* e : x->getChildWithTagNameIterator ("TYPE"))
+        if (e->getStringAttribute ("name") == tp::typeName (tp::kDrop))
+            for (int k = 0; k < kMatchN; ++k) if (e->hasAttribute (matchId (k))) setMatchValue ("WHOLE TRACK", k, (float) e->getDoubleAttribute (matchId (k)));
+}
+
 void TransplantProcessor::copyMatchTo (const juce::String& view, const juce::StringArray& to)
 {
     float v[kMatchN]; for (int k = 0; k < kMatchN; ++k) v[k] = matchValue (view, k);
-    for (auto& name : to)
+    const bool side = view.endsWith ("|S");   // from a side: to the other sections' sides
+    for (auto name : to)
+    {
+        if (side && ! name.endsWith ("|S")) name = sideId (name);
         if (name != view)
             for (int k = 0; k < kMatchN; ++k) setMatchValue (name, k, v[k]);
+    }
 }
 
 // a copy of the edits the thread can read safely (the ValueTree belongs to the message thread)
@@ -835,7 +1151,16 @@ void TransplantProcessor::cacheEdits()
         }
         m[c["name"].toString()] = e;
     }
-    const juce::ScopedLock sl (editLock); editCache = m;
+    std::map<juce::String, std::vector<tp::LayoutSec>> lay;
+    for (auto l : apvts.state.getChildWithName ("LAYOUTS"))
+    {
+        std::vector<tp::LayoutSec> v;
+        for (auto s : l) v.push_back ({ s["id"].toString().toStdString(), s["label"].toString().toStdString(), (int) s["type"], (double) s["t0"], (double) s["t1"] });
+        if (! v.empty()) lay[l["key"].toString()] = v;
+    }
+    std::map<juce::String, int> keys;
+    for (auto k : apvts.state.getChildWithName ("KEYSET")) keys[k["track"].toString()] = (int) k["key"];
+    const juce::ScopedLock sl (editLock); editCache = m; layoutCache = lay; keyCache = keys;
 }
 void TransplantProcessor::treeChanged() { cacheEdits(); dirty = true; notify(); }
 
@@ -884,26 +1209,59 @@ void TransplantProcessor::loadPreset (int index)
 juce::String TransplantProcessor::encodeTrack (const tp::TrackInfo& t)
 {
     juce::MemoryOutputStream o;
-    o.writeInt ((int) t.slices.size());
+    o.writeInt (t.hasSide ? -(int) t.slices.size() : (int) t.slices.size());   // negative: with the side (1.6 and later)
     for (auto& s : t.slices)
     {
         o.writeFloat (s.t); o.writeFloat (s.loud);
         for (float c : s.chroma) o.writeShort ((short) juce::jlimit (0, 32767, (int) (c * 32767.0f)));
         for (float p : s.pow) o.writeShort ((short) juce::jlimit (-32000, 32000, (int) std::lround (tp::toDb (p) * 100.0)));
+        if (t.hasSide)   // the side, as side minus mid in 0.5 dB steps (one byte a bin: -64 .. +63.5 dB)
+            for (int b = 0; b < tp::kBins; ++b)
+                o.writeByte ((char) juce::jlimit (-128, 127, (int) std::lround ((tp::toDb (s.side[(size_t) b]) - tp::toDb (s.pow[(size_t) b])) * 2.0)));
     }
     return o.getMemoryBlock().toBase64Encoding();
 }
-bool TransplantProcessor::decodeTrack (const juce::String& str, tp::TrackInfo& t)
+juce::String TransplantProcessor::encodeKeyData (const tp::TrackInfo& t)
+{
+    if (! tp::hasKeyFeatures (t.slices)) return {};
+    juce::MemoryOutputStream o;
+    o.writeInt ((int) t.slices.size());
+    for (auto& s : t.slices)   // per slice: its largest value, then the 72 values as 16-bit fractions of it
+    {
+        float mx = 0; for (float v : s.bass36) mx = std::max (mx, v); for (float v : s.treb36) mx = std::max (mx, v);
+        o.writeFloat (mx);
+        for (float v : s.bass36) o.writeShort ((short) (juce::jlimit (0, 65535, (int) std::lround (mx > 0 ? v / mx * 65535.0f : 0.0f)) - 32768));
+        for (float v : s.treb36) o.writeShort ((short) (juce::jlimit (0, 65535, (int) std::lround (mx > 0 ? v / mx * 65535.0f : 0.0f)) - 32768));
+    }
+    return o.getMemoryBlock().toBase64Encoding();
+}
+bool TransplantProcessor::decodeTrack (const juce::String& str, tp::TrackInfo& t, const juce::String& keyData)
 {
     juce::MemoryBlock mb; if (! mb.fromBase64Encoding (str)) return false;
     juce::MemoryInputStream in (mb, false);
-    const int n = in.readInt(); if (n <= 0 || n > 100000) return false;
+    int n = in.readInt(); t.hasSide = n < 0; n = std::abs (n);
+    if (n <= 0 || n > 100000) return false;
     t.slices.resize ((size_t) n);
     for (auto& s : t.slices)
     {
         s.t = in.readFloat(); s.loud = in.readFloat();
         for (auto& c : s.chroma) c = in.readShort() / 32767.0f;
         for (auto& p : s.pow) p = (float) std::pow (10.0, in.readShort() / 1000.0);
+        if (t.hasSide)
+            for (int b = 0; b < tp::kBins; ++b) s.side[(size_t) b] = s.pow[(size_t) b] * (float) std::pow (10.0, (signed char) in.readByte() / 20.0);
+    }
+    // the key features (1.7 and later)
+    juce::MemoryBlock kb;
+    if (keyData.isNotEmpty() && kb.fromBase64Encoding (keyData))
+    {
+        juce::MemoryInputStream ki (kb, false);
+        if (ki.readInt() == n)
+            for (auto& s : t.slices)
+            {
+                const float mx = ki.readFloat();
+                for (auto& v : s.bass36) v = (ki.readShort() + 32768) / 65535.0f * mx;
+                for (auto& v : s.treb36) v = (ki.readShort() + 32768) / 65535.0f * mx;
+            }
     }
     tp::analyseTrack (t);
     return true;
@@ -919,8 +1277,9 @@ void TransplantProcessor::getStateInformation (juce::MemoryBlock& dest)
     juce::ValueTree data ("DATA");
     {
         const juce::ScopedLock sl (modelLock);
-        if (mine.valid()) { juce::ValueTree m ("MINE"); m.setProperty ("name", mineName, nullptr); m.setProperty ("d", encodeTrack (mine), nullptr); data.appendChild (m, nullptr); }
-        for (auto& r : refs) { juce::ValueTree m ("REF"); m.setProperty ("name", r.name, nullptr); m.setProperty ("path", r.path, nullptr); m.setProperty ("d", encodeTrack (r.info), nullptr); data.appendChild (m, nullptr); }
+        auto bars = [] (juce::ValueTree& m, const tp::TrackInfo& t) { m.setProperty ("bar", t.barLen, nullptr); m.setProperty ("barPhase", t.barPhase, nullptr); m.setProperty ("bpm", t.bpm, nullptr); };
+        if (mine.valid()) { juce::ValueTree m ("MINE"); m.setProperty ("name", mineName, nullptr); m.setProperty ("d", encodeTrack (mine), nullptr); m.setProperty ("k", encodeKeyData (mine), nullptr); bars (m, mine); data.appendChild (m, nullptr); }
+        for (auto& r : refs) { juce::ValueTree m ("REF"); m.setProperty ("name", r.name, nullptr); m.setProperty ("path", r.path, nullptr); m.setProperty ("d", encodeTrack (r.info), nullptr); m.setProperty ("k", encodeKeyData (r.info), nullptr); bars (m, r.info); data.appendChild (m, nullptr); }
         data.setProperty ("listen", listenIdx.load(), nullptr);
     }
     root.appendChild (data, nullptr);
@@ -947,7 +1306,8 @@ void TransplantProcessor::setStateInformation (const void* d, int size)
     for (auto c : root.getChildWithName ("DATA"))
     {
         tp::TrackInfo t;
-        if (! decodeTrack (c["d"].toString(), t)) continue;
+        if (! decodeTrack (c["d"].toString(), t, c["k"].toString())) continue;
+        t.barLen = (double) c.getProperty ("bar", 0.0); t.barPhase = (double) c.getProperty ("barPhase", 0.0); t.bpm = (float) (double) c.getProperty ("bpm", 0.0);
         if (c.hasType ("MINE")) { m = std::move (t); mn = c["name"].toString(); }
         else rs.push_back ({ c["name"].toString(), c["path"].toString(), std::move (t) });
     }
@@ -955,6 +1315,14 @@ void TransplantProcessor::setStateInformation (const void* d, int size)
     listenJob = true;
     { const juce::ScopedLock sl (modelLock); mine = std::move (m); mineName = mn; refs = std::move (rs); }
     treeChanged();
+}
+
+TransplantProcessor::View TransplantProcessor::sideView (const View& v)
+{
+    View s = v;
+    s.id = sideId (v.id); s.yours = v.side.yours; s.ref = v.side.ref; s.refRaw = v.side.refRaw; s.curve = v.side.curve; s.full = v.side.full; s.nodes = v.side.nodes;
+    for (int k = 0; k < kMatchN; ++k) s.match[k] = v.side.match[k];
+    return s;
 }
 
 juce::AudioProcessorEditor* TransplantProcessor::createEditor() { return new TransplantEditor (*this); }

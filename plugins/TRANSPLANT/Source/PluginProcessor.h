@@ -2,6 +2,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_dsp/juce_dsp.h>
+#include <set>
 #include "TransplantDSP.h"
 
 // TRANSPLANT: a match EQ that moves the reference's low end into your key and matches section to section.
@@ -39,7 +40,9 @@ public:
     // ---------------------------------------------------------------- what the display shows, per section of your track
     struct View
     {
-        juce::String name;                 // "DROP 2", or "WHOLE TRACK"
+        juce::String name;                 // "DROP 2", a name you gave it, or "WHOLE TRACK"
+        juce::String id;                   // what its points and settings are kept under (stays when renamed or moved)
+        juce::String refId;                // which section of the reference it is matched to (its id)
         double t0 = 0, t1 = 0;
         tp::Spec yours {}, ref {}, refRaw {}, curve {};   // dB; ref = in your key; curve = the EQ applied (after AMOUNT / RANGE / FROM-TO)
         std::vector<tp::Node> nodes;       // the points on the curve (user = moved or added by you)
@@ -50,14 +53,30 @@ public:
         // this section's MATCH settings (its own, or the plugin-wide ones it hasn't changed): amount, smooth, range, from, to, out
         float match[7] { 1.0f, 0.4f, 12.0f, 20.0f, 20000.0f, 0.0f, 0.0f };   // ... out, fullness
         tp::Spec full {};                  // FULLNESS: the level compensation added to the curve (dB)
+        // MID/SIDE: everything above is the mid; the side has a curve, points and MATCH settings of its own (kept under id + "|S")
+        struct Side { tp::Spec yours {}, ref {}, refRaw {}, curve {}, full {}; std::vector<tp::Node> nodes; float match[7] { 1.0f, 0.4f, 12.0f, 20.0f, 20000.0f, 0.0f, 0.0f }; };
+        bool ms = false, sideOk = false; Side side;   // sideOk: the side spectra are known (for the meters), with or without MID/SIDE
+        // keys: this section's own (yours and the reference's matching part) and the shift used for it
+        juce::String keyMine, keyRef, camMine, camRef; float confMine = 0, confRef = 0; int shift = 0;
     };
+    static juce::String sideId (const juce::String& id) { return id + "|S"; }
+    // the side of a view, as a view of its own (for the display and the MATCH drawer)
+    static View sideView (const View& v);
+    // the sections of one track as the timeline shows them
+    struct LaneSec { juce::String id, name, label; int type = 0; double t0 = 0, t1 = 0; };
+    struct Lane { juce::String key; std::vector<LaneSec> secs; double length = 0, barLen = 0, barPhase = 0; float bpm = 0; bool edited = false; };
     struct Snapshot
     {
         std::vector<View> views;           // your sections, then WHOLE TRACK last
-        juce::String mineName, mineKey; double mineLength = 0; float mineConf = 0;
-        struct Ref { juce::String name, key, path; float conf = 0; int shift = 0; juce::StringArray sections; double length = 0; bool fileOk = true; };
+        Lane mineLane;
+        juce::String mineName, mineKey, mineCamelot; double mineLength = 0; float mineConf = 0; int mineKeyIdx = -1;
+        bool mineKeySet = false, mineKeyOld = false;   // set by you; read by an older version (LEARN again)
+        struct Ref { juce::String name, key, camelot, path; float conf = 0; int shift = 0, keyIdx = -1; bool keySet = false, keyOld = false; juce::StringArray sections, sectionIds; double length = 0; bool fileOk = true; Lane lane; };
         std::vector<Ref> refs;
         bool edm = false;                  // matching to the middle of the EDM tonal balance range, not a reference
+        bool ms = false;                   // MID/SIDE is on
+        juce::String msMissing;            // MID/SIDE is on, but a track was analysed before 1.6 (no side kept): what to do
+        bool keyBySection = false;         // SHIFT BY: each section's own keys
         int version = 0;
     };
     Snapshot snapshot() const { const juce::ScopedLock sl (modelLock); return snap; }
@@ -70,6 +89,25 @@ public:
     void removeReference (int index);
     void loadMineFromFile (const juce::File&);         // your own bounce instead of LEARN
     void startLearn();
+    // ---------------------------------------------------------------- sections you lay out yourself (laneKey: "MINE" or "REF:<name>")
+    enum SectionOp { moveEdge, split, merge, rename, retype, resetAll };
+    // moveEdge: the edge after section 'index' to time t; split: section 'index' at t; merge: 'index' with the next;
+    // rename: 'index' to text (empty: automatic name); retype: 'index' to type; resetAll: back to automatic sections
+    void editSections (const juce::String& laneKey, SectionOp op, int index, double t = 0, const juce::String& text = {}, int type = 0);
+    // ---------------------------------------------------------------- the key, set by you (track: "MINE" or "REF:<name>"; key: 0-11 major C..B, 12-23 minor, -1 = detect)
+    void setKey (const juce::String& track, int key);
+    int keySetFor (const juce::String& track) const;
+    static juce::String keyText (int key);          // "E MIN"
+    static juce::String camelotText (int key);      // "9A"
+    // ---------------------------------------------------------------- your presets and section templates (files shared by every project)
+    static juce::File userFolder (const juce::String& sub);
+    static juce::StringArray userPresetNames();
+    static juce::StringArray templateNames();
+    bool saveUserPreset (const juce::String& name, const juce::String& viewId);
+    void loadUserPreset (const juce::String& name);
+    bool saveTemplate (const juce::String& name);
+    void loadTemplate (const juce::String& name);
+    juce::String currentUserPreset;
     void stopLearn();
     bool isLearning() const { return learning.load(); }
     double learnedSeconds() const { return learnedSecs.load(); }
@@ -108,7 +146,7 @@ public:
     // METERS: your track (after TRANSPLANT) and the reference (its matching part, at its own level), side by side
     struct MeterOut
     {
-        std::atomic<float> st { -120 }, sec { -120 }, tp { -120 }, width { 0 }, low { -60 }, mid { -60 }, high { -60 };
+        std::atomic<float> st { -120 }, sec { -120 }, tp { -120 }, width { 0 }, low { -60 }, mid { -60 }, high { -60 }, lowWidth { 0 }, corr { 1 };
         std::atomic<bool> valid { false };
     };
     MeterOut meterYours, meterRef;
@@ -150,6 +188,10 @@ private:
     struct EditData { std::vector<tp::Node> user; std::vector<float> removed; juce::String target; bool bypass = false;
                       float m[7] {}; bool has[7] {}; };
     std::map<juce::String, EditData> editCache;
+    std::map<juce::String, std::vector<tp::LayoutSec>> layoutCache;     // laneKey -> your layout
+    std::set<juce::String> sideRequeued, keyRequeued;
+    std::map<juce::String, int> keyCache;                               // track -> the key you set                                // references analysed again for MID/SIDE (once each)
+    std::atomic<double> learnBarLen { 0 }, learnBarPhase { 0 }; std::atomic<float> learnBpm { 0 };   // the DAW's bar grid while learning
     juce::CriticalSection editLock;
     void handleAsyncUpdate() override;                     // latency changes
 
@@ -158,7 +200,8 @@ private:
     void drainLearn();
     void analyseFile (const juce::File&, bool asMine);
     static juce::String encodeTrack (const tp::TrackInfo&);
-    static bool decodeTrack (const juce::String&, tp::TrackInfo&);
+    static bool decodeTrack (const juce::String&, tp::TrackInfo&, const juce::String& keyData = {});
+    static juce::String encodeKeyData (const tp::TrackInfo&);   // the key features (1.7), kept beside the track
 
     // ---- model (guarded by modelLock)
     juce::CriticalSection modelLock;
@@ -181,6 +224,7 @@ private:
     std::atomic<double> learnedSecs { 0.0 };
     juce::AbstractFifo fifo { 1 << 20 };
     std::vector<float> fifoBuf = std::vector<float> (1 << 20);
+    std::vector<float> fifoSide = std::vector<float> (1 << 20);   // the side, at the same positions as fifoBuf
     struct Stamp { int n; double t; };
     juce::AbstractFifo stampFifo { 4096 };
     std::vector<Stamp> stamps = std::vector<Stamp> (4096);
@@ -194,7 +238,8 @@ private:
         std::vector<tp::Convolver::Filter> filters;   // one per view (sections, then whole track); bypassed sections: flat
         std::vector<double> t0, t1;
         std::vector<double> vt0, rt0, rt1; std::vector<float> mdb, outDb;   // per view: its start, the reference's matching part, level match, OUTPUT
-        std::vector<tp::Spec> curves;                 // what each filter was made from (to reuse unchanged ones)
+        std::vector<tp::Spec> curves, curvesS;        // what each filter was made from (to reuse unchanged ones); the side's, for MID/SIDE
+        std::vector<bool> ms;
         int whole = 0;
     };
     std::vector<std::unique_ptr<Program>> programs;   // newest last; old ones freed once the audio thread has moved on
@@ -202,6 +247,8 @@ private:
     juce::CriticalSection programLock;
     std::atomic<Program*> live_ { nullptr };
     std::atomic<Program*> inUse { nullptr };
+    std::atomic<Program*> fadingFrom { nullptr };    // the program the convolver is still crossfading from (kept alive until it's done)
+    Program* lastProgram = nullptr;
     std::atomic<double> preparedRate { 0.0 };
     void buildProgram (bool force);
     std::unique_ptr<Program> flatProgram (bool linear) const;
