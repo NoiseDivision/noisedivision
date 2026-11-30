@@ -1420,7 +1420,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "vitals", "name": "VITALS", "title": "Vitals", "kind": "Metering suite", "tagline": "The vital signs of your mix",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "badge": "New plugin",
     "accent": "#ff3d8b",
     "img": "vitals.webp", "w": 2200, "h": 1375, "shape": "xwide",
