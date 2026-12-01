@@ -39,7 +39,7 @@ def key_list(items):
     return f"<ol class='key{' two' if len(items) > 8 else ''}'>{li}</ol>"
 
 # light-page versions of the accents (the bone and pale colours vanish on white paper)
-PRINT_ACCENT = {"flatline": "#14995a", "recoil": "#e2561e", "spectrakill": "#9a1b22", "masterfuse": "#d9661c", "shrapnel": "#e2561e", "dark": "#a3121c", "transplant": "#0e8f86", "vitals": "#d81b66"}
+PRINT_ACCENT = {"flatline": "#14995a", "recoil": "#e2561e", "spectrakill": "#9a1b22", "masterfuse": "#d9661c", "shrapnel": "#e2561e", "dark": "#a3121c", "transplant": "#0e8f86", "vitals": "#d81b66", "merge": "#5a7a00"}
 
 FONT_CSS = f"""
 @font-face {{ font-family: "Chakra Petch"; src: url("{FONTS}/chakra-petch-semibold.woff2"); font-weight: 600; }}
@@ -245,7 +245,7 @@ p.cap {{ font-size: 8pt; color: #6a6d74; margin: -1mm 0 4mm; line-height: 1.45; 
 ol.key {{ list-style: none; padding: 0; margin: 0 0 4mm; }}
 ol.key.two {{ columns: 2; column-gap: 8mm; }}
 ol.key li {{ position: relative; padding-left: 8mm; margin-bottom: 1.8mm; break-inside: avoid; font-size: 9pt; line-height: 1.45; }}
-ol.key li span {{ position: absolute; left: 0; top: .1mm; width: 5.4mm; height: 5.4mm; border-radius: 50%; background: {dict(flatline="#46f08f", transplant="#2ee6d6", vitals="#ff3d8b").get(p["slug"], "#ff7a3d")}; color: #111214; font-family: "Chakra Petch"; font-weight: 700; font-size: 8pt; display: flex; align-items: center; justify-content: center; }}
+ol.key li span {{ position: absolute; left: 0; top: .1mm; width: 5.4mm; height: 5.4mm; border-radius: 50%; background: {dict(flatline="#46f08f", transplant="#2ee6d6", vitals="#ff3d8b", merge="#c8ff1f").get(p["slug"], "#ff7a3d")}; color: #111214; font-family: "Chakra Petch"; font-weight: 700; font-size: 8pt; display: flex; align-items: center; justify-content: center; }}
 ol.key li b {{ font-family: "Chakra Petch"; font-weight: 700; letter-spacing: .04em; margin-right: 1mm; }}
 img.ui {{ max-width: 100%; border-radius: 1.5mm; }}
 img.ui.tall {{ max-height: 128mm; }}

@@ -68,6 +68,8 @@ nav.links > a.hot:hover { color: var(--amber); }
 .dd.open .dd-btn svg { transform: rotate(180deg); }
 .dd-panel { position: absolute; top: calc(100% + 1px); right: var(--gutter-r); width: min(580px, calc(100vw - 32px)); display: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-top: 2px solid var(--red); border-radius: 0 0 4px 4px; box-shadow: 0 24px 60px rgba(0,0,0,.6); text-transform: none; letter-spacing: normal; }
 .dd.open .dd-panel { display: grid; }
+/* never taller than the screen under the header: the list scrolls inside (phones, short windows) */
+.dd-panel { max-height: calc(100vh - 64px - env(safe-area-inset-top, 0px) - 12px); max-height: calc(100dvh - 64px - env(safe-area-inset-top, 0px) - 12px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
 .dd-panel a { display: grid; grid-template-columns: 10px minmax(0, 1fr); column-gap: 12px; align-items: baseline; padding: 12px 14px; border-radius: 3px; text-decoration: none; color: var(--silver); }
 .dd-panel a::before { content: ""; width: 8px; height: 8px; grid-row: span 2; align-self: center; background: var(--c, var(--red)); box-shadow: 0 0 8px var(--c, var(--red)); opacity: .85; }
 .dd-panel a:hover, .dd-panel a:focus-visible { background: var(--raised); color: #fff; }
@@ -81,7 +83,8 @@ nav.links > a.hot:hover { color: var(--amber); }
   .brand svg { display: none; }
   nav.links { gap: 0; font-size: 0.78rem; letter-spacing: 0.1em; }
   nav.links > a, .dd-btn { padding: 0 8px; }
-  .dd-panel { grid-template-columns: minmax(0, 1fr); right: var(--gutter-r); left: var(--gutter-l); width: auto; }
+  .dd-panel { grid-template-columns: minmax(0, 1fr); right: var(--gutter-r); left: var(--gutter-l); width: auto; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .dd-panel a { padding: 10px 12px; }
 }
 @media (max-width: 480px) {
   .brand { font-size: 0.78rem; letter-spacing: 0.1em; }

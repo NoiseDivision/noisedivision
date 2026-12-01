@@ -14,7 +14,7 @@ sleep 3
 for entry in $PLUGINS; do
   IFS=: read -r target product code <<< "$entry"
   echo "::group::auval $product"
-  type=aufx; [[ " $AU_MUSIC_EFFECTS " == *" $product "* ]] && type=aumf
+  type=aufx; [[ " $AU_MUSIC_EFFECTS " == *" $product "* ]] && type=aumf; [[ " ${AU_INSTRUMENTS:-} " == *" $product "* ]] && type=aumu
   if auval -v "$type" "$code" "$AU_MANUFACTURER"; then echo "$product: AU validation PASSED"; else echo "::warning::$product: AU validation FAILED"; failed=1; fi
   echo "::endgroup::"
 done

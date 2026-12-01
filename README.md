@@ -1,10 +1,10 @@
 # Noise Division
 
 Free audio plugins: **PEAKSLAYER** (soft clipper), **KRUSH** (multiband distortion),
-**MASTERFUSE** (one-knob mastering), **SPECTRAKILL** (spectral compressor), **DARK** (one-knob darkener for drums and bass), **SHRAPNEL** (spectral distortion), **RECOIL** (the sidechain weapon: zero-latency ducking with a song map), **PYRE** (harmonic loudness: leads and synths as dense as a saw, driven into a soft ceiling), **TRANSPLANT** (a match EQ that matches each section of your track to the same section of a reference, with the reference's bass notes moved into your key first) **FLATLINE** (clean loudness: a clipper whose MASK mode hides its distortion under the music, an upward compressor and a lookahead limiter for the master, with LEARN to hit a LUFS target) and **VITALS** (a metering suite: loudness, true peak, spectrum, stereo, key and 30 more modules, plus a strip that docks on your screen's edge; its standalone app meters what your computer plays). VST3 and Standalone on Windows; AU, VST3 and Standalone on macOS (TRANSPLANT is VST3 and AU only: it needs a DAW).
+**MASTERFUSE** (one-knob mastering), **SPECTRAKILL** (spectral compressor), **DARK** (one-knob darkener for drums and bass), **SHRAPNEL** (spectral distortion), **RECOIL** (the sidechain weapon: zero-latency ducking with a song map), **PYRE** (harmonic loudness: leads and synths as dense as a saw, driven into a soft ceiling), **TRANSPLANT** (a match EQ that matches each section of your track to the same section of a reference, with the reference's bass notes moved into your key first) **FLATLINE** (clean loudness: a clipper whose MASK mode hides its distortion under the music, an upward compressor and a lookahead limiter for the master, with LEARN to hit a LUFS target), **VITALS** (a metering suite: loudness, true peak, spectrum, stereo, key and 30 more modules, plus a strip that docks on your screen's edge; its standalone app meters what your computer plays) and **MERGE** (a drum layering instrument: up to 8 samples aligned, phase-matched and shaped into one hit, played from MIDI or dragged into your DAW). VST3 and Standalone on Windows; AU, VST3 and Standalone on macOS (TRANSPLANT is VST3 and AU only: it needs a DAW).
 
 ```
-plugins/            the eleven JUCE projects (each builds on its own with CMake)
+plugins/            the twelve JUCE projects (each builds on its own with CMake)
 docs/               the website (GitHub Pages serves this folder)
 scripts/            packaging: Windows .zip and macOS .pkg installers
 .github/workflows/  builds everything on GitHub's Windows and Mac machines
@@ -34,6 +34,7 @@ scripts/            packaging: Windows .zip and macOS .pkg installers
    | FLATLINE   | `FLATLINE-Windows.zip`   | `FLATLINE-macOS.pkg`   |
    | TRANSPLANT | `TRANSPLANT-Windows.zip` | `TRANSPLANT-macOS.pkg` |
    | VITALS     | `VITALS-Windows.zip`     | `VITALS-macOS.pkg`     |
+   | MERGE      | `MERGE-Windows.zip`      | `MERGE-macOS.pkg`      |
    | Full suite | `NoiseDivision-Suite-Windows.zip` | `NoiseDivision-Suite-macOS.pkg` |
 
    The suite holds every plugin: on Windows one folder per plugin, on macOS one installer where
