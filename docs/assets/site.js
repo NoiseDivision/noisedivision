@@ -22,6 +22,7 @@ const FILES = {
   vitals:      { win: "VITALS-Windows.zip",      mac: "VITALS-macOS.pkg" },
   merge:       { win: "MERGE-Windows.zip",       mac: "MERGE-macOS.pkg" },
   fever:       { win: "FEVER-Windows.zip",       mac: "FEVER-macOS.pkg" },
+  alloy:       { win: "ALLOY-Windows.zip",       mac: "ALLOY-macOS.pkg" },
   // every plugin in one download
   suite:       { win: "NoiseDivision-Suite-Windows.zip", mac: "NoiseDivision-Suite-macOS.pkg" },
 };
