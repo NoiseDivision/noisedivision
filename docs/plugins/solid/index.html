@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SOLID: Free Bus compressor VST3 &amp; AU Plugin | Noise Division</title>
+<meta name="description" content="SOLID, a free bus compressor (VST3, AU and standalone) for Windows and macOS, matched to the classic console bus compressor: 2:1 to 10:1, attack 0.1 to 30 ms, AUTO release, with sidechain HPF, MIX, RANGE, PEAK CLIP, LUFS MATCH, TONE LOCK, a PUNCH meter, ANTI-PUMP, a song map and LEARN.">
+<link rel="canonical" href="https://noisedivision.net/plugins/solid/">
+<meta name="theme-color" content="#0c0d0f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Noise Division">
+<meta property="og:title" content="SOLID: Free Bus compressor VST3 &amp; AU Plugin | Noise Division">
+<meta property="og:description" content="SOLID, a free bus compressor (VST3, AU and standalone) for Windows and macOS, matched to the classic console bus compressor: 2:1 to 10:1, attack 0.1 to 30 ms, AUTO release, with sidechain HPF, MIX, RANGE, PEAK CLIP, LUFS MATCH, TONE LOCK, a PUNCH meter, ANTI-PUMP, a song map and LEARN.">
+<meta property="og:url" content="https://noisedivision.net/plugins/solid/">
+<meta property="og:image" content="https://noisedivision.net/img/og/solid.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SOLID: Free Bus compressor VST3 &amp; AU Plugin | Noise Division">
+<meta name="twitter:description" content="SOLID, a free bus compressor (VST3, AU and standalone) for Windows and macOS, matched to the classic console bus compressor: 2:1 to 10:1, attack 0.1 to 30 ms, AUTO release, with sidechain HPF, MIX, RANGE, PEAK CLIP, LUFS MATCH, TONE LOCK, a PUNCH meter, ANTI-PUMP, a song map and LEARN.">
+<meta name="twitter:image" content="https://noisedivision.net/img/og/solid.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111214'/%3E%3Crect x='8' y='11' width='16' height='10' fill='none' stroke='%23c6c8cc' stroke-width='2'/%3E%3Cline x1='2' y1='16' x2='30' y2='16' stroke='%23ff3038' stroke-width='2.4'/%3E%3C/svg%3E">
+<link rel="preload" href="../../assets/fonts/chakra-petch-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=c457dc7b">
+<style>:root { --accent: #e65a48; --on-accent: #0c0d0f; }</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://noisedivision.net/#org",
+   "name": "Noise Division",
+   "url": "https://noisedivision.net/",
+   "email": "noisedivision@proton.me",
+   "logo": "https://noisedivision.net/img/share.jpg"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "name": "SOLID",
+   "url": "https://noisedivision.net/plugins/solid/",
+   "description": "SOLID, a free bus compressor (VST3, AU and standalone) for Windows and macOS, matched to the classic console bus compressor: 2:1 to 10:1, attack 0.1 to 30 ms, AUTO release, with sidechain HPF, MIX, RANGE, PEAK CLIP, LUFS MATCH, TONE LOCK, a PUNCH meter, ANTI-PUMP, a song map and LEARN.",
+   "applicationCategory": "MultimediaApplication",
+   "applicationSubCategory": "Audio plugin (Bus compressor)",
+   "operatingSystem": "Windows, macOS",
+   "softwareVersion": "1.0.0",
+   "image": "https://noisedivision.net/img/solid.webp",
+   "author": {
+    "@id": "https://noisedivision.net/#org"
+   },
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+   },
+   "@id": "https://noisedivision.net/plugins/solid/#app",
+   "downloadUrl": "https://noisedivision.net/plugins/solid/",
+   "softwareHelp": {
+    "@type": "CreativeWork",
+    "url": "https://noisedivision.net/manuals/SOLID-User-Manual.pdf"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Noise Division",
+     "item": "https://noisedivision.net/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Plugins",
+     "item": "https://noisedivision.net/#plugins"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "SOLID",
+     "item": "https://noisedivision.net/plugins/solid/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body data-page="solid">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Noise Division home"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><line x1="0" y1="7" x2="9" y2="7" stroke="#777a82" stroke-width="1.6"/><rect x="9" y="1.5" width="16" height="11" fill="none" stroke="#c6c8cc" stroke-width="1.6"/><line x1="9" y1="7" x2="25" y2="7" stroke="#ff3038" stroke-width="1.8"/><line x1="25" y1="7" x2="34" y2="7" stroke="#777a82" stroke-width="1.6"/></svg> NOISE <b>DIVISION</b></a>
+    <nav class="links" aria-label="Main">
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-controls="dd-plugins" data-current>Plugins <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1.5 5 5.5l4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="dd-panel" id="dd-plugins">
+          <a href="../../plugins/merge/" style="--c:#c8ff1f"><span class="n">MERGE</span><span class="k">Drum layering instrument</span></a>
+          <a href="../../plugins/pyre/" style="--c:#ff6a1a"><span class="n">PYRE</span><span class="k">Harmonic loudness for leads</span></a>
+          <a href="../../plugins/fever/" style="--c:#ff4fd8"><span class="n">FEVER</span><span class="k">Analog saturation</span></a>
+          <a href="../../plugins/alloy/" style="--c:#ff9a3c"><span class="n">ALLOY</span><span class="k">Analog-digital EQ</span></a>
+          <a href="../../plugins/solid/" style="--c:#e65a48" aria-current="page"><span class="n">SOLID</span><span class="k">Bus compressor</span></a>
+          <a href="../../plugins/krush/" style="--c:#ff3038"><span class="n">KRUSH</span><span class="k">Multiband distortion</span></a>
+          <a href="../../plugins/shrapnel/" style="--c:#ff7138"><span class="n">SHRAPNEL</span><span class="k">Spectral distortion</span></a>
+          <a href="../../plugins/dark/" style="--c:#c4141e"><span class="n">DARK</span><span class="k">One-knob darkener</span></a>
+          <a href="../../plugins/recoil/" style="--c:#ff7a3d"><span class="n">RECOIL</span><span class="k">Sidechain ducking</span></a>
+          <a href="../../plugins/spectrakill/" style="--c:#e6dcc8"><span class="n">SPECTRAKILL</span><span class="k">Spectral compressor</span></a>
+          <a href="../../plugins/peakslayer/" style="--c:#ff3038"><span class="n">PEAKSLAYER</span><span class="k">Soft clipper</span></a>
+          <a href="../../plugins/transplant/" style="--c:#2ee6d6"><span class="n">TRANSPLANT</span><span class="k">Match EQ</span></a>
+          <a href="../../plugins/masterfuse/" style="--c:#ffa648"><span class="n">MASTERFUSE</span><span class="k">One-knob mastering</span></a>
+          <a href="../../plugins/flatline/" style="--c:#46f08f"><span class="n">FLATLINE</span><span class="k">Loudness limiter</span></a>
+          <a href="../../plugins/vitals/" style="--c:#ff3d8b"><span class="n">VITALS</span><span class="k">Metering suite</span></a>
+          <a class="all" href="../../#plugins">All plugins <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="../../contact/">Contact</a>
+      <a class="hot" href="../../donate/">Donate</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="p-hero xwide" aria-labelledby="p-title">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Home</a></li><li><a href="../../#plugins">Plugins</a></li><li aria-current="page">SOLID</li></ol></nav>
+      <div class="info">
+        <p class="label kind">The glue, made smarter</p>
+        <h1 id="p-title">SOLID</h1>
+        
+        <p class="pitch">The bus compressor everyone reaches for: the few dB of glue that make a mix sound finished. SOLID's core is matched to it by measurement, AUTO release and all, so your favourite settings feel the same. Around it are the things it never had: LUFS MATCH and TONE LOCK so IN / OUT is a fair comparison, a PUNCH meter, a meter that glows red when the compression pumps, a map of the whole song, and LEARN to set the threshold for you.</p>
+        <div class="ctas">
+          <a class="btn primary" href="#" data-download="solid" data-os="win"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.6 6.6 1.8v5.5H1zM7.4 1.7 15 .6v6.7H7.4zM1 8.1h5.6v5.5L1 12.8zM7.4 8.1H15v6.8l-7.6-1.1z" fill="currentColor"/></svg> Solid for Windows</a>
+          <a class="btn mac" href="#" data-download="solid" data-os="mac"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M11.6 8.5c0-2 1.6-2.9 1.7-3-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7s-1.6-.7-2.6-.7C3.4 4 2.1 4.8 1.4 6c-1.5 2.6-.4 6.4 1.1 8.5.7 1 1.5 2.2 2.6 2.1 1-.1 1.4-.7 2.7-.7s1.6.7 2.7.6c1.1 0 1.8-1 2.5-2.1.8-1.2 1.1-2.3 1.1-2.4 0 0-2.5-.9-2.5-3.5zM9.6 2.5c.6-.7 1-1.6.9-2.5-.8 0-1.8.5-2.4 1.2-.5.6-1 1.6-.9 2.5.9.1 1.8-.5 2.4-1.2z" fill="currentColor"/></svg> Solid for <span class="kc">macOS</span></a>
+        </div>
+        <p class="dl-note" data-note="solid">Free · Windows: .zip with the VST3 and the app · macOS: installer with AU, VST3 and the app, for Apple Silicon and Intel</p>
+        <a class="manual-link" href="../../manuals/SOLID-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> User manual (PDF)</a>
+        <a class="suite-link" href="../../#suite">Want them all? Get the full suite of 15 <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="shot"><img src="../../img/solid.webp" alt="SOLID: a cream enamel bus compressor with the name in raised black letters. A glowing amber gain reduction meter with a needle, and below it PUNCH and ANTI-PUMP readouts and square backlit switches (LINK, M/S, ANALOG, LUFS MATCH, TONE LOCK, EXT SC), the AUTO release choices CLASSIC, SMOOTH and PUNCH, TEMPO, TARGET GR and LEARN. On the right, eight 3D knobs with knurled metal skirts and glossy black caps: THRESHOLD, RATIO, ATTACK, RELEASE, MAKEUP, RANGE, SC HPF and MIX, then PEAK CLIP, LOOKAHEAD, MIX LOCK and a glowing red IN button" width="2200" height="1430" fetchpriority="high"></figure>
+    </div>
+  </section>
+
+  <nav class="toc" aria-label="On this page">
+    <div class="wrap">
+      <a href="#overview">Overview</a>
+      <a href="#how">How it works</a>
+      <a href="#start">Quick start</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#controls">Controls</a>
+      <a href="#modes">Styles</a>
+      <a href="#presets">Presets</a>
+      <a href="#tips">Tips</a>
+      <a href="#install">Install</a>
+      <a href="#help">Help</a>
+    </div>
+  </nav>
+
+
+  <section class="sec" id="overview" aria-labelledby="ov-title">
+    <div class="wrap">
+      <p class="label">Overview</p>
+      <h2 id="ov-title">What it does</h2>
+      <div class="two">
+        <div class="prose">
+            <p>SOLID is a bus compressor in the console tradition: THRESHOLD, RATIO 1.5 to 10, ATTACK 0.1 to 30 ms and RELEASE 0.1 to 1.2 s or AUTO, on the same scales. Its core was fitted to measurements of the classic console bus compressor, through test signals and real mixes, until the two were hard to tell apart: the very soft knee at low ratios that makes it glue rather than squash, and the AUTO release that lets go quickly after a short peak and slowly after a long loud part.</p>
+            <p>Then it adds what the original never had. <b>LUFS MATCH</b> keeps the output as loud as the input and <b>TONE LOCK</b> corrects the slight tone change compression causes, so IN / OUT tells you only what the dynamics did. <b>PUNCH</b> shows how much the hits lost. <b>ANTI-PUMP</b> hears audible breathing, turns the meter amber and then red, and can fix it. The <b>SONG MAP</b> shows the gain reduction through the whole song, and <b>LEARN</b> sets THRESHOLD so the loudest part gets your TARGET. A sidechain filter, MIX, RANGE, PEAK CLIP, mid/side, an external sidechain and ANALOG colour complete it.</p>
+        </div>
+        <div style="display:grid;gap:28px;align-content:start">
+          <ul class="features">
+            <li><span><b>The console bus compressor</b>, matched by measurement: RATIO 1.5, 2, 4, 10; ATTACK 0.1 to 30 ms; RELEASE 0.1 to 1.2 s or <b>AUTO</b></span></li>
+            <li><span><b>AUTO</b> release three ways: CLASSIC, SMOOTH and PUNCH, optionally locked to the <b>TEMPO</b></span></li>
+            <li><span><b>LUFS MATCH</b> and <b>TONE LOCK</b>: IN / OUT and A / B judge the dynamics, not the level or the tone</span></li>
+            <li><span><b>PUNCH</b> meter and <b>ANTI-PUMP</b> (warn or fix): the meter glows amber, then red, when it pumps</span></li>
+            <li><span><b>SONG MAP</b> of the gain reduction, and <b>LEARN</b>: THRESHOLD set for a TARGET on the loudest part</span></li>
+            <li><span><b>SC HPF</b>, <b>MIX</b> (with MIX LOCK), <b>RANGE</b>, <b>PEAK CLIP</b>, <b>LOOKAHEAD</b>, <b>M / S</b>, <b>LINK</b> and <b>EXT SC</b></span></li>
+            <li><span><b>ANALOG</b> colour (with or without the noise), <b>DELTA</b>, oversampling, <b>UNDO</b>, <b>A / B</b> and 21 presets</span></li>
+          </ul>
+          <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Mix bus</span><span class="chip">Mastering</span><span class="chip">Drum bus</span><span class="chip">Parallel compression</span><span class="chip">Vocal and synth buses</span><span class="chip">Pumping on purpose</span></div></div>
+        </div>
+      </div>
+      <dl class="specs">
+        <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
+        <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
+        <div><dt>Latency</dt><dd>None with OS OFF; 0.5 ms with oversampling (the default); plus 2 ms with LOOKAHEAD. Your DAW compensates</dd></div>
+        <div><dt>Version · Price</dt><dd>1.0.0 · Free</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <p class="label">Under the hood</p>
+      <h2 id="how-title">How it works</h2>
+      <p class="lead">What happens to the sound, in this order.</p>
+      <ol class="chain">
+        <li><h3>Sidechain</h3><p>The music, or the external input; through SC HPF.</p></li>
+        <li><h3>Detector</h3><p>The louder channel (LINK), each channel, or mid and side; attack and release.</p></li>
+        <li><h3>Gain computer</h3><p>THRESHOLD and RATIO with their soft knee; AUTO&#x27;s slow path; RANGE.</p></li>
+        <li><h3>Gain</h3><p>Applied to the music (2 ms later with LOOKAHEAD).</p></li>
+        <li><h3>TONE LOCK and LUFS MATCH</h3><p>The tone and the loudness put back, then MAKEUP.</p></li>
+        <li><h3>ANALOG and PEAK CLIP</h3><p>Oversampled.</p></li>
+        <li><h3>MIX and IN</h3><p>The dry sound blended back, aligned; IN out passes it untouched.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="start" aria-labelledby="qs-title">
+    <div class="wrap">
+      <p class="label">Quick start</p>
+      <h2 id="qs-title">Up and running</h2>
+      <ol class="steps">
+          <li><span>Put SOLID on the mix bus. Start from a <b>MIX</b> preset, or <b>INIT</b> (2:1, 30 ms, AUTO).</span></li>
+          <li><span>Turn <b>THRESHOLD</b> down until the needle moves 2 to 4 dB on the loudest parts: that's the classic glue.</span></li>
+          <li><span>Choose the <b>ATTACK</b>: 30 ms keeps the punch, 10 is firmer, 1 or less makes it dense.</span></li>
+          <li><span>Leave <b>RELEASE</b> on AUTO; try SMOOTH for a master, PUNCH for drums.</span></li>
+          <li><span>Switch on <b>LUFS MATCH</b> and compare with <b>IN</b>: what you hear now is the compression, not the level.</span></li>
+          <li><span>Watch <b>PUNCH</b> (under 1 dB keeps it) and the meter's glow (amber or red means pumping).</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="workflow" aria-labelledby="wf-title">
+    <div class="wrap">
+      <p class="label">Workflow</p>
+      <h2 id="wf-title">Mix bus glue in one minute</h2>
+      <p class="lead">The classic settings, and SOLID's helpers checking them for you.</p>
+      <ol class="steps">
+          <li><span><b>Load MIX · SUBTLE GLUE</b> (2:1, 10 ms, AUTO) or <b>MIX · ONE FOR ALL</b> (2:1, 30 ms, 0.1 s).</span></li>
+          <li><span><b>Play the chorus</b>, press <b>LEARN</b>, play its loudest part, press it again. With TARGET at 2 dB, THRESHOLD is now set so the chorus gets 2 dB.</span></li>
+          <li><span><b>Make it fair</b>: LUFS MATCH and TONE LOCK on. Now click IN on and off: the difference is only the glue.</span></li>
+          <li><span><b>Check the cost</b>: PUNCH under 1 dB is fine. If it reads more, try a slower ATTACK.</span></li>
+          <li><span><b>Check the breathing</b>: if the meter glows amber or red, set ANTI-PUMP to FIX, raise SC HPF to about 80 Hz, or choose SMOOTH.</span></li>
+          <li><span><b>See the whole song</b> on the SONG MAP: the choruses near the dashed TARGET line, the verses lighter.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="controls" aria-labelledby="ct-title">
+    <div class="wrap">
+      <p class="label">Reference</p>
+      <h2 id="ct-title">Every control</h2>
+      <div class="ctls">
+          <div class="ctl-group"><h3>The compressor</h3>
+            <div class="ctl"><span class="n">THRESHOLD</span><span class="r">-15 to +15 · default 0</span><p class="d">Lower it for more compression. The same scale as the console's.</p></div>
+            <div class="ctl"><span class="n">RATIO</span><span class="r">1.5 · 2 · 4 · 10 · default 2</span><p class="d">1.5 and 2 have a very soft knee: glue. 4 controls; 10 catches nearly everything.</p></div>
+            <div class="ctl"><span class="n">ATTACK</span><span class="r">0.1 · 0.3 · 1 · 3 · 10 · 30 ms · default 30</span><p class="d">Slow lets the transients through; fast catches them.</p></div>
+            <div class="ctl"><span class="n">RELEASE</span><span class="r">0.1 · 0.3 · 0.6 · 1.2 s · AUTO · default AUTO</span><p class="d">AUTO: quick after short peaks, slow after long loud parts.</p></div>
+            <div class="ctl"><span class="n">MAKEUP</span><span class="r">-5 to +15 dB · default 0</span><p class="d">Gain after the compressor.</p></div>
+            <div class="ctl"><span class="n">RANGE</span><span class="r">1 to 20 dB, OFF · default OFF</span><p class="d">The most it will ever compress.</p></div>
+            <div class="ctl"><span class="n">SC HPF</span><span class="r">OFF, 20 to 250 Hz · default OFF</span><p class="d">The low end drives the compressor less, so the kick and bass don't pump the mix.</p></div>
+            <div class="ctl"><span class="n">MIX</span><span class="r">0 to 100 % · default 100 %</span><p class="d">Parallel compression, perfectly aligned. MIX LOCK keeps it when you change preset.</p></div>
+          </div>
+          <div class="ctl-group"><h3>AUTO release and LEARN</h3>
+            <div class="ctl"><span class="n">CLASSIC · SMOOTH · PUNCH</span><span class="r">default CLASSIC</span><p class="d">CLASSIC: the console's AUTO. SMOOTH leans on the slow part (masters). PUNCH comes back quicker after hits (drums).</p></div>
+            <div class="ctl"><span class="n">TEMPO</span><span class="r">On / Off · default Off</span><p class="d">The release rounded to note lengths of your song's tempo.</p></div>
+            <div class="ctl"><span class="n">TARGET GR</span><span class="r">0.5 to 8 dB · default 2</span><p class="d">How much gain reduction LEARN aims for on the loudest part.</p></div>
+            <div class="ctl"><span class="n">LEARN</span><span class="r"></span><p class="d">Press, play the loudest part (or the whole song), press again: THRESHOLD is set.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Switches</h3>
+            <div class="ctl"><span class="n">LINK</span><span class="r">On / Off · default On</span><p class="d">Both channels compressed the same; off, each on its own.</p></div>
+            <div class="ctl"><span class="n">M / S</span><span class="r">On / Off · default Off</span><p class="d">Middle and sides compressed apart.</p></div>
+            <div class="ctl"><span class="n">ANALOG</span><span class="r">OFF · ON · ON + NOISE · default OFF</span><p class="d">A little compressor colour, more as it compresses; with NOISE, a faint hiss too.</p></div>
+            <div class="ctl"><span class="n">LUFS MATCH · TONE LOCK</span><span class="r">On / Off · default Off</span><p class="d">A fair IN / OUT: the same loudness and the same tone.</p></div>
+            <div class="ctl"><span class="n">EXT SC</span><span class="r">On / Off · default Off</span><p class="d">Compress from the sidechain input.</p></div>
+            <div class="ctl"><span class="n">PEAK CLIP</span><span class="r">On / Off · default Off</span><p class="d">A smooth clipper after the compressor.</p></div>
+            <div class="ctl"><span class="n">LOOKAHEAD</span><span class="r">On / Off · default Off</span><p class="d">Sees 2 ms ahead.</p></div>
+            <div class="ctl"><span class="n">ANTI-PUMP</span><span class="r">OFF · WARN · FIX · default WARN</span><p class="d">Click the readout to change.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Top bar</h3>
+            <div class="ctl"><span class="n">Presets</span><span class="r">21 factory · yours</span><p class="d">Click the display for the list, to save your own or to delete one of yours.</p></div>
+            <div class="ctl"><span class="n">A / B · UNDO</span><span class="r"></span><p class="d">Two settings to compare (right-click to copy); undo (right-click to redo).</p></div>
+            <div class="ctl"><span class="n">DELTA</span><span class="r">On / Off</span><p class="d">Hear only what the compressor takes away.</p></div>
+            <div class="ctl"><span class="n">OS</span><span class="r">OFF · 2x · 4x · default 2x</span><p class="d">Oversampling for ANALOG and PEAK CLIP.</p></div>
+            <div class="ctl"><span class="n">IN</span><span class="r">On / Off</span><p class="d">Out, the sound passes through untouched at the same latency.</p></div>
+          </div>
+      </div>
+      <p class="note">Every plugin window scales from 60% to 200%: drag the bottom-right corner. Double-click a knob to return it to its default.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="modes" aria-labelledby="md-title">
+    <div class="wrap">
+      <p class="label">Styles</p>
+      <h2 id="md-title">The helpers</h2>
+      <p class="lead">What the console compressor never had, and what each one answers.</p>
+      <div class="modes">
+        <article class="mode"><h3>LUFS MATCH</h3><p class=s>The question it answers: Is it better, or just louder?</p><p>Measures the loudness before and after (as LUFS) and slowly matches the output to the input. IN / OUT and A / B then compare the sound, not the level. MAKEUP still works on top.</p></article>
+        <article class="mode"><h3>TONE LOCK</h3><p class=s>The question it answers: Did it change the tone?</p><p>Compression shifts the tonal balance a little, usually dulling the top or thinning the lows. TONE LOCK measures the long-term difference and corrects it gently (at most 1.5 dB), so only the dynamics change.</p></article>
+        <article class="mode"><h3>PUNCH</h3><p class=s>The question it answers: Is it still punchy?</p><p>The change in how far the peaks stand above the loudness, over the last 10 s. Under 1 dB the punch is there; over 2 dB it&#x27;s getting flat.</p></article>
+        <article class="mode"><h3>ANTI-PUMP</h3><p class=s>The question it answers: Can I hear it breathing?</p><p>Watches the gain move at a breathing rate while something sustained plays. The meter glows amber at the edge and red when it pumps. FIX lengthens the release just enough to stop it; WARN only tells you.</p></article>
+        <article class="mode"><h3>SONG MAP and LEARN</h3><p class=s>The question it answers: How much, where?</p><p>The gain reduction through the whole song, with its sections and the TARGET line. LEARN listens to the loudest part and sets THRESHOLD so it gets the TARGET.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="presets" aria-labelledby="pr-title">
+    <div class="wrap">
+      <p class="label">Presets</p>
+      <h2 id="pr-title">7 factory presets</h2>
+      <ul class="presets">
+        <li><span class="n">INIT</span><span class="d">2:1, 30 ms, AUTO: the classic starting point</span></li>
+        <li><span class="n">MIX · …</span><span class="d">6: subtle glue, classic center, loud master bus, one for all, console master bus, pumping</span></li>
+        <li><span class="n">SMART · …</span><span class="d">6 with the helpers: fair compare, no-pump master, tempo groove, parallel punch, wide M/S master, range-limited glue</span></li>
+        <li><span class="n">MASTER · …</span><span class="d">2: gentle glue, loud &amp; punchy</span></li>
+        <li><span class="n">MIX BUS · …</span><span class="d">2: center glue (M/S), pump in time</span></li>
+        <li><span class="n">DRUM BUS · …</span><span class="d">2: punch, smash (parallel)</span></li>
+        <li><span class="n">VOCAL BUS, SYNTH BUS</span><span class="d">control, wide glue</span></li>
+      </ul>
+      <p class="note">Save your own from the preset list: they&#x27;re files in Noise Division/SOLID/Presets, in AppData\Roaming on Windows and ~/Library/Application Support on a Mac.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="tips" aria-labelledby="tp-title">
+    <div class="wrap">
+      <p class="label">Tips</p>
+      <h2 id="tp-title">Getting the most out of it</h2>
+      <ul class="tips">
+        <li>On the mix bus, 2 to 4 dB on the loudest parts is the classic amount. More than that and it starts to sound compressed rather than glued.</li>
+        <li>Leave RELEASE on AUTO unless you have a reason: it adapts to the music.</li>
+        <li>If the kick makes the whole mix duck, raise SC HPF to 60 to 120 Hz.</li>
+        <li>Compare with IN, not your DAW's bypass, and with LUFS MATCH on: louder always sounds better.</li>
+        <li>For parallel compression, set a hard sound (10:1, fast attack) and bring MIX down to 30 to 50 %.</li>
+        <li>Want it to pump? Load MIX · PUMPING, and set ANTI-PUMP to OFF so the meter doesn't complain.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="install" aria-labelledby="in-title">
+    <div class="wrap">
+      <p class="label">Install</p>
+      <h2 id="in-title">Up and running in a minute</h2>
+      <div class="os-cols">
+        <div class="os-col">
+          <h3 class="os-title">Windows</h3>
+          <ol class="steps">
+            <li><h3>Unzip</h3><p>Open the downloaded <code>.zip</code>. Inside is the plugin (<code>.vst3</code>) and a standalone app.</p></li>
+            <li><h3>Copy the .vst3</h3><p>Move the <code>.vst3</code> to <code>C:\Program Files\Common Files\VST3</code>. Every Windows DAW looks there.</p></li>
+            <li><h3>Rescan</h3><p>Let your DAW scan for new plugins. The plugin shows up under <b>Noise Division</b>.</p></li>
+          </ol>
+          <p class="reqs">Windows 10 or 11, 64-bit. VST3 host or the standalone app.</p>
+        </div>
+        <div class="os-col">
+          <h3 class="os-title"><span class="kc">macOS</span></h3>
+          <ol class="steps">
+            <li><h3>Open the installer</h3><p>Double-click the <code>.pkg</code>. It installs the Audio Unit, the VST3 and the standalone app.</p></li>
+            <li><h3>If macOS blocks it</h3><p>Open System Settings, Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. This shows once, because the installers aren't from the App Store.</p></li>
+            <li><h3>Open your DAW</h3><p>Logic and GarageBand find the AU on their next start. Ableton Live, FL Studio, Reaper, Bitwig and Studio One use the VST3.</p></li>
+          </ol>
+          <p class="reqs">macOS 10.13 or newer, Apple Silicon or Intel. AU or VST3 host, or the standalone app.</p>
+        </div>
+      </div>
+      <div class="manual-box">
+        <div class="ico" aria-hidden="true">PDF</div>
+        <div><h3>SOLID user manual</h3><p>Installation, every control, modes, presets, tips and troubleshooting in one PDF to keep next to your DAW.</p></div>
+        <a class="btn ghost" href="../../manuals/SOLID-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> Download PDF</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="help" aria-labelledby="hp-title">
+    <div class="wrap">
+      <p class="label">Help</p>
+      <h2 id="hp-title">Troubleshooting</h2>
+      <div class="faq">
+      <details><summary>The meter is red</summary><p>ANTI-PUMP hears audible pumping. Set it to FIX, raise SC HPF, or choose SMOOTH. If you want the pumping, set it to OFF.</p></details>
+      <details><summary>It sounds quieter when I switch it in</summary><p>Compression lowers the level: turn on LUFS MATCH, or raise MAKEUP.</p></details>
+      <details><summary>LEARN didn't change anything</summary><p>It needs the music playing between the two presses: press, play the loudest part, press again.</p></details>
+      <details><summary>EXT SC is greyed out</summary><p>Route a signal to SOLID's sidechain input in your DAW first.</p></details>
+      <details><summary>The plugin doesn't show up</summary><p>Check the <code>.vst3</code> is in <code>C:\Program Files\Common Files\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW.</p></details>
+      <details><summary>No name, maker or category in FL Studio</summary><p>Rescan with <b>Verify plugins</b> ticked in the plugin manager.</p></details>
+      <details><summary>macOS says the installer can't be opened</summary><p>System Settings, Privacy &amp; Security, <b>Open Anyway</b>. The installers aren't signed with an Apple developer certificate yet.</p></details>
+      <details><summary>Windows SmartScreen warns about the app</summary><p>Click <b>More info</b>, then <b>Run anyway</b>. This only concerns the standalone app.</p></details>
+      <details><summary>The window is too big or too small</summary><p>Drag the bottom-right corner. Every plugin scales from 60% to 200% and remembers the size.</p></details>
+      <details><summary>Something else is wrong</summary><p>E-mail <a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a> with the plugin name, version, your DAW and your operating system.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec others" aria-labelledby="ot-title">
+    <div class="wrap">
+      <p class="label">More from Noise Division</p>
+      <h2 id="ot-title">The rest of the arsenal</h2>
+      <div class="cards">
+        <article class="card" style="--c:#c8ff1f">
+          <div class="stage"><img src="../../img/merge.webp" alt="" width="2200" height="1513" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Layer fusion lab</p>
+            <h3><a href="../../plugins/merge/">MERGE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff6a1a">
+          <div class="stage"><img src="../../img/pyre.webp" alt="" width="1840" height="1240" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Harmonic loudness</p>
+            <h3><a href="../../plugins/pyre/">PYRE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff4fd8">
+          <div class="stage"><img src="../../img/fever.webp" alt="" width="2200" height="1441" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Analog heat</p>
+            <h3><a href="../../plugins/fever/">FEVER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff9a3c">
+          <div class="stage"><img src="../../img/alloy.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Old iron, new tricks</p>
+            <h3><a href="../../plugins/alloy/">ALLOY</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3038">
+          <div class="stage"><img src="../../img/krush.webp" alt="" width="2000" height="1232" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Multiband distortion</p>
+            <h3><a href="../../plugins/krush/">KRUSH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff7138">
+          <div class="stage"><img src="../../img/shrapnel.webp" alt="" width="2200" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Spectral distortion</p>
+            <h3><a href="../../plugins/shrapnel/">SHRAPNEL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#c4141e">
+          <div class="stage"><img src="../../img/dark.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">One-knob darkener</p>
+            <h3><a href="../../plugins/dark/">DARK</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff7a3d">
+          <div class="stage"><img src="../../img/recoil.webp" alt="" width="2200" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Precision sidechain</p>
+            <h3><a href="../../plugins/recoil/">RECOIL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e6dcc8">
+          <div class="stage"><img src="../../img/spectrakill.webp" alt="" width="2080" height="1400" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Spectral compressor</p>
+            <h3><a href="../../plugins/spectrakill/">SPECTRAKILL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3038">
+          <div class="stage"><img src="../../img/peakslayer.webp" alt="" width="1520" height="1484" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Soft clipper</p>
+            <h3><a href="../../plugins/peakslayer/">PEAKSLAYER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2ee6d6">
+          <div class="stage"><img src="../../img/transplant.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Section-aware match EQ</p>
+            <h3><a href="../../plugins/transplant/">TRANSPLANT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffa648">
+          <div class="stage"><img src="../../img/masterfuse.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">One-knob mastering</p>
+            <h3><a href="../../plugins/masterfuse/">MASTERFUSE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#46f08f">
+          <div class="stage"><img src="../../img/flatline.webp" alt="" width="2200" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clean loudness</p>
+            <h3><a href="../../plugins/flatline/">FLATLINE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3d8b">
+          <div class="stage"><img src="../../img/vitals.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The vital signs of your mix</p>
+            <h3><a href="../../plugins/vitals/">VITALS</a></h3>
+            
+            
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="donate slim" aria-labelledby="do-title">
+    <div class="wrap">
+      <div class="txt">
+        <p class="label" style="color:var(--orange)">Support</p>
+        <h2 id="do-title">Keep the plugins free</h2>
+        <p>Everything here is free and stays free. If a plugin made it into your tracks and you want to say thanks, a donation pays for the time that goes into new plugins and updates.</p>
+      </div>
+      <div>
+        <div class="donate-options">
+          <a class="donate-option beer" href="#" data-donate="bmc"><span><strong>Buy me a beer <span class="emoji" aria-hidden="true">🍺</span></strong><span>On Buy Me a Coffee: one beer, a round, or monthly</span></span><span class="go">Cheers →</span></a>
+          <a class="donate-option paypal" href="#" data-donate="paypal"><span><strong>PayPal</strong><span>Send any amount directly</span></span><span class="go">Donate →</span></a>
+        </div>
+        <p class="donate-msg" id="donate-msg" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="about">
+      <a class="brand" href="../../">NOISE <b>DIVISION</b></a>
+      <p>Free VST3 and AU plugins for Windows and macOS. Free to use in commercial and personal music.</p>
+      <p>© 2026 Noise Division</p>
+    </div>
+    <div>
+      <h2>Plugins</h2>
+      <ul>
+        <li><a href="../../plugins/merge/">MERGE</a></li>
+        <li><a href="../../plugins/pyre/">PYRE</a></li>
+        <li><a href="../../plugins/fever/">FEVER</a></li>
+        <li><a href="../../plugins/alloy/">ALLOY</a></li>
+        <li><a href="../../plugins/solid/">SOLID</a></li>
+        <li><a href="../../plugins/krush/">KRUSH</a></li>
+        <li><a href="../../plugins/shrapnel/">SHRAPNEL</a></li>
+        <li><a href="../../plugins/dark/">DARK</a></li>
+        <li><a href="../../plugins/recoil/">RECOIL</a></li>
+        <li><a href="../../plugins/spectrakill/">SPECTRAKILL</a></li>
+        <li><a href="../../plugins/peakslayer/">PEAKSLAYER</a></li>
+        <li><a href="../../plugins/transplant/">TRANSPLANT</a></li>
+        <li><a href="../../plugins/masterfuse/">MASTERFUSE</a></li>
+        <li><a href="../../plugins/flatline/">FLATLINE</a></li>
+        <li><a href="../../plugins/vitals/">VITALS</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Noise Division</h2>
+      <ul>
+        <li><a href="../../contact/">Contact</a></li>
+        <li><a href="../../donate/">Donate</a></li>
+        <li><a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+<script src="../../assets/site.js?v=3f520876" defer></script>
+</body>
+</html>
