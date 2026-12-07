@@ -24,6 +24,8 @@ const FILES = {
   fever:       { win: "FEVER-Windows.zip",       mac: "FEVER-macOS.pkg" },
   alloy:       { win: "ALLOY-Windows.zip",       mac: "ALLOY-macOS.pkg" },
   solid:       { win: "SOLID-Windows.zip",       mac: "SOLID-macOS.pkg" },
+  sauce:       { win: "SAUCE-Windows.zip",       mac: "SAUCE-macOS.pkg" },
+  hazmat:      { win: "HAZMAT-Windows.zip",      mac: "HAZMAT-macOS.pkg" },
   // every plugin in one download
   suite:       { win: "NoiseDivision-Suite-Windows.zip", mac: "NoiseDivision-Suite-macOS.pkg" },
 };

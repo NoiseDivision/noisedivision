@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HAZMAT: Free Drum bus enhancer VST3 &amp; AU Plugin | Noise Division</title>
+<meta name="description" content="HAZMAT, a free zero-latency drum bus enhancer (VST3, AU and standalone) for Windows and macOS: PUNCH, CRISP and a dynamic AIR per drum, a KIT MAP that finds each drum&#x27;s parts and shapes them only while that drum hits, per-drum level, attack and sustain, ghost notes and rims, BOOM, glue, and parallel compression and distortion with four macros.">
+<link rel="canonical" href="https://noisedivision.net/plugins/hazmat/">
+<meta name="theme-color" content="#0c0d0f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Noise Division">
+<meta property="og:title" content="HAZMAT: Free Drum bus enhancer VST3 &amp; AU Plugin | Noise Division">
+<meta property="og:description" content="HAZMAT, a free zero-latency drum bus enhancer (VST3, AU and standalone) for Windows and macOS: PUNCH, CRISP and a dynamic AIR per drum, a KIT MAP that finds each drum&#x27;s parts and shapes them only while that drum hits, per-drum level, attack and sustain, ghost notes and rims, BOOM, glue, and parallel compression and distortion with four macros.">
+<meta property="og:url" content="https://noisedivision.net/plugins/hazmat/">
+<meta property="og:image" content="https://noisedivision.net/img/og/hazmat.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="HAZMAT: Free Drum bus enhancer VST3 &amp; AU Plugin | Noise Division">
+<meta name="twitter:description" content="HAZMAT, a free zero-latency drum bus enhancer (VST3, AU and standalone) for Windows and macOS: PUNCH, CRISP and a dynamic AIR per drum, a KIT MAP that finds each drum&#x27;s parts and shapes them only while that drum hits, per-drum level, attack and sustain, ghost notes and rims, BOOM, glue, and parallel compression and distortion with four macros.">
+<meta name="twitter:image" content="https://noisedivision.net/img/og/hazmat.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111214'/%3E%3Crect x='8' y='11' width='16' height='10' fill='none' stroke='%23c6c8cc' stroke-width='2'/%3E%3Cline x1='2' y1='16' x2='30' y2='16' stroke='%23ff3038' stroke-width='2.4'/%3E%3C/svg%3E">
+<link rel="preload" href="../../assets/fonts/chakra-petch-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=c457dc7b">
+<style>:root { --accent: #fff200; --on-accent: #0c0d0f; }</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://noisedivision.net/#org",
+   "name": "Noise Division",
+   "url": "https://noisedivision.net/",
+   "email": "noisedivision@proton.me",
+   "logo": "https://noisedivision.net/img/share.jpg"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "name": "HAZMAT",
+   "url": "https://noisedivision.net/plugins/hazmat/",
+   "description": "HAZMAT, a free zero-latency drum bus enhancer (VST3, AU and standalone) for Windows and macOS: PUNCH, CRISP and a dynamic AIR per drum, a KIT MAP that finds each drum's parts and shapes them only while that drum hits, per-drum level, attack and sustain, ghost notes and rims, BOOM, glue, and parallel compression and distortion with four macros.",
+   "applicationCategory": "MultimediaApplication",
+   "applicationSubCategory": "Audio plugin (Drum bus enhancer)",
+   "operatingSystem": "Windows, macOS",
+   "softwareVersion": "1.0.0",
+   "image": "https://noisedivision.net/img/hazmat.webp",
+   "author": {
+    "@id": "https://noisedivision.net/#org"
+   },
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+   },
+   "@id": "https://noisedivision.net/plugins/hazmat/#app",
+   "downloadUrl": "https://noisedivision.net/plugins/hazmat/",
+   "softwareHelp": {
+    "@type": "CreativeWork",
+    "url": "https://noisedivision.net/manuals/HAZMAT-User-Manual.pdf"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Noise Division",
+     "item": "https://noisedivision.net/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Plugins",
+     "item": "https://noisedivision.net/#plugins"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "HAZMAT",
+     "item": "https://noisedivision.net/plugins/hazmat/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body data-page="hazmat">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Noise Division home"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><line x1="0" y1="7" x2="9" y2="7" stroke="#777a82" stroke-width="1.6"/><rect x="9" y="1.5" width="16" height="11" fill="none" stroke="#c6c8cc" stroke-width="1.6"/><line x1="9" y1="7" x2="25" y2="7" stroke="#ff3038" stroke-width="1.8"/><line x1="25" y1="7" x2="34" y2="7" stroke="#777a82" stroke-width="1.6"/></svg> NOISE <b>DIVISION</b></a>
+    <nav class="links" aria-label="Main">
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-controls="dd-plugins" data-current>Plugins <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1.5 5 5.5l4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="dd-panel" id="dd-plugins">
+          <a href="../../plugins/merge/" style="--c:#c8ff1f"><span class="n">MERGE</span><span class="k">Drum layering instrument</span></a>
+          <a href="../../plugins/hazmat/" style="--c:#fff200" aria-current="page"><span class="n">HAZMAT</span><span class="k">Drum bus enhancer</span></a>
+          <a href="../../plugins/pyre/" style="--c:#ff6a1a"><span class="n">PYRE</span><span class="k">Harmonic loudness for leads</span></a>
+          <a href="../../plugins/fever/" style="--c:#ff4fd8"><span class="n">FEVER</span><span class="k">Analog saturation</span></a>
+          <a href="../../plugins/alloy/" style="--c:#ff9a3c"><span class="n">ALLOY</span><span class="k">Analog-digital EQ</span></a>
+          <a href="../../plugins/solid/" style="--c:#e65a48"><span class="n">SOLID</span><span class="k">Bus compressor</span></a>
+          <a href="../../plugins/krush/" style="--c:#ff3038"><span class="n">KRUSH</span><span class="k">Multiband distortion</span></a>
+          <a href="../../plugins/shrapnel/" style="--c:#ff7138"><span class="n">SHRAPNEL</span><span class="k">Spectral distortion</span></a>
+          <a href="../../plugins/dark/" style="--c:#c4141e"><span class="n">DARK</span><span class="k">One-knob darkener</span></a>
+          <a href="../../plugins/recoil/" style="--c:#ff7a3d"><span class="n">RECOIL</span><span class="k">Sidechain ducking</span></a>
+          <a href="../../plugins/sauce/" style="--c:#f64438"><span class="n">SAUCE</span><span class="k">Mix balancer</span></a>
+          <a href="../../plugins/spectrakill/" style="--c:#e6dcc8"><span class="n">SPECTRAKILL</span><span class="k">Spectral compressor</span></a>
+          <a href="../../plugins/peakslayer/" style="--c:#ff3038"><span class="n">PEAKSLAYER</span><span class="k">Soft clipper</span></a>
+          <a href="../../plugins/transplant/" style="--c:#2ee6d6"><span class="n">TRANSPLANT</span><span class="k">Match EQ</span></a>
+          <a href="../../plugins/masterfuse/" style="--c:#ffa648"><span class="n">MASTERFUSE</span><span class="k">One-knob mastering</span></a>
+          <a href="../../plugins/flatline/" style="--c:#46f08f"><span class="n">FLATLINE</span><span class="k">Loudness limiter</span></a>
+          <a href="../../plugins/vitals/" style="--c:#ff3d8b"><span class="n">VITALS</span><span class="k">Metering suite</span></a>
+          <a class="all" href="../../#plugins">All plugins <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="../../contact/">Contact</a>
+      <a class="hot" href="../../donate/">Donate</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="p-hero xwide" aria-labelledby="p-title">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Home</a></li><li><a href="../../#plugins">Plugins</a></li><li aria-current="page">HAZMAT</li></ol></nav>
+      <div class="info">
+        <p class="label kind">Handle your drums with care</p>
+        <h1 id="p-title">HAZMAT</h1>
+        
+        <p class="pitch">One plugin for the drum bus. HAZMAT hears the kick, the snare and the hats apart, so PUNCH, CRISP and AIR go where each drum needs them, with zero latency. Its KIT MAP finds every drum's parts (the kick's body and box, the snare's ring and crack, the hats' air) and lets you turn each one up or down only while that drum hits. Then BOOM, glue, and parallel compression and distortion finish the kit.</p>
+        <div class="ctas">
+          <a class="btn primary" href="#" data-download="hazmat" data-os="win"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.6 6.6 1.8v5.5H1zM7.4 1.7 15 .6v6.7H7.4zM1 8.1h5.6v5.5L1 12.8zM7.4 8.1H15v6.8l-7.6-1.1z" fill="currentColor"/></svg> Hazmat for Windows</a>
+          <a class="btn mac" href="#" data-download="hazmat" data-os="mac"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M11.6 8.5c0-2 1.6-2.9 1.7-3-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7s-1.6-.7-2.6-.7C3.4 4 2.1 4.8 1.4 6c-1.5 2.6-.4 6.4 1.1 8.5.7 1 1.5 2.2 2.6 2.1 1-.1 1.4-.7 2.7-.7s1.6.7 2.7.6c1.1 0 1.8-1 2.5-2.1.8-1.2 1.1-2.3 1.1-2.4 0 0-2.5-.9-2.5-3.5zM9.6 2.5c.6-.7 1-1.6.9-2.5-.8 0-1.8.5-2.4 1.2-.5.6-1 1.6-.9 2.5.9.1 1.8-.5 2.4-1.2z" fill="currentColor"/></svg> Hazmat for <span class="kc">macOS</span></a>
+        </div>
+        <p class="dl-note" data-note="hazmat">Free · Windows: .zip with the VST3 and the app · macOS: installer with AU, VST3 and the app, for Apple Silicon and Intel</p>
+        <a class="manual-link" href="../../manuals/HAZMAT-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> User manual (PDF)</a>
+        <a class="suite-link" href="../../#suite">Want them all? Get the full suite of 17 <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="shot"><img src="../../img/hazmat.webp" alt="HAZMAT: a black hazard-themed drum plugin with the name in yellow tape letters and yellow and black warning stripes. MODE tabs BUS, KICK, SNARE, HATS and TOMS; a CORE panel with PUNCH, CRISP and AIR knobs, GLUE, BOOM with its key E1 41 Hz, DECAY and DARKNESS, and KICK, SNARE and HATS balance faders; a waveform screen with the input in grey and the processed drums in yellow, K and H tags on the hits and a red clip mark; COMP and DIST parallel panels with blends; four macro cards named SMASH, SNAP, GRIT and THROW; and an OUTPUT panel with CLIP, MIX and meters" width="2200" height="1393" fetchpriority="high"></figure>
+    </div>
+  </section>
+
+  <nav class="toc" aria-label="On this page">
+    <div class="wrap">
+      <a href="#overview">Overview</a>
+      <a href="#how">How it works</a>
+      <a href="#start">Quick start</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#controls">Controls</a>
+      <a href="#modes">Styles</a>
+      <a href="#presets">Presets</a>
+      <a href="#tips">Tips</a>
+      <a href="#install">Install</a>
+      <a href="#help">Help</a>
+    </div>
+  </nav>
+
+
+  <section class="sec" id="overview" aria-labelledby="ov-title">
+    <div class="wrap">
+      <p class="label">Overview</p>
+      <h2 id="ov-title">What it does</h2>
+      <div class="two">
+        <div class="prose">
+            <p>HAZMAT is built around a detector for each drum. In BUS mode the kit is split in three, and the kick, the snare and the hats each get their own: PUNCH lifts the front of every hit, CRISP brings out the top of the hits and adds new harmonics up high, and AIR lifts the very top, most where it is missing. BALANCE decides how much each drum gets. Everything runs with no look-ahead, so the drums never move in time.</p>
+            <p>Press SCAN in the <b>KIT MAP</b> and play the drums: HAZMAT finds each drum's parts and shows them as curves and lanes. Drag a part to turn it up or down: the kick's box, the snare's ring, the hats' air. A part only moves while its own drum hits, so cutting the snare's ring leaves the kick alone. The same page sets each drum's level, attack and sustain. Around it: GLUE, a tuned BOOM, parallel COMP and DIST, a clipper and four macros.</p>
+        </div>
+        <div style="display:grid;gap:28px;align-content:start">
+          <ul class="features">
+            <li><span><b>PUNCH, CRISP and AIR</b> per drum, with a detector each for the kick, snare and hats</span></li>
+            <li><span><b>AIR</b>: a dynamic top-end lift. Quiet tails and dull hits get the most, already-bright peaks the least</span></li>
+            <li><span><b>KIT MAP</b>: SCAN finds each drum's parts; drag one to turn it up or down only while its own drum hits</span></li>
+            <li><span><b>Per drum LEVEL, ATTACK and SUSTAIN</b>, with ghost notes and rims told apart</span></li>
+            <li><span><b>BOOM</b>: a tuned low ring under the kick, by Hz or by the song's key</span></li>
+            <li><span><b>Parallel COMP and DIST</b> (TAPE, TUBE, FUZZ, CRUSH) in any order, each with its own blend</span></li>
+            <li><span><b>Zero latency</b>, four macros, LEVEL MATCH, DELTA, a clipper, A / B and 17 presets</span></li>
+          </ul>
+          <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Drum bus</span><span class="chip">Kick</span><span class="chip">Snare</span><span class="chip">Hats and cymbals</span><span class="chip">Toms</span><span class="chip">Drum loops and breaks</span></div></div>
+        </div>
+      </div>
+      <dl class="specs">
+        <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
+        <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
+        <div><dt>Latency</dt><dd>Zero. With DIST oversampling: about 1 ms at 2x and 1.3 ms at 4x, reported to your DAW</dd></div>
+        <div><dt>Version · Price</dt><dd>1.0.0 · Free</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <p class="label">Under the hood</p>
+      <h2 id="how-title">How it works</h2>
+      <p class="lead">What happens to the sound, in this order. Nothing looks ahead, so there is no latency unless DIST is oversampled.</p>
+      <ol class="chain">
+        <li><h3>Detectors</h3><p>The kick, the snare and the hats each heard apart (BUS); hits sorted into accents, rims and ghost notes.</p></li>
+        <li><h3>Core</h3><p>PUNCH and CRISP per drum, the KIT MAP parts, LEVEL, ATTACK and SUSTAIN while each drum hits.</p></li>
+        <li><h3>Glue and tone</h3><p>GLUE, DARKNESS, AIR and BOOM.</p></li>
+        <li><h3>Parallel</h3><p>COMP and DIST, side by side or in series, through HP and LP, added by their blends.</p></li>
+        <li><h3>Output</h3><p>LEVEL MATCH, MIX, OUTPUT and the clipper.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="start" aria-labelledby="qs-title">
+    <div class="wrap">
+      <p class="label">Quick start</p>
+      <h2 id="qs-title">Up and running</h2>
+      <ol class="steps">
+          <li><span>Put HAZMAT on the drum bus with <b>MODE</b> on <b>BUS</b> (or on one drum with its own mode).</span></li>
+          <li><span>Turn up <b>PUNCH</b> for the hits, <b>CRISP</b> for their edge and <b>AIR</b> for the top. Everything starts at zero.</span></li>
+          <li><span>Set <b>BALANCE</b>: how much the kick, the snare and the hats each get.</span></li>
+          <li><span>Open <b>KIT MAP</b>, press <b>SCAN</b> and play a few bars. Drag the parts you want more or less of.</span></li>
+          <li><span>Add <b>GLUE</b>, a little <b>BOOM</b> under the kick, and some parallel <b>COMP</b> or <b>DIST</b> with their blends.</span></li>
+          <li><span>Switch on <b>LEVEL MATCH</b> and compare: you hear the shape, not the loudness.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="workflow" aria-labelledby="wf-title">
+    <div class="wrap">
+      <p class="label">Workflow</p>
+      <h2 id="wf-title">A drum bus in five minutes</h2>
+      <p class="lead">From a flat kit to one that hits, without touching each track.</p>
+      <ol class="steps">
+          <li><span><b>Load BUS · FRONT ROW</b>, or start from <b>Default</b> (everything at zero).</span></li>
+          <li><span><b>Shape the hits</b>: PUNCH 3 to 6 dB, CRISP 2 to 4 dB, AIR 20 to 50 %. BALANCE: more for the snare, less for the hats if they get harsh.</span></li>
+          <li><span><b>Scan the kit</b>: KIT MAP, SCAN, play the busiest part of the song. Cut the kick's BOX a few dB, the snare's RING if it rings, lift the snare's CRACK.</span></li>
+          <li><span><b>Balance the drums</b> in DRUMS: kick LVL +2, hats LVL −2, kick SUS −4 for a tighter kick, snare ATK +3.</span></li>
+          <li><span><b>Add weight and grit</b>: BOOM 20 to 40 % tuned to the song's key, COMP BLEND 20 to 30 %, DIST BLEND 15 to 25 % with TUBE or TAPE.</span></li>
+          <li><span><b>Check it fairly</b>: LEVEL MATCH on, then DELTA to hear only what HAZMAT adds. Watch the screen's red caps if you push the clipper.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="controls" aria-labelledby="ct-title">
+    <div class="wrap">
+      <p class="label">Reference</p>
+      <h2 id="ct-title">Every control</h2>
+      <div class="ctls">
+          <div class="ctl-group"><h3>Core</h3>
+            <div class="ctl"><span class="n">PUNCH</span><span class="r">0 – 12 dB · default 0</span><p class="d">Lifts the front of each hit. In BUS, per drum by BALANCE.</p></div>
+            <div class="ctl"><span class="n">CRISP</span><span class="r">0 – 12 dB · default 0</span><p class="d">Brings out the top of the hits and adds new harmonics up high.</p></div>
+            <div class="ctl"><span class="n">AIR</span><span class="r">0 – 100% · default 0%</span><p class="d">A dynamic lift of the very top (from about 3.5 and 9 kHz). Quiet tails and dull hits get up to about +10 dB, bright peaks only a few: it adds air where it is missing, not hiss.</p></div>
+            <div class="ctl"><span class="n">GLUE</span><span class="r">0 – 100% · default 0%</span><p class="d">A gentle bus compressor that holds the kit together.</p></div>
+            <div class="ctl"><span class="n">BOOM</span><span class="r">0 – 100% · default 0%</span><p class="d">A tuned low resonator fed by the kick: a ring under each kick, like an 808 tail.</p></div>
+            <div class="ctl"><span class="n">HZ · KEY</span><span class="r">30 – 120 Hz · or C1 – B2 · default 50 Hz</span><p class="d">BOOM's note, in Hz or as the song's key note (E1 is 41 Hz). Switching carries the setting over.</p></div>
+            <div class="ctl"><span class="n">DECAY</span><span class="r">50 – 1500 ms · default 300 ms</span><p class="d">How long BOOM rings.</p></div>
+            <div class="ctl"><span class="n">DARKNESS</span><span class="r">−100 – +100% · default 0</span><p class="d">Tilts the tone: right darker, left brighter.</p></div>
+            <div class="ctl"><span class="n">BALANCE</span><span class="r">−100 – +100% each · default 0</span><p class="d">BUS: KICK, SNARE and HATS: how much of PUNCH and CRISP each drum gets.</p></div>
+            <div class="ctl"><span class="n">BODY · CLICK · TAIL</span><span class="r">drum modes</span><p class="d">BODY Hz (where the weight sits), CLICK Hz (CRACK, SIZZLE or STICK: where the edge starts) and TAIL (−12 to +12 dB: a longer or shorter ring). Picking a mode sets good starting points.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Kit map</h3>
+            <div class="ctl"><span class="n">SCAN</span><span class="r"></span><p class="d">Press and play the drums for a few bars. HAZMAT finds each drum's parts, and in BUS mode moves the SPLIT points to fit the kit.</p></div>
+            <div class="ctl"><span class="n">Parts</span><span class="r">−12 – +6 dB each · default 0</span><p class="d">BUS: kick BODY, BOX, CLICK; snare BODY, RING, CRACK; rim KNOCK, RING; ghost BODY, WIRES; hats AIR. Drum modes have their own. Each part moves only while its drum hits.</p></div>
+            <div class="ctl"><span class="n">FREQ · WIDTH</span><span class="r">per part</span><p class="d">Move a part, or make it narrower or wider.</p></div>
+            <div class="ctl"><span class="n">LISTEN</span><span class="r"></span><p class="d">Hear only the selected part's band, to tune it.</p></div>
+            <div class="ctl"><span class="n">LVL · ATK · SUS</span><span class="r">−12 – +12 dB each · default 0</span><p class="d">Per drum (kick, snare, rim, ghost, hats, toms), only while it hits: its level, the front of the hit, and its ring.</p></div>
+            <div class="ctl"><span class="n">PUNCH (ghosts)</span><span class="r">0 – 100% · default 50%</span><p class="d">How much PUNCH the ghost notes get. 0%: PUNCH leaves them alone.</p></div>
+            <div class="ctl"><span class="n">BELOW</span><span class="r">6 – 30 dB · default 12 dB</span><p class="d">How much quieter than the accents a ghost note is.</p></div>
+            <div class="ctl"><span class="n">RIM SENSE</span><span class="r">0 – 100% · default 50%</span><p class="d">How easily a snare hit counts as a rim.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Parallel</h3>
+            <div class="ctl"><span class="n">THRESH · RATIO · ATTACK · RELEASE</span><span class="r">−48 – 0 dB · 1 – 20 · 0.1 – 50 ms · 10 – 1000 ms</span><p class="d">The parallel compressor (defaults −18 dB, 6:1, 3 ms, 80 ms).</p></div>
+            <div class="ctl"><span class="n">ORDER</span><span class="r">SIDE BY SIDE · COMP › DIST · DIST › COMP · default SIDE BY SIDE</span><p class="d">Both fed from the drums, or one into the other.</p></div>
+            <div class="ctl"><span class="n">DIST type</span><span class="r">TAPE · TUBE · FUZZ · CRUSH · default TUBE</span><p class="d">Its level follows itself, so DRIVE changes the colour, not the volume.</p></div>
+            <div class="ctl"><span class="n">1x · 2x · 4x</span><span class="r">default 1x</span><p class="d">Oversampling for DIST: less aliasing at high drive, a little latency (everything else is delayed to match).</p></div>
+            <div class="ctl"><span class="n">DRIVE · TONE</span><span class="r">0 – 36 dB · −100 – +100% · defaults 12 dB, 0</span><p class="d">How hard, and darker or brighter.</p></div>
+            <div class="ctl"><span class="n">HP · LP</span><span class="r">20 – 1000 Hz · 1 – 22 kHz · defaults 80 Hz, 16 kHz</span><p class="d">Filters on both returns.</p></div>
+            <div class="ctl"><span class="n">COMP BLEND · DIST BLEND</span><span class="r">0 – 100% each · default 0%</span><p class="d">How much of each return is added on top of the drums.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Output and top bar</h3>
+            <div class="ctl"><span class="n">CLIP</span><span class="r">SOFT · HARD · PUNCH · default SOFT</span><p class="d">The clipper at −0.1 dBFS. PUNCH clips late and keeps the snap.</p></div>
+            <div class="ctl"><span class="n">MIX</span><span class="r">0 – 100% · default 100%</span><p class="d">Dry / wet, perfectly aligned.</p></div>
+            <div class="ctl"><span class="n">OUTPUT</span><span class="r">−24 – +12 dB · default 0</span><p class="d">Before the clipper.</p></div>
+            <div class="ctl"><span class="n">LEVEL MATCH · DELTA</span><span class="r">On / Off</span><p class="d">Keep the input's loudness; hear only what HAZMAT changes.</p></div>
+            <div class="ctl"><span class="n">Macros</span><span class="r">4 · 0 – 100%</span><p class="d">Right-click any control to add it to a macro. Drag a row for its depth; right-click to invert or remove. Double-click a name to rename.</p></div>
+            <div class="ctl"><span class="n">Presets · A / B</span><span class="r">17 factory · yours</span><p class="d">Click the name for the list, to save or delete; A / B compares two settings.</p></div>
+          </div>
+      </div>
+      <p class="note">Every plugin window scales from 60% to 200%: drag the bottom-right corner. Double-click a knob to return it to its default.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="modes" aria-labelledby="md-title">
+    <div class="wrap">
+      <p class="label">Styles</p>
+      <h2 id="md-title">The modes</h2>
+      <p class="lead">BUS for a whole kit; the others aim the same tools at one drum.</p>
+      <div class="modes">
+        <article class="mode"><h3>BUS</h3><p class=s>Put it on: The drum bus</p><p>The kit is split in three at the SPLIT points; the kick, the snare and the hats each get a detector, and BALANCE sets how much of PUNCH and CRISP each one gets. Ghost notes and rims are told apart from the snare&#x27;s accents.</p></article>
+        <article class="mode"><h3>KICK</h3><p class=s>Put it on: A kick</p><p>BODY is where the kick&#x27;s weight sits, CLICK where the beater starts, TAIL makes the ring longer or shorter.</p></article>
+        <article class="mode"><h3>SNARE</h3><p class=s>Put it on: A snare</p><p>BODY, CRACK and TAIL; ghost notes and rims are sorted out here too.</p></article>
+        <article class="mode"><h3>HATS</h3><p class=s>Put it on: Hats, cymbals, percussion</p><p>BODY, SIZZLE and TAIL. AIR does the most here.</p></article>
+        <article class="mode"><h3>TOMS</h3><p class=s>Put it on: Toms</p><p>BODY, STICK and TAIL.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="presets" aria-labelledby="pr-title">
+    <div class="wrap">
+      <p class="label">Presets</p>
+      <h2 id="pr-title">6 factory presets</h2>
+      <ul class="presets">
+        <li><span class="n">Default</span><span class="d">Everything at zero: nothing changes until you turn something up</span></li>
+        <li><span class="n">BUS · …</span><span class="d">7: front row, smash room, glue only, tape warm, crushed, dark heavy, fuzz wall</span></li>
+        <li><span class="n">KICK · …</span><span class="d">3: chest hit, clicky, long boom</span></li>
+        <li><span class="n">SNARE · …</span><span class="d">2: crack, fat</span></li>
+        <li><span class="n">HATS · …</span><span class="d">3: tight, lifted (AIR), silk</span></li>
+        <li><span class="n">TOMS · THUNDER</span><span class="d">Bigger toms with a longer ring</span></li>
+      </ul>
+      <p class="note">Save your own from the preset list: they&#x27;re files in Noise Division/HAZMAT/Presets, in AppData\Roaming on Windows and ~/Library/Application Support on a Mac.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="tips" aria-labelledby="tp-title">
+    <div class="wrap">
+      <p class="label">Tips</p>
+      <h2 id="tp-title">Getting the most out of it</h2>
+      <ul class="tips">
+        <li>Everything starts at zero: a fresh HAZMAT changes nothing, so you hear exactly what each control adds.</li>
+        <li>On a bus, scan the busiest part of the song: more hits give the KIT MAP better curves.</li>
+        <li>Cutting the kick's BOX by 3 to 5 dB cleans up most kicks, and it never touches the snare or the bass under it.</li>
+        <li>AIR works best on hats and overheads: try 30 to 60 % instead of a high shelf.</li>
+        <li>Tune BOOM to the song's key with KEY, and keep DECAY short in a busy low end.</li>
+        <li>Compare with LEVEL MATCH on: louder always sounds better.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="install" aria-labelledby="in-title">
+    <div class="wrap">
+      <p class="label">Install</p>
+      <h2 id="in-title">Up and running in a minute</h2>
+      <div class="os-cols">
+        <div class="os-col">
+          <h3 class="os-title">Windows</h3>
+          <ol class="steps">
+            <li><h3>Unzip</h3><p>Open the downloaded <code>.zip</code>. Inside is the plugin (<code>.vst3</code>) and a standalone app.</p></li>
+            <li><h3>Copy the .vst3</h3><p>Move the <code>.vst3</code> to <code>C:\Program Files\Common Files\VST3</code>. Every Windows DAW looks there.</p></li>
+            <li><h3>Rescan</h3><p>Let your DAW scan for new plugins. The plugin shows up under <b>Noise Division</b>.</p></li>
+          </ol>
+          <p class="reqs">Windows 10 or 11, 64-bit. VST3 host or the standalone app.</p>
+        </div>
+        <div class="os-col">
+          <h3 class="os-title"><span class="kc">macOS</span></h3>
+          <ol class="steps">
+            <li><h3>Open the installer</h3><p>Double-click the <code>.pkg</code>. It installs the Audio Unit, the VST3 and the standalone app.</p></li>
+            <li><h3>If macOS blocks it</h3><p>Open System Settings, Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. This shows once, because the installers aren't from the App Store.</p></li>
+            <li><h3>Open your DAW</h3><p>Logic and GarageBand find the AU on their next start. Ableton Live, FL Studio, Reaper, Bitwig and Studio One use the VST3.</p></li>
+          </ol>
+          <p class="reqs">macOS 10.13 or newer, Apple Silicon or Intel. AU or VST3 host, or the standalone app.</p>
+        </div>
+      </div>
+      <div class="manual-box">
+        <div class="ico" aria-hidden="true">PDF</div>
+        <div><h3>HAZMAT user manual</h3><p>Installation, every control, modes, presets, tips and troubleshooting in one PDF to keep next to your DAW.</p></div>
+        <a class="btn ghost" href="../../manuals/HAZMAT-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> Download PDF</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="help" aria-labelledby="hp-title">
+    <div class="wrap">
+      <p class="label">Help</p>
+      <h2 id="hp-title">Troubleshooting</h2>
+      <div class="faq">
+      <details><summary>SCAN finds nothing</summary><p>Play the drums while SCAN is on, for a few bars. On a single drum, pick its MODE first.</p></details>
+      <details><summary>Rims are missed, or snares count as rims</summary><p>Move RIM SENSE: up catches more rims, down fewer.</p></details>
+      <details><summary>Ghost notes aren't found</summary><p>Raise BELOW if your ghost notes are very quiet, lower it if accents count as ghosts.</p></details>
+      <details><summary>It's late against the other tracks</summary><p>Only with DIST at 2x or 4x (about 1 ms). Your DAW should compensate; if it doesn't, use 1x.</p></details>
+      <details><summary>It sounds louder but not better</summary><p>Turn on LEVEL MATCH, then compare. DELTA plays only what HAZMAT adds.</p></details>
+      <details><summary>Red caps on the screen</summary><p>The clipper is catching peaks. Lower OUTPUT, or choose PUNCH or SOFT.</p></details>
+      <details><summary>The plugin doesn't show up</summary><p>Check the <code>.vst3</code> is in <code>C:\Program Files\Common Files\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW.</p></details>
+      <details><summary>No name, maker or category in FL Studio</summary><p>Rescan with <b>Verify plugins</b> ticked in the plugin manager.</p></details>
+      <details><summary>macOS says the installer can't be opened</summary><p>System Settings, Privacy &amp; Security, <b>Open Anyway</b>. The installers aren't signed with an Apple developer certificate yet.</p></details>
+      <details><summary>Windows SmartScreen warns about the app</summary><p>Click <b>More info</b>, then <b>Run anyway</b>. This only concerns the standalone app.</p></details>
+      <details><summary>The window is too big or too small</summary><p>Drag the bottom-right corner. Every plugin scales from 60% to 200% and remembers the size.</p></details>
+      <details><summary>Something else is wrong</summary><p>E-mail <a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a> with the plugin name, version, your DAW and your operating system.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec others" aria-labelledby="ot-title">
+    <div class="wrap">
+      <p class="label">More from Noise Division</p>
+      <h2 id="ot-title">The rest of the arsenal</h2>
+      <div class="cards">
+        <article class="card" style="--c:#c8ff1f">
+          <div class="stage"><img src="../../img/merge.webp" alt="" width="2200" height="1513" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Layer fusion lab</p>
+            <h3><a href="../../plugins/merge/">MERGE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff6a1a">
+          <div class="stage"><img src="../../img/pyre.webp" alt="" width="1840" height="1240" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Harmonic loudness</p>
+            <h3><a href="../../plugins/pyre/">PYRE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff4fd8">
+          <div class="stage"><img src="../../img/fever.webp" alt="" width="2200" height="1441" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Analog heat</p>
+            <h3><a href="../../plugins/fever/">FEVER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff9a3c">
+          <div class="stage"><img src="../../img/alloy.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Old iron, new tricks</p>
+            <h3><a href="../../plugins/alloy/">ALLOY</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e65a48">
+          <div class="stage"><img src="../../img/solid.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The glue, made smarter</p>
+            <h3><a href="../../plugins/solid/">SOLID</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3038">
+          <div class="stage"><img src="../../img/krush.webp" alt="" width="2000" height="1232" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Multiband distortion</p>
+            <h3><a href="../../plugins/krush/">KRUSH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff7138">
+          <div class="stage"><img src="../../img/shrapnel.webp" alt="" width="2200" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Spectral distortion</p>
+            <h3><a href="../../plugins/shrapnel/">SHRAPNEL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#c4141e">
+          <div class="stage"><img src="../../img/dark.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">One-knob darkener</p>
+            <h3><a href="../../plugins/dark/">DARK</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff7a3d">
+          <div class="stage"><img src="../../img/recoil.webp" alt="" width="2200" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Precision sidechain</p>
+            <h3><a href="../../plugins/recoil/">RECOIL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#f64438">
+          <div class="stage"><img src="../../img/sauce.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Every ingredient tastes</p>
+            <h3><a href="../../plugins/sauce/">SAUCE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e6dcc8">
+          <div class="stage"><img src="../../img/spectrakill.webp" alt="" width="2080" height="1400" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Spectral compressor</p>
+            <h3><a href="../../plugins/spectrakill/">SPECTRAKILL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3038">
+          <div class="stage"><img src="../../img/peakslayer.webp" alt="" width="1520" height="1484" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Soft clipper</p>
+            <h3><a href="../../plugins/peakslayer/">PEAKSLAYER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2ee6d6">
+          <div class="stage"><img src="../../img/transplant.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Section-aware match EQ</p>
+            <h3><a href="../../plugins/transplant/">TRANSPLANT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffa648">
+          <div class="stage"><img src="../../img/masterfuse.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">One-knob mastering</p>
+            <h3><a href="../../plugins/masterfuse/">MASTERFUSE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#46f08f">
+          <div class="stage"><img src="../../img/flatline.webp" alt="" width="2200" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clean loudness</p>
+            <h3><a href="../../plugins/flatline/">FLATLINE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3d8b">
+          <div class="stage"><img src="../../img/vitals.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The vital signs of your mix</p>
+            <h3><a href="../../plugins/vitals/">VITALS</a></h3>
+            
+            
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="donate slim" aria-labelledby="do-title">
+    <div class="wrap">
+      <div class="txt">
+        <p class="label" style="color:var(--orange)">Support</p>
+        <h2 id="do-title">Keep the plugins free</h2>
+        <p>Everything here is free and stays free. If a plugin made it into your tracks and you want to say thanks, a donation pays for the time that goes into new plugins and updates.</p>
+      </div>
+      <div>
+        <div class="donate-options">
+          <a class="donate-option beer" href="#" data-donate="bmc"><span><strong>Buy me a beer <span class="emoji" aria-hidden="true">🍺</span></strong><span>On Buy Me a Coffee: one beer, a round, or monthly</span></span><span class="go">Cheers →</span></a>
+          <a class="donate-option paypal" href="#" data-donate="paypal"><span><strong>PayPal</strong><span>Send any amount directly</span></span><span class="go">Donate →</span></a>
+        </div>
+        <p class="donate-msg" id="donate-msg" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="about">
+      <a class="brand" href="../../">NOISE <b>DIVISION</b></a>
+      <p>Free VST3 and AU plugins for Windows and macOS. Free to use in commercial and personal music.</p>
+      <p>© 2026 Noise Division</p>
+    </div>
+    <div>
+      <h2>Plugins</h2>
+      <ul>
+        <li><a href="../../plugins/merge/">MERGE</a></li>
+        <li><a href="../../plugins/hazmat/">HAZMAT</a></li>
+        <li><a href="../../plugins/pyre/">PYRE</a></li>
+        <li><a href="../../plugins/fever/">FEVER</a></li>
+        <li><a href="../../plugins/alloy/">ALLOY</a></li>
+        <li><a href="../../plugins/solid/">SOLID</a></li>
+        <li><a href="../../plugins/krush/">KRUSH</a></li>
+        <li><a href="../../plugins/shrapnel/">SHRAPNEL</a></li>
+        <li><a href="../../plugins/dark/">DARK</a></li>
+        <li><a href="../../plugins/recoil/">RECOIL</a></li>
+        <li><a href="../../plugins/sauce/">SAUCE</a></li>
+        <li><a href="../../plugins/spectrakill/">SPECTRAKILL</a></li>
+        <li><a href="../../plugins/peakslayer/">PEAKSLAYER</a></li>
+        <li><a href="../../plugins/transplant/">TRANSPLANT</a></li>
+        <li><a href="../../plugins/masterfuse/">MASTERFUSE</a></li>
+        <li><a href="../../plugins/flatline/">FLATLINE</a></li>
+        <li><a href="../../plugins/vitals/">VITALS</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Noise Division</h2>
+      <ul>
+        <li><a href="../../contact/">Contact</a></li>
+        <li><a href="../../donate/">Donate</a></li>
+        <li><a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+<script src="../../assets/site.js?v=d5b72c37" defer></script>
+</body>
+</html>

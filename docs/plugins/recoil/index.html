@@ -44,7 +44,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Sidechain ducking)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.1.0",
+   "softwareVersion": "1.2.0",
    "image": "https://noisedivision.net/img/recoil.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -98,6 +98,7 @@
         <button class="dd-btn" type="button" aria-expanded="false" aria-controls="dd-plugins" data-current>Plugins <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1.5 5 5.5l4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
         <div class="dd-panel" id="dd-plugins">
           <a href="../../plugins/merge/" style="--c:#c8ff1f"><span class="n">MERGE</span><span class="k">Drum layering instrument</span></a>
+          <a href="../../plugins/hazmat/" style="--c:#fff200"><span class="n">HAZMAT</span><span class="k">Drum bus enhancer</span></a>
           <a href="../../plugins/pyre/" style="--c:#ff6a1a"><span class="n">PYRE</span><span class="k">Harmonic loudness for leads</span></a>
           <a href="../../plugins/fever/" style="--c:#ff4fd8"><span class="n">FEVER</span><span class="k">Analog saturation</span></a>
           <a href="../../plugins/alloy/" style="--c:#ff9a3c"><span class="n">ALLOY</span><span class="k">Analog-digital EQ</span></a>
@@ -106,6 +107,7 @@
           <a href="../../plugins/shrapnel/" style="--c:#ff7138"><span class="n">SHRAPNEL</span><span class="k">Spectral distortion</span></a>
           <a href="../../plugins/dark/" style="--c:#c4141e"><span class="n">DARK</span><span class="k">One-knob darkener</span></a>
           <a href="../../plugins/recoil/" style="--c:#ff7a3d" aria-current="page"><span class="n">RECOIL</span><span class="k">Sidechain ducking</span></a>
+          <a href="../../plugins/sauce/" style="--c:#f64438"><span class="n">SAUCE</span><span class="k">Mix balancer</span></a>
           <a href="../../plugins/spectrakill/" style="--c:#e6dcc8"><span class="n">SPECTRAKILL</span><span class="k">Spectral compressor</span></a>
           <a href="../../plugins/peakslayer/" style="--c:#ff3038"><span class="n">PEAKSLAYER</span><span class="k">Soft clipper</span></a>
           <a href="../../plugins/transplant/" style="--c:#2ee6d6"><span class="n">TRANSPLANT</span><span class="k">Match EQ</span></a>
@@ -136,7 +138,7 @@
         </div>
         <p class="dl-note" data-note="recoil">Free · Windows: .zip with the VST3 and the app · macOS: installer with AU, VST3 and the app, for Apple Silicon and Intel</p>
         <a class="manual-link" href="../../manuals/RECOIL-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> User manual (PDF)</a>
-        <a class="suite-link" href="../../#suite">Want them all? Get the full suite of 15 <span aria-hidden="true">→</span></a>
+        <a class="suite-link" href="../../#suite">Want them all? Get the full suite of 17 <span aria-hidden="true">→</span></a>
       </div>
       <figure class="shot"><img src="../../img/recoil.webp" alt="RECOIL: a gunmetal interface with a waveform display showing a bass ducked under each kick, the removed part hatched in orange, the Punch-Through shape drawn on top, a 4 by 4 grid of shape tiles, and SHAPE, BAND, PHASE and OUTPUT panels" width="2200" height="1440" fetchpriority="high"></figure>
     </div>
@@ -200,6 +202,8 @@
             <li><span><b>20 shapes</b> (16 familiar, 4 made for RECOIL) plus your own, drawn and edited on the display</span></li>
             <li><span><b>FIT LENGTH</b> sizes the duck to each kick, <b>GROOVE LOCK</b> starts it early, <b>DYNAMIC</b> ducks softer hits less</span></li>
             <li><span><b>BAND</b> ducks only part of the spectrum, with a separate amount for the rest</span></li>
+            <li><span><b>M/S</b>: the middle ducks for the kick, the sides only as far as you set, so a wide bass keeps its width</span></li>
+            <li><span><b>RM</b> two ways: HEADROOM (kick plus bass under a ceiling) or SHAPE (the kick's own waveform), with DRIVE, SOFTEN (lookahead, less grit) and WINDOW</span></li>
             <li><span><b>Clean:</b> click-free at full depth, untouched between hits, 0 ms latency, 18 presets</span></li>
           </ul>
           <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Kick and 808 or bass</span><span class="chip">Four-on-the-floor pumping</span><span class="chip">Pads and chords that breathe with the beat</span><span class="chip">Trance gates and chopped sixteenths</span><span class="chip">Vocals over synths</span><span class="chip">Room for the snare&#x27;s crack</span></div></div>
@@ -208,8 +212,8 @@
       <dl class="specs">
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
-        <div><dt>Latency</dt><dd>Zero</dd></div>
-        <div><dt>Version · Price</dt><dd>1.1.0 · Free</dd></div>
+        <div><dt>Latency</dt><dd>Zero (10 ms with RM SOFTEN on, reported to your DAW)</dd></div>
+        <div><dt>Version · Price</dt><dd>1.2.0 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -254,6 +258,10 @@
             <div class="ctl"><span class="n">HOLD</span><span class="r">0 – 50 ms · default 0 ms</span><p class="d">How long the bass stays down before it starts back up.</p></div>
             <div class="ctl"><span class="n">SMOOTH</span><span class="r">0 – 200 ms · default 3 ms</span><p class="d">How fast the bass comes back after each squeeze. Longer: smoother, less grit, a little less level. HOLD and SMOOTH at 0: the bass follows the kick's waveform sample by sample, the grittiest.</p></div>
             <div class="ctl"><span class="n">SQUEEZE</span><span class="r">meter</span><p class="d">How far down the bass is going right now.</p></div>
+            <div class="ctl"><span class="n">STYLE</span><span class="r">HEADROOM · SHAPE · default HEADROOM</span><p class="d">In the SHAPE panel in RM mode. HEADROOM: the bass gets the room the kick leaves under CEILING. SHAPE: the duck follows the kick's own waveform, at any kick level.</p></div>
+            <div class="ctl"><span class="n">DRIVE</span><span class="r">−100 – +100% · default 0%</span><p class="d">SHAPE: right, even the kick's quieter parts squeeze the bass (thick, gated); left, only its peaks (lighter, grittier). RANGE sets how deep the kick's peak goes.</p></div>
+            <div class="ctl"><span class="n">SOFTEN</span><span class="r">OFF – 10 ms · default OFF</span><p class="d">Lookahead smoothing: the squeeze glides into each peak instead of jumping, still covering every peak. Much less grit and no clicks. Adds 10 ms of latency (reported; your DAW compensates). OFF keeps zero latency.</p></div>
+            <div class="ctl"><span class="n">WINDOW</span><span class="r">ALWAYS, 1 – 1000 ms · default ALWAYS</span><p class="d">RM only for this long after each kick, then it fades out, so a long 808 tail doesn't keep squeezing the bass.</p></div>
           </div>
           <div class="ctl-group"><h3>Song map</h3>
             <div class="ctl"><span class="n">DRUMS</span><span class="r">WAV · AIFF · FLAC · OGG · MP3</span><p class="d">The drum bus of the whole song, bounced from bar 1. Or drop the file on RECOIL.</p></div>
@@ -285,6 +293,8 @@
             <div class="ctl"><span class="n">EDGE</span><span class="r">SOFT · HARD</span><p class="d">SOFT fades over about an octave with the least phase shift; HARD is steeper (24 dB/oct).</p></div>
             <div class="ctl"><span class="n">INSIDE</span><span class="r">0 – 100% · default 100%</span><p class="d">How much of the duck the band gets.</p></div>
             <div class="ctl"><span class="n">ABOVE</span><span class="r">0 – 100% · default 0%</span><p class="d">How much of the duck the rest of the spectrum gets. 0% (the default, in every preset) leaves it untouched.</p></div>
+            <div class="ctl"><span class="n">STEREO</span><span class="r">L/R · M/S · default L/R</span><p class="d">L/R ducks both channels alike. M/S ducks the middle, and the sides only by SIDES: a mono kick only needs room in the middle, so a wide bass keeps its width. Works with every trigger.</p></div>
+            <div class="ctl"><span class="n">SIDES</span><span class="r">0 – 100% · default 0%</span><p class="d">M/S: how much of the duck the sides get. 0%: the sides are left alone.</p></div>
           </div>
           <div class="ctl-group"><h3>Phase</h3>
             <div class="ctl"><span class="n">AUTO · MANUAL · OFF</span><span class="r">default OFF · AUDIO and MAP</span><p class="d">Off in SYNC and MIDI, where no kick reaches RECOIL. AUTO turns the bass's phase so its low end lines up with the kick where they overlap; it learns over a few hits, then locks, and only moves while the bass is ducked. MANUAL: set it with ROTATE. OFF: the phase is left alone.</p></div>
@@ -346,7 +356,7 @@
   <section class="sec" id="presets" aria-labelledby="pr-title">
     <div class="wrap">
       <p class="label">Presets</p>
-      <h2 id="pr-title">18 factory presets</h2>
+      <h2 id="pr-title">22 factory presets</h2>
       <ul class="presets">
         <li><span class="n">Default</span><span class="d">Slap it on, send the kick: fits itself to most kicks</span></li>
         <li><span class="n">Kick -&gt; 808</span><span class="d">Low end cleared for every kick, length fitted to the kick</span></li>
@@ -364,6 +374,10 @@
         <li><span class="n">MIDI Duck</span><span class="d">Triggered by MIDI notes; velocity sets how deep</span></li>
         <li><span class="n">RM Squeeze</span><span class="d">RM: the bass&#x27;s low end gets only the room the kick leaves under the ceiling, sample by sample. Louder, no pumping (SMOOTH 10 ms)</span></li>
         <li><span class="n">RM Grit</span><span class="d">RM on the whole bass, no hold, no smoothing: the kick&#x27;s waveform carved straight into the bass</span></li>
+        <li><span class="n">RM Shape</span><span class="d">The duck follows the kick&#x27;s own waveform at any kick level; DRIVE leans it into a thick squeeze, SOFTEN takes the edge off</span></li>
+        <li><span class="n">RM Soft Headroom</span><span class="d">Kick plus bass held under the ceiling, gliding into each peak instead of jumping. Less grit, 10 ms latency</span></li>
+        <li><span class="n">RM Kick Window</span><span class="d">RM only for the first 80 ms of each kick: a long 808 tail doesn&#x27;t keep squeezing the bass</span></li>
+        <li><span class="n">Wide Bass, Mono Kick</span><span class="d">AUDIO on the whole bass in M/S: the middle ducks for the kick, the sides keep the bass&#x27;s width</span></li>
         <li><span class="n">Vocal Space</span><span class="d">Mids give way to the vocal&#x27;s consonants, highs and lows untouched</span></li>
         <li><span class="n">Snare Click Gap</span><span class="d">A short gap in the mids for the snare&#x27;s crack</span></li>
       </ul>
@@ -388,7 +402,8 @@
         <li>The WAVE view shows the kick's note and the bass's note above the phase lane. If they are a semitone or two apart, re-tune the kick sample to the bass's key: they stop beating against each other, and the phase stays put.</li>
         <li>Several basses on one bus? Load the bass bus too. PER BASS gives each kind of bass its own shape; AUTO works out every duck for you (ducks too deep: lower CLEARANCE; the bass pumps: raise RECOVERY).</li>
         <li>MAP: send the drum bus to RECOIL's sidechain input too. The ducking doesn't need it, but ALIGN, the dashed kick and snare curves in SPECTRUM and the snare, rim and ghost views in WAVE do.</li>
-        <li>RM: start from RM Squeeze and lower CEILING until the SQUEEZE meter moves on every kick. If the bass gets gritty, raise SMOOTH; for the raw, carved sound try RM Grit.</li>
+        <li>RM: start from RM Squeeze and lower CEILING until the SQUEEZE meter moves on every kick. If the bass gets gritty, raise SMOOTH or turn on SOFTEN (2 to 4 ms); for the raw, carved sound try RM Grit. With a quiet or changing kick, try STYLE: SHAPE.</li>
+        <li>A wide bass (a stereo synth or a chorus) and a mono kick: switch BAND's STEREO to M/S with SIDES at 0%. Only the middle makes room, the width stays.</li>
         <li>MIDI can't start the drop before the note (zero latency). If the kick feels soft, move the MIDI notes 3 to 4 ms earlier, or use SYNC or MAP, which start the drop early by themselves.</li>
       </ul>
     </div>
@@ -433,7 +448,8 @@
       <div class="faq">
       <details><summary>Nothing is ducked</summary><p>AUDIO: the trigger isn't arriving. The INPUT meter stays still and the status says “no input”. Check the sidechain routing in your DAW. SYNC only runs while the song plays. MIDI needs a MIDI track routed to RECOIL.</p></details>
       <details><summary>RM does nothing</summary><p>The kick must arrive on the sidechain input, and kick plus bass must reach CEILING: lower CEILING until SQUEEZE moves.</p></details>
-      <details><summary>RM sounds too gritty</summary><p>Raise SMOOTH (10 ms in RM Squeeze), or add a little HOLD. Use SPLIT so only the low end is squeezed.</p></details>
+      <details><summary>RM sounds too gritty</summary><p>Turn on SOFTEN (2 to 4 ms; adds 10 ms of latency), raise SMOOTH (10 ms in RM Squeeze), or add a little HOLD. Use SPLIT so only the low end is squeezed.</p></details>
+      <details><summary>RM keeps squeezing through a long 808</summary><p>Set WINDOW to 60 to 120 ms: RM then acts only right after each kick (RM Kick Window).</p></details>
       <details><summary>Hats or the snare set it off</summary><p>Keep LISTEN on KICK LOWS and raise THRESHOLD a little.</p></details>
       <details><summary>A click when the duck starts</summary><p>Raise ATTACK. 4 ms (the default) is clean on any bass; under 2 ms can click. Projects saved with an older RECOIL keep their old ATTACK.</p></details>
       <details><summary>The duck comes back too early or too late</summary><p>Turn FIT LENGTH off and drag the brass LENGTH tab, or pick a shorter or longer shape.</p></details>
@@ -464,6 +480,15 @@
           <div class="body">
             <p class="label kind">Layer fusion lab</p>
             <h3><a href="../../plugins/merge/">MERGE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#fff200">
+          <div class="stage"><img src="../../img/hazmat.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Handle your drums with care</p>
+            <h3><a href="../../plugins/hazmat/">HAZMAT</a></h3>
             
             
           </div>
@@ -527,6 +552,15 @@
           <div class="body">
             <p class="label kind">One-knob darkener</p>
             <h3><a href="../../plugins/dark/">DARK</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#f64438">
+          <div class="stage"><img src="../../img/sauce.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Every ingredient tastes</p>
+            <h3><a href="../../plugins/sauce/">SAUCE</a></h3>
             
             
           </div>
@@ -618,6 +652,7 @@
       <h2>Plugins</h2>
       <ul>
         <li><a href="../../plugins/merge/">MERGE</a></li>
+        <li><a href="../../plugins/hazmat/">HAZMAT</a></li>
         <li><a href="../../plugins/pyre/">PYRE</a></li>
         <li><a href="../../plugins/fever/">FEVER</a></li>
         <li><a href="../../plugins/alloy/">ALLOY</a></li>
@@ -626,6 +661,7 @@
         <li><a href="../../plugins/shrapnel/">SHRAPNEL</a></li>
         <li><a href="../../plugins/dark/">DARK</a></li>
         <li><a href="../../plugins/recoil/">RECOIL</a></li>
+        <li><a href="../../plugins/sauce/">SAUCE</a></li>
         <li><a href="../../plugins/spectrakill/">SPECTRAKILL</a></li>
         <li><a href="../../plugins/peakslayer/">PEAKSLAYER</a></li>
         <li><a href="../../plugins/transplant/">TRANSPLANT</a></li>
@@ -644,6 +680,6 @@
     </div>
   </div>
 </footer>
-<script src="../../assets/site.js?v=3f520876" defer></script>
+<script src="../../assets/site.js?v=d5b72c37" defer></script>
 </body>
 </html>

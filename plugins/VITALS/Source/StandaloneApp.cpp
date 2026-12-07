@@ -70,6 +70,7 @@ public:
         stopAll(); kind = system;
         capture = vt::SystemCapture::create();
         if (capture == nullptr) { error = "Computer audio: " + juce::String (vt::SystemCapture::unsupportedReason()); return false; }
+        capture->setUndoSystemVolume (undoVolume);
         if (! capture->start ([this] (const float* l, const float* r, int n, double sr) { push (l, r, n, sr); }))
         { error = juce::String (capture->error()); return false; }
         return true;
@@ -97,6 +98,10 @@ public:
         if (! fileSrc.start (f, [this] (const float* l, const float* r, int n, double sr) { push (l, r, n, sr); })) { error = "Can't read " + f.getFileName(); return false; }
         return true;
     }
+
+    // Windows' volume slider: undone, so the meters read the music itself (see Capture.h)
+    void setUndoVolume (bool on) { undoVolume = on; if (capture != nullptr) capture->setUndoSystemVolume (on); }
+    juce::String volumeNote() const { return kind == system && capture != nullptr ? juce::String (capture->volumeNote()) : juce::String(); }
 
     // for the status line
     Kind current() const { return kind; }
@@ -157,7 +162,7 @@ private:
     VitalsProcessor& proc; juce::MidiBuffer midi;
     juce::AudioDeviceManager dm; double devRate = 48000; juce::String inputName;
     std::unique_ptr<vt::SystemCapture> capture; FileSource fileSrc;
-    Kind kind = none; juce::String error;
+    Kind kind = none; juce::String error; bool undoVolume = true;
     std::atomic<double> prepared { 0 }, lastSound { 0 }, lastData { 0 }; std::atomic<float> peak { 0 };
 };
 
@@ -172,6 +177,16 @@ public:
         sourceBox.setTooltip ("What VITALS listens to. Computer audio: everything your computer plays, captured directly. Nothing is played back.");
         sourceBox.onChange = [this] { choose (sourceBox.getSelectedId()); };
         addAndMakeVisible (sourceBox);
+       #if JUCE_WINDOWS
+        // Windows' volume slider sits before the capture on most devices: undo it (on by default), so the readings match a DAW
+        undoVolBtn.setClickingTogglesState (true);
+        undoVolBtn.setToggleState (settings.getBoolValue ("undoWinVolume", true), juce::dontSendNotification);
+        undoVolBtn.setTooltip ("On: the meters read the music as it is, whatever the Windows volume is set to (like a meter in your DAW). "
+                               "Off: they read what comes out after the Windows volume. Only matters for sound devices whose volume Windows applies itself.");
+        undoVolBtn.onClick = [this] { feeder.setUndoVolume (undoVolBtn.getToggleState()); settings.setValue ("undoWinVolume", undoVolBtn.getToggleState()); settings.saveIfNeeded(); };
+        feeder.setUndoVolume (undoVolBtn.getToggleState());
+        addChildComponent (undoVolBtn);
+       #endif
         editor.reset (proc.createEditor());
         if (juce::SystemStats::getEnvironmentVariable ("VITALS_DEBUG", {}).isNotEmpty()) fprintf (stderr, "editor %s uiW %s\n", editor->getBounds().toString().toRawUTF8(), proc.state.getProperty ("uiW").toString().toRawUTF8());
         addAndMakeVisible (*editor);
@@ -195,6 +210,7 @@ public:
         g.setColour (voidc); g.fillRect (bar);
         g.setColour (grid2); g.fillRect (bar.removeFromBottom (1));
         auto r = bar.reduced (16, 0);
+        if (undoVolBtn.isVisible()) r.removeFromRight (206.0f);
         g.setFont (Fonts::get().title (11.0f, 0.16f)); g.setColour (dim);
         g.drawText ("LISTENING TO", r.removeFromLeft (100), juce::Justification::centredLeft);
         r.removeFromLeft ((float) sourceBox.getWidth() + 16);
@@ -215,6 +231,7 @@ public:
         auto bar = r.removeFromTop (barH).reduced (16, 0);
         bar.removeFromLeft (100);
         sourceBox.setBounds (bar.removeFromLeft (340).withSizeKeepingCentre (340, 30));
+        undoVolBtn.setBounds (bar.removeFromRight (190).withSizeKeepingCentre (190, 26));
         if (editor != nullptr && ! resizingEditor) { const juce::ScopedValueSetter<bool> s (resizingEditor, true); editor->setBounds (r); }
     }
     void childBoundsChanged (juce::Component* c) override
@@ -263,16 +280,20 @@ private:
             status = (kind == Feeder::system ? juce::String ("COMPUTER AUDIO") : kind == Feeder::input ? juce::String ("INPUT") : juce::String ("TEST FILE"))
                      + (feeder.deviceName().isNotEmpty() ? U ("  \xc2\xb7  ") + feeder.deviceName() : juce::String()) + rateText;
             statusCol = ecg;
+            const auto vn = feeder.volumeNote();
+            if (vn.isNotEmpty()) { status += U ("  \xc2\xb7  ") + vn; if (vn.contains ("WINDOWS IS MUTED") || vn.contains ("VOLUME MIXER")) statusCol = resp; }
            #if JUCE_MAC
             if (kind == Feeder::system && feeder.msSinceSound() > 4000)
             { status = U ("Silent. If music is playing, allow VITALS in System Settings \xe2\x80\xba Privacy & Security \xe2\x80\xba Screen & System Audio Recording"); statusCol = resp; }
            #endif
         }
+        undoVolBtn.setVisible (kind == Feeder::system && feeder.volumeNote().contains ("WINDOWS VOLUME"));
+        undoVolBtn.setButtonText (undoVolBtn.getToggleState() ? "WIN VOLUME: UNDONE" : "WIN VOLUME: IN READING");
         repaint (getLocalBounds().removeFromTop (barH));
     }
 
     VitalsProcessor& proc; Feeder& feeder; juce::PropertiesFile& settings;
-    juce::ComboBox sourceBox; std::unique_ptr<juce::AudioProcessorEditor> editor;
+    juce::ComboBox sourceBox; juce::TextButton undoVolBtn; std::unique_ptr<juce::AudioProcessorEditor> editor;
     juce::StringArray inputNames; bool systemOk = false, resizingEditor = false;
     juce::String status; juce::Colour statusCol = dim; float levelDb = -100;
     vtc::LookAndFeel lnf;
@@ -322,7 +343,7 @@ public:
         proc->setRateAndBufferSizeDetails (48000, 4096); proc->prepareToPlay (48000, 4096);
         if (const auto tp = juce::SystemStats::getEnvironmentVariable ("VITALS_TEST_PRESET", {}); tp.isNotEmpty()) proc->state.setProperty ("presetId", tp, nullptr);   // for automated checks
         if (const auto ts = juce::SystemStats::getEnvironmentVariable ("VITALS_TEST_STRIP", {}); ts.isNotEmpty())
-        { proc->state.setProperty ("stripPreset", "f" + ts, nullptr); proc->state.removeProperty ("stripSlots", nullptr); proc->state.setProperty ("stripPalette", 5, nullptr); proc->state.setProperty ("stripOpen", true, nullptr); }
+        { proc->state.setProperty ("stripPreset", "f" + ts, nullptr); proc->state.removeProperty ("stripSlots", nullptr); proc->state.setProperty ("stripPalette", juce::SystemStats::getEnvironmentVariable ("VITALS_TEST_PALETTE", "5").getIntValue(), nullptr); proc->state.setProperty ("stripOpen", true, nullptr); }
         feeder = std::make_unique<Feeder> (*proc);
         window = std::make_unique<MainWindow> (*proc, *feeder, *settings);
         // the strip and the window take turns: the window goes down while the strip runs, and comes back when it closes

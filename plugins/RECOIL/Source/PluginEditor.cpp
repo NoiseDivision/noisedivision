@@ -2176,6 +2176,10 @@ RecoilUI::RecoilUI (RecoilProcessor& p) : processor (p), wave (p, lnf), spec (p,
         { &rmRange, "rmRange", "", { 342, 81 }, 18, 2, "mini", 24.0, "RANGE: the furthest the bass may go down (dB)" },
         { &rmHold, "rmHold", "", { 456, 81 }, 18, 2, "mini brass", 0.0, "HOLD: how long the bass stays down before it comes back. HOLD and SMOOTH at 0: the bass follows the kick's waveform sample by sample, the grittiest" },
         { &rmRelease, "rmRelease", "", { 568, 81 }, 18, 2, "mini brass", 3.0, "SMOOTH: how fast the bass comes back after each squeeze. Longer: smoother, less grit, a little less level" },
+        { &rmDrive, "rmDrive", "DRIVE", { 89, 595 }, 86, 0, "bipolar", 0.0, "DRIVE (SHAPE style): how the kick's waveform turns into the duck. Right: even the kick's quieter parts push the bass down hard (a thick, gated squeeze). Left: only its peaks do (lighter, more grit). Centre: in proportion. RANGE sets how deep the peak goes." },
+        { &rmWindow, "rmWindow", "WINDOW", { 204, 590 }, 56, 0, "brass", 0.0, "WINDOW: RM works only this long after each kick, then lets the bass be (it fades out over the last 30 %). Keeps a long kick tail from squeezing the bass all the way to the next hit. ALWAYS: on all the time." },
+        { &rmSoften, "rmSoften", "SOFTEN", { 294, 590 }, 56, 0, "", 0.0, "SOFTEN: a lookahead smoother. The squeeze glides down just before each peak of the kick and still covers every one, so it ducks as hard with much less grit and no clicks. Adds 10 ms of latency (your DAW compensates). OFF: zero latency, sample by sample." },
+        { &sides, "sides", "SIDES", { 604, 642 }, 40, 1, "brass", 0.0, "SIDES (M/S): how much of the duck the sides get. 0 %: only the middle ducks, the sides stay as they are; a mono kick only needs room in the middle. 100 %: the same as L/R." },
     };
     for (const auto& d : kdefs)
     {
@@ -2278,6 +2282,12 @@ RecoilUI::RecoilUI (RecoilProcessor& p) : processor (p), wave (p, lnf), spec (p,
     segRow (bandButtons, 2, "band", { "FULL", "SPLIT" },
             { "FULL: the whole bass is ducked; when nothing is ducked, the sound is untouched bit for bit",
               "SPLIT: only the band is ducked (INSIDE); ABOVE sets how much the rest gets" }, "hot", 9.5f);
+    segRow (rmStyleButtons, 2, "rmStyle", { "HEADROOM", "SHAPE" },
+            { "HEADROOM: on every sample the bass gets only the room the kick leaves under CEILING. Follows how loud the bass is: louder, no pumping.",
+              "SHAPE: the duck follows the kick's own waveform through DRIVE, whatever the bass does. RANGE sets how deep the kick's peak goes." }, "hot", 9.0f);
+    segRow (stereoButtons, 2, "stereo", { "L/R", "M/S" },
+            { "L/R: both sides of the bass duck alike",
+              "M/S: the middle ducks, and the sides only by SIDES. A mono kick needs room in the middle only, so the bass keeps its width." }, "hot", 9.0f);
     segRow (edgeButtons, 2, "edge", { "SOFT", "HARD" }, { "SOFT: the band's edges fade over about an octave, with the least phase shift", "HARD: steeper edges (24 dB/oct)" }, nullptr, 9.0f);
     segRow (phaseButtons, 3, "phase", { "AUTO", "MANUAL", "OFF" },
             { "AUTO: RECOIL turns the bass's phase so its low end lines up with the kick where they overlap. It learns over a few hits, then locks. It only moves while the bass is ducked, so you never hear it move.",
@@ -2624,8 +2634,15 @@ void RecoilUI::layoutTrigger()
     swing.slider.setVisible (sync);
     autoOffsetButton.setVisible (sync);
     for (auto* k : { &rmCeiling, &rmRange, &rmHold, &rmRelease }) k->slider.setVisible (rm);
-    // RM has no shape: the shape controls rest
-    for (auto* k : { &depth, &length, &curve, &attack }) { k->slider.setEnabled (! rm); k->slider.setAlpha (rm ? 0.3f : 1.0f); }
+    // RM has no shape: its own controls take the SHAPE panel
+    for (auto* k : { &depth, &length, &curve, &attack }) { k->slider.setVisible (! rm); k->slider.setEnabled (true); k->slider.setAlpha (1.0f); }
+    for (auto* k : { &rmDrive, &rmWindow, &rmSoften }) k->slider.setVisible (rm);
+    for (auto& b : rmStyleButtons) b.setVisible (rm);
+    {
+        const bool shapeStyle = processor.apvts.getRawParameterValue ("rmStyle")->load() > 0.5f;
+        rmDrive.slider.setEnabled (shapeStyle); rmDrive.slider.setAlpha (shapeStyle ? 1.0f : 0.35f);
+        rmCeiling.slider.setEnabled (! shapeStyle); rmCeiling.slider.setAlpha (shapeStyle ? 0.35f : 1.0f);
+    }
     browser.setEnabled (! rm); browser.setAlpha (rm ? 0.35f : 1.0f);
     if (rm && wave.editing) setEditing (false);
     if (rm) editButton.setVisible (false);
@@ -2636,8 +2653,15 @@ void RecoilUI::layoutTrigger()
 
     if (! rm) { length.slider.setEnabled (! sync); length.slider.setAlpha (sync ? 0.45f : 1.0f); }
     const bool split = processor.apvts.getRawParameterValue ("band")->load() > 0.5f;
-    for (auto* k : { &inside, &above }) { k->slider.setEnabled (split); k->slider.setAlpha (split ? 1.0f : 0.4f); }
-    for (auto& b : edgeButtons) b.setEnabled (split);
+    for (auto* k : { &inside, &above }) k->slider.setVisible (split);
+    for (auto& b : edgeButtons) b.setVisible (split);
+    // FULL: the stereo field takes their place
+    for (auto& b : stereoButtons) b.setVisible (! split);
+    {
+        const bool ms = processor.apvts.getRawParameterValue ("stereo")->load() > 0.5f;
+        sides.slider.setVisible (! split);
+        sides.slider.setEnabled (ms); sides.slider.setAlpha (ms ? 1.0f : 0.35f);
+    }
     const int ph = juce::roundToInt (processor.apvts.getRawParameterValue ("phase")->load());
     const bool phaseOk = t >= 2;                                       // SYNC and MIDI: phase alignment is off
     rotate.slider.setEnabled (phaseOk && ph == 1);
@@ -2748,6 +2772,10 @@ void RecoilUI::resized()
     bandButtons[1].setBounds (630, 504, 50, 22);
     edgeButtons[0].setBounds (612, 534, 36, 20);
     edgeButtons[1].setBounds (648, 534, 36, 20);
+    stereoButtons[0].setBounds (612, 534, 36, 20);
+    stereoButtons[1].setBounds (648, 534, 36, 20);
+    rmStyleButtons[0].setBounds (268, 504, 72, 22);
+    rmStyleButtons[1].setBounds (340, 504, 58, 22);
     bandSlider.setBounds (450, 558, 234, 40);
     phaseButtons[0].setBounds (722, 534, 46, 22);
     phaseButtons[1].setBounds (768, 534, 60, 22);
@@ -2886,15 +2914,13 @@ void RecoilUI::renderStatic (float ps)
     g.setColour (Pal::caps);
     for (auto* k : knobs)
     {
+        if (swaps (k)) continue;                                  // drawn live (they share their place with others)
         if (k->labelMode == 0 && k->label.isNotEmpty())
             g.drawText (k->label, Rectangle<float> ((float) k->centre.x - 60.0f, (float) (k->centre.y + k->d / 2 + 15), 120.0f, 12.0f), Justification::centred, false);
         if (k->labelMode == 1)
             g.drawText (k->label, Rectangle<float> ((float) k->centre.x + 32.0f, 628.0f, 80.0f, 12.0f), Justification::centredLeft, false);
     }
-    g.drawText ("EDGE", Rectangle<float> (560.0f, 538.0f, 46.0f, 12.0f), Justification::centredRight, false);
     g.drawText ("POLARITY", Rectangle<float> (806.0f, 630.0f, 86.0f, 12.0f), Justification::centred, false);
-    g.setFont (lnf.caps (9.5f, 0.0f)); g.setColour (Pal::dim);
-    g.drawText ("How much of the shape each side gets", Rectangle<float> (452.0f, 680.0f, 230.0f, 12.0f), Justification::centredLeft, false);
     g.setFont (lnf.chak (8.0f)); g.setColour (Colour (0xff6a717b));
     g.drawText ("SC", Rectangle<float> (1038.0f, 527.0f, 20.0f, 10.0f), Justification::centredRight, false);
     g.drawText ("OUT", Rectangle<float> (1064.0f, 527.0f, 22.0f, 10.0f), Justification::centredLeft, false);
@@ -3021,11 +3047,28 @@ void RecoilUI::paint (juce::Graphics& g)
         g.drawText ("Every note-on restarts the shape. With DYNAMIC up, velocity sets how deep.", Rectangle<float> (480.0f, 74.0f, 520.0f, 14.0f), Justification::centredLeft, false);
     }
 
+    // ---- the names of the knobs that share a place, and EDGE / STEREO, and the BAND caption
+    {
+        g.setFont (lnf.caps (9.5f, 2.0f)); g.setColour (Pal::caps);
+        for (auto* k : knobs)
+        {
+            if (! swaps (k) || ! k->slider.isVisible()) continue;
+            if (k->labelMode == 0) g.drawText (k->label, Rectangle<float> ((float) k->centre.x - 60.0f, (float) (k->centre.y + k->d / 2 + 15), 120.0f, 12.0f), Justification::centred, false);
+            if (k->labelMode == 1) g.drawText (k->label, Rectangle<float> ((float) k->centre.x + 32.0f, 628.0f, 80.0f, 12.0f), Justification::centredLeft, false);
+        }
+        const bool split = processor.apvts.getRawParameterValue ("band")->load() > 0.5f;
+        g.drawText (split ? "EDGE" : "STEREO", Rectangle<float> (540.0f, 538.0f, 66.0f, 12.0f), Justification::centredRight, false);
+        g.setFont (lnf.caps (9.5f, 0.0f)); g.setColour (Pal::dim);
+        const bool ms = processor.apvts.getRawParameterValue ("stereo")->load() > 0.5f;
+        g.drawText (split ? String ("How much of the shape each side gets") : ms ? String ("M/S: the middle ducks; the sides by SIDES") : String ("L/R: both sides duck alike"),
+                    Rectangle<float> (452.0f, 680.0f, 230.0f, 12.0f), Justification::centredLeft, false);
+    }
+
     // ---- knob values
     g.setFont (lnf.chak (14.0f));
     for (auto* k : knobs)
     {
-        if (k->labelMode >= 2) continue;
+        if (k->labelMode >= 2 || ! k->slider.isVisible()) continue;
         String v = text (k->id.toRawUTF8());
         if (k == &length && t == 0) v = rateText (processor.apvts);
         else if (k == &length && t == 3 && processor.apvts.getRawParameterValue ("fit")->load() > 0.5f) v = "PER HIT";
@@ -3064,7 +3107,8 @@ void RecoilUI::paint (juce::Graphics& g)
     else if (trig() == 4)
     {
         g.setColour (Pal::dim);
-        g.drawText ("RM  " + dot + "  NO SHAPE: SAMPLE BY SAMPLE", Rectangle<float> (112.0f, 509.0f, 290.0f, 14.0f), Justification::centredLeft, true);
+        g.setColour (Pal::orange);
+        g.drawText ("RING MOD", Rectangle<float> (112.0f, 509.0f, 150.0f, 14.0f), Justification::centredLeft, true);
     }
     else if (trig() == 3)
     {

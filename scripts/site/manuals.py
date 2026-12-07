@@ -119,7 +119,7 @@ def body_html(p):
         facts = "".join(f"<div><b>{a}</b><p>{b}</p></div>" for a, b in sp.get("facts", []))
         secs.append((sp["title"], f"<p><b>{sp['lead']}</b></p>{paras}{fig}<h3>{sp.get('steps_title', 'How to use it')}</h3><ol class='steps'>{steps}</ol><h3>Good to know</h3><div class='facts3'>{facts}</div>"))
 
-    help_line = " Turn on the <b>?</b> button to get a pop-up explanation when you hover any control." if p["slug"] in ("krush", "spectrakill", "shrapnel", "recoil", "pyre", "flatline", "fever", "alloy", "solid") else " Hover a control to see a short explanation."
+    help_line = " Turn on the <b>?</b> button to get a pop-up explanation when you hover any control." if p["slug"] in ("krush", "spectrakill", "shrapnel", "recoil", "pyre", "flatline", "fever", "alloy", "solid", "sauce") else " Hover a control to see a short explanation."
     if p.get("overview"):
         ov_img, ov_items = p["overview"]
         shot = f"<figure class='annot'><img src='{MANUAL_IMG}/{ov_img}'></figure>{key_list(ov_items)}"

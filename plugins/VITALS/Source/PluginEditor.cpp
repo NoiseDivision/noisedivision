@@ -1217,7 +1217,7 @@ void VitalsEditor::paint (juce::Graphics& g)
    #ifdef JucePlugin_VersionString
     else st << "     v" << JucePlugin_VersionString;
    #else
-    else st << "     v1.1.0";
+    else st << "     v1.2.0";
    #endif
     const int left = (shotMode ? popBtn : refBtn).getRight() + 16;
     g.setFont (Fonts::get().body (11.5f)); g.setColour (dim);

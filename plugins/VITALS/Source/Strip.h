@@ -20,7 +20,7 @@ struct Palette
     juce::Colour wave[3];                         // the waveform's colour for lows, mids, highs
     juce::Colour heat[5];                         // quiet to loud (spectrograms, bars)
 };
-constexpr int kPalettes = 11;
+constexpr int kPalettes = 20;
 const Palette& palette (int i);
 
 struct Slot { int kind = Spectrum, under = -1; float flex = 1.0f; };   // under: a second visual stacked below (-1: none)

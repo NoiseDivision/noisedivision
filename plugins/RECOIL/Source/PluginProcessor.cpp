@@ -77,7 +77,18 @@ juce::AudioProcessorValueTreeState::ParameterLayout RecoilProcessor::createLayou
             Attr().withLabel ("dB").withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v)) + " dB"; })));
         l.add (std::make_unique<Float> (id ("rmHold"), "RM Hold", hold, 0.0f, Attr().withLabel ("ms").withStringFromValueFunction (ms)));
         l.add (std::make_unique<Float> (id ("rmRelease"), "RM Smooth", rel, 3.0f, Attr().withLabel ("ms").withStringFromValueFunction (ms)));
+        l.add (std::make_unique<Choice> (id ("rmStyle"), "RM Style", juce::StringArray { "Headroom", "Shape" }, 0));
+        l.add (std::make_unique<Float> (id ("rmDrive"), "RM Drive", juce::NormalisableRange<float> (-100.0f, 100.0f, 0.1f), 0.0f,
+            Attr().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return (v > 0.5f ? "+" : "") + juce::String (juce::roundToInt (v)) + "%"; })));
+        l.add (std::make_unique<Float> (id ("rmSoften"), "RM Soften", juce::NormalisableRange<float> (0.0f, 10.0f, 0.01f, 0.5f), 0.0f,
+            Attr().withLabel ("ms").withStringFromValueFunction ([] (float v, int) { return v < 0.005f ? juce::String ("OFF") : juce::String (v, v < 1.0f ? 2 : 1) + " ms"; })));
+        juce::NormalisableRange<float> win (0.0f, 1000.0f, 1.0f); win.setSkewForCentre (150.0f);
+        l.add (std::make_unique<Float> (id ("rmWindow"), "RM Window", win, 0.0f,
+            Attr().withLabel ("ms").withStringFromValueFunction ([] (float v, int) { return v < 0.5f ? juce::String ("ALWAYS") : juce::String (juce::roundToInt (v)) + " ms"; })));
     }
+    // the stereo field, FULL band: L/R ducks both sides alike; M/S ducks the middle, and the sides only by SIDES
+    l.add (std::make_unique<Choice> (id ("stereo"), "Stereo", juce::StringArray { "L/R", "M/S" }, 0));
+    l.add (std::make_unique<Float> (id ("sides"), "Sides", juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, Attr().withLabel ("%").withStringFromValueFunction (pct)));
     l.add (std::make_unique<Float> (id ("depth"), "Depth", juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 100.0f,
         Attr().withLabel ("%").withStringFromValueFunction ([] (float v, int) {
             if (v >= 99.95f) return juce::String (juce::CharPointer_UTF8 ("\xe2\x88\x92\xe2\x88\x9e dB"));
@@ -532,6 +543,8 @@ rc::Settings RecoilProcessor::currentSettings() const
     s.clearanceDb = v ("clearance");
     s.recoveryMs = v ("recovery");
     s.rmCeilDb = v ("rmCeiling"); s.rmRangeDb = v ("rmRange"); s.rmHoldMs = v ("rmHold"); s.rmReleaseMs = v ("rmRelease");
+    s.rmStyle = juce::roundToInt (v ("rmStyle")); s.rmDrive = v ("rmDrive") * 0.01; s.rmSoftenMs = v ("rmSoften"); s.rmWindowMs = v ("rmWindow");
+    s.stereoMode = juce::roundToInt (v ("stereo")); s.sides = v ("sides") * 0.01;
     const int mode = juce::roundToInt (v ("rateMode"));
     s.rateBeats = kRateBeats[juce::jlimit (0, 5, juce::roundToInt (v ("rate")))] * (mode == 1 ? 1.5 : mode == 2 ? 2.0 / 3.0 : 1.0);
     s.offset = v ("offset") * 0.01;
@@ -584,6 +597,7 @@ void RecoilProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     for (auto* v : { &kTmp, &bTmp, &aTmp, &gTmp, &sTmp, &tTmp }) if ((int) v->size() < n) v->resize ((size_t) n);
 
     const auto s = currentSettings();
+    if (const int lat = engine.latencyFor (s); lat != getLatencySamples()) setLatencySamples (lat);   // RM SOFTEN's lookahead
 
     rc::HostTime host;
     if (auto* ph = getPlayHead())

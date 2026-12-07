@@ -287,9 +287,14 @@ private:
 
     struct Knob { juce::Slider slider; std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attach; juce::String id, label; juce::Point<int> centre; int d = 44; int labelMode = 0; };
     Knob depth, length, curve, attack, inside, above, rotate, mix, gain, dynamic, offset, swing, mapKick, mapSnare, mapRim, mapOffset, mapGhostDb,
-         clearance, recovery, rmCeiling, rmRange, rmHold, rmRelease;
-    Knob* knobs[23] { &depth, &length, &curve, &attack, &inside, &above, &rotate, &mix, &gain, &dynamic, &offset, &swing,
-                      &mapKick, &mapSnare, &mapRim, &mapOffset, &mapGhostDb, &clearance, &recovery, &rmCeiling, &rmRange, &rmHold, &rmRelease };
+         clearance, recovery, rmCeiling, rmRange, rmHold, rmRelease, rmDrive, rmWindow, rmSoften, sides;
+    Knob* knobs[27] { &depth, &length, &curve, &attack, &inside, &above, &rotate, &mix, &gain, &dynamic, &offset, &swing,
+                      &mapKick, &mapSnare, &mapRim, &mapOffset, &mapGhostDb, &clearance, &recovery, &rmCeiling, &rmRange, &rmHold, &rmRelease,
+                      &rmDrive, &rmWindow, &rmSoften, &sides };
+    // knobs that share a place with others (RM's in SHAPE, SIDES in BAND): their names are drawn live, not in the static layer
+    bool swaps (const Knob* k) const { return k == &depth || k == &length || k == &curve || k == &attack || k == &inside || k == &above
+                                              || k == &rmDrive || k == &rmWindow || k == &rmSoften || k == &sides; }
+    juce::TextButton rmStyleButtons[2], stereoButtons[2];
 
     juce::TextButton waveHitButtons[4];                         // MAP + WAVE: which kind of hit the view follows
     juce::TextButton triggerButtons[5], ghostButtons[3], bassModeButtons[2], loadButton { "DRUMS" }, bassButton { "BASS" }, fitMapButton { "FIT LENGTH" }, alignButton { "ALIGN" }, rateButtons[6], rateModeButtons[3], listenButtons[2], bandButtons[2], edgeButtons[2], phaseButtons[3];

@@ -251,6 +251,14 @@ struct Settings
     double clearanceDb = 6.0, recoveryMs = 60.0;
     // RM ("ring mod" sidechain): every sample the bass gets only the room the kick leaves under CEILING
     double rmCeilDb = -3.0, rmRangeDb = 24.0, rmHoldMs = 0.0, rmReleaseMs = 3.0;
+    // RM STYLE: 0 HEADROOM (the bass gets the room under CEILING the kick leaves), 1 SHAPE (the duck follows the kick's
+    // own waveform through the DRIVE curve, whatever the bass does). SOFTEN: a lookahead smoother (ms; 0 = none, zero
+    // latency). WINDOW: RM only works this long after each kick (ms; 0 = always).
+    int rmStyle = 0;
+    double rmDrive = 0.0, rmSoftenMs = 0.0, rmWindowMs = 0.0;
+    // the stereo field (FULL band): 0 L/R (both sides ducked alike), 1 M/S (the middle ducks, the sides by SIDES)
+    int stereoMode = 0;
+    double sides = 0.0;
 };
 
 struct HostTime
@@ -289,8 +297,15 @@ public:
         tgtLp.lowpass (fs, 200.0, 0.70710678);
         mLpA1 = scLp1; mLpA2 = scLp1; mHpA = scHp; mLpB1 = scLp1; mLpB2 = scLp1; mHpB = scHp;
         bandsFor = -1.0;
+        laN = std::max (1, (int) std::lround (0.010 * fs));        // SOFTEN's lookahead: 10 ms
+        for (auto& v : laBand) v.assign ((size_t) laN, 0.0);
+        for (auto& v : laRest) v.assign ((size_t) laN, 0.0);
+        laDuck.assign ((size_t) laN + 2, 0.0); laMax.assign ((size_t) laN + 2, 0.0); laE.assign ((size_t) laN + 2, 0.0);
+        dqV.assign ((size_t) laN + 2, 0.0); dqT.assign ((size_t) laN + 2, 0);
         reset();
     }
+    // the latency these settings need (SOFTEN delays the audio by its lookahead)
+    int latencyFor (const Settings& s) const { return s.trigger == Trigger::Rm && s.rmSoftenMs > 0.0 ? laN : 0; }
 
     void reset()
     {
@@ -302,7 +317,11 @@ public:
         sa = sb = skk = srr = skr = 0; avgA = avgB = 0; thetaAuto = 0; thetaCur = 0; lockRun = 0; hitsLearned = 0; lastThetaAuto = 1e9; accum = false;
         zcLast = 0; zcPrev = 0; zcCount = 0; f0Est = 50.0;
         duckPow = 1.0;
-        rmG = 1.0; rmHoldLeft = 0;
+        rmG = 1.0; rmHoldLeft = 0; rmRef = 0.0; rmWinPos = 1 << 30;
+        for (auto& v : laBand) std::fill (v.begin(), v.end(), 0.0);
+        for (auto& v : laRest) std::fill (v.begin(), v.end(), 0.0);
+        std::fill (laDuck.begin(), laDuck.end(), 0.0); std::fill (laMax.begin(), laMax.end(), 0.0); std::fill (laE.begin(), laE.end(), 0.0);
+        laPos = 0; laT = 0; dqHead = dqTail = 0; hannFor = -1;
         mapCursor = kickCursor = 0; mapLastT = -1e9; mapAmt = 1.0; mapLen = 0.25 * fs; nMapFire = nMapKick = mk2 = 0;
         clock = 0; expected.fill (0); expMatched.fill (false); expHead = 0; pendingEarly = 0; driftAvg = 0; inStepAvg = -1.0;
         mapDriftMs.store (0.0f); mapInStep.store (-1.0f);
@@ -377,6 +396,14 @@ public:
         const int rmHoldN = (int) std::lround (std::max (0.0, s.rmHoldMs) * 0.001 * fs);
         const double rmRel = s.rmReleaseMs <= 0.0 ? 1.0 : 1.0 - std::exp (-1.0 / (s.rmReleaseMs * 0.001 * fs));
         double rmMin = 1.0;
+        const bool rmSoft = rm && s.rmSoftenMs > 0.0;
+        const int laL = rmSoft ? std::clamp ((int) std::lround (s.rmSoftenMs * 0.001 * fs), 1, laN) : 1;
+        if (rmSoft && hannFor != laL) makeHann (laL);
+        const double rmDriveE = std::pow (10.0, std::abs (std::clamp (s.rmDrive, -1.0, 1.0)) * 0.9);   // up to x7.9
+        const int rmWinN = s.rmWindowMs > 0.0 ? (int) std::lround (s.rmWindowMs * 0.001 * fs) : 0;
+        const double rmRefDecay = std::exp (-1.0 / (3.0 * fs));
+        const bool msOn = s.stereoMode == 1 && ! s.split && std::min (numCh, 2) == 2;
+        const double sideK = std::clamp (s.sides, 0.0, 1.0);
 
         // groove lock: predicted hits inside this block (AUDIO trigger, host playing)
         int predictAt = -1;
@@ -444,6 +471,7 @@ public:
                 // bleed on the same bus are ignored at any send level)
                 const bool onset = haveSc && fastEnv >= thr && fastEnv >= 0.1 * refPeak && fastEnv > 2.0 * slowEnv && sinceHit > holdoff;
                 if (i == predictAt) { hit = predicted = true; predictedAt = 0; predictedConfirm = false; }
+                if (onset && rm) rmWinPos = 0;
                 if (onset)
                 {
                     if (predictedAt >= 0 && predictedAt < (int) (0.035 * fs)) { predictedConfirm = true; sinceHit = 0; hitPeak = fastEnv; }   // the kick we predicted
@@ -620,33 +648,91 @@ public:
                 if (haveSc)
                 {
                     const double kAbs = std::max (std::abs ((double) scL[i]), scR ? std::abs ((double) scR[i]) : 0.0);
-                    const double ab = s.split ? std::clamp (s.above, 0.0, 1.0) : 0.0;
-                    for (int c = 0; c < nCh; ++c)
+                    rmRef = std::max (kAbs, rmRef * rmRefDecay);
+                    if (s.rmStyle == 1)
                     {
-                        const double B = std::abs (bandC[c]) * outGain, Rr = std::abs (restC[c]) * outGain;
-                        const double den = B + ab * Rr;
-                        if (kAbs + den <= rmCeil) continue;
-                        const double g = den > 1e-12 ? (rmCeil - kAbs) / den : 1.0;
-                        want = std::min (want, g);
+                        // SHAPE: the duck follows the kick's waveform, measured against its own recent peak (so any
+                        // kick level works), through DRIVE: right ducks hard already on the kick's quieter parts,
+                        // left only on its peaks. RANGE sets how deep the peak goes.
+                        const double xk = std::min (1.0, kAbs / std::max (rmRef, 1e-6));
+                        const double D = s.rmDrive > 0.0 ? 1.0 - std::pow (1.0 - xk, rmDriveE) : std::pow (xk, rmDriveE);
+                        want = 1.0 - D * (1.0 - rmFloor);
+                    }
+                    else
+                    {
+                        // HEADROOM: |kick| + (|band| + ABOVE * |rest|) * g <= CEILING   (output GAIN included)
+                        // In SPLIT only the band (and ABOVE's share of the rest) is held against the kick. In M/S the
+                        // sides only duck by SIDES, so what they keep is counted with the kick.
+                        const double ab = s.split ? std::clamp (s.above, 0.0, 1.0) : 0.0;
+                        if (msOn)
+                        {
+                            const double M = std::abs (0.5 * (bandC[0] + bandC[1])) * outGain, S = std::abs (0.5 * (bandC[0] - bandC[1])) * outGain;
+                            const double fixed = kAbs + S * (1.0 - sideK), den = M + sideK * S;
+                            if (fixed + den > rmCeil) want = den > 1e-12 ? std::max (0.0, rmCeil - fixed) / den : 1.0;
+                        }
+                        else
+                            for (int c = 0; c < nCh; ++c)
+                            {
+                                const double Bv = std::abs (bandC[c]) * outGain, Rr = std::abs (restC[c]) * outGain;
+                                const double den = Bv + ab * Rr;
+                                if (kAbs + den <= rmCeil) continue;
+                                const double g = den > 1e-12 ? (rmCeil - kAbs) / den : 1.0;
+                                want = std::min (want, g);
+                            }
+                    }
+                    // WINDOW: only this long after each kick, fading out over its last 30 %
+                    if (rmWinN > 0)
+                    {
+                        const int wp = rmWinPos < (1 << 30) ? rmWinPos++ : rmWinPos;
+                        const double fade0 = 0.7 * rmWinN;
+                        const double w = wp < fade0 ? 1.0 : wp < rmWinN ? 0.5 + 0.5 * std::cos (kPi * (wp - fade0) / (rmWinN - fade0)) : 0.0;
+                        want = 1.0 - w * (1.0 - want);
                     }
                 }
                 want = std::clamp (want, rmFloor, 1.0);
                 if (want < rmG) { rmG = want; rmHoldLeft = rmHoldN; }
                 else if (rmHoldLeft > 0) --rmHoldLeft;
                 else rmG += (want - rmG) * rmRel;
-                rmMin = std::min (rmMin, rmG);
+                double g = rmG;
+                if (rmSoft)
+                {
+                    // SOFTEN: the duck (1 - g) through a running maximum over L samples, then a Hann window of L
+                    // samples. The result glides down before each peak and still covers every one of them fully;
+                    // the audio is delayed by the lookahead (10 ms) to meet it.
+                    g = 1.0 - soften (1.0 - rmG, laL);
+                }
+                rmMin = std::min (rmMin, g);
                 const double m = std::clamp (s.mix, 0.0, 1.0);
-                gIn = 1.0 - m * (1.0 - rmG);
-                gOut = s.split ? 1.0 - m * std::clamp (s.above, 0.0, 1.0) * (1.0 - rmG) : gIn;
+                gIn = 1.0 - m * (1.0 - g);
+                gOut = s.split ? 1.0 - m * std::clamp (s.above, 0.0, 1.0) * (1.0 - g) : gIn;
+                if (rmSoft)
+                    for (int c = 0; c < nCh; ++c)
+                    {
+                        // the audio, delayed by the lookahead
+                        const double b = laBand[(size_t) c][(size_t) laPos], r = laRest[(size_t) c][(size_t) laPos];
+                        laBand[(size_t) c][(size_t) laPos] = bandC[c]; laRest[(size_t) c][(size_t) laPos] = restC[c];
+                        bandC[c] = b; restC[c] = r;
+                    }
+                if (rmSoft) laPos = (laPos + 1) % laN;
             }
             duckPow = duckAvgCoef * duckPow + (1 - duckAvgCoef) * gIn * gIn;
 
-            for (int c = 0; c < nCh; ++c)
+            if (msOn)
             {
-                const double y = bandC[c] * gIn + restC[c] * gOut;
-                monoAfter += y;
-                io[c][i] = (float) (y * outGain);
+                // M/S: the middle gets the duck, the sides SIDES of it (0 %: the sides are left as they are)
+                const double gS = 1.0 - sideK * (1.0 - gIn);
+                const double M = 0.5 * (bandC[0] + bandC[1]) * gIn, S = 0.5 * (bandC[0] - bandC[1]) * gS;
+                const double y0 = M + S, y1 = M - S;
+                monoAfter += y0 + y1;
+                io[0][i] = (float) (y0 * outGain); io[1][i] = (float) (y1 * outGain);
             }
+            else
+                for (int c = 0; c < nCh; ++c)
+                {
+                    const double y = bandC[c] * gIn + restC[c] * gOut;
+                    monoAfter += y;
+                    io[c][i] = (float) (y * outGain);
+                }
             const double nC = std::max (1, std::min (numCh, 2));
             monoBefore /= nC; monoAfter /= nC; monoA /= nC; monoB /= nC; monoIn /= nC;
 
@@ -718,7 +804,42 @@ private:
     double offCos = 0, offSin = 0; int offCount = 0;
 
     // RM
-    double rmG = 1.0; int rmHoldLeft = 0;
+    double rmG = 1.0, rmRef = 0.0; int rmHoldLeft = 0, rmWinPos = 1 << 30;
+    // SOFTEN: the delayed audio, and the duck's running maximum (a monotonic queue) and Hann smoothing
+    int laN = 480, laPos = 0, hannFor = -1, dqHead = 0, dqTail = 0;
+    long long laT = 0;
+    std::array<std::vector<double>, 2> laBand, laRest;
+    std::vector<double> laDuck, laMax, laE, hann, dqV;
+    std::vector<long long> dqT;
+    void makeHann (int L)
+    {
+        hann.assign ((size_t) L, 1.0);
+        double sum = 0;
+        for (int k = 0; k < L; ++k) { hann[(size_t) k] = L > 1 ? 0.5 - 0.5 * std::cos (2.0 * kPi * (k + 1) / (L + 1)) : 1.0; sum += hann[(size_t) k]; }
+        for (auto& h : hann) h /= sum;
+        hannFor = L;
+    }
+    // one sample of the duck in, the softened duck (aligned with the audio delayed by laN) out
+    double soften (double d, int L)
+    {
+        const int cap = laN + 2;
+        // running maximum of the last L values
+        while (dqTail != dqHead && dqV[(size_t) ((dqTail - 1 + cap) % cap)] <= d) dqTail = (dqTail - 1 + cap) % cap;
+        dqV[(size_t) dqTail] = d; dqT[(size_t) dqTail] = laT; dqTail = (dqTail + 1) % cap;
+        while (dqT[(size_t) dqHead] <= laT - L) dqHead = (dqHead + 1) % cap;
+        const double mx = dqV[(size_t) dqHead];
+        const int pos = (int) (laT % cap);
+        laMax[(size_t) pos] = mx;
+        // Hann over the last L maxima
+        double e = 0;
+        for (int k = 0; k < L; ++k) e += hann[(size_t) k] * laMax[(size_t) ((laT - k + cap * 4) % cap)];
+        // then delayed so a peak's full cover lands on the delayed audio: L - 1 samples here, laN - (L - 1) more
+        laE[(size_t) pos] = e;
+        const long long back = laN - (L - 1);
+        const double out = laT - back >= 0 ? laE[(size_t) ((laT - back + cap * 4) % cap)] : 0.0;
+        ++laT;
+        return out;
+    }
 
     // phase
     double sa = 0, sb = 0, skk = 0, srr = 0, skr = 0, avgA = 0, avgB = 0, thetaAuto = 0, thetaCur = 0, lastThetaAuto = 1e9, phaseA0 = 0;

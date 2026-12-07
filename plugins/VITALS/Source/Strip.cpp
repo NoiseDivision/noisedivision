@@ -84,6 +84,35 @@ const Palette& palette (int i)
         // no colour at all: greys and white
         { "MONO", Colour (0xff0a0a0a), Colour (0xfff2f2f2), Colour (0xff6a6a6a), Colour (0xffbdbdbd), Colour (0xffffffff), Colour (0xfff2f2f2), Colour (0xff0a0a0a), Colour (0xffdedede), Colour (0xffe6e6e6), Colour (0xffffffff),
           { Colour (0xff8a8a8a), Colour (0xffc4c4c4), Colour (0xfff7f7f7) }, { Colour (0xff0a0a0a), Colour (0xff262626), Colour (0xff5c5c5c), Colour (0xffa8a8a8), Colour (0xffffffff) } },
+        // ---- made for Shorts, Reels and TikTok: solid grounds (no gradients to band in the video compression), strong
+        // light-dark contrast so it reads on a phone at arm's length, one or two saturated colours
+        // pure black and pure white, nothing in between but the heat: the hardest contrast there is
+        { "BLACKOUT", Colour (0xff000000), Colour (0xffffffff), Colour (0xff2e2e2e), Colour (0xffffffff), Colour (0xffffffff), Colour (0xffffffff), Colour (0xff000000), Colour (0xffffffff), Colour (0xffffffff), Colour (0xffffffff),
+          { Colour (0xffe6e6e6), Colour (0xfff5f5f5), Colour (0xffffffff) }, { Colour (0xff000000), Colour (0xff000000), Colour (0xff1f1f1f), Colour (0xffe6e6e6), Colour (0xffffffff) } },
+        // TIDE's cousins. LAGOON: turquoise water, a warm sun on it
+        { "LAGOON", Colour (0xff031110), Colour (0xffd2f1ea), Colour (0xff5d7f7a), Colour (0xff13b5a0), Colour (0xffffb547), Colour (0xffd2f1ea), Colour (0xff031110), Colour (0xffeafff9), Colour (0xffd2f1ea), Colour (0xffffb547),
+          { Colour (0xffff9f43), Colour (0xffffc56b), Colour (0xffffe2a6) }, { Colour (0xff031110), Colour (0xff0b3a37), Colour (0xff0f7f73), Colour (0xff3fd9c0), Colour (0xffe0fff8) } },
+        // REEF: TIDE turned round: coral is the body, aqua the accent
+        { "REEF", Colour (0xff070a14), Colour (0xffffd9cf), Colour (0xff6b6f86), Colour (0xffff6b5e), Colour (0xff3de0e8), Colour (0xffffd9cf), Colour (0xff070a14), Colour (0xfffff0ea), Colour (0xffffd9cf), Colour (0xff3de0e8),
+          { Colour (0xff2bc8ff), Colour (0xff5de2e8), Colour (0xffb8f7f5) }, { Colour (0xff070a14), Colour (0xff3a1530), Colour (0xffa3304a), Colour (0xffff6b5e), Colour (0xffffe1d6) } },
+        // ABYSS: deep-sea electric blue, a mint signal
+        { "ABYSS", Colour (0xff02040c), Colour (0xffa9c3ff), Colour (0xff4b5a80), Colour (0xff2f5bff), Colour (0xff7dffcf), Colour (0xffa9c3ff), Colour (0xff02040c), Colour (0xffdfe8ff), Colour (0xffa9c3ff), Colour (0xff7dffcf),
+          { Colour (0xff2f5bff), Colour (0xff6a8cff), Colour (0xffc9d6ff) }, { Colour (0xff02040c), Colour (0xff0a1a52), Colour (0xff1f47c9), Colour (0xff5f9bff), Colour (0xffe6f5ff) } },
+        // ---- new. AURORA: northern lights, green rising into violet
+        { "AURORA", Colour (0xff04060a), Colour (0xffe9fff4), Colour (0xff5f7a72), Colour (0xff2dfc9a), Colour (0xffb56cff), Colour (0xff2dfc9a), Colour (0xff04060a), Colour (0xffc9ffe6), Colour (0xff2dfc9a), Colour (0xffb56cff),
+          { Colour (0xff2dfc9a), Colour (0xff35d0e6), Colour (0xffb56cff) }, { Colour (0xff04060a), Colour (0xff103a3a), Colour (0xff16a37c), Colour (0xff7cf5b8), Colour (0xffd9b8ff) } },
+        // CANDY: hot pink, electric yellow and cyan on deep plum: loud on purpose, for the feed
+        { "CANDY", Colour (0xff1a0626), Colour (0xffffffff), Colour (0xff8a5fa3), Colour (0xffff3fa4), Colour (0xffffe53b), Colour (0xffffe53b), Colour (0xff1a0626), Colour (0xff5ff3ff), Colour (0xff5ff3ff), Colour (0xffffe53b),
+          { Colour (0xffff3fa4), Colour (0xffb04bff), Colour (0xff5ff3ff) }, { Colour (0xff1a0626), Colour (0xff4b0f5c), Colour (0xffc0238a), Colour (0xffff7ac0), Colour (0xfffff36b) } },
+        // PAPER: the only light one: ink on paper with a signal orange; stands out in a feed full of dark videos
+        { "PAPER", Colour (0xfff4f1ea), Colour (0xff121212), Colour (0xffa8a39a), Colour (0xffff4a1c), Colour (0xff121212), Colour (0xff121212), Colour (0xfff4f1ea), Colour (0xff121212), Colour (0xff121212), Colour (0xffff4a1c),
+          { Colour (0xff121212), Colour (0xff6b6b6b), Colour (0xffff4a1c) }, { Colour (0xfff4f1ea), Colour (0xffe0d3bf), Colour (0xffd59b6a), Colour (0xffff4a1c), Colour (0xff121212) } },
+        // TOXIC: radioactive lime on black, a poison-purple accent
+        { "TOXIC", Colour (0xff050803), Colour (0xffa8ff00), Colour (0xff4f6a2a), Colour (0xff39ff14), Colour (0xffc04bff), Colour (0xffa8ff00), Colour (0xff050803), Colour (0xffe2ff8a), Colour (0xffa8ff00), Colour (0xffc04bff),
+          { Colour (0xff1fbf0a), Colour (0xff39ff14), Colour (0xffd8ff70) }, { Colour (0xff050803), Colour (0xff122a06), Colour (0xff2f8f0c), Colour (0xff8cff2a), Colour (0xfff2ffd2) } },
+        // HAZARD: warning-tape yellow on black, safety orange for the needle (HAZMAT's colours)
+        { "HAZARD", Colour (0xff0c0c0b), Colour (0xfffff700), Colour (0xff5c5b4a), Colour (0xfffff700), Colour (0xffff7a1a), Colour (0xfffff700), Colour (0xff0c0c0b), Colour (0xffffffff), Colour (0xfffff700), Colour (0xffff7a1a),
+          { Colour (0xffffc400), Colour (0xfffff700), Colour (0xfffffbd0) }, { Colour (0xff0c0c0b), Colour (0xff2c2a0a), Colour (0xff8c8000), Colour (0xfffff700), Colour (0xffffffff) } },
     };
     return p[juce::jlimit (0, kPalettes - 1, i)];
 }
@@ -471,7 +500,7 @@ void Renderer::spectrum (juce::Graphics& g, juce::Rectangle<float> r, State& s, 
         juce::Path rp; std::array<float, Engine::kRows> tmp; for (int k = 0; k < Engine::kRows; ++k) tmp[(size_t) k] = rf->specMid[(size_t) k] + off;
         for (int x = 0; x < W; x += 2) { const float px = r.getX() + x, py = Y (value (tmp, x)); if (x == 0) rp.startNewSubPath (px, py); else rp.lineTo (px, py); }
         juce::Path d; const float dl[] = { 5, 4 }; juce::PathStrokeType (1.2f).createDashedStroke (d, rp, dl, 2);
-        g.setColour (juce::Colour (0xffd5dee8).withAlpha (0.8f)); g.fillPath (d);
+        g.setColour (P().line.withAlpha (0.8f)); g.fillPath (d);
     }
     const auto lc = heat ? P().accent : P().line;
     g.setColour (lc.withAlpha (0.2f)); g.strokePath (line, juce::PathStrokeType (4.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
@@ -814,7 +843,7 @@ void Renderer::pulseTrace (juce::Graphics& g, juce::Rectangle<float> r, State& s
     const auto c = P().level;
     g.setColour (c.withAlpha (0.2f)); g.strokePath (p, juce::PathStrokeType (5.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     g.setColour (c); g.strokePath (p, juce::PathStrokeType (1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    g.setColour (juce::Colours::white); g.fillEllipse (juce::Rectangle<float> (4.5f, 4.5f).withCentre (p.getCurrentPosition()));
+    g.setColour (P().line); g.fillEllipse (juce::Rectangle<float> (4.5f, 4.5f).withCentre (p.getCurrentPosition()));
     const float bpm = e.bpm();
     tag (g, bpm > 0 ? juce::String (juce::roundToInt (bpm)) + " BPM" : juce::String ("-- BPM"), r, 0);
     if (e.keyNow.tonic >= 0) tag (g, juce::String (keyName (e.keyNow)) + "  " + juce::String (camelot (e.keyNow)), r, 0, 0.85f, 1);
@@ -899,7 +928,7 @@ void Renderer::cone (juce::Graphics& g, juce::Rectangle<float> r, State& s)
     const float cn = side * 0.70f * (1.0f + 0.10f * push);
     g.setGradientFill (juce::ColourGradient (P().bg.brighter (0.5f).interpolatedWith (col, 0.2f * push), c.x - cn * 0.2f, c.y - cn * 0.3f, P().bg.darker (0.6f), c.x + cn * 0.3f, c.y + cn * 0.45f, true));
     g.fillEllipse (juce::Rectangle<float> (cn, cn).withCentre (c));
-    for (int i = 1; i <= 4; ++i) { const float rr = cn * (0.25f + 0.16f * i); g.setColour (juce::Colours::white.withAlpha (0.035f + 0.04f * push)); g.drawEllipse (juce::Rectangle<float> (rr, rr).withCentre (c), 1.0f); }
+    for (int i = 1; i <= 4; ++i) { const float rr = cn * (0.25f + 0.16f * i); g.setColour (P().line.withAlpha (0.05f + 0.05f * push)); g.drawEllipse (juce::Rectangle<float> (rr, rr).withCentre (c), 1.0f); }
     g.setColour (col.withAlpha (0.15f + 0.6f * push)); g.drawEllipse (juce::Rectangle<float> (cn, cn).withCentre (c), 1.5f + 4.0f * push);
     const float cap = side * 0.24f * (1.0f + 0.22f * push);
     g.setGradientFill (juce::ColourGradient (col.withAlpha (0.35f + 0.55f * push).brighter (0.3f), c.x - cap * 0.25f, c.y - cap * 0.3f, col.withAlpha (0.12f), c.x + cap * 0.4f, c.y + cap * 0.5f, true));
@@ -925,7 +954,7 @@ void Renderer::stereoBands (juce::Graphics& g, juce::Rectangle<float> r, State& 
         g.fillRect (r.getX() + b * bw + 1, r.getBottom() - h, std::max (1.0f, bw - 2), h);
     }
     if (const auto* rf = eng.ref())
-        for (int b = 0; b < kBands; ++b) { const float y = r.getBottom() - H * juce::jlimit (0.0f, 1.0f, rf->width[(size_t) b] / 60.0f); g.setColour (juce::Colour (0xffd5dee8)); g.fillRect (r.getX() + b * bw, y - 1, bw, 2.0f); }
+        for (int b = 0; b < kBands; ++b) { const float y = r.getBottom() - H * juce::jlimit (0.0f, 1.0f, rf->width[(size_t) b] / 60.0f); g.setColour (P().line); g.fillRect (r.getX() + b * bw, y - 1, bw, 2.0f); }
 }
 
 //============================================================================== BEAT GRID

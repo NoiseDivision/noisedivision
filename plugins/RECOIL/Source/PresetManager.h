@@ -166,7 +166,7 @@ private:
     // 20 dB of the recent kicks, so any send level works), GROOVE LOCK, FIT LENGTH (250 ms until the first kick is measured),
     // DYNAMIC 50 %, Punch-Through at full DEPTH, ATTACK 4 ms, SPLIT below 180 Hz with ABOVE at 0 % (the rest untouched), PHASE off, MIX 100 %.
     // Every other preset starts from classicBase() and lists only what differs from it.
-    // trigger: 0 SYNC, 1 MIDI, 2 AUDIO, 3 MAP, 4 RM. mapGhost: 0 IGNORE, 1 SCALE, 2 FULL. rate: 0 1/1 .. 5 1/32. band: 1 SPLIT. phase: 0 AUTO, 1 MANUAL, 2 OFF.
+    // trigger: 0 SYNC, 1 MIDI, 2 AUDIO, 3 MAP, 4 RM. mapGhost: 0 IGNORE, 1 SCALE, 2 FULL. rate: 0 1/1 .. 5 1/32. band: 1 SPLIT. phase: 0 AUTO, 1 MANUAL, 2 OFF. rmStyle: 0 HEADROOM, 1 SHAPE. stereo: 0 L/R, 1 M/S.
     static const std::vector<Factory>& factory()
     {
         static const std::vector<Factory> presets {
@@ -200,6 +200,14 @@ private:
               { { "trigger", 4 }, { "band", 1 }, { "bandHi", 200 }, { "rmCeiling", -3 }, { "rmRange", 24 }, { "rmHold", 0 }, { "rmRelease", 10 } } },
             { "RM Grit", "RM on the whole bass, no hold, no smoothing: the kick's waveform carved straight into the bass",
               { { "trigger", 4 }, { "band", 0 }, { "rmCeiling", -6 }, { "rmRange", 36 }, { "rmHold", 0 }, { "rmRelease", 0 } } },
+            { "RM Shape", "RM SHAPE: the duck follows the kick's own waveform, at any kick level; DRIVE leans it into a thick squeeze, SOFTEN takes the edge off",
+              { { "trigger", 4 }, { "band", 1 }, { "bandHi", 200 }, { "rmStyle", 1 }, { "rmDrive", 40 }, { "rmRange", 24 }, { "rmRelease", 8 }, { "rmSoften", 2 } } },
+            { "RM Soft Headroom", "RM with lookahead: kick + bass held under the ceiling, gliding into each peak instead of jumping. Less grit, 10 ms latency",
+              { { "trigger", 4 }, { "band", 1 }, { "bandHi", 200 }, { "rmCeiling", -3 }, { "rmRange", 24 }, { "rmRelease", 10 }, { "rmSoften", 4 } } },
+            { "RM Kick Window", "RM only for the first 80 ms of each kick: a long 808 tail doesn't keep squeezing the bass",
+              { { "trigger", 4 }, { "band", 0 }, { "rmStyle", 1 }, { "rmDrive", 20 }, { "rmRange", 30 }, { "rmRelease", 5 }, { "rmWindow", 80 }, { "stereo", 1 } } },
+            { "Wide Bass, Mono Kick", "AUDIO on the whole bass in M/S: the middle ducks for the kick, the sides keep the bass's width",
+              { { "trigger", 2 }, { "band", 0 }, { "stereo", 1 }, { "sides", 0 } } },
             { "MIDI Duck", "Triggered by MIDI notes; velocity sets how deep",
               { { "trigger", 1 }, { "dynamic", 100 }, { "length", 350 } } },
             { "Vocal Space", "Mids give way to the vocal's consonants, highs and lows untouched",
