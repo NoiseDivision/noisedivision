@@ -336,9 +336,9 @@ def build_home():
         </div>
       </div>
       <div class="stack" aria-hidden="true">
-        <img class="s-1" src="img/{by['chainr']['img']}" alt="" width="{by['chainr']['w']}" height="{by['chainr']['h']}">
+        <img class="s-1" src="img/{by['snapline']['img']}" alt="" width="{by['snapline']['w']}" height="{by['snapline']['h']}">
         <img class="s-2" src="img/{by['peakslayer']['img']}" alt="" width="{by['peakslayer']['w']}" height="{by['peakslayer']['h']}">
-        <img class="s-3" src="img/{by['masterfuse']['img']}" alt="" width="{by['masterfuse']['w']}" height="{by['masterfuse']['h']}">
+        <img class="s-3" src="img/{by['chainr']['img']}" alt="" width="{by['chainr']['w']}" height="{by['chainr']['h']}">
       </div>
     </div>
   </section>
@@ -444,7 +444,7 @@ def listen_section(R, p, demo):
 
 
 def workflow_sec(p):
-    # a worked method, step by step (FLATLINE: set the sound, calibrate, LEARN)
+    # a worked method, step by step (SNAPLINE: set the sound, calibrate, LEARN)
     if not p.get("workflow"):
         return ""
     steps = "\n          ".join(f"<li><span>{t}</span></li>" for t in p["workflow"])
@@ -462,11 +462,11 @@ def workflow_sec(p):
 """
 
 
-def spotlight_sec(p):
-    # a feature in depth (FLATLINE: MASK clipping): what it is, a figure, how to use it, the small print
-    sp = p.get("spotlight")
-    if not sp:
-        return ""
+def spotlight_sec(p, sp=None):
+    # a feature in depth (SNAPLINE: MASK clipping): what it is, a figure, how to use it, the small print.
+    # "spotlight" is the main one (the hero links to it); "spotlights" adds more, each its own section
+    if sp is None:
+        return "".join(spotlight_sec(p, x) for x in p.get("spotlights", []) + ([p["spotlight"]] if p.get("spotlight") else []))   # (the extra ones are the newer: first)
     paras = "\n          ".join(f"<p>{t}</p>" for t in sp["paras"])
     fig = ""
     if sp.get("videos"):
@@ -484,10 +484,10 @@ def spotlight_sec(p):
     steps = "\n          ".join(f"<li><span>{t}</span></li>" for t in sp["steps"])
     facts = "\n          ".join(f"<div><dt>{esc(a)}</dt><dd>{b}</dd></div>" for a, b in sp.get("facts", []))
     return f"""
-  <section class="sec spotlight" id="{sp['id']}" aria-labelledby="sp-title">
+  <section class="sec spotlight" id="{sp['id']}" aria-labelledby="sp-{sp['id']}">
     <div class="wrap">
       <p class="label">{esc(sp['label'])}</p>
-      <h2 id="sp-title">{esc(sp['title'])}</h2>
+      <h2 id="sp-{sp['id']}">{esc(sp['title'])}</h2>
       <p class="lead">{sp['lead']}</p>
       <div class="prose spot-prose">
           {paras}
@@ -505,12 +505,34 @@ def spotlight_sec(p):
 """
 
 
+def gallery_sec(R, p):
+    # the plugin's modes and views, one screenshot each (click: the full size)
+    g = p.get("gallery")
+    if not g: return ""
+    items = "\n        ".join(
+        f'''<figure class="gal-item"><a href="{R}img/gallery/{f}" aria-label="{esc(t)}: full size"><img src="{R}img/gallery/{f}" alt="{esc(p['name'])}: {esc(t)}. {esc(strip_tags(c))}" width="{w}" height="{h}" loading="lazy" decoding="async"></a>
+          <figcaption><h3>{esc(t)}</h3><p>{c}</p></figcaption></figure>''' for f, w, h, t, c in g)
+    return f"""
+  <section class="sec" id="screens" aria-labelledby="gl-title">
+    <div class="wrap">
+      <p class="label">Screens</p>
+      <h2 id="gl-title">{esc(p.get("gallery_title", "Every mode, every view"))}</h2>
+      <p class="lead">{p.get("gallery_lead", "What " + p["name"] + " looks like as you switch it around. Click a picture to see it full size.")}</p>
+      <div class="gallery">
+        {items}
+      </div>
+    </div>
+  </section>
+"""
+
 def build_plugin(p):
     R = "../../"
     s = p["slug"]
     demo = DEMOS["plugins"].get(p["slug"])
     sections = ([("listen", "Listen")] if demo else []) + [("overview", "Overview")]
+    for x in p.get("spotlights", []): sections.append((x["id"], x["nav"]))
     if p.get("spotlight"): sections.append((p["spotlight"]["id"], p["spotlight"]["nav"]))
+    if p.get("gallery"): sections.append(("screens", "Screens"))
     if p.get("chain"): sections.append(("how", "How it works"))
     sections.append(("start", "Quick start"))
     if p.get("workflow"): sections.append(("workflow", "Workflow"))
@@ -549,7 +571,7 @@ def build_plugin(p):
       <div class="info">
         <p class="label kind">{esc(p.get('tagline', p['kind']))}</p>
         <h1 id="p-title">{p['name']}</h1>
-        {f'<a class="new-link" href="#{p["spotlight"]["id"]}">{esc(p["spotlight"]["label"])}: {esc(p["spotlight"]["nav_long"])} <span aria-hidden="true">→</span></a>' if p.get("spotlight") else ""}
+        {(lambda hs: f'<a class="new-link" href="#{hs["id"]}">{esc(hs["label"])}: {esc(hs["nav_long"])} <span aria-hidden="true">→</span></a>')((p.get("spotlights") or [p["spotlight"]])[0]) if (p.get("spotlights") or p.get("spotlight")) else ""}
         <p class="pitch">{p['pitch']}</p>
         {download_buttons(p)}
         <p class="dl-note" data-note="{s}">{DL_NOTE if p.get("standalone", True) else DL_NOTE.replace(" and the app", "").replace("AU, VST3", "AU and VST3")}</p>
@@ -592,6 +614,7 @@ def build_plugin(p):
   </section>
 """
     body += spotlight_sec(p)
+    body += gallery_sec(R, p)
     if p.get("chain"):
         chain = "\n        ".join(f"<li><h3>{esc(a)}</h3><p>{esc(b)}</p></li>" for a, b in p["chain"])
         body += f"""

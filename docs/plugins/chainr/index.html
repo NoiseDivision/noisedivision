@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111214'/%3E%3Crect x='8' y='11' width='16' height='10' fill='none' stroke='%23c6c8cc' stroke-width='2'/%3E%3Cline x1='2' y1='16' x2='30' y2='16' stroke='%23ff3038' stroke-width='2.4'/%3E%3C/svg%3E">
 <link rel="preload" href="../../assets/fonts/chakra-petch-bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/site.css?v=c457dc7b">
+<link rel="stylesheet" href="../../assets/site.css?v=c237d2e2">
 <style>:root { --accent: #2fd0ff; --on-accent: #0c0d0f; }</style>
 <script type="application/ld+json">
 {
@@ -148,6 +148,7 @@
     <div class="wrap">
       <a href="#listen">Listen</a>
       <a href="#overview">Overview</a>
+      <a href="#screens">Screens</a>
       <a href="#start">Quick start</a>
       <a href="#controls">Controls</a>
       <a href="#sidechain">Sidechain</a>
@@ -191,7 +192,6 @@
       <h2 id="ov-title">What it does</h2>
       <div class="two">
         <div class="prose">
-            <p>CHAINR is the new name of RECOIL, with a new look. The sound is the same, and sessions saved with RECOIL open in CHAINR with every setting.</p>
             <p>CHAINR turns a track down in a shape you choose every time something triggers it: a kick on its sidechain input, a MIDI note, the beat of the song, or a map of your drum bus.</p>
             <p>It is built to sound clean at any depth: every drop is a smooth fade, so the bass never clicks, the audio passes untouched between hits, and there is zero latency. In AUDIO mode it listens to the kick's low end, sizes the shape to each kick (FIT LENGTH) and learns the groove to start each duck a few milliseconds early (GROOVE LOCK). The default fits most kicks: load it, send it the kick, press play.</p>
             <p>MAP mode goes one step further: drop a bounce of the song's drum bus on CHAINR and it finds every kick, snare, rim and hat, how loud each one is and how long it rings. The bass then ducks exactly on each hit, with its own depth and shape for kicks and snares, and ghost notes handled their own way. Add a bounce of the bass bus and every duck follows the bass that is really playing.</p>
@@ -216,6 +216,32 @@
         <div><dt>Latency</dt><dd>Zero (10 ms with RM SOFTEN on, reported to your DAW)</dd></div>
         <div><dt>Version · Price</dt><dd>1.3.0 · Free</dd></div>
       </dl>
+    </div>
+  </section>
+
+  <section class="sec" id="screens" aria-labelledby="gl-title">
+    <div class="wrap">
+      <p class="label">Screens</p>
+      <h2 id="gl-title">Every mode, every view</h2>
+      <p class="lead">What CHAINR looks like as you switch it around. Click a picture to see it full size.</p>
+      <div class="gallery">
+        <figure class="gal-item"><a href="../../img/gallery/chainr-wave.webp" aria-label="WAVE: full size"><img src="../../img/gallery/chainr-wave.webp" alt="CHAINR: WAVE. The display catches each hit and shows what CHAINR did to the bass around it, with the shape on top. In SYNC and MIDI it shows the duck only: no kick reaches CHAINR there, so the phase lane and PHASE are off. In MAP you pick which hits it follows (see WAVE in MAP mode below). Click it to freeze the picture, click again to go live. (Shown: AUDIO mode, the 808 Tail shape with PHASE on AUTO.)" width="1600" height="1047" loading="lazy" decoding="async"></a>
+          <figcaption><h3>WAVE</h3><p>The display catches each hit and shows what CHAINR did to the bass around it, with the shape on top. In SYNC and MIDI it shows the duck only: no kick reaches CHAINR there, so the phase lane and PHASE are off. In MAP you pick which hits it follows (see WAVE in MAP mode below). Click it to freeze the picture, click again to go live. (Shown: AUDIO mode, the 808 Tail shape with PHASE on AUTO.)</p></figcaption></figure>
+        <figure class="gal-item"><a href="../../img/gallery/chainr-edit.webp" aria-label="Editing a shape: full size"><img src="../../img/gallery/chainr-edit.webp" alt="CHAINR: Editing a shape. Click EDIT to change the shape on the display. Editing a factory shape turns it into your own Custom shape, which is saved with the project and in presets; SAVE SHAPE keeps it in your USER bank for other projects." width="1600" height="1047" loading="lazy" decoding="async"></a>
+          <figcaption><h3>Editing a shape</h3><p>Click EDIT to change the shape on the display. Editing a factory shape turns it into your own Custom shape, which is saved with the project and in presets; SAVE SHAPE keeps it in your USER bank for other projects.</p></figcaption></figure>
+        <figure class="gal-item"><a href="../../img/gallery/chainr-spectrum.webp" aria-label="SPECTRUM: full size"><img src="../../img/gallery/chainr-spectrum.webp" alt="CHAINR: SPECTRUM. Which frequencies are ducked. The spectra are averaged over a moment, so short ducks under sparse kicks only move the white line a little; the WAVE view shows each duck itself." width="1600" height="1047" loading="lazy" decoding="async"></a>
+          <figcaption><h3>SPECTRUM</h3><p>Which frequencies are ducked. The spectra are averaged over a moment, so short ducks under sparse kicks only move the white line a little; the WAVE view shows each duck itself.</p></figcaption></figure>
+        <figure class="gal-item"><a href="../../img/gallery/chainr-map.webp" aria-label="MAP: full size"><img src="../../img/gallery/chainr-map.webp" alt="CHAINR: MAP. MAP mode plays your drum bus back as a list of hits. Bounce the drum bus of the whole song from the very start (bar 1), drop the file anywhere on CHAINR or click LOAD, and it is analysed in a second or two. The map is saved with the project. In MAP mode the SHAPES panel gets a KICK / SNARE switch: kicks and snares each use their own shape (with a bass bounce on PER BASS: SUB · SNARE · PLUCK · MID · NOTE). Send the drum bus to the sidechain too. The ducking runs from the map alone, but route the drum bus (the same one you bounced) to CHAINR&#x27;s sidechain input as well, the same way as for AUDIO mode (see Sidechain below): the kick check and ALIGN compare it with the map, the SPECTRUM view draws the kicks and snares from it, and the WAVE view shows the snares, rims and ghost notes from it." width="1600" height="1047" loading="lazy" decoding="async"></a>
+          <figcaption><h3>MAP</h3><p>MAP mode plays your drum bus back as a list of hits. Bounce the drum bus of the whole song from the very start (bar 1), drop the file anywhere on CHAINR or click LOAD, and it is analysed in a second or two. The map is saved with the project. In MAP mode the SHAPES panel gets a KICK / SNARE switch: kicks and snares each use their own shape (with a bass bounce on PER BASS: SUB · SNARE · PLUCK · MID · NOTE). Send the drum bus to the sidechain too. The ducking runs from the map alone, but route the drum bus (the same one you bounced) to CHAINR's sidechain input as well, the same way as for AUDIO mode (see Sidechain below): the kick check and ALIGN compare it with the map, the SPECTRUM view draws the kicks and snares from it, and the WAVE view shows the snares, rims and ghost notes from it.</p></figcaption></figure>
+        <figure class="gal-item"><a href="../../img/gallery/chainr-map-bass.webp" aria-label="MAP with the bass bus: full size"><img src="../../img/gallery/chainr-map-bass.webp" alt="CHAINR: MAP with the bass bus. On a bass bus (several basses on one channel) one shape can&#x27;t fit them all. Bounce the bass bus from bar 1 with CHAINR bypassed and load it with BASS (or drop both bounces on CHAINR at once). CHAINR then knows which bass plays under every kick and snare. PER BASS (the default) lets you pick a shape for each kind of bass under the kicks. AUTO works out each hit&#x27;s own duck instead: one depth, just enough to keep the drum CLEARANCE dB above the bass for as long as the drum rings, then back up at the RECOVERY rate. Hits with no bass under them don&#x27;t duck in either mode. (Shown: AUTO.)" width="1600" height="1047" loading="lazy" decoding="async"></a>
+          <figcaption><h3>MAP with the bass bus</h3><p>On a bass bus (several basses on one channel) one shape can't fit them all. Bounce the bass bus from bar 1 with CHAINR bypassed and load it with BASS (or drop both bounces on CHAINR at once). CHAINR then knows which bass plays under every kick and snare. PER BASS (the default) lets you pick a shape for each kind of bass under the kicks. AUTO works out each hit's own duck instead: one depth, just enough to keep the drum CLEARANCE dB above the bass for as long as the drum rings, then back up at the RECOVERY rate. Hits with no bass under them don't duck in either mode. (Shown: AUTO.)</p></figcaption></figure>
+        <figure class="gal-item"><a href="../../img/gallery/chainr-map-spectrum.webp" aria-label="SPECTRUM in MAP mode: full size"><img src="../../img/gallery/chainr-map-spectrum.webp" alt="CHAINR: SPECTRUM in MAP mode. In MAP mode the SPECTRUM view tells the hits apart, in the same colours as the MAP view. It learns from the moments one kind of hit is ducking on its own, so give it a few bars of the song." width="1600" height="1047" loading="lazy" decoding="async"></a>
+          <figcaption><h3>SPECTRUM in MAP mode</h3><p>In MAP mode the SPECTRUM view tells the hits apart, in the same colours as the MAP view. It learns from the moments one kind of hit is ducking on its own, so give it a few bars of the song.</p></figcaption></figure>
+        <figure class="gal-item"><a href="../../img/gallery/chainr-rm.webp" aria-label="RM mode: full size"><img src="../../img/gallery/chainr-rm.webp" alt="CHAINR: RM mode. RM (&quot;ring mod&quot;) sidechain has no shape. On every sample, the bass gets only the room the kick on the sidechain leaves under CEILING: where the kick&#x27;s waveform swings high, the bass goes down; where it swings back, the bass comes straight back up. Kick and bass never add up above the ceiling, so the low end is denser and louder with no pumping. The fast gain moves add some grit; SMOOTH (and HOLD) soften it. In SPLIT only the band is squeezed; the rest of the bass passes untouched. SHAPE, LENGTH, CURVE, ATTACK and SHAPES rest in RM. (Shown: RM Squeeze with CEILING at 0 dB, WAVE in the HIT style.)" width="1600" height="1047" loading="lazy" decoding="async"></a>
+          <figcaption><h3>RM mode</h3><p>RM ("ring mod") sidechain has no shape. On every sample, the bass gets only the room the kick on the sidechain leaves under CEILING: where the kick's waveform swings high, the bass goes down; where it swings back, the bass comes straight back up. Kick and bass never add up above the ceiling, so the low end is denser and louder with no pumping. The fast gain moves add some grit; SMOOTH (and HOLD) soften it. In SPLIT only the band is squeezed; the rest of the bass passes untouched. SHAPE, LENGTH, CURVE, ATTACK and SHAPES rest in RM. (Shown: RM Squeeze with CEILING at 0 dB, WAVE in the HIT style.)</p></figcaption></figure>
+        <figure class="gal-item"><a href="../../img/gallery/chainr-hit.webp" aria-label="HIT style: full size"><img src="../../img/gallery/chainr-hit.webp" alt="CHAINR: HIT style. Click HIT in the bottom-right corner of the WAVE view for one lane per hit instead of two. The duck is a solid fill from the top down to the level the hit really got, the kick is filled in red, and the bass after CHAINR is drawn over it, with the last few hits fading behind. The choice is saved with the project. EDIT always switches back to the two lanes. (Shown: AUDIO, the Default preset.)" width="1600" height="1047" loading="lazy" decoding="async"></a>
+          <figcaption><h3>HIT style</h3><p>Click HIT in the bottom-right corner of the WAVE view for one lane per hit instead of two. The duck is a solid fill from the top down to the level the hit really got, the kick is filled in red, and the bass after CHAINR is drawn over it, with the last few hits fading behind. The choice is saved with the project. EDIT always switches back to the two lanes. (Shown: AUDIO, the Default preset.)</p></figcaption></figure>
+      </div>
     </div>
   </section>
 
@@ -332,7 +358,7 @@
             <div class="ctl"><span class="n">Double</span><span class="r">FACTORY</span><p class="d">A short blip, then a long rise: two pumps per cycle.</p></div>
             <div class="ctl"><span class="n">Blackout</span><span class="r">CHAINR</span><p class="d">Total silence for the kick's body, then a fast smooth return. Pair it with FIT LENGTH.</p></div>
             <div class="ctl"><span class="n">808 Tail</span><span class="r">CHAINR</span><p class="d">Clears the transient fully, holds the 808 low through the kick's body, then lets it bloom.</p></div>
-            <div class="ctl"><span class="n">Recoil</span><span class="r">CHAINR</span><p class="d">Comes back slightly above the original level, then settles: the bass hits back after each kick.</p></div>
+            <div class="ctl"><span class="n">Rebound</span><span class="r">CHAINR</span><p class="d">Comes back slightly above the original level, then settles: the bass hits back after each kick.</p></div>
             <div class="ctl"><span class="n">Click Gap</span><span class="r">CHAINR</span><p class="d">A very short duck that only clears room for the kick's click. For vocals and top end.</p></div>
           </div>
       </div>
@@ -364,7 +390,7 @@
         <li><span class="n">Kick -&gt; Bass</span><span class="d">A firm duck under the kick, the bass&#x27;s top stays</span></li>
         <li><span class="n">BLACKOUT</span><span class="d">Total silence behind every kick, then straight back</span></li>
         <li><span class="n">808 Tail</span><span class="d">Clears the hit, keeps the 808 under the kick&#x27;s body, phase-aligned</span></li>
-        <li><span class="n">Recoil Bounce</span><span class="d">The bass hits back right after each kick</span></li>
+        <li><span class="n">Rebound</span><span class="d">The bass hits back right after each kick</span></li>
         <li><span class="n">Dynamic Kick</span><span class="d">Ghost kicks and fills duck less than the main hits</span></li>
         <li><span class="n">Gentle Glue</span><span class="d">Just enough room for the kick, barely noticeable</span></li>
         <li><span class="n">Pump 1/4</span><span class="d">The classic four-on-the-floor pump, no sidechain needed</span></li>
@@ -460,7 +486,6 @@
       <details><summary>MAP ducks for a bass that isn't there</summary><p>The bass bounce no longer matches the song (the bass part changed), or it was bounced with CHAINR on. Bounce the bass bus again with CHAINR bypassed and load it with BASS.</p></details>
       <details><summary>ALIGN does nothing, or WAVE says SEND THE DRUM BUS TO CHAINR'S SIDECHAIN</summary><p>ALIGN, the kick check, the dashed curves in SPECTRUM and the snare, rim and ghost views in WAVE read the drum bus on the sidechain input. Route the drum bus to CHAINR's sidechain as in AUDIO mode (see Sidechain).</p></details>
       <details><summary>MAP doesn't duck at all</summary><p>MAP only runs while the song plays. Check that a map is loaded (the MAP view shows the hits) and that KICK and SNARE are above 0%.</p></details>
-      <details><summary>I had RECOIL installed</summary><p>Remove RECOIL first (RECOIL.vst3, RECOIL.component and the RECOIL app; where they are: see Install), then install CHAINR. CHAINR has RECOIL's plugin ID, so with both installed the DAW sees two copies of one plugin. Sessions saved with RECOIL open in CHAINR with every setting; some DAWs keep showing the old name until they rescan their plugins. Your presets and shapes are copied from the RECOIL folder the first time CHAINR opens.</p></details>
       <details><summary>Logic lists CHAINR under MIDI-controlled effects</summary><p>That's because it can take MIDI notes as its trigger. It works the same as an audio effect.</p></details>
       <details><summary>The plugin doesn't show up</summary><p>Check the <code>.vst3</code> is in <code>C:\Program Files\Common Files\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW.</p></details>
       <details><summary>No name, maker or category in FL Studio</summary><p>Rescan with <b>Verify plugins</b> ticked in the plugin manager.</p></details>
@@ -682,6 +707,6 @@
     </div>
   </div>
 </footer>
-<script src="../../assets/site.js?v=d5b72c37" defer></script>
+<script src="../../assets/site.js?v=baf4d5b0" defer></script>
 </body>
 </html>

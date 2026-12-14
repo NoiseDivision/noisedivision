@@ -59,7 +59,7 @@ inline const std::vector<Entry>& recoil()
           { { 0, 0 }, { 0.42f, 0 }, { 0.56f, 1, 2.2f, true }, { 1, 1 } } },
         { "808 Tail", "Clears the transient fully, holds the 808 low through the kick's body, then lets it bloom.",
           { { 0, 0 }, { 0.07f, 0 }, { 0.18f, 0.35f, 1.5f }, { 0.42f, 0.35f }, { 0.74f, 1, 1.6f, true }, { 1, 1 } } },
-        { "Recoil", "Comes back slightly above the original level, then settles: the bass hits back after each kick.",
+        { "Rebound", "Comes back slightly above the original level, then settles: the bass hits back after each kick.",
           { { 0, 0 }, { 0.13f, 0 }, { 0.36f, 1.12f, 2, true }, { 0.62f, 1, 1.5f, true }, { 1, 1 } } },
         { "Click Gap", "A very short duck that only clears room for the kick's click. For vocals and top end.",
           { { 0, 0 }, { 0.015f, 0 }, { 0.09f, 1, 1.8f, true }, { 1, 1 } } },
