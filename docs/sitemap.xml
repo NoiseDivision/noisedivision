@@ -97,10 +97,10 @@
     <image:image><image:loc>https://noisedivision.net/img/masterfuse.webp</image:loc><image:title>MASTERFUSE</image:title></image:image>
   </url>
   <url>
-    <loc>https://noisedivision.net/plugins/flatline/</loc>
+    <loc>https://noisedivision.net/plugins/snapline/</loc>
     <lastmod>2026-12-14</lastmod>
     <priority>0.9</priority>
-    <image:image><image:loc>https://noisedivision.net/img/flatline.webp</image:loc><image:title>FLATLINE</image:title></image:image>
+    <image:image><image:loc>https://noisedivision.net/img/snapline.webp</image:loc><image:title>SNAPLINE</image:title></image:image>
   </url>
   <url>
     <loc>https://noisedivision.net/plugins/vitals/</loc>

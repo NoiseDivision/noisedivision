@@ -39,7 +39,7 @@ def key_list(items):
     return f"<ol class='key{' two' if len(items) > 8 else ''}'>{li}</ol>"
 
 # light-page versions of the accents (the bone and pale colours vanish on white paper)
-PRINT_ACCENT = {"flatline": "#14995a", "chainr": "#0a93c4", "spectrakill": "#9a1b22", "masterfuse": "#d9661c", "shrapnel": "#e2561e", "dark": "#a3121c", "transplant": "#0e8f86", "vitals": "#d81b66", "merge": "#5a7a00", "fever": "#c2188f", "alloy": "#b8650f", "solid": "#a8291c"}
+PRINT_ACCENT = {"snapline": "#14995a", "chainr": "#0a93c4", "spectrakill": "#9a1b22", "masterfuse": "#d9661c", "shrapnel": "#e2561e", "dark": "#a3121c", "transplant": "#0e8f86", "vitals": "#d81b66", "merge": "#5a7a00", "fever": "#c2188f", "alloy": "#b8650f", "solid": "#a8291c"}
 
 FONT_CSS = f"""
 @font-face {{ font-family: "Chakra Petch"; src: url("{FONTS}/chakra-petch-semibold.woff2"); font-weight: 600; }}
@@ -119,7 +119,7 @@ def body_html(p):
         facts = "".join(f"<div><b>{a}</b><p>{b}</p></div>" for a, b in sp.get("facts", []))
         secs.append((sp["title"], f"<p><b>{sp['lead']}</b></p>{paras}{fig}<h3>{sp.get('steps_title', 'How to use it')}</h3><ol class='steps'>{steps}</ol><h3>Good to know</h3><div class='facts3'>{facts}</div>"))
 
-    help_line = " Turn on the <b>?</b> button to get a pop-up explanation when you hover any control." if p["slug"] in ("krush", "spectrakill", "shrapnel", "chainr", "pyre", "flatline", "fever", "alloy", "solid", "sauce") else " Hover a control to see a short explanation."
+    help_line = " Turn on the <b>?</b> button to get a pop-up explanation when you hover any control." if p["slug"] in ("krush", "spectrakill", "shrapnel", "chainr", "pyre", "snapline", "fever", "alloy", "solid", "sauce", "peakslayer") else " Hover a control to see a short explanation."
     if p.get("overview"):
         ov_img, ov_items = p["overview"]
         shot = f"<figure class='annot'><img src='{MANUAL_IMG}/{ov_img}'></figure>{key_list(ov_items)}"
@@ -199,7 +199,7 @@ def body_html(p):
 <p class="muted">{p['name']} is free to use in commercial and personal music. It is provided as is, without warranty of any kind. VST is a trademark of Steinberg Media Technologies GmbH. Audio Units, macOS and Logic Pro are trademarks of Apple Inc. All other product names are trademarks of their respective owners.</p>"""))
 
     toc = "".join(f"<li><span>{i + 1:02d}</span>{esc(t)}</li>" for i, (t, _) in enumerate(secs))
-    body = "".join(f"<section class='{"brk" if t == "Installation" or (t == "Controls reference" and p["slug"] != "transplant") or (t == "Reading the display" and p["slug"] not in ("flatline", "transplant")) or (t == "The interface" and p.get("overview")) or t == p.get("spotlight", {}).get("title") else ""}{" keep" if t in ("Quick start", "Latency", "Tips", "Sidechain", "Styles", "The helpers") or (t == "How it works" and p["slug"] != "transplant") else ""}'><h2><span>{i + 1:02d}</span>{esc(t)}</h2>{h}</section>" for i, (t, h) in enumerate(secs))
+    body = "".join(f"<section class='{"brk" if t == "Installation" or (t == "Controls reference" and p["slug"] != "transplant") or (t == "Reading the display" and p["slug"] not in ("snapline", "transplant")) or (t == "The interface" and p.get("overview")) or t == p.get("spotlight", {}).get("title") else ""}{" keep" if t in ("Quick start", "Latency", "Tips", "Sidechain", "Styles", "The helpers") or (t == "How it works" and p["slug"] != "transplant") else ""}'><h2><span>{i + 1:02d}</span>{esc(t)}</h2>{h}</section>" for i, (t, h) in enumerate(secs))
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>{FONT_CSS}
 @page {{ size: A4; margin: 18mm 17mm 20mm; }}
 body {{ margin: 0; font-family: Montserrat, sans-serif; font-size: 9.6pt; line-height: 1.55; color: #1b1c1f; }}
@@ -246,7 +246,7 @@ p.cap {{ font-size: 8pt; color: #6a6d74; margin: -1mm 0 4mm; line-height: 1.45; 
 ol.key {{ list-style: none; padding: 0; margin: 0 0 4mm; }}
 ol.key.two {{ columns: 2; column-gap: 8mm; }}
 ol.key li {{ position: relative; padding-left: 8mm; margin-bottom: 1.8mm; break-inside: avoid; font-size: 9pt; line-height: 1.45; }}
-ol.key li span {{ position: absolute; left: 0; top: .1mm; width: 5.4mm; height: 5.4mm; border-radius: 50%; background: {dict(flatline="#46f08f", transplant="#2ee6d6", vitals="#ff3d8b", chainr="#2fd0ff", merge="#c8ff1f", fever="#ff4fd8", alloy="#ff9a3c", solid="#e65a48").get(p["slug"], "#ff7a3d")}; color: #111214; font-family: "Chakra Petch"; font-weight: 700; font-size: 8pt; display: flex; align-items: center; justify-content: center; }}
+ol.key li span {{ position: absolute; left: 0; top: .1mm; width: 5.4mm; height: 5.4mm; border-radius: 50%; background: {dict(snapline="#46f08f", peakslayer="#ff3038", transplant="#2ee6d6", vitals="#ff3d8b", chainr="#2fd0ff", merge="#c8ff1f", fever="#ff4fd8", alloy="#ff9a3c", solid="#e65a48").get(p["slug"], "#ff7a3d")}; color: #111214; font-family: "Chakra Petch"; font-weight: 700; font-size: 8pt; display: flex; align-items: center; justify-content: center; }}
 ol.key li b {{ font-family: "Chakra Petch"; font-weight: 700; letter-spacing: .04em; margin-right: 1mm; }}
 img.ui {{ max-width: 100%; border-radius: 1.5mm; }}
 img.ui.tall {{ max-height: 128mm; }}

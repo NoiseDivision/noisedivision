@@ -199,6 +199,22 @@ public:
                            float minPos, float maxPos, juce::Slider::SliderStyle style, juce::Slider&) override
     {
         using namespace juce;
+        if (style == Slider::LinearVertical)
+        {
+            // the transient faders: a slot, lit from the middle (0 %) to the value, a flat cap
+            const float cx = (float) x + (float) w * 0.5f, mid = (float) y + (float) h * 0.5f;
+            g.setColour (Colour (0xff050506)); g.fillRoundedRectangle (Rectangle<float> (cx - 3.0f, (float) y, 6.0f, (float) h), 3.0f);
+            g.setColour (Colour (0xff2c2c33)); g.drawRoundedRectangle (Rectangle<float> (cx - 3.0f, (float) y, 6.0f, (float) h), 3.0f, 1.0f);
+            for (int k = 0; k <= 4; ++k) { const float ty = (float) y + (float) h * (float) k / 4.0f; g.setColour (Palette::text.withAlpha (k == 2 ? 0.7f : 0.3f)); g.fillRect (cx + 6.0f, ty - 0.5f, k == 2 ? 6.0f : 3.0f, 1.0f); }
+            const Colour acc = accent().interpolatedWith (Palette::red, 0.5f);
+            const float a = jmin (mid, sliderPos), b = jmax (mid, sliderPos);
+            if (b - a > 0.5f) { g.setColour (acc.withAlpha (0.3f)); g.fillRect (cx - 3.5f, a, 7.0f, b - a); g.setColour (acc); g.fillRect (cx - 1.5f, a, 3.0f, b - a); }
+            g.setColour (Colours::black.withAlpha (0.6f)); g.fillRoundedRectangle (cx - 9.0f, sliderPos - 4.0f, 18.0f, 9.0f, 2.0f);
+            g.setGradientFill (ColourGradient (Colour (0xffd8d8de), cx, sliderPos - 4.0f, Colour (0xff6c6c74), cx, sliderPos + 4.0f, false));
+            g.fillRoundedRectangle (cx - 8.0f, sliderPos - 4.0f, 16.0f, 8.0f, 2.0f);
+            g.setColour (Colour (0xff1a1a1f)); g.fillRect (cx - 6.0f, sliderPos - 0.5f, 12.0f, 1.0f);
+            return;
+        }
         const bool two = (style == Slider::TwoValueHorizontal);
         const float cy = (float) y + (float) h * 0.5f;
         const Colour acc = accent();

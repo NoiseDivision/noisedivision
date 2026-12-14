@@ -49,6 +49,7 @@ public:
         {
             if (name == f.name)
             {
+                resetToDefaults();             // everything a preset doesn't set starts from its default
                 setParam ("clip",  f.clip11 / 11.0f);
                 setParam ("shape", f.shape);
                 setParam ("in",    f.inDb);
@@ -56,6 +57,12 @@ public:
                 setParam ("hpf",   20.0f);     // filters off
                 setParam ("lpf",   20000.0f);
                 setParam ("mix",   100.0f);    // fully wet
+                setParam ("mode",  (float) f.mode);
+                setParam ("asym",  f.asym);
+                setParam ("erode", f.erode);
+                setParam ("edge",  f.edge);
+                setParam ("tilt",  f.tilt);
+                setParam ("hide",  f.hide);
                 setCurrentName (name);
                 return true;
             }
@@ -63,10 +70,16 @@ public:
 
         if (auto xml = juce::parseXML (fileFor (name)))
         {
+            // a preset saved before v1.1 has no MODE etc.: those go back to their defaults (DRUMS, lines linked),
+            // so it sounds as it did
             for (auto* p : apvts.processor.getParameters())
                 if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
+                {
                     if (xml->hasAttribute (rp->paramID))
                         setParam (rp->paramID, (float) xml->getDoubleAttribute (rp->paramID));
+                    else if (rp->paramID != "hq" && rp->paramID != "safe")
+                        setNormalised (*rp, rp->getDefaultValue());
+                }
 
             setCurrentName (name);
             return true;
@@ -110,18 +123,41 @@ public:
     }
 
 private:
-    struct Factory { const char* name; float clip11, shape, inDb, outDb; };
+    // mode: 0 CLEAN, 1 DRUMS, 2 MASK, 3 SLAY (the erosion clipper). The first five are the v1.0 presets (DRUMS), unchanged
+    struct Factory { const char* name; float clip11, shape, inDb, outDb; int mode = 1; float asym = 0.0f, erode = 2.0f, edge = 70.0f, tilt = 0.0f, hide = 10.0f; };
 
-    static const std::array<Factory, 5>& factory()
+    static const std::array<Factory, 14>& factory()
     {
-        static const std::array<Factory, 5> presets {{
-            { "Default",     5.0f,  0.0f, 0.0f,  0.0f },
+        static const std::array<Factory, 14> presets {{
+            { "Default",     0.0f,  0.0f, 0.0f,  0.0f },
             { "Balanced",    6.5f,  0.0f, 0.0f,  0.0f },
             { "Soft Glue",   3.5f, -0.6f, 0.0f,  0.0f },
             { "Hard Slam",   8.0f,  0.7f, 0.0f,  0.0f },
             { "To Eleven",  11.0f,  1.0f, 0.0f, -3.0f },
+            { "Clean Master",      3.5f,  0.0f, 0.0f, 0.0f, 0 },
+            { "Clean Hard Edge",   6.0f,  0.8f, 0.0f, 0.0f, 0 },
+            { "Drum Bus Asym",     6.0f,  0.2f, 0.0f, 0.0f, 1, 3.0f },
+            { "Mask Master",       4.5f,  0.0f, 0.0f, 0.0f, 2, 0.0f, 2.0f, 70.0f, 0.0f, 10.0f },
+            { "Mask Loud",         7.5f,  0.0f, 0.0f, 0.0f, 2, 0.0f, 2.0f, 70.0f, 0.0f, 6.0f },
+            { "Slay Air",         5.0f,  0.3f, 0.0f, 0.0f, 3, 0.0f, 2.0f, 70.0f, 30.0f },
+            { "Slay Drums",       7.0f,  0.5f, 0.0f, 0.0f, 3, 0.0f, 3.0f, 70.0f, 0.0f },
+            { "Slay Bass Grit",   7.5f,  0.6f, 0.0f, 0.0f, 3, 2.5f, 4.0f, 30.0f, -40.0f },
+            { "Slay Shredder",  10.0f,  1.0f, 0.0f, -2.0f, 3, 0.0f, 6.0f, 0.0f, 60.0f },
         }};
         return presets;
+    }
+
+    void resetToDefaults()
+    {
+        for (auto* p : apvts.processor.getParameters())
+            if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
+                if (rp->paramID != "hq" && rp->paramID != "safe" && rp->paramID != "dither" && rp->paramID != "delta")   // the quality / safety / export / listening switches stay as set
+                    setNormalised (*rp, rp->getDefaultValue());
+    }
+
+    static void setNormalised (juce::RangedAudioParameter& p, float v)
+    {
+        p.beginChangeGesture(); p.setValueNotifyingHost (v); p.endChangeGesture();
     }
 
     static juce::String extension() { return ".pspreset"; }
