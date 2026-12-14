@@ -277,3 +277,45 @@ document.querySelectorAll("[data-playlist]").forEach((box) => {
     visible = e.isIntersecting; if (visible) play(vids[front]); else vids[front].pause();
   })).observe(box);
 });
+
+// ---- a looping clip with a cut for narrow screens: choose before anything loads
+for (const v of document.querySelectorAll("video[data-src]")) {
+  const narrow = v.dataset.srcMobile && window.matchMedia("(max-width: 700px)").matches;
+  if (narrow) {
+    v.poster = v.dataset.posterMobile;
+    const [w, h] = v.dataset.arMobile.split("/");
+    v.width = +w; v.height = +h; v.closest("figure").style.setProperty("--ar", `${w}/${h}`);
+  }
+  v.src = narrow ? v.dataset.srcMobile : v.dataset.src;
+  v.play().catch(() => {});
+}
+
+// ---- SCREENS: a picture opens over the page; the X, a click anywhere or Esc closes it (arrows: the next / previous)
+(() => {
+  const links = [...document.querySelectorAll(".gal-item a")];
+  if (!links.length) return;
+  const box = document.createElement("div");
+  box.className = "lightbox"; box.hidden = true;
+  box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Picture");
+  box.innerHTML = '<button type="button" class="lb-close" aria-label="Close">&times;</button><figure><img alt=""><figcaption></figcaption></figure>';
+  document.body.append(box);
+  const img = box.querySelector("img"), cap = box.querySelector("figcaption"), close = box.querySelector(".lb-close");
+  let at = -1, back = null;
+  const show = (i) => {
+    at = (i + links.length) % links.length;
+    const a = links[at], fig = a.closest("figure");
+    img.src = a.href; img.alt = a.querySelector("img").alt;
+    cap.textContent = fig.querySelector("h3") ? fig.querySelector("h3").textContent : "";
+  };
+  const open = (i) => { back = document.activeElement; show(i); box.hidden = false; document.documentElement.classList.add("lb-open"); close.focus(); };
+  const shut = () => { box.hidden = true; img.removeAttribute("src"); document.documentElement.classList.remove("lb-open"); if (back) back.focus(); };
+  links.forEach((a, i) => a.addEventListener("click", (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); open(i); }));
+  box.addEventListener("click", shut);   // anywhere, the picture too
+  document.addEventListener("keydown", (e) => {
+    if (box.hidden) return;
+    if (e.key === "Escape") shut();
+    else if (e.key === "ArrowRight") show(at + 1);
+    else if (e.key === "ArrowLeft") show(at - 1);
+    else if (e.key === "Tab") { e.preventDefault(); close.focus(); }
+  });
+})();
