@@ -469,7 +469,16 @@ def spotlight_sec(p, sp=None):
         return "".join(spotlight_sec(p, x) for x in p.get("spotlights", []) + ([p["spotlight"]] if p.get("spotlight") else []))   # (the extra ones are the newer: first)
     paras = "\n          ".join(f"<p>{t}</p>" for t in sp["paras"])
     fig = ""
-    if sp.get("videos"):
+    if sp.get("videos") and len(sp["videos"]) == 1:
+        # one clip, on a loop: full width, scaled to fit (phones too)
+        img, w, h, alt, cap = sp["figure"]; vw, vh = sp.get("video_size", (w, h))
+        poster = f'../../{sp["poster"]}' if sp.get("poster") else f"../../img/{img}"
+        mob = sp.get("video_mobile")   # (file, poster, w, h): a narrow-screen cut, picked by site.js before anything loads
+        mattr = f' data-src-mobile="../../{mob[0]}" data-poster-mobile="../../{mob[1]}" data-ar-mobile="{mob[2]}/{mob[3]}"' if mob else ""
+        fig = f'''<figure class="spot-fig vid" style="--ar:{vw}/{vh}">
+        <video data-src="../../{sp["videos"][0]}"{mattr} poster="{poster}" width="{vw}" height="{vh}" muted playsinline autoplay loop preload="auto" aria-label="{esc(alt)}"></video>
+        <figcaption>{cap}</figcaption></figure>'''
+    elif sp.get("videos"):
         # clips that play one after another, on a loop (site.js swaps between two <video>s so there's no gap); full width
         img, w, h, alt, cap = sp["figure"]
         files = [f"../../{v}" for v in sp["videos"]]
