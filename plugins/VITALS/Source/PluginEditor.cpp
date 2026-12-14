@@ -13,12 +13,17 @@ namespace
 //============================================================================== the layouts
 const juce::StringArray& layoutNames()
 {
-    static juce::StringArray n { "MASTERING", "MIXING", "SPECTRAL", U ("DJ \xc2\xb7 KEY"), "QUAD", "LOW END", "STEREO CHECK", "STREAMING", "CLUB", "LAB", "SESSION", "MIX DOCTOR", "MELODY", "REFERENCE", "TRACK VS TRACK", "EMPTY" };
+    static juce::StringArray n { "MASTERING", "MIXING", "SPECTRAL", U ("DJ \xc2\xb7 KEY"), "QUAD", "LOW END", "STEREO CHECK", "STREAMING", "CLUB", "LAB", "SESSION", "MIX DOCTOR", "MELODY", "REFERENCE", "TRACK VS TRACK", "EMPTY", "PEAKMAP" };   // (PEAKMAP after EMPTY: saved choices keep their numbers)
     return n;
 }
 
 std::vector<LayoutSlot> layoutOf (int p)
 {
+   #if VITALS_TESTHOOKS
+    // test layouts (the test host only): 90 = every module small (compact), 91-94 = every module at 3 x 2
+    if (p == 90) { std::vector<LayoutSlot> v; for (int t = 0, k = 0; t < mCount; ++t) if (t != mEmpty) { v.push_back ({ t, k % 12, k / 12, 1, 1 }); ++k; } return v; }
+    if (p >= 91 && p <= 94) { std::vector<LayoutSlot> v; int k = 0; for (int t = 0; t < mCount; ++t) if (t != mEmpty) { if (k / 12 == p - 91) v.push_back ({ t, (k % 12) % 4 * 3, (k % 12) / 4 * 2, 3, 2 }); ++k; } return v; }
+   #endif
     switch (p)
     {
         case 1:  return { { mWaveform, 0, 0, 8, 2 }, { mLoudness, 8, 0, 4, 2 }, { mSpectrum, 0, 2, 6, 4 }, { mStereo, 6, 2, 3, 2 }, { mScope, 9, 2, 3, 2 }, { mVU, 6, 4, 3, 2 }, { mTruePeak, 9, 4, 3, 2 } };
@@ -35,6 +40,9 @@ std::vector<LayoutSlot> layoutOf (int p)
         case kEmptyLayout: return {};
         case 13: return { { mTonal, 0, 0, 6, 3 }, { mSpectrum, 6, 0, 6, 3 }, { mLoudness, 0, 3, 4, 3 }, { mDynamics, 4, 3, 3, 3 }, { mStereoBands, 7, 3, 3, 3 }, { mMud, 10, 3, 2, 3 } };
         case 14: return { { mMasking, 0, 0, 8, 6 }, { mSpectrum, 8, 0, 4, 3 }, { mBeatGrid, 8, 3, 4, 3 } };
+        // PEAKMAP: what consumes the headroom. The terrain with the peaks and what the mix hides, the events, the chosen
+        // event's energy, what the loudest have in common, and the true peak / loudness beside them
+        case 16: return { { mPeakTerrain, 0, 0, 7, 4 }, { mPeakEvents, 7, 0, 5, 4 }, { mPeakBands, 0, 4, 4, 2 }, { mHeadroom, 4, 4, 5, 2 }, { mTruePeak, 9, 4, 3, 2 } };
         case 10: return { { mRecord, 0, 0, 8, 2 }, { mKey, 8, 0, 4, 3 }, { mEnergy, 0, 2, 8, 2 }, { mDynamics, 8, 3, 4, 3 }, { mDna, 0, 4, 8, 2 } };
         default: return { { mLoudness, 0, 0, 4, 2 }, { mSpectrum, 4, 0, 5, 2 }, { mTruePeak, 9, 0, 3, 2 }, { mStereo, 0, 2, 3, 2 }, { mSpectrogram, 3, 2, 5, 2 },
                           { mPulse, 8, 2, 4, 2 }, { mKey, 0, 4, 3, 2 }, { mWaveform, 3, 4, 6, 2 }, { mVU, 9, 4, 3, 2 } };
@@ -984,7 +992,8 @@ void VitalsEditor::refreshPresets()
         for (auto& f : favs) if (f.startsWith ("f") || u.has (f.substring (2))) add (f, star + presetTitle (f));
     }
     presetBox.addSectionHeading ("FACTORY");
-    for (int i = 0; i < layoutNames().size(); ++i) add ("f" + juce::String (i), layoutNames()[i]);
+    for (int i = 0; i < layoutNames().size(); ++i) if (i != kEmptyLayout) add ("f" + juce::String (i), layoutNames()[i]);
+    add ("f" + juce::String (kEmptyLayout), layoutNames()[kEmptyLayout]);   // EMPTY stays last in the list
     const auto mine = u.names();
     if (! mine.isEmpty()) { presetBox.addSectionHeading ("YOURS"); for (auto& n : mine) add ("u:" + n, n); }
     const int at = presetIds.indexOf (monitor.presetId());
@@ -1217,7 +1226,7 @@ void VitalsEditor::paint (juce::Graphics& g)
    #ifdef JucePlugin_VersionString
     else st << "     v" << JucePlugin_VersionString;
    #else
-    else st << "     v1.2.0";
+    else st << "     v1.3.0";
    #endif
     const int left = (shotMode ? popBtn : refBtn).getRight() + 16;
     g.setFont (Fonts::get().body (11.5f)); g.setColour (dim);

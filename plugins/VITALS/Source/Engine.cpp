@@ -44,6 +44,7 @@ void Engine::prepare (double sampleRate)
     oLp1 = lp (fs, 150); oLp2 = lp (fs, 150); oHp = hp (fs, 3000);
     readPos = ring.written.load(); pos = 0; base = readPos;
     lab.prepare (fs);
+    peaks.prepare (fs);
     prepareFFT();
 }
 
@@ -141,6 +142,7 @@ void Engine::process (const float* l, const float* r, int n)
         }
     }
     lab.process (l, r, n, pos, *this);
+    peaks.process (l, r, n, pos);
     pos += n;
     auto corrOf = [] (double ll, double rr, double lr) { return ll * rr > 1e-18 ? (float) (lr / std::sqrt (ll * rr)) : 1.0f; };
     corr = corrOf (sLL[0], sRR[0], sLR[0]); corrLow = corrOf (sLL[1], sRR[1], sLR[1]); corrMid = corrOf (sLL[2], sRR[2], sLR[2]); corrHigh = corrOf (sLL[3], sRR[3], sLR[3]);

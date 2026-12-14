@@ -107,17 +107,17 @@ def mp3(x, sr, dest):
 
 TMP = pathlib.Path(tempfile.mkdtemp(prefix="nd-demos-"))
 
-# RECOIL is a sidechain: its clips are the drum loop and the bass loop playing together. "Before" is the two
-# summed; "after" is the drums plus the bass run through RECOIL with the drums on its sidechain.
+# CHAINR is a sidechain: its clips are the drum loop and the bass loop playing together. "Before" is the two
+# summed; "after" is the drums plus the bass run through CHAINR with the drums on its sidechain.
 # The real level change is kept (ducking makes the sum a little quieter); the player can match it.
-RECOIL_BPM = "72.5"    # the demo drum loop's tempo, so GROOVE LOCK hears a song playing in time
-RECOIL_CLIPS = {   # id: (tab label, label shown in the player, renderer arguments)
-    "rcdefault": ("Default", "Preset: Default (load it, send the kick)", ["--preset", "Default", "--bpm", RECOIL_BPM]),
-    "rcblack": ("Blackout", "Preset: BLACKOUT", ["--preset", "BLACKOUT", "--bpm", RECOIL_BPM]),
+CHAINR_BPM = "72.5"    # the demo drum loop's tempo, so GROOVE LOCK hears a song playing in time
+CHAINR_CLIPS = {   # id: (tab label, label shown in the player, renderer arguments)
+    "rcdefault": ("Default", "Preset: Default (load it, send the kick)", ["--preset", "Default", "--bpm", CHAINR_BPM]),
+    "rcblack": ("Blackout", "Preset: BLACKOUT", ["--preset", "BLACKOUT", "--bpm", CHAINR_BPM]),
 }
 
 
-def recoil_demos(out, tools):
+def chainr_demos(out, tools):
     drums, sr = sf.read(TMP / "drums.wav", always_2d=True)
     bass, _ = sf.read(TMP / "bass.wav", always_2d=True)
     n = min(len(drums), len(bass))
@@ -127,14 +127,14 @@ def recoil_demos(out, tools):
     drums, bass, before = drums * g, bass * g, before * g
     sf.write(str(TMP / "rc_bass.wav"), bass, sr, subtype="FLOAT")
     sf.write(str(TMP / "rc_drums.wav"), drums, sr, subtype="FLOAT")
-    exe = tools / ("recoil_render.exe" if sys.platform == "win32" else "recoil_render")
+    exe = tools / ("chainr_render.exe" if sys.platform == "win32" else "chainr_render")
     if not exe.exists() and (tools / "Release" / exe.name).exists():
         exe = tools / "Release" / exe.name
     entry = {"keepLevel": True, "clips": {}}
-    for cid, (tab, label, args) in RECOIL_CLIPS.items():
+    for cid, (tab, label, args) in CHAINR_CLIPS.items():
         out["clips"].append({"id": cid, "label": tab})
         mp3(before, sr, DOCS / "audio" / "before" / f"{cid}.mp3")
-        raw = TMP / f"recoil_{cid}.wav"
+        raw = TMP / f"chainr_{cid}.wav"
         subprocess.run([str(exe), str(TMP / "rc_bass.wav"), str(raw), "--sidechain", str(TMP / "rc_drums.wav")] + args,
                        check=True, capture_output=True)
         y, _ = sf.read(raw, always_2d=True)
@@ -142,11 +142,11 @@ def recoil_demos(out, tools):
         pk = 20 * np.log10(np.abs(after).max() + 1e-12)
         if pk > PEAK_LIMIT_DB:
             after = after * 10 ** ((PEAK_LIMIT_DB - pk) / 20)
-        mp3(after, sr, DOCS / "audio" / "recoil" / f"{cid}.mp3")
+        mp3(after, sr, DOCS / "audio" / "chainr" / f"{cid}.mp3")
         entry["clips"][cid] = {"setting": label, "louder": round(lufs(after, sr) - lufs(before, sr), 1),
                                "wb": peaks(before), "wa": peaks(after)}
-        print(f"recoil/{cid}: {label}; heard {entry['clips'][cid]['louder']:+.1f} LU")
-    out["plugins"]["recoil"] = entry
+        print(f"chainr/{cid}: {label}; heard {entry['clips'][cid]['louder']:+.1f} LU")
+    out["plugins"]["chainr"] = entry
 
 
 def main(src, tools):
@@ -193,14 +193,14 @@ def main(src, tools):
                 }
                 print(f"{slug}/{cid}: {label}; change {diff:+.1f} LU, heard {after_lufs - lufs(x, sr):+.1f} LU, peak {20 * np.log10(np.abs(y).max()):.1f} dB")
             out["plugins"][slug] = entry
-    # RECOIL's and PYRE's players come from DAW bounces (bounces.py): keep them
+    # CHAINR's and PYRE's players come from DAW bounces (bounces.py): keep them
     old = json.loads((REPO / "scripts" / "site" / "demos.json").read_text()) if (REPO / "scripts" / "site" / "demos.json").exists() else {}
-    for plugin, prefix in (("recoil", "rc"), ("pyre", "py")):
+    for plugin, prefix in (("chainr", "rc"), ("pyre", "py")):
         if plugin in old.get("plugins", {}):
             out["clips"] += [c for c in old["clips"] if c["id"].startswith(prefix)]
             out["plugins"][plugin] = old["plugins"][plugin]
-        elif plugin == "recoil":
-            recoil_demos(out, tools)
+        elif plugin == "chainr":
+            chainr_demos(out, tools)
     (REPO / "scripts" / "site" / "demos.json").write_text(json.dumps(out, separators=(",", ":")))
     print("wrote scripts/site/demos.json")
 

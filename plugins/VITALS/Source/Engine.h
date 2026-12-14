@@ -7,6 +7,7 @@
 #include "KeyDetect.h"
 #include "Analysis.h"
 #include "Prefs.h"
+#include "PeakMap.h"
 #include <deque>
 
 namespace vt
@@ -69,7 +70,8 @@ public:
     juce::int64 toRing (juce::int64 p) const { return base + p; }   // an analysis position as a ring (host) position
 
     Lab lab;                               // the deeper analysis (PRO, ORIGINAL and LAB modules)
-    void resetSession() { meters.resetRequest = true; stHist.clear(); tpHist.clear(); keys.clear(); lab.reset(); chords.clear(); pitchTrack.clear(); for (auto& f : fold) f.fill (0); foldSeen.fill (0); ltAcc.fill (0); ltN = 0; }
+    PeakMap peaks;                         // PEAKMAP: the peak events (what consumes the headroom)
+    void resetSession() { meters.resetRequest = true; stHist.clear(); tpHist.clear(); keys.clear(); lab.reset(); peaks.reset(); chords.clear(); pitchTrack.clear(); for (auto& f : fold) f.fill (0); foldSeen.fill (0); ltAcc.fill (0); ltN = 0; }
     // ---- the session's spectrum (mid, per row, power-averaged over the loud parts): TONAL BALANCE
     std::array<double, kRowsLt> ltAcc {}; double ltN = 0;
     float ltDb (int r) const { return ltN > 0 ? (float) (10.0 * std::log10 (ltAcc[(size_t) r] / ltN + 1e-14)) : -120.0f; }

@@ -11,7 +11,7 @@ const char* modName (int t)
                                "TRANSLATE", "BASS TUNER", "CLASH", "ENERGY MAP", "RECORD \xc2\xb7 CLIP",
                                "TERRAIN", "GALAXY", "AURA", "PHOSPHOR", "GROOVE", "DNA",
                                "BEAT GRID", "PUMP", "STEREO SPECTROGRAM", "KICK SHAPE", "MUD \xc2\xb7 HARSH", "TAILS",
-                               "PITCH LINE", "CHORDS", "SUB CONE", "MASKING MAP", "EMPTY" };
+                               "PITCH LINE", "CHORDS", "SUB CONE", "MASKING MAP", "EMPTY", "PEAK TERRAIN", "PEAK EVENTS", "ENERGY SHARE", "HEADROOM" };
     static_assert (sizeof (n) / sizeof (n[0]) == mCount, "a name for every module");
     return n[juce::jlimit (0, (int) mCount - 1, t)];
 }
@@ -20,7 +20,7 @@ const char* modKey (int t)
     static const char* n[] = { "loudness", "truepeak", "spectrum", "spectrogram", "waveform", "stereo", "oscilloscope", "vu", "key", "pulse",
                                "dynamics", "stereobands", "monophase", "bits", "tonal", "translate", "basstuner", "clash", "energy", "record",
                                "terrain", "galaxy", "aura", "phosphor", "groove", "dna",
-                               "beatgrid", "pump", "stereospectro", "kickshape", "mud", "tails", "pitch", "chords", "cone", "masking", "empty" };
+                               "beatgrid", "pump", "stereospectro", "kickshape", "mud", "tails", "pitch", "chords", "cone", "masking", "empty", "peakterrain", "peakevents", "peakbands", "headroom" };
     static_assert (sizeof (n) / sizeof (n[0]) == mCount, "a key for every module");
     return n[juce::jlimit (0, (int) mCount - 1, t)];
 }
@@ -36,16 +36,17 @@ juce::Colour modColour (int t)
         case mBeatGrid: case mMud: return resp;
         case mMasking: return alert;
         case mEmpty: return dim;
+        case mPeakTerrain: case mPeakEvents: case mPeakBands: case mHeadroom: return alert;
         case mStereoSpectro: case mTails: return spo2;
         case mPitch: case mChords: return press;
         default: return pulse;
     }
 }
-int modGroup (int t) { return t == mMasking ? 4 : t < mDynamics ? 0 : t < mTranslate ? 1 : t < mTerrain ? 2 : t <= mDna ? 3 : t <= mTails ? 4 : t <= mChords ? 5 : 3; }
-const char* groupName (int g) { const char* n[] = { "METERS", "MASTERING PRO", "VITALS ORIGINALS", "LAB (EXPERIMENTAL)", "MIXING", "MUSIC" }; return n[juce::jlimit (0, 5, g)]; }
+int modGroup (int t) { return t > mEmpty ? 6 : t == mMasking ? 4 : t < mDynamics ? 0 : t < mTranslate ? 1 : t < mTerrain ? 2 : t <= mDna ? 3 : t <= mTails ? 4 : t <= mChords ? 5 : 3; }
+const char* groupName (int g) { const char* n[] = { "METERS", "MASTERING PRO", "VITALS ORIGINALS", "LAB (EXPERIMENTAL)", "MIXING", "MUSIC", "PEAKMAP (HEADROOM)" }; return n[juce::jlimit (0, 6, g)]; }
 void addModuleMenu (juce::PopupMenu& m, int firstId, std::function<bool (int)> ticked)
 {
-    for (int g : { 0, 1, 4, 5, 2, 3 })
+    for (int g : { 0, 1, 6, 4, 5, 2, 3 })
     {
         juce::PopupMenu sub;
         for (int t = 0; t < mCount; ++t) if (modGroup (t) == g && t != mKickShape && t != mEmpty) sub.addItem (firstId + t, juce::String (juce::CharPointer_UTF8 (modName (t))), true, ticked (t));
@@ -1174,6 +1175,7 @@ std::unique_ptr<ModuleView> createModule (int t, ModCtx& c, int slot)
         case mVU:          return std::make_unique<VUView> (t, c, slot);
         case mKey:         return std::make_unique<KeyView> (t, c, slot);
         case mPulse:       return std::make_unique<PulseView> (t, c, slot);
+        case mPeakTerrain: case mPeakEvents: case mPeakBands: case mHeadroom: return createModule4 (t, c, slot);
         default:           return createModule2 (t, c, slot);
     }
 }

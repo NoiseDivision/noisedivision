@@ -376,7 +376,8 @@ void Lab::clash (const Engine& e, double tNow)
             {
                 const double f = (zc.size() - 1) * fs / (zc.back() - zc.front());
                 if (f > 30 && f < 160) { kickHzs.push_back ((float) f); while (kickHzs.size() > 9) kickHzs.pop_front(); }
-                std::vector<float> v (kickHzs.begin(), kickHzs.end()); std::nth_element (v.begin(), v.begin() + (long) v.size() / 2, v.end()); kickHz = v[v.size() / 2];
+                // (empty after RESET until a kick's pitch lands in range: reading its middle then crashed)
+                if (! kickHzs.empty()) { std::vector<float> v (kickHzs.begin(), kickHzs.end()); std::nth_element (v.begin(), v.begin() + (long) v.size() / 2, v.end()); kickHz = v[v.size() / 2]; }
             }
         }
         lastKickDone = tk;

@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Before/after players for RECOIL's page, from bounces made in a DAW.
+"""Before/after players for CHAINR's page, from bounces made in a DAW.
 
     python tools/render/recoil_bounces.py <folder with the bounces>
 
-RECOIL works on a whole song (a drum bus on its sidechain, a map of the song), so its demos are bounced from a real
+CHAINR works on a whole song (a drum bus on its sidechain, a map of the song), so its demos are bounced from a real
 session instead of rendered from the four sample clips. Expected files (any of WAV, FLAC, AIFF):
 
-    Mix_before_sidechain       the mix without RECOIL
-    Mix_audio_default          the same mix, RECOIL in AUDIO mode, Default preset
-    Mix_MAP_Per_Bass_Default   the same mix, RECOIL in MAP mode, Drum Bus Map preset (PER BASS)
-    Kick_808_before            kick and 808 without RECOIL
+    Mix_before_sidechain       the mix without CHAINR
+    Mix_audio_default          the same mix, CHAINR in AUDIO mode, Default preset
+    Mix_MAP_Per_Bass_Default   the same mix, CHAINR in MAP mode, Drum Bus Map preset (PER BASS)
+    Kick_808_before            kick and 808 without CHAINR
     Kick_808__808_tail_full_band          808 Tail preset, BAND on FULL
     Kick_808__Kickto808_punch_through_long Kick -> 808 preset with the Punch-Through Long shape
 
 Every "before" is set to TARGET_LUFS and its "afters" get the same gain, so the real level change of the ducking
-is kept (the player can match it). Writes docs/audio/before/<id>.mp3, docs/audio/recoil/<id>.mp3 and the RECOIL
+is kept (the player can match it). Writes docs/audio/before/<id>.mp3, docs/audio/chainr/<id>.mp3 and the CHAINR
 entry of scripts/site/demos.json. demos.py keeps that entry when it renders the other plugins.
 """
 import json
@@ -65,12 +65,12 @@ def main(folder):
         if pk > PEAK_LIMIT_DB:
             sys.exit(f"{cid}: peak {pk:.1f} dB after loudness setting; lower TARGET_LUFS")
         mp3(before, sr, DOCS / "audio" / "before" / f"{cid}.mp3")
-        mp3(after, sr, DOCS / "audio" / "recoil" / f"{cid}.mp3")
+        mp3(after, sr, DOCS / "audio" / "chainr" / f"{cid}.mp3")
         out["clips"].append({"id": cid, "label": tab})
         entry["clips"][cid] = {"setting": label, "louder": round(lufs(after, sr) - lufs(before, sr), 1),
                                "wb": peaks(before), "wa": peaks(after)}
-        print(f"recoil/{cid}: {label}; heard {entry['clips'][cid]['louder']:+.1f} LU")
-    out["plugins"]["recoil"] = entry
+        print(f"chainr/{cid}: {label}; heard {entry['clips'][cid]['louder']:+.1f} LU")
+    out["plugins"]["chainr"] = entry
     path.write_text(json.dumps(out, separators=(",", ":")))
     print("wrote scripts/site/demos.json")
 

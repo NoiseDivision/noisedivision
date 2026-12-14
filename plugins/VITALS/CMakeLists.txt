@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 # for macOS 10.13 and newer. (Ignored on Windows.) Must be set before project().
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Mac architectures")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Oldest macOS supported")
-project(VITALS VERSION 1.2.0)
+project(VITALS VERSION 1.3.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -56,6 +56,7 @@ target_sources(VITALS PRIVATE
     Source/Modules.cpp
     Source/Modules2.cpp
     Source/Modules3.cpp
+    Source/Modules4.cpp
     Source/Analysis.cpp
     Source/StandaloneApp.cpp
     Source/Capture_win.cpp

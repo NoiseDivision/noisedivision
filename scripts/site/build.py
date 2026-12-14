@@ -264,7 +264,7 @@ def write(path, text):
 def trace(R):
     # the signal chain under the hero: IN -> the plugins in the order you'd chain them in a DAW -> OUT, each node links to its page
     # (plugin, x, width) along the chain; the path dips between the boxes
-    W = {"pyre": 76, "krush": 88, "shrapnel": 118, "dark": 76, "recoil": 96, "spectrakill": 144, "peakslayer": 118, "masterfuse": 128, "flatline": 104, "transplant": 136, "vitals": 90, "merge": 84, "fever": 80, "alloy": 80, "solid": 80, "sauce": 80, "hazmat": 90}
+    W = {"pyre": 76, "krush": 88, "shrapnel": 118, "dark": 76, "chainr": 96, "spectrakill": 144, "peakslayer": 118, "masterfuse": 128, "flatline": 104, "transplant": 136, "vitals": 90, "merge": 84, "fever": 80, "alloy": 80, "solid": 80, "sauce": 80, "hazmat": 90}
     nodes, x = [], 50
     for p in PLUGINS:                                  # the site order is the chain order
         nodes.append((p["slug"], x, W.get(p["slug"], 100))); x += W.get(p["slug"], 100) + 28
@@ -336,7 +336,7 @@ def build_home():
         </div>
       </div>
       <div class="stack" aria-hidden="true">
-        <img class="s-1" src="img/{by['recoil']['img']}" alt="" width="{by['recoil']['w']}" height="{by['recoil']['h']}">
+        <img class="s-1" src="img/{by['chainr']['img']}" alt="" width="{by['chainr']['w']}" height="{by['chainr']['h']}">
         <img class="s-2" src="img/{by['peakslayer']['img']}" alt="" width="{by['peakslayer']['w']}" height="{by['peakslayer']['h']}">
         <img class="s-3" src="img/{by['masterfuse']['img']}" alt="" width="{by['masterfuse']['w']}" height="{by['masterfuse']['h']}">
       </div>
@@ -403,10 +403,10 @@ def listen_section(R, p, demo):
     if demo["keepLevel"]:
         match = '<label class="ab-match"><input type="checkbox"> Match loudness</label>'
     lead = ("Bounced from a real session. 808: a kick and an 808, with Kick -> 808 and the Punch-Through Long shape, and with the 808 Tail preset (BAND on FULL). "
-            "Mix: a whole song, with RECOIL on the bass bus. AUDIO is the Default preset with the kick on its sidechain; "
+            "Mix: a whole song, with CHAINR on the bass bus. AUDIO is the Default preset with the kick on its sidechain; "
             "MAP is the Drum Bus Map preset with the drum bus and the bass bus bounced and loaded, so every kick and snare gets its own duck. "
             "Tick Match loudness to compare at equal volume."
-            if p["slug"] == "recoil" else
+            if p["slug"] == "chainr" else
             "Bounced from a real session. Lead: a synth lead with a little IGNITE and HEAT and BURN at +3 dB, for level. "
             "Mix: a whole track through PYRE, gently: a touch of HEAT with TILT toward bright, and no BURN. "
             "The level change is real here; tick Match loudness to compare at equal volume."
@@ -660,7 +660,7 @@ def build_plugin(p):
   <section class="sec" id="sidechain" aria-labelledby="sc-title">
     <div class="wrap">
       <p class="label">Sidechain</p>
-      <h2 id="sc-title">{"Route the trigger" if s == "recoil" else "Duck by frequency"}</h2>
+      <h2 id="sc-title">{"Route the trigger" if s == "chainr" else "Duck by frequency"}</h2>
       <p class="lead">{p.get("sidechain_lead", "Classic sidechain turns the whole bass down on every kick. SPECTRAKILL only turns down the frequencies the kick is actually using.")}</p>
       <ol class="steps">
           {sc}

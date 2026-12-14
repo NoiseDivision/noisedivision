@@ -21,6 +21,8 @@ enum ModType { mLoudness = 0, mTruePeak, mSpectrum, mSpectrogram, mWaveform, mSt
                mMasking,
                // a place still to fill (the EMPTY layouts)
                mEmpty,
+               // PEAKMAP (after EMPTY: the saved layouts keep their numbers)
+               mPeakTerrain, mPeakEvents, mPeakBands, mHeadroom,
                mCount };
 const char* modName (int t);
 const char* modKey (int t);                                 // the settings prefix (plain ASCII)
@@ -66,5 +68,6 @@ protected:
 
 std::unique_ptr<ModuleView> createModule (int type, ModCtx&, int slot);
 std::unique_ptr<ModuleView> createModule2 (int type, ModCtx&, int slot);   // PRO, ORIGINALS, LAB (Modules2.cpp)
-std::unique_ptr<ModuleView> createModule3 (int type, ModCtx&, int slot);   // MIXING, MUSIC, the sub cone (Modules3.cpp)
+std::unique_ptr<ModuleView> createModule3 (int type, ModCtx&, int slot);
+std::unique_ptr<ModuleView> createModule4 (int type, ModCtx&, int slot);   // PEAKMAP (Modules4.cpp)   // MIXING, MUSIC, the sub cone (Modules3.cpp)
 }

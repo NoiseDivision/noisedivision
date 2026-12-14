@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Before/after players from bounces made in a DAW (RECOIL and PYRE).
+"""Before/after players from bounces made in a DAW (CHAINR and PYRE).
 
-    python tools/render/bounces.py recoil <folder with the bounces>
+    python tools/render/bounces.py chainr <folder with the bounces>
     python tools/render/bounces.py pyre <folder with the bounces>
 
-RECOIL works on a whole song (a drum bus on its sidechain, a map of the song), and PYRE's demos are a mix and a lead
+CHAINR works on a whole song (a drum bus on its sidechain, a map of the song), and PYRE's demos are a mix and a lead
 played in a session, so their players are bounced, not rendered from the four sample clips. The file names each
 one expects are in BOUNCES below (any of WAV, FLAC, AIFF; a prefix before the name is fine).
 
@@ -24,7 +24,7 @@ from demos import DOCS, REPO, TARGET_LUFS, PEAK_LIMIT_DB, lufs, peaks, mp3   # n
 
 # plugin: { id: (tab label, setting shown in the player, before file, after file) }. Ids start with the plugin's prefix.
 BOUNCES = {
-    "recoil": {
+    "chainr": {
         "rc808punch": ("808 · Punch", "Preset: Kick -> 808 · shape Punch-Through Long",
                        "Kick_808_before", "Kick_808__Kickto808_punch_through_long"),
         "rc808tail": ("808 · Tail", "Preset: 808 Tail · BAND FULL",
@@ -41,7 +41,7 @@ BOUNCES = {
                   "Pyre_before", "Pyre_after"),
     },
 }
-PREFIX = {"recoil": "rc", "pyre": "py"}
+PREFIX = {"chainr": "rc", "pyre": "py"}
 
 
 def find(folder, stem):

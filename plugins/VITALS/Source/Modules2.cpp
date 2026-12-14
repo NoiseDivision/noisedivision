@@ -593,7 +593,8 @@ public:
     void draw (juce::Graphics& g, juce::Rectangle<float> a) override
     {
         auto& e = eng(); const auto& h = e.stHist; const int n = (int) h.size();
-        if (++every % 15 == 0 || secs.empty()) secs = findSections (h);
+        if (++every % 15 == 0 || secs.empty() || n < seenN) secs = findSections (h);   // (the history shrank: RESET)
+        seenN = n;
         if (compact())
         {
             bigNum (g, secs.empty() ? juce::String ("--") : secs.back().name, a.removeFromTop (a.getHeight() * 0.62f), resp, std::min (22.0f, a.getHeight() * 0.45f));
@@ -639,7 +640,7 @@ public:
         g.setColour (resp); g.strokePath (p, juce::PathStrokeType (1.6f));
         if (h.back() > -60) { g.setColour (juce::Colours::white); g.fillEllipse (juce::Rectangle<float> (5, 5).withCentre ({ X (n - 1), Y (h.back()) })); }
     }
-    std::vector<Section> secs; int every = 0;
+    std::vector<Section> secs; int every = 0, seenN = 0;
 };
 
 //============================================================================== RECORD · CLIP
