@@ -1011,7 +1011,7 @@ PLUGINS = [
 },
 # ---------------------------------------------------------------------------------------------
 {
-    "slug": "sauce", "name": "SAUCE", "title": "Sauce", "kind": "Mix balancer", "tagline": "Every ingredient tastes",
+    "slug": "sauce", "name": "SAUCE", "title": "Sauce", "kind": "Mix balancer", "tagline": "Mix balancer",
     "version": "1.0.0",
     "badge": "New plugin",
     "accent": "#f64438",
@@ -3146,12 +3146,4 @@ JOBS = [
     ("Metering", "See what you hear", "Check the mix and the master before anyone else hears it.", "#ff3d8b", [
         ("vitals", "Every meter a mix needs on one screen, plus a strip on your monitor's edge."),
     ]),
-]
-
-# The sideways reel of modes on the home page: (plugin, mode, gallery image in docs/img/gallery/)
-REEL = [
-    ("fever", "TAPE", "fever-tape.webp"), ("fever", "TRIODE", "fever-triode.webp"), ("fever", "PENTODE", "fever-pentode.webp"),
-    ("fever", "IRON", "fever-iron.webp"), ("fever", "GERM", "fever-germ.webp"),
-    ("shrapnel", "HARMONICS", "shrapnel-harmonics.webp"), ("shrapnel", "CLIP", "shrapnel-clip.webp"), ("shrapnel", "CRUSH", "shrapnel-crush.webp"),
-    ("shrapnel", "SMEAR", "shrapnel-smear.webp"), ("shrapnel", "SCRAMBLE", "shrapnel-scramble.webp"), ("shrapnel", "WARP", "shrapnel-warp.webp"),
 ]

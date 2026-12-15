@@ -321,18 +321,65 @@ for (const v of document.querySelectorAll("video[data-src]")) {
   });
 })();
 
-// ---- scroll motion, home page and plugin pages. One scroll handler (in requestAnimationFrame) for what follows the
-// scroll position, IntersectionObserver for the reveals. Off with "reduce motion" (site.css then shows a plain layout).
-// The page's <head> puts class "m" on <html> before anything draws, so nothing jumps when this starts.
+// ---- mode cards (plugin pages' SCREENS): one card at a time, the arrows flip to the next one.
+// Also a swipe on touch screens and the arrow keys once the cards have focus. Click a picture: full size (lightbox).
+document.querySelectorAll(".flip").forEach((flip) => {
+  const cards = [...flip.querySelectorAll(".gal-item")], n = cards.length;
+  if (n < 2) return;
+  flip.classList.add("js");
+  const count = flip.querySelector(".flip-count b"), dotsBox = flip.querySelector(".flip-dots");
+  const dots = cards.map((c, i) => {
+    const d = document.createElement("button"); d.type = "button";
+    d.setAttribute("aria-label", `Screen ${i + 1}: ${(c.querySelector("h3") || {}).textContent || ""}`);
+    d.addEventListener("click", () => go(i)); dotsBox.appendChild(d); return d;
+  });
+  let at = 0;
+  const stage = flip.querySelector(".flip-stage");
+  // the cards lie on top of each other: the stage takes the open card's height, the arrows its picture's middle
+  const fit = () => { const c = cards[at], im = c.querySelector("img");
+    stage.style.height = `${c.offsetHeight}px`; flip.style.setProperty("--ih", `${im.offsetHeight || im.getBoundingClientRect().height}px`); };
+  const go = (i, dir) => {
+    i = (i + n) % n; if (i === at) return;
+    flip.classList.toggle("back", dir ? dir < 0 : i < at);
+    cards[at].classList.remove("on"); cards[i].classList.add("on"); at = i;
+    count.textContent = i + 1; dots.forEach((d, k) => d.classList.toggle("on", k === i)); fit();
+    const next = cards[(i + 1) % n].querySelector("img"); if (next) next.loading = "eager";   // have the next one ready
+  };
+  dots[0].classList.add("on");
+  flip.querySelector(".flip-prev").addEventListener("click", () => go(at - 1, -1));
+  flip.querySelector(".flip-next").addEventListener("click", () => go(at + 1, 1));
+  flip.tabIndex = -1;
+  flip.addEventListener("keydown", (e) => {
+    if (document.documentElement.classList.contains("lb-open")) return;
+    if (e.key === "ArrowRight") { go(at + 1, 1); e.preventDefault(); }
+    if (e.key === "ArrowLeft") { go(at - 1, -1); e.preventDefault(); }
+  });
+  let x0 = null, y0 = 0;
+  flip.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  flip.addEventListener("touchend", (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) go(at + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+  });
+  const first = cards[1].querySelector("img"); if (first) first.loading = "eager";
+  cards.forEach((c) => c.querySelector("img").addEventListener("load", fit));
+  window.addEventListener("resize", fit); fit();
+});
+
+// ---- home page scroll motion. One scroll handler (in requestAnimationFrame) for what follows the scroll
+// position, IntersectionObserver for the reveals. The page's <head> puts class "m" on <html> before anything
+// draws, so nothing jumps when this starts. With "reduce motion" on, the hero doesn't drift.
 (() => {
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const root = document.documentElement;
-  const home = document.querySelector(".hero .stack"), plug = document.querySelector(".p-hero");
-  if (reduce || !(home || plug)) { root.classList.remove("m"); return; }
+  const home = document.querySelector(".hero .stack");
+  if (!home) { root.classList.remove("m"); return; }
   root.classList.add("m");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const phone = window.matchMedia("(max-width: 960px)");
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const vh = () => window.innerHeight;
   const each = [];   // functions run once a frame while scrolling
+  const $$ = (q) => [...document.querySelectorAll(q)];
 
   // ---- the bar along the top: how far down the page you are
   const bar = document.createElement("div"); bar.className = "scroll-bar"; document.body.prepend(bar);
@@ -341,101 +388,70 @@ for (const v of document.querySelectorAll("video[data-src]")) {
   // ---- reveals: things slide up into place as they come into view, staggered in rows
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -10% 0px" });
   const mark = (els, step = 0.08, cols = 3) => els.forEach((el, i) => { el.classList.add("rv"); el.style.setProperty("--d", `${(i % cols) * step}s`); io.observe(el); });
-  const $$ = (q) => [...document.querySelectorAll(q)];
 
-  if (home) {
-    // ---- hero: the windows come in one after another, then drift apart at different speeds
-    const hero = document.querySelector(".hero"), copy = hero.querySelector(".wrap > div");
-    requestAnimationFrame(() => { hero.classList.add("in"); home.classList.add("in"); });
-    const [s1, s2, s3] = [".s-1", ".s-2", ".s-3"].map((q) => home.querySelector(q));
-    each.push((y) => {
-      const p = clamp(y / Math.max(1, hero.offsetHeight));
-      s1.style.transform = `translate3d(0, ${-30 * p}px, 0) scale(${1 + 0.05 * p})`;
-      s2.style.transform = `translate3d(${40 * p}px, ${-110 * p}px, 0) rotate(${2.5 * p}deg)`;
-      s3.style.transform = `translate3d(${-40 * p}px, ${70 * p}px, 0) rotate(${-2.5 * p}deg)`;
-      copy.style.transform = `translate3d(0, ${70 * p}px, 0)`; copy.style.opacity = 1 - 0.85 * p;
-    });
-    mark($$(".card"));
-    mark($$(".section-head, .suite .txt, .suite-dl, .donate .wrap > *"), 0.1, 2);
-    mark($$(".facts .f"), 0.12, 3);
-
-    // ---- the suite's number counts up when it comes into view
-    const num = (() => { const h = document.querySelector("#su-title"); if (!h) return null;
-      h.innerHTML = h.innerHTML.replace(/(\d+)/, '<span class="count-up" data-n="$1">$1</span>'); return h.querySelector(".count-up"); })();
-    if (num) new IntersectionObserver((es, o) => es.forEach((e) => {
-      if (!e.isIntersecting) return; o.disconnect();
-      const n = +num.dataset.n, t0 = performance.now();
-      const tick = (t) => { const k = clamp((t - t0) / 900); num.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
-      requestAnimationFrame(tick);
-    }), { threshold: .6 }).observe(num);
-
-    // ---- the plugins by job: each job gets a lead-in, then a stretch of scroll per plugin
-    const chs = document.querySelector(".chapters");
-    if (chs) {
-      const chapters = [...chs.querySelectorAll(".ch")], navBtns = [...chs.querySelectorAll(".ch-nav button")];
-      const LEAD = 0.55, PER = 0.42;   // in screen heights
-      const spans = chapters.map((c) => LEAD + PER * +c.dataset.n), total = spans.reduce((a, b) => a + b, 0);
-      const size = () => { chs.style.height = `${vh() * (total + 1)}px`; };
-      size(); window.addEventListener("resize", size);
-      let chOn = -1; const plOn = chapters.map(() => -1);
-      const set = (i, k) => {
-        if (i !== chOn) {
-          chOn = i;
-          chapters.forEach((c, j) => { c.classList.toggle("on", j === i); c.classList.toggle("past", j < i); });
-          navBtns.forEach((b, j) => b.classList.toggle("on", j === i));
-        }
-        if (k !== plOn[i]) {
-          plOn[i] = k;
-          const imgs = [...chapters[i].querySelectorAll(".ch-stage img")], rows = [...chapters[i].querySelectorAll(".ch-list li")];
-          imgs.forEach((im, j) => { const d = j - k; im.classList.toggle("gone", d < 0); im.style.setProperty("--d", Math.max(0, Math.min(d, 3))); im.style.zIndex = 10 - Math.abs(d); });
-          rows.forEach((r, j) => r.classList.toggle("on", j === k));
-          chs.style.setProperty("--ac", rows[k].style.getPropertyValue("--c"));
-        }
-      };
-      const startOf = (i) => vh() * spans.slice(0, i).reduce((a, b) => a + b, 0);
-      navBtns.forEach((b, i) => b.addEventListener("click", () => window.scrollTo({ top: chs.offsetTop + startOf(i) + vh() * 0.05, behavior: "smooth" })));
-      each.push(() => {
-        const pos = Math.max(0, -chs.getBoundingClientRect().top) / vh();   // screens scrolled into the section
-        let acc = 0, i = 0;
-        while (i < chapters.length - 1 && pos >= acc + spans[i]) { acc += spans[i]; i++; }
-        const into = pos - acc, n = +chapters[i].dataset.n;
-        set(i, Math.max(0, Math.min(n - 1, Math.floor((into - LEAD * 0.4) / PER))));
-        navBtns.forEach((b, j) => b.style.setProperty("--f", j < i ? 1 : j > i ? 0 : Math.min(1, into / spans[i])));
-      });
-    }
-  }
-
-  if (plug) {
-    // ---- plugin hero: the text rises in, the screenshot settles from a slight zoom, then drifts as the page scrolls
-    const shot = plug.querySelector(".shot"), info = plug.querySelector(".info");
-    requestAnimationFrame(() => plug.classList.add("in"));
-    each.push((y) => {
-      const p = clamp(y / Math.max(1, plug.offsetHeight));
-      if (shot) shot.style.transform = `translate3d(0, ${-50 * p}px, 0) scale(${1 - 0.04 * p})`;
-      if (info) { info.style.transform = `translate3d(0, ${40 * p}px, 0)`; info.style.opacity = 1 - 0.8 * p; }
-    });
-    // ---- each section's heading, then its parts in a staggered wave
-    mark($$(".sec:not(.reel) > .wrap > .label, .sec:not(.reel) > .wrap > h2, .sec:not(.reel) > .wrap > .lead, .section-head, .donate .wrap > *"), 0.06, 3);
-    mark($$(".sec .prose, .features li, .uses > *, .spot-fig, .spotlight .prose, .manual-box, .faq > *, .os-col, .about > *"), 0.06, 2);
-    mark($$(".ctl"), 0.04, 2);
-    mark($$(".modes > *, .presets > *, .tips > *, .cards .card"), 0.06, 3);
-    mark($$(".steps > li"), 0.07, 8);
-    // the stages of "How it works" light up one after another, left to right
-    const chain = document.querySelector(".chain");
-    if (chain) { chain.classList.add("rv-chain"); io.observe(chain); }
-  }
-
-  // ---- reels (home: every mode; plugin pages: the screens): the section is as tall as the reel is wide,
-  // so scrolling down moves it sideways. Clicking a card still opens it full size.
-  $$(".reel").forEach((reel) => {
-    const track = reel.querySelector(".track");
-    const size = () => { const extra = Math.max(0, track.scrollWidth - root.clientWidth); reel.style.height = `${vh() + extra}px`; reel.dataset.extra = extra; };
-    size(); window.addEventListener("resize", size); window.addEventListener("load", size);
-    each.push(() => {
-      const extra = +reel.dataset.extra, q = clamp(-reel.getBoundingClientRect().top / Math.max(1, extra));
-      track.style.transform = `translate3d(${-extra * q}px, 0, 0)`; reel.style.setProperty("--rp", q);
-    });
+  // ---- hero: the windows come in one after another, then (on wide screens) drift apart at different speeds
+  const hero = document.querySelector(".hero"), copy = hero.querySelector(".wrap > div");
+  requestAnimationFrame(() => { hero.classList.add("in"); home.classList.add("in"); });
+  const [s1, s2, s3] = [".s-1", ".s-2", ".s-3"].map((q) => home.querySelector(q));
+  each.push((y) => {
+    const p = reduce || phone.matches ? 0 : clamp(y / Math.max(1, hero.offsetHeight));
+    s1.style.transform = p ? `translate3d(0, ${-30 * p}px, 0) scale(${1 + 0.05 * p})` : "";
+    s2.style.transform = p ? `translate3d(${40 * p}px, ${-110 * p}px, 0) rotate(${2.5 * p}deg)` : "";
+    s3.style.transform = p ? `translate3d(${-40 * p}px, ${70 * p}px, 0) rotate(${-2.5 * p}deg)` : "";
+    copy.style.transform = p ? `translate3d(0, ${70 * p}px, 0)` : ""; copy.style.opacity = p ? 1 - 0.85 * p : "";
   });
+  mark($$(".card"));
+  mark($$(".section-head, .suite .txt, .suite-dl, .donate .wrap > *"), 0.1, 2);
+  mark($$(".facts .f"), 0.12, 3);
+
+  // ---- the suite's number counts up when it comes into view
+  const num = (() => { const h = document.querySelector("#su-title"); if (!h) return null;
+    h.innerHTML = h.innerHTML.replace(/(\d+)/, '<span class="count-up" data-n="$1">$1</span>'); return h.querySelector(".count-up"); })();
+  if (num) new IntersectionObserver((es, o) => es.forEach((e) => {
+    if (!e.isIntersecting) return; o.disconnect();
+    const n = +num.dataset.n, t0 = performance.now();
+    const tick = (t) => { const k = clamp((t - t0) / 900); num.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }), { threshold: .6 }).observe(num);
+
+  // ---- the plugins by job: each job gets a lead-in, then a stretch of scroll per plugin.
+  // Clicking a plugin's name scrolls to its stretch, so its picture and line open.
+  const chs = document.querySelector(".chapters");
+  if (chs) {
+    const chapters = [...chs.querySelectorAll(".ch")], navBtns = [...chs.querySelectorAll(".ch-nav button")];
+    const LEAD = 0.55, PER = 0.42;   // in screen heights
+    const spans = chapters.map((c) => LEAD + PER * +c.dataset.n), total = spans.reduce((a, b) => a + b, 0);
+    const size = () => { chs.style.height = `${vh() * (total + 1)}px`; };
+    size(); window.addEventListener("resize", size);
+    let chOn = -1; const plOn = chapters.map(() => -1);
+    const set = (i, k) => {
+      if (i !== chOn) {
+        chOn = i;
+        chapters.forEach((c, j) => { c.classList.toggle("on", j === i); c.classList.toggle("past", j < i); });
+        navBtns.forEach((b, j) => b.classList.toggle("on", j === i));
+      }
+      if (k !== plOn[i]) {
+        plOn[i] = k;
+        const imgs = [...chapters[i].querySelectorAll(".ch-stage img")], rows = [...chapters[i].querySelectorAll(".ch-list li")];
+        imgs.forEach((im, j) => { const d = j - k; im.classList.toggle("gone", d < 0); im.style.setProperty("--d", Math.max(0, Math.min(d, 3))); im.style.zIndex = 10 - Math.abs(d); });
+        rows.forEach((r, j) => { r.classList.toggle("on", j === k); r.querySelector(".ch-pick").setAttribute("aria-expanded", j === k); });
+        chs.style.setProperty("--ac", rows[k].style.getPropertyValue("--c"));
+      }
+    };
+    const startOf = (i) => vh() * spans.slice(0, i).reduce((a, b) => a + b, 0);
+    const jump = (y) => window.scrollTo({ top: chs.offsetTop + y, behavior: reduce ? "auto" : "smooth" });
+    navBtns.forEach((b, i) => b.addEventListener("click", () => jump(startOf(i) + vh() * 0.05)));
+    chapters.forEach((c, i) => c.querySelectorAll(".ch-pick").forEach((b, k) =>
+      b.addEventListener("click", () => jump(startOf(i) + vh() * (LEAD * 0.4 + PER * (k + 0.5))))));
+    each.push(() => {
+      const pos = Math.max(0, -chs.getBoundingClientRect().top) / vh();   // screens scrolled into the section
+      let acc = 0, i = 0;
+      while (i < chapters.length - 1 && pos >= acc + spans[i]) { acc += spans[i]; i++; }
+      const into = pos - acc, n = +chapters[i].dataset.n;
+      set(i, Math.max(0, Math.min(n - 1, Math.floor((into - LEAD * 0.4) / PER))));
+      navBtns.forEach((b, j) => b.style.setProperty("--f", j < i ? 1 : j > i ? 0 : Math.min(1, into / spans[i])));
+    });
+  }
 
   let ticking = false;
   const frame = () => { ticking = false; const y = window.scrollY; each.forEach((f) => f(y)); };

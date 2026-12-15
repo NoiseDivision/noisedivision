@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111214'/%3E%3Crect x='8' y='11' width='16' height='10' fill='none' stroke='%23c6c8cc' stroke-width='2'/%3E%3Cline x1='2' y1='16' x2='30' y2='16' stroke='%23ff3038' stroke-width='2.4'/%3E%3C/svg%3E">
 <link rel="preload" href="../../assets/fonts/chakra-petch-bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/site.css?v=dc80863f">
+<link rel="stylesheet" href="../../assets/site.css?v=8c51c4ff">
 <style>:root { --accent: #3d9bff; --on-accent: #0c0d0f; }</style>
 <script type="application/ld+json">
 {
@@ -87,7 +87,6 @@
  ]
 }
 </script>
-<script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("m")</script>
 </head>
 <body data-page="bassyncer">
 <a class="skip" href="#main">Skip to content</a>
@@ -193,26 +192,33 @@
     </div>
   </section>
 
-  <section class="sec reel" id="screens" aria-labelledby="gl-title">
-    <div class="pin">
-      <div class="head"><div><p class="label">Screens</p><h2 id="gl-title">Every mode, every view</h2>
-        <p class="lead">What BASSYNCER looks like as you switch it around. Click a picture to see it full size.</p></div>
-        <span class="count">6 screens · click to zoom</span></div>
-      <div class="track">
-        <figure class="gal-item"><a href="../../img/gallery/bassyncer-link-low.webp" aria-label="LINK: a LOW track: full size"><img src="../../img/gallery/bassyncer-link-low.webp" alt="BASSYNCER: LINK: a LOW track. Another instance of the same stack, on a LOW track. The stack is set on MAIN; here you set this track&#x27;s level, follow, polarity, mute and output. The display shows the whole group." width="1600" height="1000" loading="lazy" decoding="async"></a>
-          <figcaption><h3>LINK: a LOW track</h3><p>Another instance of the same stack, on a LOW track. The stack is set on MAIN; here you set this track's level, follow, polarity, mute and output. The display shows the whole group.</p></figcaption></figure>
-        <figure class="gal-item"><a href="../../img/gallery/bassyncer-tune-link.webp" aria-label="TUNE: two tracks in one role: full size"><img src="../../img/gallery/bassyncer-tune-link.webp" alt="BASSYNCER: TUNE: two tracks in one role. Two growls sharing LOW, each in its colour, with the note&#x27;s harmonics numbered. MATCH evens them, BEST lets each keep its best harmonics, BALANCE sets their share." width="1600" height="1000" loading="lazy" decoding="async"></a>
-          <figcaption><h3>TUNE: two tracks in one role</h3><p>Two growls sharing LOW, each in its colour, with the note's harmonics numbered. MATCH evens them, BEST lets each keep its best harmonics, BALANCE sets their share.</p></figcaption></figure>
-        <figure class="gal-item"><a href="../../img/gallery/bassyncer-sidechain.webp" aria-label="SC: everything in one instance: full size"><img src="../../img/gallery/bassyncer-sidechain.webp" alt="BASSYNCER: SC: everything in one instance. The main bass with four basses on its sidechain inputs, three of them sharing the main bass&#x27;s role. Each input has its own role, level, follow and tuning." width="1600" height="1000" loading="lazy" decoding="async"></a>
-          <figcaption><h3>SC: everything in one instance</h3><p>The main bass with four basses on its sidechain inputs, three of them sharing the main bass's role. Each input has its own role, level, follow and tuning.</p></figcaption></figure>
-        <figure class="gal-item"><a href="../../img/gallery/bassyncer-tune-sc.webp" aria-label="TUNE in SC: full size"><img src="../../img/gallery/bassyncer-tune-sc.webp" alt="BASSYNCER: TUNE in SC. The main input and two sidechains in one role: a harmonic EQ that follows the note, free bands and each input&#x27;s balance." width="1600" height="1000" loading="lazy" decoding="async"></a>
-          <figcaption><h3>TUNE in SC</h3><p>The main input and two sidechains in one role: a harmonic EQ that follows the note, free bands and each input's balance.</p></figcaption></figure>
-        <figure class="gal-item"><a href="../../img/gallery/bassyncer-focus-master.webp" aria-label="FOCUS: Master tight: full size"><img src="../../img/gallery/bassyncer-focus-master.webp" alt="BASSYNCER: FOCUS: Master tight. The low end of a master: the region follows the note (AUTO) with soft edges, a little denser and punchier, GAIN MATCH on." width="1600" height="1000" loading="lazy" decoding="async"></a>
-          <figcaption><h3>FOCUS: Master tight</h3><p>The low end of a master: the region follows the note (AUTO) with soft edges, a little denser and punchier, GAIN MATCH on.</p></figcaption></figure>
-        <figure class="gal-item"><a href="../../img/gallery/bassyncer-focus-tight.webp" aria-label="FOCUS: Tight Low End: full size"><img src="../../img/gallery/bassyncer-focus-tight.webp" alt="BASSYNCER: FOCUS: Tight Low End. A manual region from 20 to 169 Hz, tighter tails and CLEAN MUD notches between the harmonics (the dips in the curve)." width="1600" height="1000" loading="lazy" decoding="async"></a>
-          <figcaption><h3>FOCUS: Tight Low End</h3><p>A manual region from 20 to 169 Hz, tighter tails and CLEAN MUD notches between the harmonics (the dips in the curve).</p></figcaption></figure>
+  <section class="sec" id="screens" aria-labelledby="gl-title">
+    <div class="wrap">
+      <p class="label">Screens</p>
+      <h2 id="gl-title">Every mode, every view</h2>
+      <p class="lead">What BASSYNCER looks like as you switch it around. Use the arrows to flip through, click a picture to see it full size.</p>
+      <div class="flip" aria-roledescription="carousel" aria-label="BASSYNCER screens">
+        <div class="flip-stage">
+          <figure class="gal-item on"><a href="../../img/gallery/bassyncer-link-low.webp" aria-label="LINK: a LOW track: full size"><img src="../../img/gallery/bassyncer-link-low.webp" alt="BASSYNCER: LINK: a LOW track. Another instance of the same stack, on a LOW track. The stack is set on MAIN; here you set this track&#x27;s level, follow, polarity, mute and output. The display shows the whole group." width="1600" height="1000" loading="eager" decoding="async"></a>
+            <figcaption><h3>LINK: a LOW track</h3><p>Another instance of the same stack, on a LOW track. The stack is set on MAIN; here you set this track's level, follow, polarity, mute and output. The display shows the whole group.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/bassyncer-tune-link.webp" aria-label="TUNE: two tracks in one role: full size"><img src="../../img/gallery/bassyncer-tune-link.webp" alt="BASSYNCER: TUNE: two tracks in one role. Two growls sharing LOW, each in its colour, with the note&#x27;s harmonics numbered. MATCH evens them, BEST lets each keep its best harmonics, BALANCE sets their share." width="1600" height="1000" loading="lazy" decoding="async"></a>
+            <figcaption><h3>TUNE: two tracks in one role</h3><p>Two growls sharing LOW, each in its colour, with the note's harmonics numbered. MATCH evens them, BEST lets each keep its best harmonics, BALANCE sets their share.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/bassyncer-sidechain.webp" aria-label="SC: everything in one instance: full size"><img src="../../img/gallery/bassyncer-sidechain.webp" alt="BASSYNCER: SC: everything in one instance. The main bass with four basses on its sidechain inputs, three of them sharing the main bass&#x27;s role. Each input has its own role, level, follow and tuning." width="1600" height="1000" loading="lazy" decoding="async"></a>
+            <figcaption><h3>SC: everything in one instance</h3><p>The main bass with four basses on its sidechain inputs, three of them sharing the main bass's role. Each input has its own role, level, follow and tuning.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/bassyncer-tune-sc.webp" aria-label="TUNE in SC: full size"><img src="../../img/gallery/bassyncer-tune-sc.webp" alt="BASSYNCER: TUNE in SC. The main input and two sidechains in one role: a harmonic EQ that follows the note, free bands and each input&#x27;s balance." width="1600" height="1000" loading="lazy" decoding="async"></a>
+            <figcaption><h3>TUNE in SC</h3><p>The main input and two sidechains in one role: a harmonic EQ that follows the note, free bands and each input's balance.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/bassyncer-focus-master.webp" aria-label="FOCUS: Master tight: full size"><img src="../../img/gallery/bassyncer-focus-master.webp" alt="BASSYNCER: FOCUS: Master tight. The low end of a master: the region follows the note (AUTO) with soft edges, a little denser and punchier, GAIN MATCH on." width="1600" height="1000" loading="lazy" decoding="async"></a>
+            <figcaption><h3>FOCUS: Master tight</h3><p>The low end of a master: the region follows the note (AUTO) with soft edges, a little denser and punchier, GAIN MATCH on.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/bassyncer-focus-tight.webp" aria-label="FOCUS: Tight Low End: full size"><img src="../../img/gallery/bassyncer-focus-tight.webp" alt="BASSYNCER: FOCUS: Tight Low End. A manual region from 20 to 169 Hz, tighter tails and CLEAN MUD notches between the harmonics (the dips in the curve)." width="1600" height="1000" loading="lazy" decoding="async"></a>
+            <figcaption><h3>FOCUS: Tight Low End</h3><p>A manual region from 20 to 169 Hz, tighter tails and CLEAN MUD notches between the harmonics (the dips in the curve).</p></figcaption></figure>
+        </div>
+        <div class="flip-ui">
+          <button type="button" class="flip-prev" aria-label="Previous screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <span class="flip-count" aria-live="polite"><b>1</b> / 6</span>
+          <button type="button" class="flip-next" aria-label="Next screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+          <span class="flip-dots"></span>
+        </div>
       </div>
-      <div class="bar"><i></i></div>
     </div>
   </section>
 
@@ -506,7 +512,7 @@
         <article class="card" style="--c:#f64438">
           <div class="stage"><img src="../../img/sauce.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
           <div class="body">
-            <p class="label kind">Every ingredient tastes</p>
+            <p class="label kind">Mix balancer</p>
             <h3><a href="../../plugins/sauce/">SAUCE</a></h3>
             
             
@@ -628,6 +634,6 @@
     </div>
   </div>
 </footer>
-<script src="../../assets/site.js?v=31ee78b3" defer></script>
+<script src="../../assets/site.js?v=c104dae4" defer></script>
 </body>
 </html>

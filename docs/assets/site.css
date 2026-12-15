@@ -501,15 +501,16 @@ html.lb-open { overflow: hidden; }
 .ch h2 { font-size: clamp(2rem, 4.4vw, 3.6rem); line-height: 1; text-transform: uppercase; letter-spacing: .02em; margin-top: 14px; }
 .ch-lead { color: var(--silver); margin-top: 16px; max-width: 40ch; line-height: 1.55; }
 .ch-list { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 2px; counter-reset: n; }
-.ch-list a { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: baseline; padding: 9px 0 9px 16px; text-decoration: none; color: inherit;
+.ch-pick { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: baseline; padding: 9px 0 9px 16px; text-decoration: none; color: inherit;
   border-left: 2px solid var(--line-2); opacity: .38; transition: opacity .35s, border-color .35s, background .35s; }
 .ch-list b { font-family: var(--display); font-size: 1.05rem; letter-spacing: .12em; color: #fff; }
 .ch-list .kind { font-size: .82rem; color: var(--steel); }
-.ch-list .txt { grid-column: 1 / -1; font-size: .9rem; color: var(--silver); line-height: 1.45; max-height: 0; overflow: hidden; opacity: 0; transition: max-height .45s, opacity .35s, margin .45s; }
-.ch-list li.on a { opacity: 1; border-color: var(--c); background: linear-gradient(90deg, color-mix(in srgb, var(--c) 14%, transparent), transparent 70%); }
+.ch-list .txt { padding-left: 18px; font-size: .9rem; color: var(--silver); line-height: 1.45; max-height: 0; overflow: hidden; opacity: 0; transition: max-height .45s, opacity .35s, margin .45s; }
+.ch-list li.on .ch-pick { opacity: 1; border-color: var(--c); background: linear-gradient(90deg, color-mix(in srgb, var(--c) 14%, transparent), transparent 70%); }
 .ch-list li.on b { color: var(--c); }
-.ch-list li.on .txt { max-height: 3em; opacity: 1; margin-top: 4px; }
-.ch-list a:hover { opacity: 1; }
+.ch-list li.on .txt { max-height: 5em; opacity: 1; margin-top: 4px; }
+.ch-pick:hover, .ch-pick:focus-visible { opacity: 1; }
+.ch-pick:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
 /* pictures: a deck. The active plugin in front, the next ones waiting behind it, the ones done thrown up and away */
 .ch-stage { position: relative; height: min(62vh, 560px); }
 .ch-stage img { position: absolute; left: 50%; top: 50%; width: auto; height: auto; max-width: 100%; max-height: 100%; border-radius: 8px;
@@ -532,99 +533,74 @@ html.lb-open { overflow: hidden; }
   .ch h2 { font-size: 1.7rem; margin-top: 8px; }
   .ch-lead { font-size: .92rem; margin-top: 8px; }
   .ch-list { margin-top: 12px; }
-  .ch-list a { padding: 6px 0 6px 12px; }
+  .ch-pick { padding: 6px 0 6px 12px; }
   .ch-list b { font-size: .92rem; }
   .ch-list .kind { font-size: .74rem; }
   .ch-nav { bottom: 12px; gap: 6px; } .ch-nav span { display: none; } .m .ch { bottom: 40px; }
 }
 @media (max-width: 900px) and (max-height: 760px) { .ch-lead { display: none; } .ch-list .txt { display: none; } }
 
-/* ---- EVERY MODE: scrolling down moves a reel of screens sideways */
-.reel { position: relative; border-bottom: 1px solid var(--line); }
-.m .reel .pin { position: sticky; top: 0; height: 100vh; overflow: hidden; }
-.reel .pin { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; }
-.reel .head { width: min(1180px, 100% - 48px); margin: 0 auto 34px; display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; }
-.reel .head h2 { margin-top: 10px; }
-.reel .head .count { font-family: var(--display); color: var(--steel); letter-spacing: .2em; font-size: .78rem; }
-.reel .track { width: max-content; display: flex; gap: 28px; padding-inline: max(24px, calc(50vw - 590px)); will-change: transform; }
-.reel figure { flex: 0 0 auto; width: min(62vw, 720px, calc((100vh - var(--reel-room, 300px)) * 1.55)); margin: 0; transition: transform .5s, opacity .5s; }
-.reel figure img { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.55); }
-.reel figcaption { margin-top: 12px; font-family: var(--display); font-size: .78rem; letter-spacing: .2em; color: var(--steel); }
-.reel figcaption b { color: var(--c); font-weight: 600; }
-.reel .bar { width: min(1180px, 100% - 48px); margin: 30px auto 0; height: 2px; background: var(--line); }
-.reel .bar i { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--rp, 0)); background: linear-gradient(90deg, #ff4fd8, #ff3038); }
+/* the open plugin's line ends with a link to its page */
+.ch-list .txt a { display: inline-block; margin-left: 6px; font-family: var(--display); font-size: .74rem; letter-spacing: .14em; text-transform: uppercase; color: var(--c); text-decoration: none; white-space: nowrap; }
+.ch-list .txt a:hover { color: #fff; }
 
-
-/* ---- the plugin pages' SCREENS: the same reel, with a heading, a lead and a caption under each card */
-.sec.reel { --reel-room: 420px; }
-.m .sec.reel .pin { padding-top: 92px; }   /* under the header and the page's section bar */
-.sec.reel .head { margin-bottom: 30px; }
-.sec.reel .head .lead { margin-top: 12px; }
-.sec.reel .head h2 { margin-top: 10px; }
-.reel .gal-item { display: block; }
-.reel .gal-item a { position: relative; display: block; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.55); cursor: zoom-in; transition: border-color .2s; }
-.reel .gal-item a img { border: 0; border-radius: 0; box-shadow: none; }
-.reel .gal-item a::after { content: "+ ZOOM"; position: absolute; right: 12px; bottom: 12px; font-family: var(--display); font-size: .68rem; letter-spacing: .2em; color: #fff;
-  background: rgba(8, 9, 11, .8); border: 1px solid var(--line-2); padding: 5px 8px; border-radius: 3px; opacity: .75; transition: opacity .2s, border-color .2s; }
-.reel .gal-item a:hover, .reel .gal-item a:focus-visible { border-color: var(--c, var(--accent)); transform: none; }
-.reel .gal-item a:hover::after, .reel .gal-item a:focus-visible::after { opacity: 1; border-color: var(--c, var(--accent)); }
-.sec.reel figcaption { font-family: inherit; letter-spacing: 0; margin-top: 14px; max-width: 64ch; }
-.sec.reel figcaption p { font-size: .9rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.sec.reel .bar i { background: var(--accent); }
-@media (max-width: 900px) { .sec.reel { --reel-room: 470px; } .reel figure { width: min(84vw, calc((100vh - var(--reel-room)) * 1.55)); } .sec.reel figcaption p { -webkit-line-clamp: 4; } }
-
-/* ---- plugin page hero, and "How it works" lighting up stage by stage */
-.m .p-hero .info > * { opacity: 0; transform: translateY(26px); transition: opacity .7s, transform .8s cubic-bezier(.2,.8,.2,1); }
-.m .p-hero.in .info > * { opacity: 1; transform: none; }
-.m .p-hero.in .info > :nth-child(2) { transition-delay: .06s; } .m .p-hero.in .info > :nth-child(3) { transition-delay: .12s; }
-.m .p-hero.in .info > :nth-child(4) { transition-delay: .18s; } .m .p-hero.in .info > :nth-child(n+5) { transition-delay: .24s; }
-.m .p-hero .shot { will-change: transform; }
-.m .p-hero .shot img { transition: opacity 1s ease .15s, transform 1.2s cubic-bezier(.2,.8,.2,1) .15s, filter 1s ease .15s; }
-.m .p-hero:not(.in) .shot img { opacity: 0; transform: scale(1.06); filter: blur(6px); }
-.m .p-hero .info { will-change: transform, opacity; }
-.m .chain.rv-chain li { opacity: .2; transition: opacity .5s; }
-.m .chain.rv-chain li::after { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; transition: transform .45s; }
-.m .chain.rv-chain.in li { opacity: 1; }
-.m .chain.rv-chain.in li::after { transform: scaleX(1); }
-.m .chain.rv-chain.in li:nth-child(1), .m .chain.rv-chain.in li:nth-child(1)::after { transition-delay: 0.00s; }
-.m .chain.rv-chain.in li:nth-child(2), .m .chain.rv-chain.in li:nth-child(2)::after { transition-delay: 0.12s; }
-.m .chain.rv-chain.in li:nth-child(3), .m .chain.rv-chain.in li:nth-child(3)::after { transition-delay: 0.24s; }
-.m .chain.rv-chain.in li:nth-child(4), .m .chain.rv-chain.in li:nth-child(4)::after { transition-delay: 0.36s; }
-.m .chain.rv-chain.in li:nth-child(5), .m .chain.rv-chain.in li:nth-child(5)::after { transition-delay: 0.48s; }
-.m .chain.rv-chain.in li:nth-child(6), .m .chain.rv-chain.in li:nth-child(6)::after { transition-delay: 0.60s; }
-.m .chain.rv-chain.in li:nth-child(7), .m .chain.rv-chain.in li:nth-child(7)::after { transition-delay: 0.72s; }
-.m .chain.rv-chain.in li:nth-child(8), .m .chain.rv-chain.in li:nth-child(8)::after { transition-delay: 0.84s; }
-.m .chain.rv-chain.in li:nth-child(9), .m .chain.rv-chain.in li:nth-child(9)::after { transition-delay: 0.96s; }
-.m .chain.rv-chain.in li:nth-child(10), .m .chain.rv-chain.in li:nth-child(10)::after { transition-delay: 1.08s; }
-.m .chain.rv-chain.in li:nth-child(11), .m .chain.rv-chain.in li:nth-child(11)::after { transition-delay: 1.20s; }
-.m .chain.rv-chain.in li:nth-child(12), .m .chain.rv-chain.in li:nth-child(12)::after { transition-delay: 1.32s; }
-
-/* without JS, or with reduced motion: the jobs one under another (first plugin's picture each) and a swipeable reel */
+/* without JS: the jobs one under another, every plugin's line open, the first plugin's picture */
 html:not(.m) .ch { display: grid; padding-block: 72px; border-top: 1px solid var(--line); }
 html:not(.m) .ch-wrap { height: auto; }
 html:not(.m) .ch-nav, html:not(.m) .ch-glow { display: none; }
-html:not(.m) .ch-list a { opacity: 1; }
+html:not(.m) .ch-pick { opacity: 1; cursor: default; }
 html:not(.m) .ch-list .txt { max-height: none; opacity: 1; margin-top: 4px; }
 html:not(.m) .ch-stage { height: auto; }
 html:not(.m) .ch .ch-stage img { position: static; transform: none; opacity: 1; filter: none; max-height: 60vh; display: block; margin: 0 auto; }
 html:not(.m) .ch .ch-stage img ~ img { display: none; }
-html:not(.m) .reel .pin { padding-block: 80px; }
-html:not(.m) .reel figure { width: min(78vw, 720px); }
-html:not(.m) .reel .track { width: auto; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 12px; }
-html:not(.m) .reel figure { scroll-snap-align: center; }
-html:not(.m) .reel .bar { display: none; }
 @media (max-width: 900px) { html:not(.m) .ch { grid-template-columns: minmax(0, 1fr); gap: 24px; } html:not(.m) .ch-stage { order: -1; } }
 
 /* ---- suite: the number counts up */
 .m .count-up { font-variant-numeric: tabular-nums; }
 
-/* ---- phones */
-@media (max-width: 900px) {
-  .reel figure { width: 82vw; }
+/* ---- phones: the windows come right after the title, inside their own space (they don't drift on phones) */
+@media (max-width: 960px) {
+  .hero .wrap > div:first-child { display: contents; }
+  .hero .wrap { gap: 0; }
+  .hero .label { order: 1; } .hero h1 { order: 2; } .hero .stack { order: 3; margin: 30px 0 34px; }
+  .hero .lede { order: 4; margin-top: 0; } .hero .chips { order: 5; } .hero .ctas { order: 6; }
 }
 
-/* ---- people who asked for less motion get the normal page */
-@media (prefers-reduced-motion: reduce) {
-  .scroll-bar { display: none; }
-}
-.reel h2.big { font-size: var(--step-3); text-transform: uppercase; letter-spacing: .04em; }
+/* ================================================================== mode cards (plugin pages' SCREENS)
+   One card at a time; the arrows (or a swipe, or the arrow keys) flip to the next one. Click the picture
+   for the full size. Without JS the cards are simply listed one under another. */
+.flip { margin-top: 30px; position: relative; }
+.flip.js .flip-stage { transition: height .45s cubic-bezier(.3,.7,.2,1); }
+.flip.js .flip-stage { display: grid; align-items: start; perspective: 1800px; }
+.flip.js .gal-item { grid-area: 1 / 1; backface-visibility: hidden; transform-origin: 50% 50%; visibility: hidden; opacity: 0; transform: rotateY(-70deg) scale(.94);
+  transition: transform .55s cubic-bezier(.3,.7,.2,1), opacity .45s, visibility 0s .55s; }
+.flip.js .gal-item.on { visibility: visible; opacity: 1; transform: none; transition: transform .55s cubic-bezier(.3,.7,.2,1) .08s, opacity .45s .08s, visibility 0s; z-index: 2; }
+.flip.js.back .gal-item:not(.on) { transform: rotateY(70deg) scale(.94); }
+.flip:not(.js) .flip-stage { display: grid; gap: 40px; }
+.flip .gal-item a { position: relative; cursor: zoom-in; }
+.flip .gal-item a::after { content: "+ ZOOM"; position: absolute; right: 12px; bottom: 12px; font-family: var(--display); font-size: .68rem; letter-spacing: .2em; color: #fff;
+  background: rgba(8, 9, 11, .8); border: 1px solid var(--line-2); padding: 5px 8px; border-radius: 3px; opacity: .8; transition: opacity .2s, border-color .2s; }
+.flip .gal-item a:hover::after, .flip .gal-item a:focus-visible::after { opacity: 1; border-color: var(--accent); }
+.flip .gal-item figcaption { max-width: 70ch; }
+.flip-ui { display: none; align-items: center; gap: 18px; margin-top: 18px; }
+.flip.js .flip-ui { display: flex; }
+/* the arrows sit on the picture's left and right edges, halfway down it (site.js sets --ih to its height) */
+.flip-ui .flip-prev, .flip-ui .flip-next { all: unset; box-sizing: border-box; cursor: pointer; position: absolute; z-index: 5; top: calc(var(--ih, 300px) / 2 - 26px);
+  width: 52px; height: 52px; display: grid; place-items: center; border: 1px solid var(--line-2); border-radius: 50%;
+  color: #fff; background: rgba(10, 11, 13, .82); backdrop-filter: blur(4px); box-shadow: 0 8px 24px rgba(0,0,0,.5); transition: border-color .2s, background .2s, transform .15s, top .45s; }
+.flip-ui .flip-prev { left: -26px; } .flip-ui .flip-next { right: -26px; }
+.flip-ui .flip-prev:hover, .flip-ui .flip-next:hover, .flip-ui .flip-prev:focus-visible, .flip-ui .flip-next:focus-visible { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.flip-ui .flip-prev:active, .flip-ui .flip-next:active { transform: scale(.94); }
+.flip-ui svg { width: 22px; height: 22px; }
+.flip-count { font-family: var(--display); font-size: .78rem; letter-spacing: .2em; color: var(--steel); }
+.flip-count b { color: #fff; font-weight: 600; }
+.flip-dots { display: flex; gap: 6px; flex-wrap: wrap; }
+.flip-dots button { all: unset; cursor: pointer; width: 22px; height: 3px; padding: 8px 0; background: var(--line-2) content-box; transition: width .3s; }
+.flip-dots button.on { background-color: var(--accent); width: 36px; }
+.flip-dots button:hover { background-color: var(--silver); }
+@media (max-width: 1340px) { .flip-ui .flip-prev { left: 10px; } .flip-ui .flip-next { right: 10px; } }
+@media (max-width: 760px) { .flip-ui .flip-prev, .flip-ui .flip-next { width: 42px; height: 42px; top: calc(var(--ih, 200px) / 2 - 21px); } .flip-ui .flip-prev { left: 6px; } .flip-ui .flip-next { right: 6px; } }
+@media (prefers-reduced-motion: reduce) { .flip.js .gal-item, .flip.js .gal-item.on { transition: opacity .2s, visibility 0s; transform: none !important; } }
+
+/* ---- people who asked for less motion: no heat bar */
+@media (prefers-reduced-motion: reduce) { .scroll-bar { display: none; } }

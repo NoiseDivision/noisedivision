@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111214'/%3E%3Crect x='8' y='11' width='16' height='10' fill='none' stroke='%23c6c8cc' stroke-width='2'/%3E%3Cline x1='2' y1='16' x2='30' y2='16' stroke='%23ff3038' stroke-width='2.4'/%3E%3C/svg%3E">
 <link rel="preload" href="../../assets/fonts/chakra-petch-bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/site.css?v=dc80863f">
+<link rel="stylesheet" href="../../assets/site.css?v=8c51c4ff">
 <style>:root { --accent: #ff3d8b; --on-accent: #ffffff; }</style>
 <script type="application/ld+json">
 {
@@ -87,7 +87,6 @@
  ]
 }
 </script>
-<script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("m")</script>
 </head>
 <body data-page="vitals">
 <a class="skip" href="#main">Skip to content</a>
@@ -252,26 +251,33 @@
     </div>
   </section>
 
-  <section class="sec reel" id="screens" aria-labelledby="gl-title">
-    <div class="pin">
-      <div class="head"><div><p class="label">Screens</p><h2 id="gl-title">Every mode, every view</h2>
-        <p class="lead">What VITALS looks like as you switch it around. Click a picture to see it full size.</p></div>
-        <span class="count">6 screens · click to zoom</span></div>
-      <div class="track">
-        <figure class="gal-item"><a href="../../img/gallery/vitals-mixing.webp" aria-label="MIXING: full size"><img src="../../img/gallery/vitals-mixing.webp" alt="VITALS: MIXING. The waveform, loudness with streaming, the spectrum, the stereo image, the oscilloscope, VU meters and true peak." width="1600" height="983" loading="lazy" decoding="async"></a>
-          <figcaption><h3>MIXING</h3><p>The waveform, loudness with streaming, the spectrum, the stereo image, the oscilloscope, VU meters and true peak.</p></figcaption></figure>
-        <figure class="gal-item"><a href="../../img/gallery/vitals-spectral.webp" aria-label="SPECTRAL: full size"><img src="../../img/gallery/vitals-spectral.webp" alt="VITALS: SPECTRAL. A tall spectrogram, the spectrum, the key with its Camelot code, the waveform and loudness." width="1600" height="983" loading="lazy" decoding="async"></a>
-          <figcaption><h3>SPECTRAL</h3><p>A tall spectrogram, the spectrum, the key with its Camelot code, the waveform and loudness.</p></figcaption></figure>
-        <figure class="gal-item"><a href="../../img/gallery/vitals-low-end.webp" aria-label="LOW END: full size"><img src="../../img/gallery/vitals-low-end.webp" alt="VITALS: LOW END. BASS TUNER (is the bass note in the key), CLASH (the kick over the bass), the spectrum, the waveform and the stereo bands." width="1600" height="983" loading="lazy" decoding="async"></a>
-          <figcaption><h3>LOW END</h3><p>BASS TUNER (is the bass note in the key), CLASH (the kick over the bass), the spectrum, the waveform and the stereo bands.</p></figcaption></figure>
-        <figure class="gal-item"><a href="../../img/gallery/vitals-stereo-check.webp" aria-label="STEREO CHECK: full size"><img src="../../img/gallery/vitals-stereo-check.webp" alt="VITALS: STEREO CHECK. The stereo image, the phosphor scope, what mono would cost by band, the stereo bands and the oscilloscope." width="1600" height="983" loading="lazy" decoding="async"></a>
-          <figcaption><h3>STEREO CHECK</h3><p>The stereo image, the phosphor scope, what mono would cost by band, the stereo bands and the oscilloscope.</p></figcaption></figure>
-        <figure class="gal-item"><a href="../../img/gallery/vitals-streaming.webp" aria-label="STREAMING: full size"><img src="../../img/gallery/vitals-streaming.webp" alt="VITALS: STREAMING. Loudness and what streaming does with it, true peak, dynamics, how it translates to phone, laptop, earbuds, car and club, tonal balance and the technical checks." width="1600" height="983" loading="lazy" decoding="async"></a>
-          <figcaption><h3>STREAMING</h3><p>Loudness and what streaming does with it, true peak, dynamics, how it translates to phone, laptop, earbuds, car and club, tonal balance and the technical checks.</p></figcaption></figure>
-        <figure class="gal-item"><a href="../../img/gallery/vitals-mix-doctor.webp" aria-label="MIX DOCTOR: full size"><img src="../../img/gallery/vitals-mix-doctor.webp" alt="VITALS: MIX DOCTOR. The beat grid, the pump, the sub cone, a stereo spectrogram, mud and harshness, and the tails between the hits." width="1600" height="983" loading="lazy" decoding="async"></a>
-          <figcaption><h3>MIX DOCTOR</h3><p>The beat grid, the pump, the sub cone, a stereo spectrogram, mud and harshness, and the tails between the hits.</p></figcaption></figure>
+  <section class="sec" id="screens" aria-labelledby="gl-title">
+    <div class="wrap">
+      <p class="label">Screens</p>
+      <h2 id="gl-title">Every mode, every view</h2>
+      <p class="lead">What VITALS looks like as you switch it around. Use the arrows to flip through, click a picture to see it full size.</p>
+      <div class="flip" aria-roledescription="carousel" aria-label="VITALS screens">
+        <div class="flip-stage">
+          <figure class="gal-item on"><a href="../../img/gallery/vitals-mixing.webp" aria-label="MIXING: full size"><img src="../../img/gallery/vitals-mixing.webp" alt="VITALS: MIXING. The waveform, loudness with streaming, the spectrum, the stereo image, the oscilloscope, VU meters and true peak." width="1600" height="983" loading="eager" decoding="async"></a>
+            <figcaption><h3>MIXING</h3><p>The waveform, loudness with streaming, the spectrum, the stereo image, the oscilloscope, VU meters and true peak.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/vitals-spectral.webp" aria-label="SPECTRAL: full size"><img src="../../img/gallery/vitals-spectral.webp" alt="VITALS: SPECTRAL. A tall spectrogram, the spectrum, the key with its Camelot code, the waveform and loudness." width="1600" height="983" loading="lazy" decoding="async"></a>
+            <figcaption><h3>SPECTRAL</h3><p>A tall spectrogram, the spectrum, the key with its Camelot code, the waveform and loudness.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/vitals-low-end.webp" aria-label="LOW END: full size"><img src="../../img/gallery/vitals-low-end.webp" alt="VITALS: LOW END. BASS TUNER (is the bass note in the key), CLASH (the kick over the bass), the spectrum, the waveform and the stereo bands." width="1600" height="983" loading="lazy" decoding="async"></a>
+            <figcaption><h3>LOW END</h3><p>BASS TUNER (is the bass note in the key), CLASH (the kick over the bass), the spectrum, the waveform and the stereo bands.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/vitals-stereo-check.webp" aria-label="STEREO CHECK: full size"><img src="../../img/gallery/vitals-stereo-check.webp" alt="VITALS: STEREO CHECK. The stereo image, the phosphor scope, what mono would cost by band, the stereo bands and the oscilloscope." width="1600" height="983" loading="lazy" decoding="async"></a>
+            <figcaption><h3>STEREO CHECK</h3><p>The stereo image, the phosphor scope, what mono would cost by band, the stereo bands and the oscilloscope.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/vitals-streaming.webp" aria-label="STREAMING: full size"><img src="../../img/gallery/vitals-streaming.webp" alt="VITALS: STREAMING. Loudness and what streaming does with it, true peak, dynamics, how it translates to phone, laptop, earbuds, car and club, tonal balance and the technical checks." width="1600" height="983" loading="lazy" decoding="async"></a>
+            <figcaption><h3>STREAMING</h3><p>Loudness and what streaming does with it, true peak, dynamics, how it translates to phone, laptop, earbuds, car and club, tonal balance and the technical checks.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/vitals-mix-doctor.webp" aria-label="MIX DOCTOR: full size"><img src="../../img/gallery/vitals-mix-doctor.webp" alt="VITALS: MIX DOCTOR. The beat grid, the pump, the sub cone, a stereo spectrogram, mud and harshness, and the tails between the hits." width="1600" height="983" loading="lazy" decoding="async"></a>
+            <figcaption><h3>MIX DOCTOR</h3><p>The beat grid, the pump, the sub cone, a stereo spectrogram, mud and harshness, and the tails between the hits.</p></figcaption></figure>
+        </div>
+        <div class="flip-ui">
+          <button type="button" class="flip-prev" aria-label="Previous screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <span class="flip-count" aria-live="polite"><b>1</b> / 6</span>
+          <button type="button" class="flip-next" aria-label="Next screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+          <span class="flip-dots"></span>
+        </div>
       </div>
-      <div class="bar"><i></i></div>
     </div>
   </section>
 
@@ -576,7 +582,7 @@
         <article class="card" style="--c:#f64438">
           <div class="stage"><img src="../../img/sauce.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
           <div class="body">
-            <p class="label kind">Every ingredient tastes</p>
+            <p class="label kind">Mix balancer</p>
             <h3><a href="../../plugins/sauce/">SAUCE</a></h3>
             
             
@@ -689,6 +695,6 @@
     </div>
   </div>
 </footer>
-<script src="../../assets/site.js?v=31ee78b3" defer></script>
+<script src="../../assets/site.js?v=c104dae4" defer></script>
 </body>
 </html>

@@ -22,7 +22,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111214'/%3E%3Crect x='8' y='11' width='16' height='10' fill='none' stroke='%23c6c8cc' stroke-width='2'/%3E%3Cline x1='2' y1='16' x2='30' y2='16' stroke='%23ff3038' stroke-width='2.4'/%3E%3C/svg%3E">
 <link rel="preload" href="../../assets/fonts/chakra-petch-bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/site.css?v=dc80863f">
+<link rel="stylesheet" href="../../assets/site.css?v=8c51c4ff">
 <style>:root { --accent: #ff7138; --on-accent: #0c0d0f; }</style>
 <script type="application/ld+json">
 {
@@ -87,7 +87,6 @@
  ]
 }
 </script>
-<script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("m")</script>
 </head>
 <body data-page="shrapnel">
 <a class="skip" href="#main">Skip to content</a>
@@ -218,26 +217,33 @@
     </div>
   </section>
 
-  <section class="sec reel" id="screens" aria-labelledby="gl-title">
-    <div class="pin">
-      <div class="head"><div><p class="label">Screens</p><h2 id="gl-title">Every mode, every view</h2>
-        <p class="lead">What SHRAPNEL looks like as you switch it around. Click a picture to see it full size.</p></div>
-        <span class="count">6 screens · click to zoom</span></div>
-      <div class="track">
-        <figure class="gal-item"><a href="../../img/gallery/shrapnel-harmonics.webp" aria-label="HARMONICS: full size"><img src="../../img/gallery/shrapnel-harmonics.webp" alt="SHRAPNEL: HARMONICS. Adds 2nd to 8th harmonics to every tone, at its exact pitch. Thick and warm, but chords stay clean (no intermodulation) and nothing folds back as aliasing. CHARACTER goes from even (warm, tube) to odd (hard, buzzy)." width="1600" height="1047" loading="lazy" decoding="async"></a>
-          <figcaption><h3>HARMONICS</h3><p>Adds 2nd to 8th harmonics to every tone, at its exact pitch. Thick and warm, but chords stay clean (no intermodulation) and nothing folds back as aliasing. CHARACTER goes from even (warm, tube) to odd (hard, buzzy).</p></figcaption></figure>
-        <figure class="gal-item"><a href="../../img/gallery/shrapnel-clip.webp" aria-label="CLIP: full size"><img src="../../img/gallery/shrapnel-clip.webp" alt="SHRAPNEL: CLIP. Flattens the spectrum: quiet partials and noise are pulled up to meet the loud ones. Aggressive and in your face. CHARACTER goes from tight (keeps the shape of the sound) to flat (a wall of grit)." width="1600" height="1047" loading="lazy" decoding="async"></a>
-          <figcaption><h3>CLIP</h3><p>Flattens the spectrum: quiet partials and noise are pulled up to meet the loud ones. Aggressive and in your face. CHARACTER goes from tight (keeps the shape of the sound) to flat (a wall of grit).</p></figcaption></figure>
-        <figure class="gal-item"><a href="../../img/gallery/shrapnel-crush.webp" aria-label="CRUSH: full size"><img src="../../img/gallery/shrapnel-crush.webp" alt="SHRAPNEL: CRUSH. A spectral bitcrusher. Levels snap to coarse steps and neighbouring frequencies merge into blocks: steppy, robotic, lo-fi, without the usual aliasing whistle." width="1600" height="1047" loading="lazy" decoding="async"></a>
-          <figcaption><h3>CRUSH</h3><p>A spectral bitcrusher. Levels snap to coarse steps and neighbouring frequencies merge into blocks: steppy, robotic, lo-fi, without the usual aliasing whistle.</p></figcaption></figure>
-        <figure class="gal-item"><a href="../../img/gallery/shrapnel-smear.webp" aria-label="SMEAR: full size"><img src="../../img/gallery/shrapnel-smear.webp" alt="SHRAPNEL: SMEAR. Frequencies are held and blurred over time: washed-out, broken-tape and reverb-like textures. CHARACTER sets how far it also blurs across frequency." width="1600" height="1047" loading="lazy" decoding="async"></a>
-          <figcaption><h3>SMEAR</h3><p>Frequencies are held and blurred over time: washed-out, broken-tape and reverb-like textures. CHARACTER sets how far it also blurs across frequency.</p></figcaption></figure>
-        <figure class="gal-item"><a href="../../img/gallery/shrapnel-scramble.webp" aria-label="SCRAMBLE: full size"><img src="../../img/gallery/shrapnel-scramble.webp" alt="SHRAPNEL: SCRAMBLE. Randomises the phases: breathy and whispery at first, then noise shaped like the sound. CHARACTER also gates frequencies at random for a sparkly, glitchy texture." width="1600" height="1047" loading="lazy" decoding="async"></a>
-          <figcaption><h3>SCRAMBLE</h3><p>Randomises the phases: breathy and whispery at first, then noise shaped like the sound. CHARACTER also gates frequencies at random for a sparkly, glitchy texture.</p></figcaption></figure>
-        <figure class="gal-item"><a href="../../img/gallery/shrapnel-warp.webp" aria-label="WARP: full size"><img src="../../img/gallery/shrapnel-warp.webp" alt="SHRAPNEL: WARP. Shifts the spectrum up and stretches or squeezes it, so harmonics stop lining up: metallic, bell-like, like ring modulation but smoother. CHARACTER: squeeze (left), shift only (middle), stretch (right)." width="1600" height="1047" loading="lazy" decoding="async"></a>
-          <figcaption><h3>WARP</h3><p>Shifts the spectrum up and stretches or squeezes it, so harmonics stop lining up: metallic, bell-like, like ring modulation but smoother. CHARACTER: squeeze (left), shift only (middle), stretch (right).</p></figcaption></figure>
+  <section class="sec" id="screens" aria-labelledby="gl-title">
+    <div class="wrap">
+      <p class="label">Screens</p>
+      <h2 id="gl-title">Every mode, every view</h2>
+      <p class="lead">What SHRAPNEL looks like as you switch it around. Use the arrows to flip through, click a picture to see it full size.</p>
+      <div class="flip" aria-roledescription="carousel" aria-label="SHRAPNEL screens">
+        <div class="flip-stage">
+          <figure class="gal-item on"><a href="../../img/gallery/shrapnel-harmonics.webp" aria-label="HARMONICS: full size"><img src="../../img/gallery/shrapnel-harmonics.webp" alt="SHRAPNEL: HARMONICS. Adds 2nd to 8th harmonics to every tone, at its exact pitch. Thick and warm, but chords stay clean (no intermodulation) and nothing folds back as aliasing. CHARACTER goes from even (warm, tube) to odd (hard, buzzy)." width="1600" height="1047" loading="eager" decoding="async"></a>
+            <figcaption><h3>HARMONICS</h3><p>Adds 2nd to 8th harmonics to every tone, at its exact pitch. Thick and warm, but chords stay clean (no intermodulation) and nothing folds back as aliasing. CHARACTER goes from even (warm, tube) to odd (hard, buzzy).</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/shrapnel-clip.webp" aria-label="CLIP: full size"><img src="../../img/gallery/shrapnel-clip.webp" alt="SHRAPNEL: CLIP. Flattens the spectrum: quiet partials and noise are pulled up to meet the loud ones. Aggressive and in your face. CHARACTER goes from tight (keeps the shape of the sound) to flat (a wall of grit)." width="1600" height="1047" loading="lazy" decoding="async"></a>
+            <figcaption><h3>CLIP</h3><p>Flattens the spectrum: quiet partials and noise are pulled up to meet the loud ones. Aggressive and in your face. CHARACTER goes from tight (keeps the shape of the sound) to flat (a wall of grit).</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/shrapnel-crush.webp" aria-label="CRUSH: full size"><img src="../../img/gallery/shrapnel-crush.webp" alt="SHRAPNEL: CRUSH. A spectral bitcrusher. Levels snap to coarse steps and neighbouring frequencies merge into blocks: steppy, robotic, lo-fi, without the usual aliasing whistle." width="1600" height="1047" loading="lazy" decoding="async"></a>
+            <figcaption><h3>CRUSH</h3><p>A spectral bitcrusher. Levels snap to coarse steps and neighbouring frequencies merge into blocks: steppy, robotic, lo-fi, without the usual aliasing whistle.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/shrapnel-smear.webp" aria-label="SMEAR: full size"><img src="../../img/gallery/shrapnel-smear.webp" alt="SHRAPNEL: SMEAR. Frequencies are held and blurred over time: washed-out, broken-tape and reverb-like textures. CHARACTER sets how far it also blurs across frequency." width="1600" height="1047" loading="lazy" decoding="async"></a>
+            <figcaption><h3>SMEAR</h3><p>Frequencies are held and blurred over time: washed-out, broken-tape and reverb-like textures. CHARACTER sets how far it also blurs across frequency.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/shrapnel-scramble.webp" aria-label="SCRAMBLE: full size"><img src="../../img/gallery/shrapnel-scramble.webp" alt="SHRAPNEL: SCRAMBLE. Randomises the phases: breathy and whispery at first, then noise shaped like the sound. CHARACTER also gates frequencies at random for a sparkly, glitchy texture." width="1600" height="1047" loading="lazy" decoding="async"></a>
+            <figcaption><h3>SCRAMBLE</h3><p>Randomises the phases: breathy and whispery at first, then noise shaped like the sound. CHARACTER also gates frequencies at random for a sparkly, glitchy texture.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/shrapnel-warp.webp" aria-label="WARP: full size"><img src="../../img/gallery/shrapnel-warp.webp" alt="SHRAPNEL: WARP. Shifts the spectrum up and stretches or squeezes it, so harmonics stop lining up: metallic, bell-like, like ring modulation but smoother. CHARACTER: squeeze (left), shift only (middle), stretch (right)." width="1600" height="1047" loading="lazy" decoding="async"></a>
+            <figcaption><h3>WARP</h3><p>Shifts the spectrum up and stretches or squeezes it, so harmonics stop lining up: metallic, bell-like, like ring modulation but smoother. CHARACTER: squeeze (left), shift only (middle), stretch (right).</p></figcaption></figure>
+        </div>
+        <div class="flip-ui">
+          <button type="button" class="flip-prev" aria-label="Previous screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <span class="flip-count" aria-live="polite"><b>1</b> / 6</span>
+          <button type="button" class="flip-next" aria-label="Next screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+          <span class="flip-dots"></span>
+        </div>
       </div>
-      <div class="bar"><i></i></div>
     </div>
   </section>
 
@@ -490,7 +496,7 @@
         <article class="card" style="--c:#f64438">
           <div class="stage"><img src="../../img/sauce.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
           <div class="body">
-            <p class="label kind">Every ingredient tastes</p>
+            <p class="label kind">Mix balancer</p>
             <h3><a href="../../plugins/sauce/">SAUCE</a></h3>
             
             
@@ -612,6 +618,6 @@
     </div>
   </div>
 </footer>
-<script src="../../assets/site.js?v=31ee78b3" defer></script>
+<script src="../../assets/site.js?v=c104dae4" defer></script>
 </body>
 </html>

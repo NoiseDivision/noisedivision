@@ -14,7 +14,7 @@ import html
 import json
 import pathlib
 
-from content import (SITE, PLUGINS, INSTALL_WIN, INSTALL_MAC, REQUIREMENTS, DAW_RESCAN, TROUBLE_COMMON, for_plugin, JOBS, REEL)
+from content import (SITE, PLUGINS, INSTALL_WIN, INSTALL_MAC, REQUIREMENTS, DAW_RESCAN, TROUBLE_COMMON, for_plugin, JOBS)
 
 # before/after audio, written by tools/render/demos.py (pages build without it, just with no player)
 _demos_file = pathlib.Path(__file__).resolve().parent / "demos.json"
@@ -91,8 +91,7 @@ def head(R, *, title, desc, path, image, image_w=1200, image_h=630, ld=None, og_
 <link rel="preload" href="{R}assets/fonts/chakra-petch-bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{R}assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{R}assets/site.css?v={CSS_V}">
-{style}{ld_html}<script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("m")</script>
-</head>
+{style}{ld_html}</head>
 """
 
 
@@ -262,10 +261,6 @@ def write(path, text):
 
 
 # ------------------------------------------------------------------ home
-# gallery image heights by file (all 1600 wide), for the reel
-GAL_H = {g[0]: g[2] for p in PLUGINS for g in p.get("gallery", [])}
-
-
 def jobs_sec(R):
     # the plugins by job: one screen stays pinned while the page scrolls through the jobs, and inside each job through its
     # plugins one by one (site.js sets the section's height and picks what's on). Without JS / with reduced motion: see site.css
@@ -276,7 +271,7 @@ def jobs_sec(R):
     n, arts = len(JOBS), []
     for i, (job, title, lead, col, items) in enumerate(JOBS):
         rows = "".join(
-            f'<li style="--c:{by[s]["accent"]}"><a href="{R}plugins/{s}/"><b>{by[s]["name"]}</b><span class="kind">{esc(by[s]["kind"])}</span><span class="txt">{esc(line)}</span></a></li>'
+            f'<li style="--c:{by[s]["accent"]}"><button type="button" class="ch-pick"><b>{by[s]["name"]}</b><span class="kind">{esc(by[s]["kind"])}</span></button><p class="txt">{esc(line)} <a href="{R}plugins/{s}/">Open {by[s]["name"]} →</a></p></li>'
             for s, line in items)
         imgs = "".join(
             f'<img src="{R}img/{by[s]["img"]}" alt="{by[s]["name"]}" width="{by[s]["w"]}" height="{by[s]["h"]}" loading="lazy" decoding="async" style="--c:{by[s]["accent"]}">'
@@ -294,27 +289,6 @@ def jobs_sec(R):
       <div class="ch-wrap">
 {body}
       </div>
-    </div>
-  </section>"""
-
-
-def reel_sec(R):
-    # a sideways reel of modes, moved by scrolling down (site.js); a plain swipeable row without JS / with reduced motion
-    by = {p["slug"]: p for p in PLUGINS}
-    names = []
-    for s, _, _ in REEL:
-        if by[s]["name"] not in names:
-            names.append(by[s]["name"])
-    figs = "\n".join(
-        f'        <figure class="gal-item" style="--c:{by[s]["accent"]}"><a href="{R}img/gallery/{f}" aria-label="{by[s]["name"]} {m}: full size"><img src="{R}img/gallery/{f}" alt="{by[s]["name"]} in {m} mode" width="1600" height="{GAL_H.get(f, 1000)}" loading="lazy" decoding="async"></a><figcaption><b>{by[s]["name"]}</b> · {m}</figcaption></figure>'
-        for s, m, f in REEL)
-    return f"""<section class="reel" aria-labelledby="re-title">
-    <div class="pin">
-      <div class="head"><div><p class="label">Every mode</p><h2 id="re-title" class="big">One plugin, many voices</h2></div><span class="count">{" · ".join(names)} · {len(REEL)} modes · click to zoom</span></div>
-      <div class="track">
-{figs}
-      </div>
-      <div class="bar"><i></i></div>
     </div>
   </section>"""
 
@@ -339,6 +313,8 @@ def build_home():
     page = head(R, title="Noise Division | Free VST3 & AU Plugins for Windows and macOS",
                 desc=f"{words} free audio plugins for producers who push their mixes hard: {kinds_txt}. VST3, AU and standalone for Windows and macOS.",
                 path="", image="img/share.jpg", ld=ld)
+    # the home page's scroll motion: mark <html> before anything draws (site.js takes it off again if it can't run)
+    page = page.replace("</head>", '<script>document.documentElement.classList.add("m")</script>\n</head>', 1)
     page += header(R, "home")
     page += f"""
 <main id="main">
@@ -382,8 +358,6 @@ def build_home():
       </div>
     </div>
   </section>
-
-  {reel_sec(R)}
 
   {suite_block(R, words)}
 
@@ -540,23 +514,31 @@ def spotlight_sec(p, sp=None):
 
 
 def gallery_sec(R, p):
-    # the plugin's modes and views as a reel of cards: scrolling down slides them sideways (site.js), without JS or with
-    # reduced motion a row you swipe. Click a card: the full size (site.js lightbox)
+    # the plugin's modes and views as cards: one at a time, the arrows flip to the next (site.js); click a picture
+    # for the full size (site.js lightbox). Without JS the cards are listed one under another
     g = p.get("gallery")
     if not g: return ""
-    items = "\n        ".join(
-        f'''<figure class="gal-item"><a href="{R}img/gallery/{f}" aria-label="{esc(t)}: full size"><img src="{R}img/gallery/{f}" alt="{esc(p['name'])}: {esc(t)}. {esc(strip_tags(c))}" width="{w}" height="{h}" loading="lazy" decoding="async"></a>
-          <figcaption><h3>{esc(t)}</h3><p>{c}</p></figcaption></figure>''' for f, w, h, t, c in g)
+    items = "\n          ".join(
+        f'''<figure class="gal-item{' on' if k == 0 else ''}"><a href="{R}img/gallery/{f}" aria-label="{esc(t)}: full size"><img src="{R}img/gallery/{f}" alt="{esc(p['name'])}: {esc(t)}. {esc(strip_tags(c))}" width="{w}" height="{h}" loading="{'eager' if k == 0 else 'lazy'}" decoding="async"></a>
+            <figcaption><h3>{esc(t)}</h3><p>{c}</p></figcaption></figure>''' for k, (f, w, h, t, c) in enumerate(g))
+    arrow = lambda d: f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{d}"/></svg>'
     return f"""
-  <section class="sec reel" id="screens" aria-labelledby="gl-title">
-    <div class="pin">
-      <div class="head"><div><p class="label">Screens</p><h2 id="gl-title">{esc(p.get("gallery_title", "Every mode, every view"))}</h2>
-        <p class="lead">{p.get("gallery_lead", "What " + p["name"] + " looks like as you switch it around. Click a picture to see it full size.")}</p></div>
-        <span class="count">{len(g)} screens · click to zoom</span></div>
-      <div class="track">
-        {items}
+  <section class="sec" id="screens" aria-labelledby="gl-title">
+    <div class="wrap">
+      <p class="label">Screens</p>
+      <h2 id="gl-title">{esc(p.get("gallery_title", "Every mode, every view"))}</h2>
+      <p class="lead">{p.get("gallery_lead", "What " + p["name"] + " looks like as you switch it around. Use the arrows to flip through, click a picture to see it full size.")}</p>
+      <div class="flip" aria-roledescription="carousel" aria-label="{esc(p['name'])} screens">
+        <div class="flip-stage">
+          {items}
+        </div>
+        <div class="flip-ui">
+          <button type="button" class="flip-prev" aria-label="Previous screen">{arrow("M15 18l-6-6 6-6")}</button>
+          <span class="flip-count" aria-live="polite"><b>1</b> / {len(g)}</span>
+          <button type="button" class="flip-next" aria-label="Next screen">{arrow("M9 18l6-6-6-6")}</button>
+          <span class="flip-dots"></span>
+        </div>
       </div>
-      <div class="bar"><i></i></div>
     </div>
   </section>
 """
