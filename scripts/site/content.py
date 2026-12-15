@@ -1829,6 +1829,7 @@ PLUGINS = [
         ("vitals-spectral.webp", 1600, 983, "SPECTRAL", "A tall spectrogram, the spectrum, the key with its Camelot code, the waveform and loudness."),
         ("vitals-low-end.webp", 1600, 983, "LOW END", "BASS TUNER (is the bass note in the key), CLASH (the kick over the bass), the spectrum, the waveform and the stereo bands."),
         ("vitals-stereo-check.webp", 1600, 983, "STEREO CHECK", "The stereo image, the phosphor scope, what mono would cost by band, the stereo bands and the oscilloscope."),
+        ("vitals-reference.webp", 1600, 983, "REFERENCE", "Your mix against a finished master, read by the same engine: tonal balance against the EDM range and the reference, the spectrum with the reference dashed, loudness, dynamics, stereo bands and mud and harshness, each with the reference's numbers beside yours."),
         ("vitals-streaming.webp", 1600, 983, "STREAMING", "Loudness and what streaming does with it, true peak, dynamics, how it translates to phone, laptop, earbuds, car and club, tonal balance and the technical checks."),
         ("vitals-mix-doctor.webp", 1600, 983, "MIX DOCTOR", "The beat grid, the pump, the sub cone, a stereo spectrogram, mud and harshness, and the tails between the hits."),
     ],
