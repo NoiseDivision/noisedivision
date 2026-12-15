@@ -265,17 +265,24 @@ def jobs_sec(R):
     # the plugins by job: one screen stays pinned while the page scrolls through the jobs, and inside each job through its
     # plugins one by one (site.js sets the section's height and picks what's on). Without JS / with reduced motion: see site.css
     by = {p["slug"]: p for p in PLUGINS}
-    listed = [s for *_, items in JOBS for s, _ in items]
+    listed = [it[0] for *_, items in JOBS for it in items if len(it) == 2]   # extra screens (longer rows) don't count
     missing = [p["slug"] for p in PLUGINS if p["slug"] not in listed]
     assert not missing and len(listed) == len(set(listed)), f"content.JOBS: every plugin once; missing {missing}"
+    def row(it):   # (name, kind, line, link, picture, w, h, accent) of one row
+        s, line = it[0], it[1]; p = by[s]
+        if len(it) == 2:
+            return p["name"], p["kind"], line, f"{R}plugins/{s}/", f"{R}img/{p['img']}", p["w"], p["h"], p["accent"], f"Open {p['name']} →"
+        name, img, w, h, anchor = it[2:]
+        return name, f"{p['name']} view", line, f"{R}plugins/{s}/#{anchor}", f"{R}img/{img}", w, h, p["accent"], f"See it on {p['name']}'s page →"
     n, arts = len(JOBS), []
     for i, (job, title, lead, col, items) in enumerate(JOBS):
+        rs = [row(it) for it in items]
         rows = "".join(
-            f'<li style="--c:{by[s]["accent"]}"><button type="button" class="ch-pick"><b>{by[s]["name"]}</b><span class="kind">{esc(by[s]["kind"])}</span></button><p class="txt">{esc(line)} <a href="{R}plugins/{s}/">Open {by[s]["name"]} →</a></p></li>'
-            for s, line in items)
+            f'<li style="--c:{acc}"><button type="button" class="ch-pick"><b>{name}</b><span class="kind">{esc(kind)}</span></button><p class="txt">{esc(line)} <a href="{link}">{more}</a></p></li>'
+            for name, kind, line, link, _, _, _, acc, more in rs)
         imgs = "".join(
-            f'<img src="{R}img/{by[s]["img"]}" alt="{by[s]["name"]}" width="{by[s]["w"]}" height="{by[s]["h"]}" loading="lazy" decoding="async" style="--c:{by[s]["accent"]}">'
-            for s, _ in items)
+            f'<img src="{img}" alt="{name}" width="{w}" height="{h}" loading="lazy" decoding="async" style="--c:{acc}">'
+            for name, _, _, _, img, w, h, acc, _ in rs)
         arts.append(f"""        <article class="ch" style="--cc:{col}" data-n="{len(items)}">
           <div class="ch-txt"><p class="ch-k"><span>{i + 1:02d}</span> / {n:02d} · {job}</p><h2>{title}</h2><p class="ch-lead">{lead}</p><ol class="ch-list">{rows}</ol></div>
           <div class="ch-stage">{imgs}</div>

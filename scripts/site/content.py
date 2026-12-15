@@ -3126,8 +3126,8 @@ JOBS = [
         ("hazmat", "Punch, crisp top and air for a drum bus, with zero latency."),
     ]),
     ("Low end", "Kick and bass, in sync", "Let the kick and the bass share the bottom instead of fighting over it.", "#3d9bff", [
-        ("bassyncer", "Stacked basses that move as one, lined up where they meet."),
         ("chainr", "Shape-based sidechain ducking: sync, MIDI, audio or a map of your drums."),
+        ("bassyncer", "Stacked basses that move as one, lined up where they meet."),
     ]),
     ("Heat", "Saturation and distortion", "From warm tape to torn speakers.", "#ff4fd8", [
         ("fever", "Five analog circuits on one TEMPERATURE knob."),
@@ -3137,13 +3137,16 @@ JOBS = [
         ("dark", "One knob: darker, heavier, warmer drums and bass."),
     ]),
     ("Mixing", "Shape and balance", "EQ, glue and balance, so every part has its place.", "#2ee6d6", [
-        ("alloy", "Classic tube, British and American EQ curves, plus digital tricks."),
-        ("solid", "Console bus glue, level-matched, with a punch meter."),
         ("sauce", "The tracks that must be heard get room, only where they clash."),
+        ("solid", "Console bus glue, level-matched, with a punch meter."),
+        ("alloy", "Classic tube, British and American EQ curves, plus digital tricks."),
         ("spectrakill", "Harsh peaks and resonances pushed down only where they poke out."),
         ("transplant", "Match EQ that matches your drop to the reference's drop."),
     ]),
     ("Metering", "See what you hear", "Check the mix and the master before anyone else hears it.", "#ff3d8b", [
         ("vitals", "Every meter a mix needs on one screen, plus a strip on your monitor's edge."),
+        ("vitals", "Spectrum and spectrogram: see where the energy sits and how it moves.", "SPECTRAL", "gallery/vitals-spectral.webp", 1600, 983, "screens"),
+        ("vitals", "Every peak of the track on one map: what will hit the limiter, before it does.", "PEAKMAP", "vitals-peakmap.webp", 2800, 1720, "sp-peakmap"),
+        ("vitals", "Meters as thin strips along your screen's edge, always in sight while you work.", "STRIPS", "../video/vitals/strips-poster.webp", 1600, 682, "sp-strip"),
     ]),
 ]
