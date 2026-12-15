@@ -508,7 +508,7 @@ html.lb-open { overflow: hidden; }
 .ch-list .txt { padding-left: 18px; font-size: .9rem; color: var(--silver); line-height: 1.45; max-height: 0; overflow: hidden; opacity: 0; transition: max-height .45s, opacity .35s, margin .45s; }
 .ch-list li.on .ch-pick { opacity: 1; border-color: var(--c); background: linear-gradient(90deg, color-mix(in srgb, var(--c) 14%, transparent), transparent 70%); }
 .ch-list li.on b { color: var(--c); }
-.ch-list li.on .txt { max-height: 5em; opacity: 1; margin-top: 4px; }
+.ch-list li.on .txt { max-height: 8em; opacity: 1; margin-top: 4px; }
 .ch-pick:hover, .ch-pick:focus-visible { opacity: 1; }
 .ch-pick:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
 /* pictures: a deck. The active plugin in front, the next ones waiting behind it, the ones done thrown up and away */

@@ -1896,7 +1896,7 @@ PLUGINS = [
             "Pick one of the 12 factory strips, or build your own: add any of the 20 visuals, drop one on another to swap them, drop one low on another to stack them, drag the lines between them to resize. One palette colours the whole strip (VITALS, MAGMA, MATRIX, TOXIC, HAZARD and fifteen more), and your strips are saved for every project.",
             "On Windows the strip can be a toolbar: it reserves its edge like the taskbar does, so maximised windows end where it starts. Elsewhere it floats over your windows, solid or see-through.",
         ],
-        "videos": ["video/vitals/strips.mp4"], "video_size": (1600, 682), "video_mobile": ("video/vitals/strips-mobile.mp4", "video/vitals/strips-poster-mobile.webp", 720, 1228),
+        "videos": ["video/vitals/strips.mp4"], "video_size": (1600, 682), "video_mobile": ("video/vitals/strips-phone.mp4", "video/vitals/strips-poster-phone.webp", 720, 512),
         "poster": "video/vitals/strips-poster.webp",
         "figure": ("vitals-strip.webp", 1918, 96,
                    "THE STRIP: levels, a coloured waveform, the spectrum against a reference, a goniometer and a heartbeat trace in one thin row",
@@ -3150,7 +3150,7 @@ JOBS = [
     ]),
     ("Metering", "See what you hear", "Check the mix and the master before anyone else hears it.", "#ff3d8b", [
         ("vitals", "Every meter a mix needs on one screen, plus a strip on your monitor's edge."),
-        ("vitals", "Spectrum and spectrogram: see where the energy sits and how it moves.", "SPECTRAL", "gallery/vitals-spectral.webp", 1600, 983, "screens"),
+        ("vitals", "Your mix against a finished track: tonal balance, spectrum, loudness, dynamics and stereo width, the reference beside yours.", "REFERENCE", "gallery/vitals-reference.webp", 1600, 983, "screens"),
         ("vitals", "Every peak of the track on one map: what will hit the limiter, before it does.", "PEAKMAP", "vitals-peakmap.webp", 2800, 1720, "sp-peakmap"),
         ("vitals", "Meters as thin strips along your screen's edge, always in sight while you work.", "STRIPS", "../video/vitals/strips-poster.webp", 1600, 682, "sp-strip"),
     ]),
