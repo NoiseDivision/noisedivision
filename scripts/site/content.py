@@ -3116,6 +3116,11 @@ PLUGINS.sort(key=lambda p: ORDER.index(p["slug"]))
 # The home page walks through these one by one as you scroll: (job, heading, lead, colour, [(plugin, one line)]).
 # Every plugin in PLUGINS should be in exactly one job (build.py checks).
 JOBS = [
+    ("Loudness", "Loud, and still clean", "Clip, limit and finish the master.", "#46f08f", [
+        ("peakslayer", "Shave the peaks so drums and masters sit louder without pumping."),
+        ("snapline", "The last plugin on the master: glue, focus, clip and limit."),
+        ("masterfuse", "A full mastering chain behind one knob."),
+    ]),
     ("Drums", "Drums that hit", "Build the hit, then make the whole bus slam.", "#fff200", [
         ("merge", "Layer up to 8 drum samples into one hit that doesn't fight itself."),
         ("hazmat", "Punch, crisp top and air for a drum bus, with zero latency."),
@@ -3137,11 +3142,6 @@ JOBS = [
         ("sauce", "The tracks that must be heard get room, only where they clash."),
         ("spectrakill", "Harsh peaks and resonances pushed down only where they poke out."),
         ("transplant", "Match EQ that matches your drop to the reference's drop."),
-    ]),
-    ("Loudness", "Loud, and still clean", "Clip, limit and finish the master.", "#46f08f", [
-        ("peakslayer", "Shave the peaks so drums and masters sit louder without pumping."),
-        ("snapline", "The last plugin on the master: glue, focus, clip and limit."),
-        ("masterfuse", "A full mastering chain behind one knob."),
     ]),
     ("Metering", "See what you hear", "Check the mix and the master before anyone else hears it.", "#ff3d8b", [
         ("vitals", "Every meter a mix needs on one screen, plus a strip on your monitor's edge."),
