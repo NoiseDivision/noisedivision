@@ -546,7 +546,7 @@ struct MatchDrawer : public Drawer
     int points = 0; juce::String view, viewName; bool setting = false;
 };
 
-struct SectionsDrawer : public Drawer
+struct SectionsDrawer : public Drawer, private juce::Timer
 {
     SectionsDrawer (TransplantProcessor& p, TpLookAndFeel& l)
         : Drawer (l, "SECTIONS", "EACH PART OF YOUR TRACK MATCHES ITS OWN PART OF THE REFERENCE"), proc (p)
@@ -556,12 +556,35 @@ struct SectionsDrawer : public Drawer
         oneAtt = std::make_unique<juce::ButtonParameterAttachment> (*p.apvts.getParameter ("oneCurve"), one);
         follow.setTooltip ("FOLLOW PLAYHEAD: the curve changes with the section that's playing (by song position), crossfaded. Off: the section you click below is used for the whole song.");
         one.setTooltip ("ONE CURVE FOR ALL: forget the sections, one curve made from the whole track (its loudest half) against the whole reference.");
+        startTimerHz (8);
     }
+    // where a section starts, as time and bar (with the DAW's bar grid from LEARN)
+    juce::String startText (double t) const
+    {
+        const int m = (int) (t / 60.0); const double sec = t - m * 60.0;
+        juce::String s = juce::String (m) + ":" + (sec < 10.0 ? "0" : "") + juce::String (sec, 1);
+        if (barLen > 0.1) s += "  BAR " + juce::String ((int) std::floor ((t - barPhase) / barLen + 1e-6) + 1);
+        return s;
+    }
+    void timerCallback() override
+    {   // NOW: where the DAW's cursor is (what SET takes)
+        const juce::String n = proc.hasPlayTime.load() ? "CURSOR " + startText (proc.playTime.load()) : juce::String ("NO SONG POSITION FROM THE HOST");
+        if (n != nowText) { nowText = n; repaint (0, 0, getWidth(), 40); }
+        if (flashUntil != 0 && juce::Time::getMillisecondCounter() > flashUntil) { flashUntil = 0; repaint(); }
+    }
+    void flash (const juce::String& t) { flashText = t; flashUntil = juce::Time::getMillisecondCounter() + 3500; repaint(); }
     void update (const TransplantProcessor::Snapshot& s)
     {
         juce::StringArray names, ids; for (size_t i = 0; i + 1 < s.views.size(); ++i) { names.add (s.views[i].name); ids.add (s.views[i].id); }
         juce::StringArray refSecs, refSecIds; if (! s.refs.empty()) { refSecs = s.refs[0].sections; refSecIds = s.refs[0].sectionIds; }
         if (names != rowNames || ids != rowIds || refSecs != refNames || refSecIds != refIds) { rowNames = names; rowIds = ids; refNames = refSecs; refIds = refSecIds; build(); }
+        barLen = s.mineLane.barLen; barPhase = s.mineLane.barPhase;
+        for (auto* r : rows)
+        {
+            r->lane = -1;
+            for (int k = 0; k < (int) s.mineLane.secs.size(); ++k) if (s.mineLane.secs[(size_t) k].id == r->id) { r->lane = k; r->t0 = s.mineLane.secs[(size_t) k].t0; }
+            r->set.setEnabled (r->lane > 0);
+        }
         for (int i = 0; i < rows.size() && i < (int) s.views.size(); ++i)
         {
             auto* r = rows[i];
@@ -593,9 +616,22 @@ struct SectionsDrawer : public Drawer
             r->byp.setButtonText ("BYPASS"); styleSeg (r->byp, true); r->byp.setClickingTogglesState (true);
             r->byp.onClick = [this, r] { proc.undo.beginNewTransaction(); proc.setSectionBypass (r->id, r->byp.getToggleState()); };
             r->byp.setTooltip ("No EQ in this section (flat).");
-            addAndMakeVisible (r->box); addAndMakeVisible (r->byp);
+            r->set.setButtonText ("SET"); styleSeg (r->set);
+            r->set.setTooltip ("SET: this section starts where the DAW's cursor is now (the section before it ends there). Move the cursor in your DAW, then click.");
+            r->set.onClick = [this, r]
+            {
+                if (! proc.hasPlayTime.load()) { flash ("THE HOST ISN'T SENDING A SONG POSITION - PRESS PLAY ONCE, THEN SET"); return; }
+                if (r->lane <= 0) return;
+                const auto s = proc.snapshot(); const auto& v = s.mineLane.secs;
+                if (r->lane >= (int) v.size()) return;
+                const double want = proc.playTime.load(), lo = v[(size_t) r->lane - 1].t0 + 2.0, hi = v[(size_t) r->lane].t1 - 2.0;
+                proc.undo.beginNewTransaction();
+                proc.editSections ("MINE", TransplantProcessor::moveEdge, r->lane - 1, want);
+                if (want < lo || want > hi) flash ("THE CURSOR IS PAST THE NEIGHBOURING SECTIONS: " + r->name + " STARTS AS NEAR AS IT CAN (" + startText (juce::jlimit (lo, hi, want)) + ")");
+            };
+            addAndMakeVisible (r->box); addAndMakeVisible (r->byp); addAndMakeVisible (r->set);
         }
-        const int h = 96 + juce::jmax (1, rows.size()) * 30;
+        const int h = 118 + juce::jmax (1, rows.size()) * 30;
         setSize (getWidth(), h);
         resized();
     }
@@ -605,6 +641,7 @@ struct SectionsDrawer : public Drawer
         {
             rows[i]->box.setBounds (150, 42 + i * 30, 200, 24);
             rows[i]->byp.setBounds (getWidth() - 96, 42 + i * 30, 78, 24);
+            rows[i]->set.setBounds (getWidth() - 148, 42 + i * 30, 46, 24);
         }
         const int y = getHeight() - 42;
         follow.setBounds (18, y, 150, 26); one.setBounds (getWidth() - 178, y, 160, 26);
@@ -625,12 +662,21 @@ struct SectionsDrawer : public Drawer
             g.drawText (rows[i]->name, 18, y, 110, 24, juce::Justification::centredLeft);
             g.setColour (dim); g.drawText (juce::String (juce::CharPointer_UTF8 ("\xe2\x86\x92")), 124, y, 20, 24, juce::Justification::centred);
             g.setFont (lnf.body (10.5f)); g.setColour (dim);
-            g.drawText (rows[i]->note.startsWith ("AUTO") ? "matched to REF " + rows[i]->note.fromFirstOccurrenceOf (": ", false, false) : juce::String(), 362, y, getWidth() - 470, 24, juce::Justification::centredLeft);
+            g.drawText (rows[i]->note.startsWith ("AUTO") ? "matched to REF " + rows[i]->note.fromFirstOccurrenceOf (": ", false, false) : juce::String(), 362, y, getWidth() - 640, 24, juce::Justification::centredLeft);
+            g.setColour (text.withAlpha (0.8f));
+            g.drawText (rows[i]->lane == 0 ? juce::String ("FROM THE START") : rows[i]->lane > 0 ? startText (rows[i]->t0) : juce::String(), getWidth() - 274, y, 120, 24, juce::Justification::centredRight);
         }
         g.setFont (lnf.body (10.5f)); g.setColour (dim);
         g.drawText ("changes by song position, crossfaded", 176, getHeight() - 42, 260, 26, juce::Justification::centredLeft);
+        if (! rows.isEmpty())
+        {   // the starts' column title, and where the cursor is
+            g.drawText ("STARTS AT", getWidth() - 274, 26, 120, 14, juce::Justification::centredRight);
+            g.setColour (juce::Time::getMillisecondCounter() < flashUntil ? co : cy);
+            g.drawText (juce::Time::getMillisecondCounter() < flashUntil ? flashText : nowText, 18, getHeight() - 66, getWidth() - 36, 18, juce::Justification::centredLeft);
+        }
     }
-    struct Row { juce::String name, id, note; juce::ComboBox box; juce::TextButton byp; };
+    struct Row { juce::String name, id, note; juce::ComboBox box; juce::TextButton byp, set; int lane = -1; double t0 = 0; };
+    double barLen = 0, barPhase = 0; juce::String nowText, flashText; juce::uint32 flashUntil = 0;
     TransplantProcessor& proc;
     juce::OwnedArray<Row> rows; juce::StringArray rowNames, rowIds, refNames, refIds;
     juce::TextButton follow { "FOLLOW PLAYHEAD" }, one { "ONE CURVE FOR ALL" };
@@ -1045,7 +1091,7 @@ void Display::resized()
     yoursBtn.setBounds (W - 404, H - 30, 64, 24); refBtn.setBounds (W - 338, H - 30, 52, 24);
     matchBtn.setBounds (W - 276, H - 30, 108, 24);
     keyDrawer->setBounds (W / 2 - 340, 34, 680, 212);
-    secDrawer->setBounds (W / 2 - 350, 34, 700, secDrawer->getHeight() > 0 ? secDrawer->getHeight() : 126);
+    secDrawer->setBounds (W / 2 - 430, 34, 860, secDrawer->getHeight() > 0 ? secDrawer->getHeight() : 126);
     refDrawer->setBounds (W / 2 - 300, 34, 600, 196);
     matchDrawer->setBounds (W / 2 - 400, H - 28 - 150, 800, 148);
     meterTab.setBounds (W - 28, H / 2 - 120, 28, 110);

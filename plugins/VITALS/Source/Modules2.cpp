@@ -311,6 +311,100 @@ public:
     }
 };
 
+//============================================================================== STEREO WIDTH
+// How much of each 1/3 octave is in the sides (side / (mid + side)), as a line across the spectrum, with the
+// reference's beside yours: the STEREO WIDTH graph of TRANSPLANT's METERS, in its colours.
+class StereoWidthView : public ModuleView
+{
+public:
+    using ModuleView::ModuleView;
+    juce::String info() const override { return getWidth() < 300 ? juce::String() : get ("now", 0) ? "NOW, % IN THE SIDES" : "THE SESSION, % IN THE SIDES"; }
+    void options (juce::PopupMenu& m) override { add (m, 1, "The whole session (long-term)", get ("now", 0) == 0); add (m, 2, "Now (the last moments)", get ("now", 0) == 1); }
+    void option (int id) override { if (id == 1) set ("now", 0); if (id == 2) set ("now", 1); }
+    static juce::Colour cy() { return juce::Colour (0xff2ee6d6); }
+    static juce::Colour co() { return juce::Colour (0xffff5a4e); }
+    void draw (juce::Graphics& g, juce::Rectangle<float> a) override
+    {
+        auto& x = eng().lab; const bool now = get ("now", 0) == 1;
+        const auto& w = now ? x.width : x.ltWidth;
+        const bool has = x.hasBands;
+        const auto* rf = eng().ref();
+        // the low end's share in the sides (under 120 Hz): yours, and the reference's
+        auto lowShare = [&] (const std::array<float, kBands>& v) { float s = 0; int n = 0; for (int b = 3; b <= 8; ++b) { s += v[(size_t) b]; ++n; } return n ? s / n : 0.0f; };
+        if (compact())
+        {
+            bigNum (g, has ? juce::String (juce::roundToInt (lowShare (w))) + "%" : juce::String ("--"), a.removeFromTop (a.getHeight() * 0.62f), has ? text : dim, std::min (26.0f, a.getHeight() * 0.5f));
+            label (g, "LOWS IN THE SIDES", a.removeFromTop (14));
+            return;
+        }
+        {   // the legend, right-aligned as in TRANSPLANT
+            auto top = a.removeFromTop (18);
+            std::vector<std::pair<juce::Colour, juce::String>> items;
+            if (rf != nullptr) items.push_back ({ co(), "REF" });
+            items.push_back ({ text, "YOURS" });
+            float lx = top.getRight(); auto f = Fonts::get().body (11.0f);
+            for (auto& [col, t] : items)
+            {
+                const float tw = juce::GlyphArrangement::getStringWidth (f, t);
+                lx -= tw; g.setFont (f); g.setColour (dim); g.drawText (t, juce::Rectangle<float> (lx, top.getY(), tw + 2, top.getHeight()), juce::Justification::centredLeft);
+                lx -= 18; g.setColour (col); g.fillRect (lx, top.getCentreY() - 1, 13.0f, 2.5f); lx -= 14;
+            }
+        }
+        a.removeFromTop (4);
+        auto line = a.removeFromBottom (16);
+        {   // the verdict: the whole width, yours against the reference's
+            auto avg = [&] (const std::array<float, kBands>& v) { float s = 0; int n = 0; for (int b = 9; b <= 28; ++b) { s += v[(size_t) b]; ++n; } return s / n; };
+            juce::String t; juce::Colour col = dim;
+            if (! has) t = "PLAY YOUR TRACK TO MEASURE";
+            else if (rf == nullptr) { t = "ABOVE 120 Hz: " + juce::String (juce::roundToInt (avg (w))) + "% IN THE SIDES  " + U ("\xc2\xb7") + "  LOWS: " + juce::String (juce::roundToInt (lowShare (w))) + "%"; col = text; }
+            else
+            {
+                const float d = avg (w) - avg (rf->width);
+                t = std::abs (d) < 3.0f ? juce::String ("AS WIDE AS THE REFERENCE") : (d > 0 ? "WIDER" : "NARROWER") + juce::String (" THAN THE REFERENCE: ") + juce::String (juce::roundToInt (avg (w))) + "% AGAINST " + juce::String (juce::roundToInt (avg (rf->width))) + "% IN THE SIDES";
+                col = std::abs (d) < 3.0f ? ecg : resp;
+            }
+            label (g, t, line, col);
+        }
+        a.removeFromBottom (2);
+        auto r = a.withTrimmedBottom (17);
+        // the scale: up to 60% (as in TRANSPLANT), or 30% when both tracks stay narrower, so the lines don't lie flat
+        float most = 0; for (int b = 3; b <= 29; ++b) { if (has) most = std::max (most, w[(size_t) b]); if (rf != nullptr) most = std::max (most, rf->width[(size_t) b]); }
+        const double f0 = 30, f1 = 20000, top = most < 24.0f ? 30.0 : 60.0;
+        auto X = [&] (double f) { return r.getX() + r.getWidth() * (float) (std::log (f / f0) / std::log (f1 / f0)); };
+        auto Y = [&] (double pc) { return r.getBottom() - r.getHeight() * (float) (juce::jlimit (0.0, top, pc) / top); };
+        g.setColour (juce::Colour (0xff0c1316)); g.fillRoundedRectangle (r.expanded (2), 4);
+        // under 120 Hz: where the low end usually stays mono
+        g.setColour (cy().withAlpha (0.05f)); g.fillRect (juce::Rectangle<float> (r.getX(), r.getY(), X (120) - r.getX(), r.getHeight()));
+        g.setFont (Fonts::get().title (9.5f)); g.setColour (faint); g.drawText ("MONO LOWS", juce::Rectangle<float> (r.getX(), r.getY() + 4, X (120) - r.getX(), 14), juce::Justification::centred);
+        g.setFont (Fonts::get().body (10.5f));
+        for (double pc : { top / 3.0, top * 2.0 / 3.0 })
+        {
+            g.setColour (juce::Colour (0xff1c2a30)); g.fillRect (r.getX(), Y (pc), r.getWidth(), 1.0f);
+            g.setColour (faint); g.drawText (juce::String ((int) pc) + "%", juce::Rectangle<float> (r.getRight() - 34, Y (pc) - 14, 32, 13), juce::Justification::centredRight);
+        }
+        g.setColour (dim);
+        for (double f : { 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0 })
+            if (X (f) < r.getRight() - 12) g.drawText (f >= 1000 ? juce::String ((int) (f / 1000)) + "k" : juce::String ((int) f), juce::Rectangle<float> (X (f) - 16, r.getBottom() + 4, 32, 13), juce::Justification::centred);
+        // a smooth line through the 1/3 octaves (the bands with sound in them)
+        auto curve = [&] (const std::array<float, kBands>& v, const std::array<float, kBands>* level, juce::Colour col, float wd)
+        {
+            juce::Path p; bool started = false;
+            for (int b = 0; b < kBands; ++b)
+            {
+                const double f = kBandHz[b]; if (f < f0 || f > f1) continue;
+                if (level != nullptr && (*level)[(size_t) b] < -100.0f) continue;
+                const juce::Point<float> pt (X (f), Y (v[(size_t) b]));
+                if (! started) { p.startNewSubPath (pt); started = true; } else p.lineTo (pt);
+            }
+            if (! started) return;
+            g.setColour (col); g.strokePath (p.createPathWithRoundedCorners (12.0f), juce::PathStrokeType (wd, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        };
+        if (rf != nullptr) curve (rf->width, &rf->ltMid, co(), 1.6f);
+        if (! has) { g.setColour (faint); g.setFont (Fonts::get().body (11.0f)); g.drawText ("play your track to measure", r, juce::Justification::centred); return; }
+        curve (w, now ? &x.midDb : &x.ltMid, text, 2.0f);
+    }
+};
+
 //============================================================================== TONAL BALANCE
 class TonalView : public ModuleView
 {
@@ -1047,6 +1141,7 @@ std::unique_ptr<ModuleView> createModule2 (int t, ModCtx& c, int slot)
     {
         case mDynamics:    return std::make_unique<DynamicsView> (t, c, slot);
         case mStereoBands: return std::make_unique<StereoBandsView> (t, c, slot);
+        case mStereoWidth: return std::make_unique<StereoWidthView> (t, c, slot);
         case mMonoPhase:   return std::make_unique<MonoPhaseView> (t, c, slot);
         case mBits:        return std::make_unique<BitsView> (t, c, slot);
         case mTonal:       return std::make_unique<TonalView> (t, c, slot);

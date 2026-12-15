@@ -90,6 +90,7 @@ public:
     LoudnessMeter meter;                                 // measures the plugin's output
     nd::SectionsRider sections;                          // SECTIONS: less push in the parts quieter than the calibrated drop
     nd::PartsModel partsModel; nd::PartsRuntime parts;   // SECTIONS: the song's parts
+    nd::PartsKnobs partsKnobs { apvts, partsModel, parts, { "clip", "hpf", "lpf" } };   // (the knobs follow the playing part)
     std::atomic<float> partGainNowDb { 0.0f };           // (the playing part's gain as applied: after the 0 dB floor)
     bool partsOpen = false;                              // (the PARTS panel was open: the editor opens it again when it's recreated)
     std::atomic<float> partPushDb { 0.0f }; bool partsManual = false, learnPlaying = false, learnHasPos = false; double learnPos[3] { -1, -1, 120 };

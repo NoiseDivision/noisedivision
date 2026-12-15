@@ -63,7 +63,7 @@ void Lab::prepare (double rate)
 
 void Lab::reset()
 {
-    sPL.fill (0); sPR.fill (0); sX.fill (0); sM.fill (0); sS.fill (0); accM.fill (0); accLR.fill (0); accN = 0; negSince.fill (-1);
+    sPL.fill (0); sPR.fill (0); sX.fill (0); sM.fill (0); sS.fill (0); accM.fill (0); accLR.fill (0); accS.fill (0); ltWidth.fill (0); accN = 0; negSince.fill (-1);
     width.fill (0); corr.fill (1); monoLoss.fill (0); midDb.fill (-120); ltMid.fill (-120); ltStereo.fill (-120); hasBands = false; phaseEvents.clear();
     blocks.clear(); bPeak = bMs = 0; bN = 0; crest = psr = plr = dr = 0;
     clean = cleanSession = -1; cbPos = cbFill = cbN = cbSince = 0; cbP = cbS = cleanSum = cleanCount = 0; peak3 = rms3 = -120; psrHist.clear(); crestHist.clear();
@@ -207,7 +207,7 @@ void Lab::bandFrame (double t)
     };
     const double a = 1.0 - std::exp (-(hop / fs) / 0.4);
     double totM = 0, cNum = 0, cDen = 0;
-    std::array<double, kBands> fM {}, fLR {};
+    std::array<double, kBands> fM {}, fLR {}, fS {};
     for (int b = 0; b < kBands; ++b)
     {
         double PL = 0, PR = 0, X = 0, Mm = 0, S = 0;
@@ -227,7 +227,7 @@ void Lab::bandFrame (double t)
         corr[B] = sPL[B] * sPR[B] > 1e-28 ? (float) juce::jlimit (-1.0, 1.0, sX[B] / std::sqrt (sPL[B] * sPR[B])) : 1.0f;
         monoLoss[B] = lev > 1e-14 ? (float) std::max (-40.0, db (sM[B] / lev)) : 0.0f;
         midDb[B] = (float) db (sM[B]);
-        fM[B] = Mm; fLR[B] = 0.5 * (PL + PR); totM += Mm;
+        fM[B] = Mm; fLR[B] = 0.5 * (PL + PR); fS[B] = S; totM += Mm;
         if (b >= 3 && b <= 29) { cNum += kBandHz[b] * Mm; cDen += Mm; }
         // out of phase for 150 ms: an event
         if (corr[B] < -0.3f && db (lev) > -60.0) { if (negSince[B] < 0) negSince[B] = t; else if (negSince[B] > 0 && t - negSince[B] > 0.15) { phaseEvents.push_back ({ t, b }); negSince[B] = 0; } }
@@ -237,9 +237,14 @@ void Lab::bandFrame (double t)
     if (cDen > 1e-14) centroid += (float) (a * (cNum / cDen - centroid));
     if (totM > 1e-7)   // the session's long-term spectrum, of the parts that aren't silent
     {
-        for (int b = 0; b < kBands; ++b) { accM[(size_t) b] += fM[(size_t) b]; accLR[(size_t) b] += fLR[(size_t) b]; }
+        for (int b = 0; b < kBands; ++b) { accM[(size_t) b] += fM[(size_t) b]; accLR[(size_t) b] += fLR[(size_t) b]; accS[(size_t) b] += fS[(size_t) b]; }
         accN += 1;
-        for (int b = 0; b < kBands; ++b) { ltMid[(size_t) b] = (float) db (accM[(size_t) b] / accN); ltStereo[(size_t) b] = (float) db (accLR[(size_t) b] / accN); }
+        for (int b = 0; b < kBands; ++b)
+        {
+            const auto B = (size_t) b;
+            ltMid[B] = (float) db (accM[B] / accN); ltStereo[B] = (float) db (accLR[B] / accN);
+            ltWidth[B] = accM[B] + accS[B] > 1e-14 ? (float) (100.0 * accS[B] / (accM[B] + accS[B])) : 0.0f;
+        }
         hasBands = accN > 10;
     }
 }

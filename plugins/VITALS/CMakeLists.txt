@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 # for macOS 10.13 and newer. (Ignored on Windows.) Must be set before project().
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Mac architectures")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Oldest macOS supported")
-project(VITALS VERSION 1.3.0)
+project(VITALS VERSION 1.4.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -90,3 +90,12 @@ target_link_libraries(VITALS
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags)
+
+option(VITALS_TESTS "build the screenshot tool" OFF)
+if (VITALS_TESTS)
+    juce_add_console_app(VtShot PRODUCT_NAME "VtShot")
+    target_sources(VtShot PRIVATE tests/VtShot.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/Engine.cpp Source/Modules.cpp
+        Source/Modules2.cpp Source/Modules3.cpp Source/Modules4.cpp Source/Analysis.cpp Source/Reference.cpp Source/Strip.cpp Source/Link.cpp Source/Capture_other.cpp Source/AppBar_win.cpp)
+    target_compile_definitions(VtShot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_USE_MP3AUDIOFORMAT=1 JUCE_USE_FLAC=1 JUCE_MODAL_LOOPS_PERMITTED=1 VITALS_TESTHOOKS=1)
+    target_link_libraries(VtShot PRIVATE VtlsAssets juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
+endif()

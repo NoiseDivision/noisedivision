@@ -48,6 +48,7 @@ public:
 
     // ---- stereo and level per 1/3 octave (smoothed ~0.4 s), and the long-term average of the session
     std::array<float, kBands> width {}, corr {}, monoLoss {}, midDb {}, ltMid {}, ltStereo {};   // %, -1..1, dB, dB/bin
+    std::array<float, kBands> ltWidth {};          // % in the sides over the session (its parts that aren't silent)
     bool hasBands = false;
     struct PhaseEvent { double t; int band; };
     std::deque<PhaseEvent> phaseEvents;           // a band out of phase (correlation under -0.3 for 150 ms)
@@ -103,7 +104,7 @@ private:
     int N = 8192, hop = 2048, since = 0, fill = 0, rpos = 0;
     std::unique_ptr<juce::dsp::FFT> fft; std::vector<float> win, ringL, ringR, bufL, bufR;
     std::array<int, kBands> k0 {}, k1 {}; std::array<double, kBands> kc {};
-    std::array<double, kBands> sPL {}, sPR {}, sX {}, sM {}, sS {}, accM {}, accLR {}; double accN = 0;
+    std::array<double, kBands> sPL {}, sPR {}, sX {}, sM {}, sS {}, accM {}, accLR {}, accS {}; double accN = 0;
     std::array<double, kBands> negSince {};
     void bandFrame (double t);
     // dynamics blocks

@@ -23,6 +23,7 @@ enum ModType { mLoudness = 0, mTruePeak, mSpectrum, mSpectrogram, mWaveform, mSt
                mEmpty,
                // PEAKMAP (after EMPTY: the saved layouts keep their numbers)
                mPeakTerrain, mPeakEvents, mPeakBands, mHeadroom,
+               mStereoWidth,                                   // (new modules after the last: saved layouts keep their numbers)
                mCount };
 const char* modName (int t);
 const char* modKey (int t);                                 // the settings prefix (plain ASCII)

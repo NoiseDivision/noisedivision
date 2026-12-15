@@ -38,7 +38,7 @@ std::vector<LayoutSlot> layoutOf (int p)
         case 11: return { { mBeatGrid, 0, 0, 6, 3 }, { mPump, 6, 0, 3, 3 }, { mCone, 9, 0, 3, 3 }, { mStereoSpectro, 0, 3, 6, 3 }, { mMud, 6, 3, 3, 3 }, { mTails, 9, 3, 3, 3 } };
         case 12: return { { mPitch, 0, 0, 8, 3 }, { mKey, 8, 0, 4, 3 }, { mChords, 0, 3, 8, 3 }, { mSpectrogram, 8, 3, 4, 3 } };
         case kEmptyLayout: return {};
-        case 13: return { { mTonal, 0, 0, 6, 3 }, { mSpectrum, 6, 0, 6, 3 }, { mLoudness, 0, 3, 4, 3 }, { mDynamics, 4, 3, 3, 3 }, { mStereoBands, 7, 3, 3, 3 }, { mMud, 10, 3, 2, 3 } };
+        case 13: return { { mTonal, 0, 0, 6, 3 }, { mSpectrum, 6, 0, 6, 3 }, { mLoudness, 0, 3, 3, 3 }, { mDynamics, 3, 3, 3, 3 }, { mStereoWidth, 6, 3, 4, 3 }, { mMud, 10, 3, 2, 3 } };
         case 14: return { { mMasking, 0, 0, 8, 6 }, { mSpectrum, 8, 0, 4, 3 }, { mBeatGrid, 8, 3, 4, 3 } };
         // PEAKMAP: what consumes the headroom. The terrain with the peaks and what the mix hides, the events, the chosen
         // event's energy, what the loudest have in common, and the true peak / loudness beside them
@@ -971,7 +971,7 @@ void VitalsEditor::RefPrompt::paint (juce::Graphics& g)
     g.setFont (Fonts::get().body (13.0f)); g.setColour (text);
     g.drawFittedText (name.toUpperCase() + " is analysed. Its curves are now in every meter that compares well.", t.removeFromTop (40), juce::Justification::topLeft, 2);
     g.setColour (dim);
-    g.drawFittedText ("Open the REFERENCE layout? Tonal balance, spectrum, loudness, dynamics, stereo and mud, with the reference drawn dashed.", t.removeFromTop (40), juce::Justification::topLeft, 2);
+    g.drawFittedText ("Open the REFERENCE layout? Tonal balance, spectrum, loudness, dynamics, stereo width and mud, with the reference beside yours.", t.removeFromTop (40), juce::Justification::topLeft, 2);
 }
 void VitalsEditor::RefPrompt::resized()
 {

@@ -186,7 +186,7 @@ void TransplantProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
                         learnBarLen.store (bar); learnBarPhase.store (std::fmod (std::fmod (start, bar) + bar, bar)); learnBpm.store ((float) *bpm);
                     }
         }
-    playTime.store (t); playing.store (isPlaying);
+    playTime.store (t); playing.store (isPlaying); hasPlayTime.store (hasTime);
 
     // LEARN: hand the (mono) input to the analysis thread, with its song time
     if (learning.load() && isPlaying && hasTime)

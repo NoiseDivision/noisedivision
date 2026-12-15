@@ -1,5 +1,6 @@
 #pragma once
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <juce_audio_processors/juce_audio_processors.h>
 #include "Parts.h"
 
 // SECTIONS - MANUAL: the part list (saved with the session) and its panel. Shared, identical in PEAKSLAYER and
@@ -28,6 +29,7 @@ struct PartsModel
     };
     std::vector<Part> parts;
     bool showBars = true;
+    int knobEdits = 0;                                              // (counts settings a knob wrote into a part: the panel refreshes)
 
     double key (const Part& p, double bpm) const { return p.ppq >= 0 ? p.ppq * 60.0 / bpm : p.sec >= 0 ? p.sec : 1e12; }
     void sort (double bpm) { std::stable_sort (parts.begin(), parts.end(), [&] (const Part& a, const Part& b) { return key (a, bpm) < key (b, bpm); }); }
@@ -108,6 +110,63 @@ struct PartsLook
     std::function<juce::Font (float)> title, body;
 };
 
+// The knobs follow the parts. When a part with its own setting starts playing, that setting's knob moves to it (as a
+// change from the plugin, so the DAW and the editor see it). While the part plays, turning the knob changes the part's
+// setting, and typing a new value into the playing part's row moves the knob. A setting left empty leaves its knob
+// alone. Runs on the message thread (the processor owns it), so it works with the editor closed too.
+class PartsKnobs : private juce::Timer
+{
+public:
+    PartsKnobs (juce::AudioProcessorValueTreeState& s, PartsModel& m, PartsRuntime& r, std::array<const char*, PartsRuntime::kVals> ids)
+        : state (s), model (m), rt (r)
+    {
+        for (int k = 0; k < PartsRuntime::kVals; ++k) params[(size_t) k] = dynamic_cast<juce::RangedAudioParameter*> (s.getParameter (ids[(size_t) k]));
+        startTimerHz (30);
+    }
+    ~PartsKnobs() override { stopTimer(); }
+
+private:
+    void timerCallback() override
+    {
+        const int cur = rt.current.load();
+        const bool inPart = cur >= 0 && cur < (int) model.parts.size();
+        bool wrote = false;
+        for (int k = 0; k < PartsRuntime::kVals; ++k)
+        {
+            auto* prm = params[(size_t) k]; if (prm == nullptr) continue;
+            const auto& range = prm->getNormalisableRange();
+            const float eps = (range.end - range.start) * 1.0e-4f;
+            const float kv = range.convertFrom0to1 (prm->getValue());
+            if (inPart && model.parts[(size_t) cur].has[(size_t) k])
+            {
+                auto& p = model.parts[(size_t) cur];
+                const float pv = p.val[(size_t) k];
+                if (cur != lastCur || std::abs (pv - lastPart[(size_t) k]) > eps)
+                {   // a part just started (or its row was edited): the knob goes to the part's setting
+                    if (std::abs (kv - pv) > eps) set (*prm, pv);
+                }
+                else if (std::abs (kv - lastKnob[(size_t) k]) > eps)
+                {   // the knob was turned while the part plays: the part takes it
+                    p.val[(size_t) k] = range.snapToLegalValue (kv); wrote = true;
+                }
+                lastPart[(size_t) k] = p.val[(size_t) k];
+            }
+            else lastPart[(size_t) k] = std::nanf ("");
+            lastKnob[(size_t) k] = range.convertFrom0to1 (prm->getValue());
+        }
+        if (wrote) { model.apply (rt); ++model.knobEdits; }
+        lastCur = cur;
+    }
+    static void set (juce::RangedAudioParameter& p, float v)
+    {
+        p.beginChangeGesture(); p.setValueNotifyingHost (p.convertTo0to1 (v)); p.endChangeGesture();
+    }
+    juce::AudioProcessorValueTreeState& state; PartsModel& model; PartsRuntime& rt;
+    std::array<juce::RangedAudioParameter*, PartsRuntime::kVals> params {};
+    std::array<float, PartsRuntime::kVals> lastPart {}, lastKnob {};
+    int lastCur = -2;
+};
+
 // the panel: shown over the plugin (click PARTS by SECTIONS)
 class PartsPanel : public juce::Component, private juce::Timer
 {
@@ -150,7 +209,7 @@ public:
         g.setFont (look.body (12)); g.setColour (look.text); g.drawText (now, (int) r.getX() + 18, (int) r.getY() + 48, 260, 20, juce::Justification::centredLeft);
         g.setColour (look.accent); g.drawText ("PLAYING: " + part, (int) r.getX() + 280, (int) r.getY() + 48, 300, 20, juce::Justification::centredLeft);
         if (juce::Time::getMillisecondCounter() < flashUntil) { g.setColour (look.warn); g.drawText (flash, (int) r.getX() + 18, (int) r.getBottom() - 30, (int) r.getWidth() - 36, 18, juce::Justification::centredLeft); }
-        else { g.setFont (look.body (10.5f)); g.setColour (look.dim); g.drawText ("GAIN: added to the plugin's own push (-24..+24 dB); the total never goes under 0 dB.   FADE: how the part fades in (0 = on its first sample).   A setting left empty: the knob.", (int) r.getX() + 18, (int) r.getBottom() - 30, (int) r.getWidth() - 36, 18, juce::Justification::centredLeft); }
+        else { g.setFont (look.body (10.5f)); g.setColour (look.dim); g.drawText ("GAIN: added to the plugin's own push (-24..+24 dB); the total never goes under 0 dB.   FADE: how the part fades in (0 = on its first sample).   A setting moves its knob while the part plays; left empty: the knob stays.", (int) r.getX() + 18, (int) r.getBottom() - 30, (int) r.getWidth() - 36, 18, juce::Justification::centredLeft); }
         // column titles
         g.setFont (look.body (10.5f)); g.setColour (look.dim);
         const int hy = (int) r.getY() + 80, x0 = (int) r.getX() + 18;
@@ -325,6 +384,16 @@ private:
         if (auto* peer = getPeer()) if (! peer->isFocused() && hasKeyboardFocus (true) && ! hasKeyboardFocus (false)) grabKeyboardFocus();
         const int cur = rt.current.load();
         for (size_t i = 0; i < rowComps.size(); ++i) { const bool pl = (int) i == cur; if (rowComps[i]->playing != pl) { rowComps[i]->playing = pl; rowComps[i]->repaint(); } }
+        if (model.knobEdits != seenKnobEdits)
+        {   // a knob changed a part's setting: show it (not in a field that's being typed in)
+            seenKnobEdits = model.knobEdits;
+            for (size_t i = 0; i < rowComps.size() && i < model.parts.size(); ++i)
+                for (int k = 0; k < PartsRuntime::kVals; ++k)
+                {
+                    auto& t = rowComps[i]->v[(size_t) k]; const auto& p = model.parts[i];
+                    if (! t.hasKeyboardFocus (true) && p.has[(size_t) k]) t.setText (valText (k, p.val[(size_t) k]), false);
+                }
+        }
         repaint (frame().toNearestInt().withHeight (80));
         if (flashUntil != 0 && juce::Time::getMillisecondCounter() > flashUntil) { flashUntil = 0; repaint(); }
     }
@@ -334,5 +403,6 @@ private:
     juce::Viewport viewport; Rows rows;
     std::vector<std::unique_ptr<Row>> rowComps;
     juce::String flash; juce::uint32 flashUntil = 0;
+    int seenKnobEdits = 0;
 };
 } // namespace nd

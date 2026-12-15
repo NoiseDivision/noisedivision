@@ -11,7 +11,7 @@ const char* modName (int t)
                                "TRANSLATE", "BASS TUNER", "CLASH", "ENERGY MAP", "RECORD \xc2\xb7 CLIP",
                                "TERRAIN", "GALAXY", "AURA", "PHOSPHOR", "GROOVE", "DNA",
                                "BEAT GRID", "PUMP", "STEREO SPECTROGRAM", "KICK SHAPE", "MUD \xc2\xb7 HARSH", "TAILS",
-                               "PITCH LINE", "CHORDS", "SUB CONE", "MASKING MAP", "EMPTY", "PEAK TERRAIN", "PEAK EVENTS", "ENERGY SHARE", "HEADROOM" };
+                               "PITCH LINE", "CHORDS", "SUB CONE", "MASKING MAP", "EMPTY", "PEAK TERRAIN", "PEAK EVENTS", "ENERGY SHARE", "HEADROOM", "STEREO WIDTH" };
     static_assert (sizeof (n) / sizeof (n[0]) == mCount, "a name for every module");
     return n[juce::jlimit (0, (int) mCount - 1, t)];
 }
@@ -20,7 +20,7 @@ const char* modKey (int t)
     static const char* n[] = { "loudness", "truepeak", "spectrum", "spectrogram", "waveform", "stereo", "oscilloscope", "vu", "key", "pulse",
                                "dynamics", "stereobands", "monophase", "bits", "tonal", "translate", "basstuner", "clash", "energy", "record",
                                "terrain", "galaxy", "aura", "phosphor", "groove", "dna",
-                               "beatgrid", "pump", "stereospectro", "kickshape", "mud", "tails", "pitch", "chords", "cone", "masking", "empty", "peakterrain", "peakevents", "peakbands", "headroom" };
+                               "beatgrid", "pump", "stereospectro", "kickshape", "mud", "tails", "pitch", "chords", "cone", "masking", "empty", "peakterrain", "peakevents", "peakbands", "headroom", "stereowidth" };
     static_assert (sizeof (n) / sizeof (n[0]) == mCount, "a key for every module");
     return n[juce::jlimit (0, (int) mCount - 1, t)];
 }
@@ -30,7 +30,7 @@ juce::Colour modColour (int t)
     {
         case mLoudness: case mTruePeak: case mWaveform: case mScope: case mVU: case mRecord: case mPhosphor: case mPulse: return ecg;
         case mSpectrum: case mSpectrogram: case mTonal: case mEnergy: case mTerrain: case mDna: return resp;
-        case mStereo: case mStereoBands: case mMonoPhase: case mTranslate: case mGalaxy: return spo2;
+        case mStereo: case mStereoBands: case mMonoPhase: case mTranslate: case mGalaxy: case mStereoWidth: return spo2;
         case mKey: case mDynamics: case mBassTuner: case mGroove: return press;
         case mBits: case mClash: return alert;
         case mBeatGrid: case mMud: return resp;
@@ -42,7 +42,7 @@ juce::Colour modColour (int t)
         default: return pulse;
     }
 }
-int modGroup (int t) { return t > mEmpty ? 6 : t == mMasking ? 4 : t < mDynamics ? 0 : t < mTranslate ? 1 : t < mTerrain ? 2 : t <= mDna ? 3 : t <= mTails ? 4 : t <= mChords ? 5 : 3; }
+int modGroup (int t) { return t == mStereoWidth ? 1 : t > mEmpty ? 6 : t == mMasking ? 4 : t < mDynamics ? 0 : t < mTranslate ? 1 : t < mTerrain ? 2 : t <= mDna ? 3 : t <= mTails ? 4 : t <= mChords ? 5 : 3; }
 const char* groupName (int g) { const char* n[] = { "METERS", "MASTERING PRO", "VITALS ORIGINALS", "LAB (EXPERIMENTAL)", "MIXING", "MUSIC", "PEAKMAP (HEADROOM)" }; return n[juce::jlimit (0, 6, g)]; }
 void addModuleMenu (juce::PopupMenu& m, int firstId, std::function<bool (int)> ticked)
 {

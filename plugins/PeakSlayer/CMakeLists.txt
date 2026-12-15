@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 # for macOS 10.13 and newer. (Ignored on Windows.) Must be set before project().
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Mac architectures")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Oldest macOS supported")
-project(PeakSlayer VERSION 1.1.0)
+project(PeakSlayer VERSION 1.2.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -58,3 +58,17 @@ target_link_libraries(PeakSlayer
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags)
+
+# Test host (not part of the release): cmake -DPS_TESTS=ON
+option(PS_TESTS "Build the PEAKSLAYER test host" OFF)
+if (PS_TESTS)
+    juce_add_console_app(PsTest PRODUCT_NAME "PsTest")
+    target_sources(PsTest PRIVATE tests/PsTest.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+    if (EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/PsChecks.inc")
+        target_compile_definitions(PsTest PRIVATE PS_CHECKS=1)
+    endif()
+    target_compile_definitions(PsTest PRIVATE PS_TEST_HOOKS=1 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="PEAKSLAYER")
+    target_include_directories(PsTest PRIVATE Source)
+    target_link_libraries(PsTest PRIVATE PeakSlayerAssets juce::juce_audio_utils juce::juce_dsp juce::juce_audio_formats
+        PUBLIC juce::juce_recommended_config_flags)
+endif()

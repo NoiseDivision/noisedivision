@@ -9,7 +9,7 @@
 // (dB, -24..+24, added to the plugin's own push into the clipper/limiter; the plugin keeps the total at 0 dB or more -
 // a part never takes the signal under its input level),
 // a FADE (ms: how it crossfades in; 0 = on its exact first sample) and up to three settings that replace the plugin's
-// own knobs while the part plays (a setting left empty: the knob). The part that's playing is found from the host's
+// own knobs while the part plays (a setting left empty: the knob; PartsKnobs in PartsUI.h moves the knobs to them). The part that's playing is found from the host's
 // song position each block; a part change inside a block lands on its exact sample. With no song position (or the song stopped without one) it keeps the part
 // it's in. No allocation, no locks: the editor writes the atomics, the audio thread reads them.
 namespace nd

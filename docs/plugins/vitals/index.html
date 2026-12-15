@@ -44,7 +44,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Metering suite)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.3.0",
+   "softwareVersion": "1.4.0",
    "image": "https://noisedivision.net/img/vitals.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -190,7 +190,7 @@
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>None. VITALS only listens: the sound passes through untouched</dd></div>
-        <div><dt>Version · Price</dt><dd>1.3.0 · Free</dd></div>
+        <div><dt>Version · Price</dt><dd>1.4.0 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -266,8 +266,8 @@
             <figcaption><h3>LOW END</h3><p>BASS TUNER (is the bass note in the key), CLASH (the kick over the bass), the spectrum, the waveform and the stereo bands.</p></figcaption></figure>
           <figure class="gal-item"><a href="../../img/gallery/vitals-stereo-check.webp" aria-label="STEREO CHECK: full size"><img src="../../img/gallery/vitals-stereo-check.webp" alt="VITALS: STEREO CHECK. The stereo image, the phosphor scope, what mono would cost by band, the stereo bands and the oscilloscope." width="1600" height="983" loading="lazy" decoding="async"></a>
             <figcaption><h3>STEREO CHECK</h3><p>The stereo image, the phosphor scope, what mono would cost by band, the stereo bands and the oscilloscope.</p></figcaption></figure>
-          <figure class="gal-item"><a href="../../img/gallery/vitals-reference.webp" aria-label="REFERENCE: full size"><img src="../../img/gallery/vitals-reference.webp" alt="VITALS: REFERENCE. Your mix against a finished master, read by the same engine: tonal balance against the EDM range and the reference, the spectrum with the reference dashed, loudness, dynamics, stereo bands and mud and harshness, each with the reference&#x27;s numbers beside yours." width="1600" height="983" loading="lazy" decoding="async"></a>
-            <figcaption><h3>REFERENCE</h3><p>Your mix against a finished master, read by the same engine: tonal balance against the EDM range and the reference, the spectrum with the reference dashed, loudness, dynamics, stereo bands and mud and harshness, each with the reference's numbers beside yours.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/vitals-reference.webp" aria-label="REFERENCE: full size"><img src="../../img/gallery/vitals-reference.webp" alt="VITALS: REFERENCE. Your mix against a finished master, read by the same engine: tonal balance against the EDM range and the reference, the spectrum with the reference dashed, loudness, dynamics, the stereo width per 1/3 octave and mud and harshness, each with the reference beside yours." width="1600" height="983" loading="lazy" decoding="async"></a>
+            <figcaption><h3>REFERENCE</h3><p>Your mix against a finished master, read by the same engine: tonal balance against the EDM range and the reference, the spectrum with the reference dashed, loudness, dynamics, the stereo width per 1/3 octave and mud and harshness, each with the reference beside yours.</p></figcaption></figure>
           <figure class="gal-item"><a href="../../img/gallery/vitals-streaming.webp" aria-label="STREAMING: full size"><img src="../../img/gallery/vitals-streaming.webp" alt="VITALS: STREAMING. Loudness and what streaming does with it, true peak, dynamics, how it translates to phone, laptop, earbuds, car and club, tonal balance and the technical checks." width="1600" height="983" loading="lazy" decoding="async"></a>
             <figcaption><h3>STREAMING</h3><p>Loudness and what streaming does with it, true peak, dynamics, how it translates to phone, laptop, earbuds, car and club, tonal balance and the technical checks.</p></figcaption></figure>
           <figure class="gal-item"><a href="../../img/gallery/vitals-mix-doctor.webp" aria-label="MIX DOCTOR: full size"><img src="../../img/gallery/vitals-mix-doctor.webp" alt="VITALS: MIX DOCTOR. The beat grid, the pump, the sub cone, a stereo spectrogram, mud and harshness, and the tails between the hits." width="1600" height="983" loading="lazy" decoding="async"></a>
@@ -323,7 +323,7 @@
           <li><span><b>Play the loudest part of your song</b>, then the whole song once. The modules compare as they go: your curve is drawn over the reference's.</span></li>
           <li><span><b>TONAL BALANCE</b>: your track against the EDM range and the reference, the way TRANSPLANT shows it. A bump over the range is where to look first.</span></li>
           <li><span><b>LOUDNESS and DYNAMICS</b>: the integrated loudness, LRA, PLR and PSR, with the reference's numbers beside each (REF −8.2).</span></li>
-          <li><span><b>STEREO, MONO · PHASE and LOW END</b>: the width per band, what mono would cost, and whether the lows stay centred.</span></li>
+          <li><span><b>STEREO WIDTH</b>: how much of each 1/3 octave is in the sides, yours against the reference's, the way TRANSPLANT shows it. <b>MONO · PHASE and LOW END</b>: what mono would cost, and whether the lows stay centred.</span></li>
           <li><span><b>Fix, then RESET</b> and play the part again: the session readings start from zero.</span></li>
       </ol>
     </div>
@@ -349,7 +349,7 @@
             <div class="ctl"><span class="n">Right-click</span><span class="r"></span><p class="d">The module's options (targets, scales, smoothing, what it shows) and <b>Change to</b>: any other module.</p></div>
             <div class="ctl"><span class="n">EMPTY</span><span class="r"></span><p class="d">A layout of empty places in a shape you choose. Click a place to pick its module.</p></div>
             <div class="ctl"><span class="n">METERS</span><span class="r">10 modules</span><p class="d">LOUDNESS (momentary, short-term, integrated, LRA, PLR, PSR, against a streaming target), TRUE PEAK (4x oversampled, overs, clipped samples), SPECTRUM, SPECTROGRAM, WAVEFORM, STEREO, OSCILLOSCOPE, VU, KEY, PULSE.</p></div>
-            <div class="ctl"><span class="n">MASTERING PRO</span><span class="r">5 modules</span><p class="d">DYNAMICS (PSR, PLR, crest, DR), STEREO BANDS, MONO · PHASE (what mono costs per 1/3 octave), BITS · DC · CLIPS (the technical checks), TONAL BALANCE (against the EDM range).</p></div>
+            <div class="ctl"><span class="n">MASTERING PRO</span><span class="r">6 modules</span><p class="d">DYNAMICS (PSR, PLR, crest, DR), STEREO BANDS, STEREO WIDTH (% in the sides per 1/3 octave, against the reference), MONO · PHASE (what mono costs per 1/3 octave), BITS · DC · CLIPS (the technical checks), TONAL BALANCE (against the EDM range).</p></div>
             <div class="ctl"><span class="n">MIXING</span><span class="r">6 modules</span><p class="d">BEAT GRID, PUMP (the level over one beat), STEREO SPECTROGRAM, MUD · HARSH, TAILS (how full the gaps between the hits are), MASKING MAP.</p></div>
             <div class="ctl"><span class="n">MUSIC</span><span class="r">2 modules</span><p class="d">PITCH LINE (the strongest melody) and CHORDS (the last 32 seconds).</p></div>
             <div class="ctl"><span class="n">VITALS ORIGINALS</span><span class="r">5 modules</span><p class="d">TRANSLATE (how it plays on a phone, laptop, earbuds, car and club, simulated), BASS TUNER (the bass note and its tuning against the key), CLASH (the kick over the bass, hit by hit), ENERGY MAP (the session's sections), RECORD · CLIP (the last 60 seconds, always: drag them into your DAW).</p></div>

@@ -168,6 +168,7 @@ public:
     std::atomic<int> activeView { -1 };     // the section playing now
     std::atomic<double> playTime { 0.0 };
     std::atomic<bool> playing { false };
+    std::atomic<bool> hasPlayTime { false };   // the host sends a song position (for SET in SECTIONS)
     std::atomic<double> rate { 48000.0 };
     int latencyMs() const { return juce::roundToInt (getLatencySamples() * 1000.0 / rate.load()); }
     // the last 8192 output samples (mono), for the live analyser

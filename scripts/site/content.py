@@ -61,7 +61,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "peakslayer", "name": "PEAKSLAYER", "title": "Peakslayer", "kind": "Clipper",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "badge": "New: CLEAN, MASK and SLAY modes",
     "accent": "#ff3038",
     "img": "peakslayer.webp", "w": 2000, "h": 1320, "shape": "xwide",
@@ -158,7 +158,7 @@ PLUGINS = [
             ("SET", "This part starts where the DAW's cursor is now."),
             ("GAIN", "Added to the push (INPUT and CLIP) while the part plays, −24 to +24 dB. The total never goes under 0 dB."),
             ("FADE", "How long the part fades in, in ms. 0: it switches at once."),
-            ("Settings", "CLIP and the clip band (BAND LOW, BAND HIGH) for this part. Empty: the knob."),
+            ("Settings", "CLIP and the clip band (BAND LOW, BAND HIGH) for this part. When the part starts, those knobs move there; turn one while the part plays and the part keeps the new value. Empty: the knob stays where it is."),
             ("X", "Removes the part."),
             ("Playing", "The marker of the part that plays."),
         ]),
@@ -193,7 +193,7 @@ PLUGINS = [
         ]),
         ("Clip band and parts", [
             ("CLIP BAND", "20 Hz – 20 kHz", "Two handles: only the frequencies between them are clipped. Raise the left one to keep the sub clean, lower the right one to keep the highs clean. Unclipped parts can go over the ceiling, so lower OUTPUT or turn on SAFE."),
-            ("PARTS", "up to 32 parts", "The song's parts: where each starts, its GAIN (on top of the push, never under 0 dB in all), its FADE, and its own CLIP and clip band. See PARTS above."),
+            ("PARTS", "up to 32 parts", "The song's parts: where each starts, its GAIN (on top of the push, never under 0 dB in all), its FADE, and its own CLIP and clip band, which move the knobs while the part plays. See PARTS above."),
             ("SECTIONS", "", "Shows the part that plays and its gain. Click it to open PARTS."),
         ]),
         ("Display and meters", [
@@ -1265,7 +1265,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "snapline", "name": "SNAPLINE", "title": "Snapline", "kind": "Loudness limiter", "tagline": "Clean loudness",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "badge": "New: SNAP limiting and PARTS",
     "accent": "#46f08f",
     "img": "snapline.webp", "w": 2780, "h": 1440, "shape": "xwide",
@@ -1433,7 +1433,7 @@ PLUGINS = [
             ("SET", "This part starts where the DAW's cursor is now."),
             ("GAIN", "Added to GAIN while the part plays, −24 to +24 dB. The total never goes under 0 dB."),
             ("FADE", "How long the part fades in, in ms. 0: it switches on its exact first sample."),
-            ("Settings", "GLUE, LOW FOCUS and CLIP DRIVE for this part. Empty: the knob."),
+            ("Settings", "GLUE, LOW FOCUS and CLIP DRIVE for this part. When the part starts, those knobs move there; turn one while the part plays and the part keeps the new value. Empty: the knob stays where it is."),
             ("X", "Removes the part."),
             ("Playing", "The marker of the part that plays."),
         ]),
@@ -1552,7 +1552,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "transplant", "name": "TRANSPLANT", "title": "Transplant", "kind": "Match EQ", "tagline": "Section-aware match EQ",
-    "version": "1.7.0",
+    "version": "1.8.0",
     "badge": "New plugin",
     "standalone": False,
     "accent": "#2ee6d6",
@@ -1650,7 +1650,10 @@ PLUGINS = [
             ("Your sections", "In song order."),
             ("Match", "AUTO, or any part of the reference."),
             ("Matched to", "What AUTO chose: the same kind, or the nearest stand-in."),
+            ("STARTS AT", "Where the section starts: time and bar."),
+            ("SET", "This section starts where the DAW's cursor is now; the one before it ends there. The first section starts with the song."),
             ("BYPASS", "Leaves this section flat."),
+            ("CURSOR", "Where the DAW's cursor is now: what SET takes."),
             ("FOLLOW PLAYHEAD", "The curve changes with the section that's playing, crossfaded. Off: the section you click is used for the whole song."),
             ("ONE CURVE FOR ALL", "Forget the sections: one curve from the whole track against the whole reference."),
         ]),
@@ -1730,6 +1733,7 @@ PLUGINS = [
             ("REFERENCE lane", "", "Under the display: the reference's sections. Check and fix them before LEARN, since each of your sections is matched to these."),
             ("YOUR TRACK lane", "", "Your sections, once TRANSPLANT has learned your track. Click one to see its curve."),
             ("Move an edge", "Drag", "Drag the line between two sections. Each section is at least 2 seconds."),
+            ("SET", "SECTIONS drawer", "Put the DAW's cursor where a section should start and click its SET: it starts there, and the section before it ends there (each stays at least 2 seconds)."),
             ("Split", "Double-click", "Splits the section where you click. Both halves keep its points and MATCH settings, and both are matched to the same part of the reference."),
             ("Right-click", "", "Rename, Kind (intro, build, drop, break, outro), Split here, Merge with next or previous, Snap edges to bars, Back to the automatic sections."),
             ("SNAP TO BARS", "On / Off · default On", "Edges land on bars: from your DAW's tempo when TRANSPLANT learns, or read from the file. Hold Alt while dragging to move freely. Off, or if no tempo is found, edges move in half seconds."),
@@ -1815,7 +1819,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "vitals", "name": "VITALS", "title": "Vitals", "kind": "Metering suite", "tagline": "The vital signs of your mix",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "badge": "New: PEAKMAP",
     "accent": "#ff3d8b",
     "img": "vitals.webp", "w": 2200, "h": 1375, "shape": "xwide",
@@ -1829,7 +1833,7 @@ PLUGINS = [
         ("vitals-spectral.webp", 1600, 983, "SPECTRAL", "A tall spectrogram, the spectrum, the key with its Camelot code, the waveform and loudness."),
         ("vitals-low-end.webp", 1600, 983, "LOW END", "BASS TUNER (is the bass note in the key), CLASH (the kick over the bass), the spectrum, the waveform and the stereo bands."),
         ("vitals-stereo-check.webp", 1600, 983, "STEREO CHECK", "The stereo image, the phosphor scope, what mono would cost by band, the stereo bands and the oscilloscope."),
-        ("vitals-reference.webp", 1600, 983, "REFERENCE", "Your mix against a finished master, read by the same engine: tonal balance against the EDM range and the reference, the spectrum with the reference dashed, loudness, dynamics, stereo bands and mud and harshness, each with the reference's numbers beside yours."),
+        ("vitals-reference.webp", 1600, 983, "REFERENCE", "Your mix against a finished master, read by the same engine: tonal balance against the EDM range and the reference, the spectrum with the reference dashed, loudness, dynamics, the stereo width per 1/3 octave and mud and harshness, each with the reference beside yours."),
         ("vitals-streaming.webp", 1600, 983, "STREAMING", "Loudness and what streaming does with it, true peak, dynamics, how it translates to phone, laptop, earbuds, car and club, tonal balance and the technical checks."),
         ("vitals-mix-doctor.webp", 1600, 983, "MIX DOCTOR", "The beat grid, the pump, the sub cone, a stereo spectrogram, mud and harshness, and the tails between the hits."),
     ],
@@ -1918,7 +1922,7 @@ PLUGINS = [
         "<b>Play the loudest part of your song</b>, then the whole song once. The modules compare as they go: your curve is drawn over the reference's.",
         "<b>TONAL BALANCE</b>: your track against the EDM range and the reference, the way TRANSPLANT shows it. A bump over the range is where to look first.",
         "<b>LOUDNESS and DYNAMICS</b>: the integrated loudness, LRA, PLR and PSR, with the reference's numbers beside each (REF −8.2).",
-        "<b>STEREO, MONO · PHASE and LOW END</b>: the width per band, what mono would cost, and whether the lows stay centred.",
+        "<b>STEREO WIDTH</b>: how much of each 1/3 octave is in the sides, yours against the reference's, the way TRANSPLANT shows it. <b>MONO · PHASE and LOW END</b>: what mono would cost, and whether the lows stay centred.",
         "<b>Fix, then RESET</b> and play the part again: the session readings start from zero.",
     ],
     "overview": ("vitals-overview.jpg", [
@@ -1992,7 +1996,7 @@ PLUGINS = [
             ("Right-click", "", "The module's options (targets, scales, smoothing, what it shows) and <b>Change to</b>: any other module."),
             ("EMPTY", "", "A layout of empty places in a shape you choose. Click a place to pick its module."),
             ("METERS", "10 modules", "LOUDNESS (momentary, short-term, integrated, LRA, PLR, PSR, against a streaming target), TRUE PEAK (4x oversampled, overs, clipped samples), SPECTRUM, SPECTROGRAM, WAVEFORM, STEREO, OSCILLOSCOPE, VU, KEY, PULSE."),
-            ("MASTERING PRO", "5 modules", "DYNAMICS (PSR, PLR, crest, DR), STEREO BANDS, MONO · PHASE (what mono costs per 1/3 octave), BITS · DC · CLIPS (the technical checks), TONAL BALANCE (against the EDM range)."),
+            ("MASTERING PRO", "6 modules", "DYNAMICS (PSR, PLR, crest, DR), STEREO BANDS, STEREO WIDTH (% in the sides per 1/3 octave, against the reference), MONO · PHASE (what mono costs per 1/3 octave), BITS · DC · CLIPS (the technical checks), TONAL BALANCE (against the EDM range)."),
             ("MIXING", "6 modules", "BEAT GRID, PUMP (the level over one beat), STEREO SPECTROGRAM, MUD · HARSH, TAILS (how full the gaps between the hits are), MASKING MAP."),
             ("MUSIC", "2 modules", "PITCH LINE (the strongest melody) and CHORDS (the last 32 seconds)."),
             ("VITALS ORIGINALS", "5 modules", "TRANSLATE (how it plays on a phone, laptop, earbuds, car and club, simulated), BASS TUNER (the bass note and its tuning against the key), CLASH (the kick over the bass, hit by hit), ENERGY MAP (the session's sections), RECORD · CLIP (the last 60 seconds, always: drag them into your DAW)."),
