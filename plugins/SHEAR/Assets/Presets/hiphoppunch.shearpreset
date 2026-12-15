@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<ShearPreset name="HIP HOP PUNCH" description="" axis="0.0" slices="3.0" xo1="99.99999237060547"
+             xo2="3000.000244140625" xo3="4000.0" cutHit="14.0" cutBody="119.9999847412109"
+             polBias="0.0" os="3.0" type1="6.0" drive1="6.036364078521729"
+             char1="50.0" bias1="0.0" smix1="100.0" level1="0.0" solo1="0.0"
+             mute1="0.0" type2="14.0" drive2="8.036364555358887" char2="50.0"
+             bias2="0.0" smix2="100.0" level2="0.0" solo2="0.0" mute2="0.0"
+             type3="7.0" drive3="6.036364078521729" char3="50.0" bias3="0.0"
+             smix3="100.0" level3="0.0" solo3="0.0" mute3="0.0" type4="1.0"
+             drive4="9.0" char4="50.0" bias4="0.0" smix4="100.0" level4="0.0"
+             solo4="0.0" mute4="0.0" fOn="1.0" fType="0.0" fPost="1.0" fSlice="0.0"
+             fKey="0.0" cutoff="800.0" morph="30.00000190734863" spread="0.0"
+             res="40.0" fDrive="0.0" fMix="0.0" fb="0.0" decay="400.0000305175781"
+             rTone="0.0" rMode="0.0" rPitch="0.5" rThru="1.0" key="0.0" carSrc="0.0"
+             carShape="0.0" carOct="0.0" carSemi="0.0" carFine="0.0" carHz="110.0000152587891"
+             carSide="0.0" wmType="0.0" wmDepth="50.0" wmRatio="25.0" wmPost="0.0"
+             env1src="0.0" env1att="5.000000476837158" env1rel="120.0" env1gain="0.0"
+             env2src="0.0" env2att="5.000000476837158" env2rel="120.0" env2gain="0.0"
+             macro1="0.0" macro2="0.0" macro3="0.0" macro4="0.0" lfo1sync="0.0"
+             lfo1div="8.0" lfo1hz="0.9999998807907104" lfo1trig="1.0" lfo1phase="0.0"
+             lfo1smooth="0.0" lfo1bi="0.0" lfo2sync="0.0" lfo2div="8.0" lfo2hz="0.9999998807907104"
+             lfo2trig="1.0" lfo2phase="0.0" lfo2smooth="0.0" lfo2bi="0.0"
+             lfo3sync="0.0" lfo3div="8.0" lfo3hz="0.9999998807907104" lfo3trig="1.0"
+             lfo3phase="0.0" lfo3smooth="0.0" lfo3bi="0.0" lfo4sync="0.0"
+             lfo4div="8.0" lfo4hz="0.9999998807907104" lfo4trig="1.0" lfo4phase="0.0"
+             lfo4smooth="0.0" lfo4bi="0.0" heatLo="20.0" heatHi="20000.0"
+             glue="0.0" tilt="0.0" dyn="30.0" mix="100.0" out="0.0" lvlMatch="1.0"
+             clip="1.0" delta="0.0">
+  <LFOS/>
+  <ROUTES/>
+  <CURVES/>
+</ShearPreset>

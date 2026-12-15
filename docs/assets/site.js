@@ -10,6 +10,8 @@ const DONATE = {
 };
 const FILES = {
   peakslayer:  { win: "PEAKSLAYER-Windows.zip",  mac: "PEAKSLAYER-macOS.pkg" },
+  shear:       { win: "SHEAR-Windows.zip",       mac: "SHEAR-macOS.pkg" },
+  // legacy (downloads pinned to an older release on the legacy page)
   krush:       { win: "KRUSH-Windows.zip",       mac: "KRUSH-macOS.pkg" },
   masterfuse:  { win: "MASTERFUSE-Windows.zip",  mac: "MASTERFUSE-macOS.pkg" },
   spectrakill: { win: "SPECTRAKILL-Windows.zip", mac: "SPECTRAKILL-macOS.pkg" },
@@ -37,7 +39,8 @@ const REPO = GITHUB_REPO.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, ""
 // ---- download buttons
 for (const a of document.querySelectorAll("[data-download]")) {
   const key = a.dataset.download, file = FILES[key] && FILES[key][a.dataset.os];
-  if (REPO && file) { a.href = `https://github.com/${REPO}/releases/latest/download/${file}`; continue; }
+  // legacy plugins: pinned to the last release that built them (data-tag)
+  if (REPO && file) { a.href = a.dataset.tag ? `https://github.com/${REPO}/releases/download/${a.dataset.tag}/${file}` : `https://github.com/${REPO}/releases/latest/download/${file}`; continue; }
   a.addEventListener("click", (e) => {
     e.preventDefault();
     const note = document.querySelector(`[data-note="${key}"]`);

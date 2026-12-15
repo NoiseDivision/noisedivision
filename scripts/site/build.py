@@ -14,7 +14,7 @@ import html
 import json
 import pathlib
 
-from content import (SITE, PLUGINS, INSTALL_WIN, INSTALL_MAC, REQUIREMENTS, DAW_RESCAN, TROUBLE_COMMON, for_plugin, JOBS)
+from content import (SITE, PLUGINS, INSTALL_WIN, INSTALL_MAC, REQUIREMENTS, DAW_RESCAN, TROUBLE_COMMON, for_plugin, JOBS, LEGACY, LEGACY_NOTE, LEGACY_TAG)
 
 # before/after audio, written by tools/render/demos.py (pages build without it, just with no player)
 _demos_file = pathlib.Path(__file__).resolve().parent / "demos.json"
@@ -143,6 +143,7 @@ def footer(R):
       <ul>
         <li><a href="{R}contact/">Contact</a></li>
         <li><a href="{R}donate/">Donate</a></li>
+        <li><a href="{R}legacy/">Legacy plugins</a></li>
         <li><a href="mailto:{SITE['email']}">{SITE['email']}</a></li>
       </ul>
     </div>
@@ -562,6 +563,8 @@ def build_plugin(p):
     sections.append(("start", "Quick start"))
     if p.get("workflow"): sections.append(("workflow", "Workflow"))
     sections.append(("controls", "Controls"))
+    if p.get("guide"): sections.append(("slices", "Slices"))
+    if p.get("mode_groups"): sections.append(("modes", "Types"))
     if p.get("modes"): sections.append(("modes", p.get("modes_nav", "Styles" if p.get("modes_title") else "Modes")))
     if p.get("sidechain"): sections.append(("sidechain", "Sidechain"))
     if p.get("presets"): sections.append(("presets", "Presets"))
@@ -686,6 +689,47 @@ def build_plugin(p):
     </div>
   </section>
 """
+    if p.get("guide"):
+        g = ""
+        for axis, lead, rows in p["guide"]:
+            r = "\n            ".join(f"<tr><td>{esc(a)}</td><td>{esc(b)}</td><td>{esc(c)}</td></tr>" for a, b, c in rows)
+            g += f"""      <div class="ctl-group guide"><h3>{esc(axis)}</h3><p class="note">{esc(lead)}</p>
+        <table class="qtable"><thead><tr><th>Slice</th><th>Put on it</th><th>How it sounds</th></tr></thead><tbody>
+            {r}
+        </tbody></table>
+      </div>
+"""
+        body += f"""
+  <section class="sec" id="slices" aria-labelledby="sl-title">
+    <div class="wrap">
+      <p class="label">Slices</p>
+      <h2 id="sl-title">{esc(p.get("guide_title", "What to put on the slices"))}</h2>
+      <p class="lead">{esc(p.get("guide_lead", ""))}</p>
+      <div class="ctls guides">
+{g}      </div>
+    </div>
+  </section>
+"""
+    if p.get("mode_groups"):
+        n = sum(len(m) for _, _, m in p["mode_groups"])
+        groups = ""
+        for title, lead, ms in p["mode_groups"]:
+            arts = "\n          ".join(f'<article class="mode"><h3>{esc(a)}</h3>{f"<p class=s>Character: {esc(c)}</p>" if c else ""}<p>{esc(d)}</p></article>' for a, c, d in ms)
+            groups += f"""      <h3 class="mode-group">{esc(title)}</h3>
+      <p class="note mode-lead">{esc(lead)}</p>
+      <div class="modes">
+          {arts}
+      </div>
+"""
+        body += f"""
+  <section class="sec" id="modes" aria-labelledby="md-title">
+    <div class="wrap">
+      <p class="label">Types</p>
+      <h2 id="md-title">{n} types for every slice</h2>
+      <p class="lead">Click a slice's type for the list. CHARACTER changes its job with the type; its name above the knob shows what it does.</p>
+{groups}    </div>
+  </section>
+"""
     if p.get("modes"):
         modes = "\n        ".join(
             f'<article class="mode"><h3>{esc(n)}</h3>{f"<p class=s>{esc(p.get(chr(109) + "odes_word", "Character"))}: {esc(c)}</p>" if c else ""}<p>{esc(d)}</p></article>' for n, c, d in p["modes"])
@@ -719,7 +763,7 @@ def build_plugin(p):
     if p.get("presets"):
         pre = "\n        ".join(f'<li><span class="n">{esc(n)}</span><span class="d">{esc(d)}</span></li>' for n, d in p["presets"])
         d = p.get("preset_dir")
-        note = (f"""Click SAVE to store your own. They are kept in <code>%APPDATA%\\{d}\\Presets</code> on Windows and <code>~/Library/Application Support/{d}/Presets</code> on a Mac, so you can back them up or share them."""
+        note = (f"""{"Choose Save preset… at the bottom of the list to store your own." if p.get("presets_save") else "Click SAVE to store your own."} They are kept in <code>%APPDATA%\\{d}\\Presets</code> on Windows and <code>~/Library/Application Support/{d}/Presets</code> on a Mac, so you can back them up or share them."""
                 if d else esc(p.get("presets_note", "Your own settings are saved with the project.")))
         body += f"""
   <section class="sec" id="presets" aria-labelledby="pr-title">
@@ -771,7 +815,7 @@ def build_plugin(p):
       </div>
       <div class="manual-box">
         <div class="ico" aria-hidden="true">PDF</div>
-        <div><h3>{p['name']} user manual</h3><p>Installation, every control, {'modes, ' if p.get('modes') else ''}{'presets, ' if p.get('presets') else ''}tips and troubleshooting in one PDF to keep next to your DAW.</p></div>
+        <div><h3>{p['name']} user manual</h3><p>Installation, every control, {'types, ' if p.get('mode_groups') else 'modes, ' if p.get('modes') else ''}{'presets, ' if p.get('presets') else ''}tips and troubleshooting in one PDF to keep next to your DAW.</p></div>
         <a class="btn ghost" href="{R}manuals/{manual_file(p)}">{ICON_PDF} Download PDF</a>
       </div>
     </div>
@@ -926,11 +970,74 @@ def build_404():
     write("404.html", page)
 
 
+def build_legacy():
+    """Retired plugins: a short note, the manual and the last downloads (pinned to LEGACY_TAG). Their old pages redirect here."""
+    R = "../"
+    items = ""
+    for p in LEGACY:
+        s = p["slug"]
+        note = LEGACY_NOTE.get(s, "Retired.")
+        note = note.replace("SHEAR", f'<a href="{R}plugins/shear/">SHEAR</a>', 1)
+        items += f"""
+      <article class="legacy-item" id="{s}" style="--c:{p['accent']}">
+        <div class="lg-shot"><img src="{R}img/{p['img']}" alt="{esc(p['alt'])}" width="{p['w']}" height="{p['h']}" decoding="async"></div>
+        <div class="lg-body">
+          <p class="label">{esc(p.get('tagline', p['kind']))}</p>
+          <h2>{p['name']}</h2>
+          <p class="legacy-note">{note}</p>
+          <p class="desc">{esc(p['card'])}</p>
+          <div class="ctas">
+            <a class="btn ghost" href="#" data-download="{s}" data-os="win" data-tag="{LEGACY_TAG}">{ICON_WIN} Windows</a>
+            <a class="btn ghost" href="#" data-download="{s}" data-os="mac" data-tag="{LEGACY_TAG}">{ICON_MAC} <span class="kc">macOS</span></a>
+            <a class="btn ghost" href="{R}manuals/{manual_file(p)}">{ICON_PDF} Manual (PDF)</a>
+          </div>
+          <p class="dl-note" data-note="{s}">Last version {esc(p.get('version', '1.0.0'))} · from release {LEGACY_TAG}</p>
+        </div>
+      </article>"""
+    page = head(R, title="Legacy plugins | Noise Division", desc="Noise Division plugins that have been replaced or retired: their manuals and their last downloads.",
+                path="legacy/", image="img/share.jpg")
+    page += header(R, "legacy")
+    page += f"""
+<main id="main">
+  <section class="page-hero" aria-labelledby="lg-title">
+    <div class="wrap">
+      <p class="label">Archive</p>
+      <h1 id="lg-title">Legacy <span class="heat">plugins</span></h1>
+      <p class="lede">Plugins that have been replaced or retired. They still work, stay free and keep their manuals, but they get no more updates. Keep them installed for older projects that use them.</p>
+    </div>
+  </section>
+  <section class="sec legacy" aria-label="Legacy plugins">
+    <div class="wrap">{items}
+    </div>
+  </section>
+</main>
+
+"""
+    page += footer(R)
+    write("legacy/index.html", page)
+    for p in LEGACY:   # the old plugin pages: moved here
+        write(f"plugins/{p['slug']}/index.html", f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>This page has moved · Noise Division</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="{URL}/legacy/#{p['slug']}">
+<meta http-equiv="refresh" content="0; url=../../legacy/#{p['slug']}">
+<script>location.replace("../../legacy/#{p['slug']}");</script>
+</head>
+<body style="background:#0c0d0f;color:#e8e8e8;font-family:system-ui,sans-serif;padding:3rem">
+<p>{p['name']} is now a legacy plugin. <a href="../../legacy/#{p['slug']}" style="color:#e8e8e8">Go to its new page</a>.</p>
+</body>
+</html>
+""")
+
+
 def build_sitemap():
     entries = [("", "1.0", [("img/share.jpg", "Noise Division free audio plugins")])]
     for p in PLUGINS:
         entries.append((f"plugins/{p['slug']}/", "0.9", [(f"img/{p['img']}", strip_tags(p["alt"]))]))
-    entries += [("contact/", "0.4", []), ("donate/", "0.5", [])]
+    entries += [("legacy/", "0.3", []), ("contact/", "0.4", []), ("donate/", "0.5", [])]
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">']
     for path, prio, imgs in entries:
@@ -952,4 +1059,5 @@ if __name__ == "__main__":
     build_contact()
     build_donate()
     build_404()
+    build_legacy()
     build_sitemap()

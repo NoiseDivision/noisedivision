@@ -39,7 +39,7 @@ def key_list(items):
     return f"<ol class='key{' two' if len(items) > 8 else ''}'>{li}</ol>"
 
 # light-page versions of the accents (the bone and pale colours vanish on white paper)
-PRINT_ACCENT = {"snapline": "#14995a", "bassyncer": "#1565c0", "chainr": "#0a93c4", "spectrakill": "#9a1b22", "masterfuse": "#d9661c", "shrapnel": "#e2561e", "dark": "#a3121c", "transplant": "#0e8f86", "vitals": "#d81b66", "merge": "#5a7a00", "fever": "#c2188f", "alloy": "#b8650f", "solid": "#a8291c"}
+PRINT_ACCENT = {"shear": "#1f6fc4", "snapline": "#14995a", "bassyncer": "#1565c0", "chainr": "#0a93c4", "spectrakill": "#9a1b22", "masterfuse": "#d9661c", "shrapnel": "#e2561e", "dark": "#a3121c", "transplant": "#0e8f86", "vitals": "#d81b66", "merge": "#5a7a00", "fever": "#c2188f", "alloy": "#b8650f", "solid": "#a8291c"}
 
 FONT_CSS = f"""
 @font-face {{ font-family: "Chakra Petch"; src: url("{FONTS}/chakra-petch-semibold.woff2"); font-weight: 600; }}
@@ -156,6 +156,21 @@ def body_html(p):
         ctl += f"<h3>Quality settings</h3><table class='ctl'><thead><tr><th>Setting</th><th>Latency</th><th>Best for</th></tr></thead><tbody>{r}</tbody></table>"
     secs.append(("Controls reference", ctl))
 
+    if p.get("guide"):
+        g = f"<p>{esc(p.get('guide_lead', ''))}</p>"
+        for axis, lead, rows in p["guide"]:
+            r = "".join(f"<tr><th>{esc(a)}</th><td class='rng'>{esc(b)}</td><td>{esc(c)}</td></tr>" for a, b, c in rows)
+            g += f"<h3>{esc(axis)}</h3><p>{esc(lead)}</p><table class='ctl'><thead><tr><th>Slice</th><th>Put on it</th><th>How it sounds</th></tr></thead><tbody>{r}</tbody></table>"
+        secs.append((p.get("guide_title", "What to put on the slices"), g))
+
+    if p.get("mode_groups"):
+        n = sum(len(m) for _, _, m in p["mode_groups"])
+        t = f"<p>{n} types, in the families and groups of the type list. CHARACTER changes its job with the type; its name above the knob shows what it does. DRIVE pushes the slice into the type and the slice keeps its level.</p>"
+        for title, lead, ms in p["mode_groups"]:
+            r = "".join(f"<tr><th>{esc(a)}</th><td class='rng'>{esc(c)}</td><td>{esc(d)}</td></tr>" for a, c, d in ms)
+            t += f"<h3>{esc(title)}</h3><p>{esc(lead)}</p><table class='ctl'><thead><tr><th>Type</th><th>Character</th><th>What it does and how it sounds</th></tr></thead><tbody>{r}</tbody></table>"
+        secs.append(("Types", t))
+
     if p.get("modes"):
         word = "SHAPE" if p["slug"] == "krush" else "CHARACTER"
         r = "".join(f"<tr><th>{esc(n)}</th><td class='rng'>{esc(c)}</td><td>{esc(d)}</td></tr>" for n, c, d in p["modes"])
@@ -176,9 +191,9 @@ def body_html(p):
     elif p.get("presets"):
         r = "".join(f"<tr><th>{esc(n)}</th><td>{esc(d)}</td></tr>" for n, d in p["presets"])
         d = p["preset_dir"]
-        secs.append(("Presets", f"""<p>Pick a preset from the list at the top of the window, or step through them with the arrows. Each preset has a short description in the list.</p>
+        secs.append(("Presets", f"""<p>{p.get("presets_lead", "Pick a preset from the list at the top of the window, or step through them with the arrows. Each preset has a short description in the list.")}</p>
 <table class="kv">{r}</table>
-<h3>Your own presets</h3><p>Click <b>SAVE</b> to store the current settings as a preset; <b>DELETE</b> removes one of your own. They are stored as files you can back up or share:</p>
+<h3>Your own presets</h3><p>{p.get("presets_save", "Click <b>SAVE</b> to store the current settings as a preset; <b>DELETE</b> removes one of your own.")} They are stored as files you can back up or share:</p>
 <table class="kv"><tr><th>Windows</th><td><code>%APPDATA%\\{d}\\Presets</code></td></tr><tr><th>macOS</th><td><code>~/Library/Application Support/{d}/Presets</code></td></tr></table>"""))
     else:
         secs.append(("Saving your settings", "<p>All settings are saved with your project. To reuse a setting in other projects, use your DAW's own preset function for the plugin.</p>"))

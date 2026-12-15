@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SHEAR: Free Split distortion VST3 &amp; AU Plugin | Noise Division</title>
+<meta name="description" content="SHEAR, split distortion: a free VST3 and AU plugin for Windows and macOS. Cut the sound into up to four slices by frequency, texture (tones, noise, attacks), polarity, time (hit, body, tail) or mid/side, and give each slice its own distortion: 54 types from tape and tubes to folders, spectral effects, FM, AM, RM and phase distortion. Twelve filters, a tuned resonator, four LFOs, envelopes and macros.">
+<link rel="canonical" href="https://noisedivision.net/plugins/shear/">
+<meta name="theme-color" content="#0c0d0f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Noise Division">
+<meta property="og:title" content="SHEAR: Free Split distortion VST3 &amp; AU Plugin | Noise Division">
+<meta property="og:description" content="SHEAR, split distortion: a free VST3 and AU plugin for Windows and macOS. Cut the sound into up to four slices by frequency, texture (tones, noise, attacks), polarity, time (hit, body, tail) or mid/side, and give each slice its own distortion: 54 types from tape and tubes to folders, spectral effects, FM, AM, RM and phase distortion. Twelve filters, a tuned resonator, four LFOs, envelopes and macros.">
+<meta property="og:url" content="https://noisedivision.net/plugins/shear/">
+<meta property="og:image" content="https://noisedivision.net/img/og/shear.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SHEAR: Free Split distortion VST3 &amp; AU Plugin | Noise Division">
+<meta name="twitter:description" content="SHEAR, split distortion: a free VST3 and AU plugin for Windows and macOS. Cut the sound into up to four slices by frequency, texture (tones, noise, attacks), polarity, time (hit, body, tail) or mid/side, and give each slice its own distortion: 54 types from tape and tubes to folders, spectral effects, FM, AM, RM and phase distortion. Twelve filters, a tuned resonator, four LFOs, envelopes and macros.">
+<meta name="twitter:image" content="https://noisedivision.net/img/og/shear.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111214'/%3E%3Crect x='8' y='11' width='16' height='10' fill='none' stroke='%23c6c8cc' stroke-width='2'/%3E%3Cline x1='2' y1='16' x2='30' y2='16' stroke='%23ff3038' stroke-width='2.4'/%3E%3C/svg%3E">
+<link rel="preload" href="../../assets/fonts/chakra-petch-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=191f0238">
+<style>:root { --accent: #4aa8ff; --on-accent: #0c0d0f; }</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://noisedivision.net/#org",
+   "name": "Noise Division",
+   "url": "https://noisedivision.net/",
+   "email": "noisedivision@proton.me",
+   "logo": "https://noisedivision.net/img/share.jpg"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "name": "SHEAR",
+   "url": "https://noisedivision.net/plugins/shear/",
+   "description": "SHEAR, split distortion: a free VST3 and AU plugin for Windows and macOS. Cut the sound into up to four slices by frequency, texture (tones, noise, attacks), polarity, time (hit, body, tail) or mid/side, and give each slice its own distortion: 54 types from tape and tubes to folders, spectral effects, FM, AM, RM and phase distortion. Twelve filters, a tuned resonator, four LFOs, envelopes and macros.",
+   "applicationCategory": "MultimediaApplication",
+   "applicationSubCategory": "Audio plugin (Split distortion)",
+   "operatingSystem": "Windows, macOS",
+   "softwareVersion": "1.0.0",
+   "image": "https://noisedivision.net/img/shear.webp",
+   "author": {
+    "@id": "https://noisedivision.net/#org"
+   },
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+   },
+   "@id": "https://noisedivision.net/plugins/shear/#app",
+   "downloadUrl": "https://noisedivision.net/plugins/shear/",
+   "softwareHelp": {
+    "@type": "CreativeWork",
+    "url": "https://noisedivision.net/manuals/SHEAR-User-Manual.pdf"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Noise Division",
+     "item": "https://noisedivision.net/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Plugins",
+     "item": "https://noisedivision.net/#plugins"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "SHEAR",
+     "item": "https://noisedivision.net/plugins/shear/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body data-page="shear">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Noise Division home"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><line x1="0" y1="7" x2="9" y2="7" stroke="#777a82" stroke-width="1.6"/><rect x="9" y="1.5" width="16" height="11" fill="none" stroke="#c6c8cc" stroke-width="1.6"/><line x1="9" y1="7" x2="25" y2="7" stroke="#ff3038" stroke-width="1.8"/><line x1="25" y1="7" x2="34" y2="7" stroke="#777a82" stroke-width="1.6"/></svg> NOISE <b>DIVISION</b></a>
+    <nav class="links" aria-label="Main">
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-controls="dd-plugins" data-current>Plugins <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1.5 5 5.5l4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="dd-panel" id="dd-plugins">
+          <a href="../../plugins/merge/" style="--c:#c8ff1f"><span class="n">MERGE</span><span class="k">Drum layering instrument</span></a>
+          <a href="../../plugins/hazmat/" style="--c:#fff200"><span class="n">HAZMAT</span><span class="k">Drum bus enhancer</span></a>
+          <a href="../../plugins/flashover/" style="--c:#ff6a1a"><span class="n">FLASHOVER</span><span class="k">Harmonic loudness for leads</span></a>
+          <a href="../../plugins/shear/" style="--c:#4aa8ff" aria-current="page"><span class="n">SHEAR</span><span class="k">Split distortion</span></a>
+          <a href="../../plugins/alloy/" style="--c:#ff9a3c"><span class="n">ALLOY</span><span class="k">Analog-digital EQ</span></a>
+          <a href="../../plugins/solid/" style="--c:#e65a48"><span class="n">SOLID</span><span class="k">Bus compressor</span></a>
+          <a href="../../plugins/bassyncer/" style="--c:#3d9bff"><span class="n">BASSYNCER</span><span class="k">Bass layering</span></a>
+          <a href="../../plugins/chainr/" style="--c:#2fd0ff"><span class="n">CHAINR</span><span class="k">Sidechain ducking</span></a>
+          <a href="../../plugins/sauce/" style="--c:#f64438"><span class="n">SAUCE</span><span class="k">Mix balancer</span></a>
+          <a href="../../plugins/spectrakill/" style="--c:#e6dcc8"><span class="n">SPECTRAKILL</span><span class="k">Spectral compressor</span></a>
+          <a href="../../plugins/peakslayer/" style="--c:#ff3038"><span class="n">PEAKSLAYER</span><span class="k">Clipper</span></a>
+          <a href="../../plugins/transplant/" style="--c:#2ee6d6"><span class="n">TRANSPLANT</span><span class="k">Match EQ</span></a>
+          <a href="../../plugins/masterfuse/" style="--c:#ffa648"><span class="n">MASTERFUSE</span><span class="k">One-knob mastering</span></a>
+          <a href="../../plugins/snapline/" style="--c:#46f08f"><span class="n">SNAPLINE</span><span class="k">Loudness limiter</span></a>
+          <a href="../../plugins/vitals/" style="--c:#ff3d8b"><span class="n">VITALS</span><span class="k">Metering suite</span></a>
+          <a class="all" href="../../#plugins">All plugins <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="../../contact/">Contact</a>
+      <a class="hot" href="../../donate/">Donate</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="p-hero xwide" aria-labelledby="p-title">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Home</a></li><li><a href="../../#plugins">Plugins</a></li><li aria-current="page">SHEAR</li></ol></nav>
+      <div class="info">
+        <p class="label kind">Split distortion</p>
+        <h1 id="p-title">SHEAR</h1>
+        
+        <p class="pitch">One distortion on the whole sound makes everything fight. SHEAR cuts the sound into up to four slices and distorts each one its own way: the sub clean, the body growling, the top folded. Or split the notes from the noise, the hit from the tail, the top of the wave from the bottom, the centre from the sides.</p>
+        <div class="ctas">
+          <a class="btn primary" href="#" data-download="shear" data-os="win"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.6 6.6 1.8v5.5H1zM7.4 1.7 15 .6v6.7H7.4zM1 8.1h5.6v5.5L1 12.8zM7.4 8.1H15v6.8l-7.6-1.1z" fill="currentColor"/></svg> Shear for Windows</a>
+          <a class="btn mac" href="#" data-download="shear" data-os="mac"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M11.6 8.5c0-2 1.6-2.9 1.7-3-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7s-1.6-.7-2.6-.7C3.4 4 2.1 4.8 1.4 6c-1.5 2.6-.4 6.4 1.1 8.5.7 1 1.5 2.2 2.6 2.1 1-.1 1.4-.7 2.7-.7s1.6.7 2.7.6c1.1 0 1.8-1 2.5-2.1.8-1.2 1.1-2.3 1.1-2.4 0 0-2.5-.9-2.5-3.5zM9.6 2.5c.6-.7 1-1.6.9-2.5-.8 0-1.8.5-2.4 1.2-.5.6-1 1.6-.9 2.5.9.1 1.8-.5 2.4-1.2z" fill="currentColor"/></svg> Shear for <span class="kc">macOS</span></a>
+        </div>
+        <p class="dl-note" data-note="shear">Free · Windows: .zip with the VST3 and the app · macOS: installer with AU, VST3 and the app, for Apple Silicon and Intel</p>
+        <a class="manual-link" href="../../manuals/SHEAR-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> User manual (PDF)</a>
+        <a class="suite-link" href="../../#suite">Want them all? Get the full suite of 15 <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="shot"><img src="../../img/shear.webp" alt="SHEAR: a dark steel-blue interface with a display that cuts a bass into four frequency slices, a scope showing one cycle through the selected slice, four slice panels each with a distortion type, DRIVE, CHARACTER, BIAS and MIX knobs, a FILTER and RESONATE section on the right, and OUTPUT and LFO sections along the bottom" width="2000" height="1433" fetchpriority="high"></figure>
+    </div>
+  </section>
+
+  <nav class="toc" aria-label="On this page">
+    <div class="wrap">
+      <a href="#listen">Listen</a>
+      <a href="#overview">Overview</a>
+      <a href="#screens">Screens</a>
+      <a href="#start">Quick start</a>
+      <a href="#controls">Controls</a>
+      <a href="#slices">Slices</a>
+      <a href="#modes">Types</a>
+      <a href="#presets">Presets</a>
+      <a href="#tips">Tips</a>
+      <a href="#install">Install</a>
+      <a href="#help">Help</a>
+    </div>
+  </nav>
+
+
+  <section class="sec listen" id="listen" aria-labelledby="ls-title">
+    <div class="wrap">
+      <p class="label">Hear it</p>
+      <h2 id="ls-title">Before and after</h2>
+      <p class="lead">Same clips on every plugin page. Before and after play at the same loudness, so you hear the character, not a volume jump.</p>
+      <div class="ab" data-side="after">
+        <div class="ab-tabs" role="tablist" aria-label="Sample"><button type="button" role="tab" aria-selected="true" data-clip="drums">Drums</button><button type="button" role="tab" aria-selected="false" data-clip="bass">Bass</button><button type="button" role="tab" aria-selected="false" data-clip="vocal">Vocal</button><button type="button" role="tab" aria-selected="false" data-clip="mix">Mix</button></div>
+        <div class="ab-main">
+          <button class="ab-play" type="button" aria-label="Play"><svg class="i-play" width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="currentColor"/></svg><svg class="i-pause" width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg></button>
+          <div class="ab-wave" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><canvas></canvas></div>
+          <div class="ab-switch" role="group" aria-label="Before or after">
+            <button type="button" data-side="before" aria-pressed="false">Before</button>
+            <button type="button" data-side="after" aria-pressed="true">After</button>
+          </div>
+        </div>
+        <div class="ab-foot">
+          <span class="ab-setting">Preset: Hip Hop Punch</span>
+          <span class="ab-level"></span>
+          
+          <span class="ab-hint">Press <kbd>B</kbd> to flip</span>
+        </div>
+        <script type="application/json" class="ab-data">{"plugin":"shear","base":"../../audio/","keepLevel":false,"clips":[{"id":"drums","label":"Drums","setting":"Preset: Hip Hop Punch","louder":0.0,"wb":[38,36,14,10,5,0,0,11,2,0,0,11,1,3,25,43,9,1,13,6,3,0,13,3,0,1,13,1,3,5,12,0,0,16,8,3,0,37,36,35,2,12,1,3,34,43,8,0,13,6,3,0,13,3,1,1,15,0,3,21,37,36,14,11,5,3,0,13,3,0,0,14,0,3,36,41,8,1,13,6,3,0,37,36,35,2,17,2,2,4,13,2,3,34,24,3,0,38,36,35,2,13,0,2,34,42,10,6,14,5,3,0,15,3,1,1,13,1,3,22,39,36,14,10,5,0,0,11,2,0,0,11,0,3,37,45,8,1,13,6,3,0,14,2,0,1,13,1,3,5,12,0,0,17,8,3,0,38,36,35,2,13,1,3,30,41,8,1,13,6,2,0,13,3,1,1,15,1,3,9,37,35,13,12,6,3,0,12,3,0,0,14,0,3,28,41,8,1,13,6,3,0,37,36,35,2,17,3,2,4,12,2,3,35,23,3,0,37,36,35,2,12,1,3,10,42,11,6,13,6,3,0,14,3,1,1,14,1,3,2],"wa":[43,36,28,10,5,0,0,11,2,0,0,12,0,3,24,66,8,1,12,6,3,0,12,2,0,0,13,1,3,4,12,0,0,17,9,2,0,53,44,36,2,11,1,3,39,61,8,1,13,6,2,0,12,3,1,1,17,0,3,12,57,37,27,11,5,3,0,13,3,0,0,14,0,3,50,61,8,1,12,6,3,0,57,46,36,2,16,2,2,4,12,2,2,38,29,3,0,54,48,36,2,12,0,2,46,68,8,6,13,6,3,0,16,3,1,1,14,1,3,8,56,36,26,9,5,0,0,10,2,0,0,12,0,3,43,64,7,1,11,6,3,0,12,3,0,1,13,1,3,4,12,0,0,17,9,2,0,53,44,36,2,12,1,3,31,56,7,1,12,6,2,0,13,4,1,1,18,1,3,4,58,37,28,12,6,3,0,12,3,0,0,15,0,3,27,67,8,1,12,5,3,0,58,46,36,2,15,3,2,4,11,2,2,36,29,3,0,52,47,36,2,12,1,2,11,69,9,6,12,6,2,0,16,3,1,1,14,1,3,2]},{"id":"bass","label":"Bass","setting":"Preset: Sag Pluck","louder":0.0,"wb":[16,36,35,33,32,31,29,28,27,26,24,23,22,21,20,19,18,17,16,15,14,13,16,36,36,35,34,37,36,35,34,35,34,33,32,31,29,28,27,25,24,23,22,21,20,19,18,17,16,15,14,13,12,12,11,11,10,9,8,8,24,36,35,34,32,31,29,28,26,25,24,23,21,21,20,19,18,17,16,15,14,14,13,12,11,11,10,9,8,8,19,36,35,33,32,30,29,27,26,26,24,24,22,21,20,19,18,17,16,15,14,13,13,12,11,10,10,9,8,8,16,35,35,33,32,31,29,28,27,26,24,23,22,21,20,19,18,17,16,15,14,13,16,36,36,35,34,37,36,35,34,35,34,33,32,31,29,28,27,25,24,23,22,21,20,19,18,17,16,15,14,13,12,12,11,11,10,9,8,8,24,36,35,33,32,31,29,28,26,25,24,23,21,21,20,19,18,17,16,15,14,14,13,12,11,11,10,9,8,8,19,36,35,33,32,30,29,27,26,26,24,24,22,21,20,19,18,17,16,15,14,13,13,12,11,10,10,9,8,8],"wa":[16,29,28,28,27,26,25,24,23,22,23,22,22,21,21,20,19,19,18,17,16,15,14,28,29,29,28,28,28,27,29,29,29,28,26,26,25,24,23,23,23,22,22,21,21,20,20,19,18,17,16,15,14,14,13,12,11,10,9,8,18,29,29,28,27,26,25,24,24,24,24,23,23,22,21,21,20,19,18,17,16,15,14,14,13,12,11,10,9,9,18,29,28,27,26,25,24,23,22,21,22,21,21,21,21,20,19,18,17,17,16,15,14,13,12,12,11,10,9,8,16,29,28,28,27,26,25,24,23,22,22,22,22,21,21,20,19,19,18,17,16,15,14,28,29,29,28,28,28,27,29,29,29,28,26,26,25,24,23,23,23,22,22,21,21,20,20,19,18,17,16,15,14,14,13,12,11,10,9,8,18,29,29,28,27,26,25,24,24,24,24,23,23,22,21,21,20,19,18,17,16,15,14,14,13,12,11,10,9,9,18,29,28,27,27,25,24,23,22,21,22,21,21,21,21,20,19,18,17,17,16,15,14,13,12,12,11,10,9,8]},{"id":"vocal","label":"Vocal","setting":"Preset: Rasp","louder":0.0,"wb":[0,0,5,39,44,33,40,29,29,31,36,34,25,26,25,12,11,33,35,35,33,33,32,20,25,28,2,18,19,12,10,9,28,41,26,28,27,3,5,47,39,39,34,27,33,38,8,7,6,5,4,1,0,0,0,0,0,0,0,0,0,22,30,23,27,43,34,19,30,37,42,27,26,19,8,8,29,31,32,31,32,25,20,30,35,10,23,29,18,31,35,48,48,36,26,22,4,34,43,38,27,26,9,10,12,24,42,45,24,19,19,19,14,8,4,0,0,0,1,20,21,22,32,29,11,12,35,33,32,31,24,12,10,37,38,30,10,26,22,3,30,33,28,15,8,17,14,21,39,30,23,20,20,3,2,40,46,34,29,6,2,12,15,23,32,34,20,27,30,28,30,26,22,17,18,19,2,36,36,15,16,19,9,10,34,35,29,9,14,2,0,9,40,37,24,22,19,18,9,20,20,13,13,14,3,1,16,40,35,19,15,3,1,2,29,25,20,16,8,7,21,21,22,21,19,18,14,11,10,5,3,2,1,1,1,1,1,5,5,0],"wa":[0,0,6,48,52,38,46,31,32,34,41,36,27,28,26,12,11,35,37,38,37,36,36,22,28,33,2,20,22,12,10,10,32,53,30,31,30,3,6,49,40,40,37,31,36,42,9,7,6,5,4,1,0,0,0,0,0,0,0,0,0,23,33,24,32,51,35,20,33,39,45,29,30,20,9,8,32,33,33,33,33,25,21,34,40,9,28,34,20,35,38,55,53,39,28,23,5,43,54,42,28,28,9,11,12,29,56,55,27,21,21,21,15,8,4,0,0,0,1,24,21,23,39,33,11,13,37,36,33,32,26,12,11,44,43,31,10,29,24,3,36,36,30,16,8,19,15,25,50,34,24,22,22,3,2,49,55,37,31,7,2,15,16,26,38,39,23,33,37,31,33,27,24,18,19,21,2,41,36,16,20,25,9,10,43,41,30,9,16,3,0,10,46,42,25,24,20,19,9,22,22,13,15,15,3,1,19,47,37,20,16,3,1,2,34,28,22,17,8,7,25,22,23,22,20,19,15,12,11,5,3,2,1,1,1,1,1,5,5,0]},{"id":"mix","label":"Mix","setting":"Preset: Kiss","louder":0.0,"wb":[40,31,27,36,30,22,18,38,27,38,24,31,21,23,13,38,24,18,39,29,23,17,31,26,33,23,31,25,22,12,36,28,23,32,31,25,14,35,27,34,25,35,23,23,12,34,22,20,31,26,21,14,28,26,38,25,32,23,28,14,38,31,26,33,28,24,17,34,25,34,24,31,25,21,11,35,24,24,31,29,22,16,31,25,35,24,30,28,23,13,33,23,24,35,31,22,16,31,24,38,24,36,27,28,12,35,22,21,35,31,25,19,31,27,35,23,31,23,21,12,36,28,29,36,32,22,17,31,28,34,23,35,26,26,14,37,22,20,31,28,28,17,36,26,39,25,37,21,23,12,40,26,29,32,28,27,16,34,25,34,25,32,30,25,12,35,23,25,30,29,24,14,36,26,34,24,35,27,31,18,39,28,28,33,31,24,18,34,26,37,24,31,23,23,12,39,21,23,28,31,29,15,34,27,34,25,31,22,23,12,36,22,19,36,33,24,19,34,26,35,24,33,25,25,12,33,23,27,31,30,23,14,37,26,34,25,36,26,23,13],"wa":[38,32,26,36,29,24,17,31,26,36,25,36,22,25,12,41,22,26,37,32,21,17,31,23,35,28,34,24,21,13,36,28,23,30,30,24,14,32,25,32,27,35,23,24,12,37,22,28,28,30,23,14,32,23,36,25,33,21,27,13,33,30,25,32,35,21,16,29,25,31,26,30,22,24,12,31,24,18,39,29,21,17,32,26,34,28,33,25,22,11,33,23,20,40,30,22,17,31,22,34,27,36,26,24,11,35,23,19,28,28,24,18,30,22,35,27,34,24,23,12,39,25,26,29,31,28,18,30,25,39,26,34,25,24,13,35,23,21,40,31,24,18,31,26,32,26,35,21,24,12,35,30,26,30,32,22,16,32,23,34,27,36,25,22,14,34,24,21,37,31,22,14,30,26,31,25,33,30,26,17,34,26,31,30,29,25,15,31,22,37,24,35,26,24,13,34,22,24,29,30,27,15,33,27,39,27,37,23,27,12,39,22,26,35,37,22,16,29,27,35,26,31,20,27,13,37,24,23,34,31,20,16,34,25,30,26,35,29,25,12]}]}</script>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="overview" aria-labelledby="ov-title">
+    <div class="wrap">
+      <p class="label">Overview</p>
+      <h2 id="ov-title">What it does</h2>
+      <div class="two">
+        <div class="prose">
+            <p>SHEAR is a distortion that works on slices of the sound. It cuts the sound into up to four slices along one of five axes, gives each slice its own distortion, and adds them back together. BAND cuts by frequency, like a multiband distortion. TEXTURE pulls apart the notes, the noise and the attacks. POLARITY splits the upper and lower halves of the wave. TIME cuts every hit into its first milliseconds, its body and its tail. MID/SIDE splits the centre from the width.</p>
+            <p>Each slice picks one of 54 types: FEVER's five analog circuits, KRUSH's shapes and 35 more in six groups, SHRAPNEL's six spectral effects, FM, AM, ring modulation and phase distortion, two CYCLE types that reshape each cycle of a pitched sound, and a curve you draw yourself. DRIVE pushes the slice into its type and the slice keeps its level, so DRIVE changes the colour, not the volume. Around the slices: twelve filters, a tuned resonator, a whole-sound MOD, four LFOs, two envelope followers and four macros that can move almost any control.</p>
+        </div>
+        <div style="display:grid;gap:28px;align-content:start">
+          <ul class="features">
+            <li><span><b>Five ways to split</b>: BAND, TEXTURE, POLARITY, TIME and MID/SIDE, up to four slices</span></li>
+            <li><span><b>54 types per slice</b>: analog circuits, 35 wave shapers, spectral effects, FM · AM · RM · PD, CYCLE and DRAW</span></li>
+            <li><span><b>Twelve filters</b>, from LADDER and VOWEL to COMB, DIFFUSER and REVERB, before or after the distortion, on everything or one slice</span></li>
+            <li><span><b>RESONATE</b>: a tuned ring the sound sets off, on the key, a MIDI note or any pitch</span></li>
+            <li><span><b>Four LFOs, two envelopes, four macros</b>: drag a tab onto a knob, a cut or a slice's level</span></li>
+            <li><span><b>HEAT BAND, GLUE, LEVEL MATCH and DELTA</b>: keep the sub clean, hold it together, judge the sound and not the volume</span></li>
+            <li><span><b>104 factory presets</b> for bass, reese, 808, drums, vocals, pads, FX and the mix bus</span></li>
+          </ul>
+          <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Bass, reese and 808</span><span class="chip">Drums and drum bus</span><span class="chip">Vocals and leads</span><span class="chip">Sound design and FX</span><span class="chip">Mix and master bus colour</span></div></div>
+        </div>
+      </div>
+      <dl class="specs">
+        <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
+        <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
+        <div><dt>Latency</dt><dd>From under 1 ms to about 43 ms at 48 kHz, depending on the split and the types (TEXTURE and the SPECTRAL types are the slowest). Compensated by your DAW; LOW latency oversampling is the quickest</dd></div>
+        <div><dt>Version · Price</dt><dd>1.0.0 · Free</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec" id="screens" aria-labelledby="gl-title">
+    <div class="wrap">
+      <p class="label">Screens</p>
+      <h2 id="gl-title">Every mode, every view</h2>
+      <p class="lead">What SHEAR looks like as you switch it around. Use the arrows to flip through, click a picture to see it full size.</p>
+      <div class="flip" aria-roledescription="carousel" aria-label="SHEAR screens">
+        <div class="flip-stage">
+          <figure class="gal-item on"><a href="../../img/gallery/shear-band.webp" aria-label="BAND: four slices by frequency: full size"><img src="../../img/gallery/shear-band.webp" alt="SHEAR: BAND: four slices by frequency. BASS · FM THEN FUZZ: a clean sub, FM on the low mids, WALL FUZZ above and TRI FOLD on the top. Drag the cuts on the display; the scope shows one cycle through the selected slice." width="1600" height="1147" loading="eager" decoding="async"></a>
+            <figcaption><h3>BAND: four slices by frequency</h3><p>BASS · FM THEN FUZZ: a clean sub, FM on the low mids, WALL FUZZ above and TRI FOLD on the top. Drag the cuts on the display; the scope shows one cycle through the selected slice.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/shear-texture.webp" aria-label="TEXTURE: the notes and the noise: full size"><img src="../../img/gallery/shear-texture.webp" alt="SHEAR: TEXTURE: the notes and the noise. VOCAL · RASP: the tones of the voice left clean, the breath and fizz pulled out and clipped, then blended in. TEXTURE works on the spectrum, so it pulls apart what a crossover can&#x27;t." width="1600" height="1147" loading="lazy" decoding="async"></a>
+            <figcaption><h3>TEXTURE: the notes and the noise</h3><p>VOCAL · RASP: the tones of the voice left clean, the breath and fizz pulled out and clipped, then blended in. TEXTURE works on the spectrum, so it pulls apart what a crossover can't.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/shear-time.webp" aria-label="TIME: hit, body and tail: full size"><img src="../../img/gallery/shear-time.webp" alt="SHEAR: TIME: hit, body and tail. Every hit is cut in time: its first milliseconds, its body and its tail, each with its own type. Drag the cuts to set how long the hit and the body last." width="1600" height="1147" loading="lazy" decoding="async"></a>
+            <figcaption><h3>TIME: hit, body and tail</h3><p>Every hit is cut in time: its first milliseconds, its body and its tail, each with its own type. Drag the cuts to set how long the hit and the body last.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/shear-polarity.webp" aria-label="POLARITY: the two halves of the wave: full size"><img src="../../img/gallery/shear-polarity.webp" alt="SHEAR: POLARITY: the two halves of the wave. The upper and the lower half of the wave, each distorted on its own. Different types on the two halves make the wave lopsided: even harmonics, octaves, rectifier tones." width="1600" height="1147" loading="lazy" decoding="async"></a>
+            <figcaption><h3>POLARITY: the two halves of the wave</h3><p>The upper and the lower half of the wave, each distorted on its own. Different types on the two halves make the wave lopsided: even harmonics, octaves, rectifier tones.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/shear-midside.webp" aria-label="MID/SIDE: the centre and the width: full size"><img src="../../img/gallery/shear-midside.webp" alt="SHEAR: MID/SIDE: the centre and the width. MIX · WIDE DIRT: the centre stays clean and mono-safe, the sides get tape. Wider and dirtier without touching the kick, the bass or the vocal." width="1600" height="1147" loading="lazy" decoding="async"></a>
+            <figcaption><h3>MID/SIDE: the centre and the width</h3><p>MIX · WIDE DIRT: the centre stays clean and mono-safe, the sides get tape. Wider and dirtier without touching the kick, the bass or the vocal.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/shear-mod.webp" aria-label="MOD and the CARRIER: full size"><img src="../../img/gallery/shear-mod.webp" alt="SHEAR: MOD and the CARRIER. BASS · FM INTO SLICES: FM on the whole sound before the split, then the slices distort the result. The CARRIER tab sets the wave the MOD types use: from the sound&#x27;s own pitch, MIDI, the key, any Hz or a sidechain." width="1600" height="1147" loading="lazy" decoding="async"></a>
+            <figcaption><h3>MOD and the CARRIER</h3><p>BASS · FM INTO SLICES: FM on the whole sound before the split, then the slices distort the result. The CARRIER tab sets the wave the MOD types use: from the sound's own pitch, MIDI, the key, any Hz or a sidechain.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/shear-cycle.webp" aria-label="CYCLE: BEND: full size"><img src="../../img/gallery/shear-cycle.webp" alt="SHEAR: CYCLE: BEND. 808 · BEND PUNCH: each cycle of the 808 is bent, so the tone changes while the pitch stays put. For one-note pitched sounds: 808s, basses, leads." width="1600" height="1147" loading="lazy" decoding="async"></a>
+            <figcaption><h3>CYCLE: BEND</h3><p>808 · BEND PUNCH: each cycle of the 808 is bent, so the tone changes while the pitch stays put. For one-note pitched sounds: 808s, basses, leads.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/shear-draw.webp" aria-label="DRAW: your own curve: full size"><img src="../../img/gallery/shear-draw.webp" alt="SHEAR: DRAW: your own curve. Click the curve to edit it: points, bends and a grid. MIRROR makes it symmetric. The scope plays your sound through it live." width="1600" height="1147" loading="lazy" decoding="async"></a>
+            <figcaption><h3>DRAW: your own curve</h3><p>Click the curve to edit it: points, bends and a grid. MIRROR makes it symmetric. The scope plays your sound through it live.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/shear-lfo.webp" aria-label="Four LFOs, two envelopes, four macros: full size"><img src="../../img/gallery/shear-lfo.webp" alt="SHEAR: Four LFOs, two envelopes, four macros. BASS · NEURO RIP: drag an LFO&#x27;s tab onto any knob, a cut on the display or a slice&#x27;s LEVEL; a ring shows how far it moves it. Shapes include shark fins and eleven random ones." width="1600" height="1147" loading="lazy" decoding="async"></a>
+            <figcaption><h3>Four LFOs, two envelopes, four macros</h3><p>BASS · NEURO RIP: drag an LFO's tab onto any knob, a cut on the display or a slice's LEVEL; a ring shows how far it moves it. Shapes include shark fins and eleven random ones.</p></figcaption></figure>
+        </div>
+        <div class="flip-ui">
+          <button type="button" class="flip-prev" aria-label="Previous screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <span class="flip-count" aria-live="polite"><b>1</b> / 9</span>
+          <button type="button" class="flip-next" aria-label="Next screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+          <span class="flip-dots"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="start" aria-labelledby="qs-title">
+    <div class="wrap">
+      <p class="label">Quick start</p>
+      <h2 id="qs-title">Up and running</h2>
+      <ol class="steps">
+          <li><span>Pick a preset from the list at the top, or start from INIT (three bands: the sub clean, TRIODE on the body, SOFT CLIP on the top).</span></li>
+          <li><span>Choose how to split under <b>SHEAR BY</b>: BAND, TEXTURE, POLARITY, TIME or MID/SIDE, and how many <b>SLICES</b>.</span></li>
+          <li><span>Click a slice's type for the list and pick one. Raise <b>DRIVE</b>; its level stays put, so you hear the colour change, not the volume.</span></li>
+          <li><span>Turn <b>CHARACTER</b> (its name changes with the type) and <b>BIAS</b>, and blend with the slice's <b>MIX</b>. <b>S</b> solos a slice.</span></li>
+          <li><span>Set the <b>HEAT BAND</b> so the lows outside it pass clean, then judge with <b>LEVEL MATCH</b> on and <b>DELTA</b> to hear only what SHEAR adds.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="controls" aria-labelledby="ct-title">
+    <div class="wrap">
+      <p class="label">Reference</p>
+      <h2 id="ct-title">Every control</h2>
+      <div class="ctls">
+          <div class="ctl-group"><h3>Split</h3>
+            <div class="ctl"><span class="n">SHEAR BY</span><span class="r">BAND · TEXTURE · POLARITY · TIME · MID/SIDE · default BAND</span><p class="d">Where the sound is cut. See “What to put on the slices”.</p></div>
+            <div class="ctl"><span class="n">SLICES</span><span class="r">1 – 4 · default 3</span><p class="d">How many slices. Growing BAND to more slices adds a clean slice and keeps the others.</p></div>
+            <div class="ctl"><span class="n">Cuts</span><span class="r">BAND 30 Hz – 16 kHz · default 120 Hz, 900 Hz, 4 kHz</span><p class="d">Drag the lines on the display. In TIME they are the HIT length (2 – 120 ms) and the BODY length (20 – 1500 ms); in POLARITY, POLARITY BIAS moves the line between the halves.</p></div>
+            <div class="ctl"><span class="n">Display</span><span class="r"></span><p class="d">The sound cut into its slices, live. Click a slice (or its part of the display) to select it.</p></div>
+            <div class="ctl"><span class="n">SCOPE</span><span class="r">FULL · per slice</span><p class="d">One cycle of a sine through the selected slice's type; the dashed line is the clean cycle, the warm line your own sound through the same curve. FULL shows one cycle of what comes out.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Per slice</h3>
+            <div class="ctl"><span class="n">Type</span><span class="r">54 types · default CLEAN, TRIODE, SOFT CLIP, TAPE</span><p class="d">Click it for the list, sorted by family and group. See “Types”.</p></div>
+            <div class="ctl"><span class="n">DRIVE</span><span class="r">0 – 36 dB</span><p class="d">How hard the slice goes into its type. The slice keeps its level, so DRIVE changes the colour, not the volume. Shown as DEPTH for MOD types and BEND for BEND.</p></div>
+            <div class="ctl"><span class="n">CHARACTER</span><span class="r">0 – 100% · default 50%</span><p class="d">Changes with the type, and so does its name (COLOUR, KNEE, FOLDS, RATIO and so on).</p></div>
+            <div class="ctl"><span class="n">BIAS</span><span class="r">−100 – +100% · default 0</span><p class="d">Makes the curve lopsided: more even harmonics, a warmer, more analogue sound.</p></div>
+            <div class="ctl"><span class="n">MIX</span><span class="r">0 – 100% · default 100%</span><p class="d">Blends the slice's distortion with its clean sound.</p></div>
+            <div class="ctl"><span class="n">LEVEL</span><span class="r">−24 – +12 dB · default 0</span><p class="d">The slice's level after everything.</p></div>
+            <div class="ctl"><span class="n">S · M · •••</span><span class="r"></span><p class="d">S solos the slice, M mutes it. The ••• menu copies and pastes its settings, copies them to other slices, swaps it with another, or resets it to CLEAN.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Filter</h3>
+            <div class="ctl"><span class="n">Type</span><span class="r">12 filters · default VOWEL</span><p class="d">CLASSIC (low-pass to band-pass to high-pass), LADDER (12 to 24 dB), NOTCH › PEAK, VOWEL (A E I O U), SCREAM, SHEAR (two peaks that split apart), COMB, PHASER, FLANGER, DIFFUSER, REVERB and RING.</p></div>
+            <div class="ctl"><span class="n">PRE · POST</span><span class="r">default POST</span><p class="d">Filter before the distortion (shapes what gets distorted) or after it (shapes what comes out).</p></div>
+            <div class="ctl"><span class="n">ON</span><span class="r">ALL · 1 – 4 · default ALL</span><p class="d">Filter everything, or one slice only (a talking body over a clean sub).</p></div>
+            <div class="ctl"><span class="n">CUTOFF</span><span class="r">20 Hz – 20 kHz · HZ or KEY</span><p class="d">Where the filter sits. KEY snaps it to the notes of the key.</p></div>
+            <div class="ctl"><span class="n">MORPH</span><span class="r">0 – 100%</span><p class="d">Moves through each filter: the vowels, LP to HP, notch to peak, the number of stages, the room size.</p></div>
+            <div class="ctl"><span class="n">SPREAD</span><span class="r">−24 – +24 semitones</span><p class="d">Moves the left and right filters apart, for width.</p></div>
+            <div class="ctl"><span class="n">RES · DRIVE · MIX</span><span class="r">RES 0 – 100% · DRIVE 0 – 24 dB · MIX 0 – 100%</span><p class="d">Resonance, drive into the filter, and how much of it you hear. MIX at 0 turns the filter off.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Resonate</h3>
+            <div class="ctl"><span class="n">KEY · MIDI · FREE HZ</span><span class="r">default KEY</span><p class="d">Where the ring is tuned: the home note of the key (AUTO listens and finds it, or pick one), the last MIDI note sent to SHEAR, or any pitch.</p></div>
+            <div class="ctl"><span class="n">FEEDBACK</span><span class="r">0 – 100%</span><p class="d">How much ring the sound sets off, like a string.</p></div>
+            <div class="ctl"><span class="n">DECAY</span><span class="r">20 – 4000 ms</span><p class="d">How long the ring lasts.</p></div>
+            <div class="ctl"><span class="n">TONE · PITCH</span><span class="r">TONE −100 – +100% · PITCH in octaves or Hz</span><p class="d">Darker or brighter ring; PITCH moves it.</p></div>
+            <div class="ctl"><span class="n">THROUGH FILTER</span><span class="r">On / Off</span><p class="d">Sends the ring through the FILTER on every pass.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Carrier and whole-sound MOD</h3>
+            <div class="ctl"><span class="n">CARRIER from</span><span class="r">TRACK · MIDI · KEY · FREE · SIDECHAIN</span><p class="d">The wave the MOD types use: the sound's own pitch (single notes), MIDI notes, the key's home note, any Hz, or another track on SHEAR's sidechain (its pitch, or its sound itself).</p></div>
+            <div class="ctl"><span class="n">OCT · SEMI · FINE · shape</span><span class="r">−4 – +4 oct · −48 – +48 st · ±100 cents · SINE, TRI, SAW, SQUARE</span><p class="d">Tunes the carrier and picks its wave.</p></div>
+            <div class="ctl"><span class="n">WHOLE SOUND</span><span class="r">OFF · FM · AM · RM · PD</span><p class="d">One more MOD on everything, with its own DEPTH and RATIO. PRE: before the split, so the slices distort the modulated sound. POST: after the slices.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Modulation</h3>
+            <div class="ctl"><span class="n">LFO 1 – 4</span><span class="r">BEATS (8 bars – 1/64) or HZ (0.01 – 40 Hz)</span><p class="d">Drag a tab onto a knob, a cut on the display or a slice's LEVEL; drag the ring to set how far; right-click the knob to change or remove it. Click a tab to edit the shape: presets (shark fins, 11 random ones), points, bends, grid.</p></div>
+            <div class="ctl"><span class="n">Trigger</span><span class="r">FREE · SYNC · RETRIG · ONE</span><p class="d">Runs on its own, locked to the song, restarts on hits and MIDI notes, or runs once like an envelope. PHASE, SMOOTH and UNI/BI shape it further.</p></div>
+            <div class="ctl"><span class="n">ENV 1 – 2</span><span class="r">INPUT or SIDECHAIN · ATTACK 0.1 – 200 ms · RELEASE 5 – 2000 ms · GAIN</span><p class="d">Follows the loudness of the input or the sidechain, to move a control with the sound (or duck it with a kick).</p></div>
+            <div class="ctl"><span class="n">MACRO 1 – 4</span><span class="r">0 – 100%</span><p class="d">One knob that moves many controls at once, each by its own amount. Automate the macro.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Output</h3>
+            <div class="ctl"><span class="n">HEAT BAND</span><span class="r">20 Hz – 20 kHz · default full range</span><p class="d">Only the frequencies between the two ends are distorted; outside it the sound passes clean. Great for keeping the sub and the air.</p></div>
+            <div class="ctl"><span class="n">TILT</span><span class="r">−100 – +100%</span><p class="d">Darker or brighter after the slices.</p></div>
+            <div class="ctl"><span class="n">DYNAMICS</span><span class="r">−100 – +100%</span><p class="d">More (+) or fewer (−) of the attacks.</p></div>
+            <div class="ctl"><span class="n">GLUE</span><span class="r">0 – 100%</span><p class="d">One-knob bus compression that holds the distorted sound together; the value shows how much it squeezes.</p></div>
+            <div class="ctl"><span class="n">MIX · OUTPUT</span><span class="r">0 – 100% · −24 – +12 dB</span><p class="d">Blend with the dry sound (kept in time) and the final level.</p></div>
+            <div class="ctl"><span class="n">LEVEL MATCH · CLIP</span><span class="r">On / Off · both on by default</span><p class="d">LEVEL MATCH keeps the loudness of the input, so you judge the sound and not the volume. CLIP catches peaks at −0.1 dBFS.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Top bar</h3>
+            <div class="ctl"><span class="n">Presets</span><span class="r"></span><p class="d">Click the name for the list (factory presets by group, then yours), or step with the arrows. Save preset… and Delete are at the bottom of the list.</p></div>
+            <div class="ctl"><span class="n">Undo · Redo · Dice</span><span class="r"></span><p class="d">Undo and redo (Ctrl/Cmd + Z, + Shift). The dice randomizes the slices, the filter, the LFOs or everything.</p></div>
+            <div class="ctl"><span class="n">A · B</span><span class="r"></span><p class="d">Two settings to compare.</p></div>
+            <div class="ctl"><span class="n">Oversampling</span><span class="r">2x · 4x · 8x · LOW · default 4x</span><p class="d">For the ANALOG and SHAPE types. More is cleaner and heavier on the CPU; LOW for the lowest latency.</p></div>
+            <div class="ctl"><span class="n">DELTA</span><span class="r">On / Off</span><p class="d">Plays only what SHEAR changes.</p></div>
+            <div class="ctl"><span class="n">?</span><span class="r"></span><p class="d">Help over the whole window. Hover any control for a tip.</p></div>
+          </div>
+      </div>
+      <p class="note">Every plugin window scales from 60% to 200%: drag the bottom-right corner. Double-click a knob to return it to its default.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="slices" aria-labelledby="sl-title">
+    <div class="wrap">
+      <p class="label">Slices</p>
+      <h2 id="sl-title">What to put on the slices</h2>
+      <p class="lead">Each axis cuts the sound in a different place, so each slice has its own job. Start here, then trust your ears.</p>
+      <div class="ctls guides">
+      <div class="ctl-group guide"><h3>BAND</h3><p class="note">By frequency. 1 to 4 slices, cut at 30 Hz to 16 kHz (drag the cuts on the display). The cuts add back up flat, so with every slice on CLEAN nothing changes.</p>
+        <table class="qtable"><thead><tr><th>Slice</th><th>Put on it</th><th>How it sounds</th></tr></thead><tbody>
+            <tr><td>SUB (below about 100 Hz)</td><td>CLEAN, or a touch of TAPE or IRON</td><td>The sub carries the weight on big systems. Distorting it muddies the kick and eats headroom; leave it clean or barely warm.</td></tr>
+            <tr><td>BODY / LOW MIDS</td><td>TRIODE, IRON, STACKED, WALL FUZZ, RECTIFY, FM</td><td>Where a bass gets its growl and is heard on phones and laptops. Drive it hard: this is the slice people actually hear.</td></tr>
+            <tr><td>MIDS</td><td>OVERDRIVE, GATE FUZZ, CHEBYSHEV, PD, BEND</td><td>Bite and talk. A FILTER on this slice alone (VOWEL, SCREAM) makes basses speak.</td></tr>
+            <tr><td>TOP</td><td>SOFT CLIP, TRI FOLD, SATURATE, BITS, SLEW</td><td>Fizz and air. Keep it gentle or blended (MIX 30 to 60%): hard folds up here turn into crackle.</td></tr>
+        </tbody></table>
+      </div>
+      <div class="ctl-group guide"><h3>TEXTURE</h3><p class="note">By what the sound is made of: the TONES (the notes), the NOISE (breath, fizz, hiss) and the TRANSIENTS (the attacks). It works on the spectrum, so it adds about 43 ms of latency.</p>
+        <table class="qtable"><thead><tr><th>Slice</th><th>Put on it</th><th>How it sounds</th></tr></thead><tbody>
+            <tr><td>TONE</td><td>HARMONICS, TRIODE, CHEBYSHEV, CLEAN</td><td>The notes themselves. Harmonics here make a sound richer and louder without dirtying its breath.</td></tr>
+            <tr><td>NOISE</td><td>CLIP, MU-LAW, SCRAMBLE, SMEAR, SOFT CLIP</td><td>Breath, rasp and fizz. Clipping only the noise brings out the rasp of a voice or the grit of a pad without touching the pitch.</td></tr>
+            <tr><td>TRANSIENTS</td><td>CLEAN, HARD CLIP, OP-AMP, FOLD</td><td>The attacks. Clean keeps the punch; a hard clip or a fold here gives drums a crack that the tails don&#x27;t get.</td></tr>
+        </tbody></table>
+      </div>
+      <div class="ctl-group guide"><h3>POLARITY</h3><p class="note">The upper (+) and lower (−) halves of the wave. POLARITY BIAS moves the line between them. Different types on each half make the wave lopsided, which adds even harmonics.</p>
+        <table class="qtable"><thead><tr><th>Slice</th><th>Put on it</th><th>How it sounds</th></tr></thead><tbody>
+            <tr><td>POSITIVE</td><td>TUBE, DIODE, FOLD, TRIODE</td><td>Drive one half and leave the other clean for a warm, lopsided, tube-like sound.</td></tr>
+            <tr><td>NEGATIVE</td><td>CLEAN, RECTIFY, TRI FOLD, HARD CLIP</td><td>Fold or rectify only the bottom for octave-up growls and buzz that stays in tune.</td></tr>
+        </tbody></table>
+      </div>
+      <div class="ctl-group guide"><h3>TIME</h3><p class="note">Every hit, cut in time: the HIT (its first 2 to 120 ms), the BODY (20 to 1500 ms after it) and the TAIL. Best on drums, plucks and 808s.</p>
+        <table class="qtable"><thead><tr><th>Slice</th><th>Put on it</th><th>How it sounds</th></tr></thead><tbody>
+            <tr><td>HIT</td><td>OP-AMP, PENTODE, HARD CLIP, MULTI FOLD</td><td>The click and the crack. Distort only the hit for punch that cuts through without a fizzy tail.</td></tr>
+            <tr><td>BODY</td><td>TRIODE, TAPE, STACKED, CLEAN</td><td>The weight of the hit: warm it to make it fatter, or leave it clean.</td></tr>
+            <tr><td>TAIL</td><td>SAG, SMEAR, MU-LAW, a FILTER</td><td>The ring-out. Crush or smear the tails while the hits stay clean, or keep them clean while the hits get dirt.</td></tr>
+        </tbody></table>
+      </div>
+      <div class="ctl-group guide"><h3>MID/SIDE</h3><p class="note">The centre and the width. The mid holds the kick, the bass and the lead vocal; the sides hold the stereo spread.</p>
+        <table class="qtable"><thead><tr><th>Slice</th><th>Put on it</th><th>How it sounds</th></tr></thead><tbody>
+            <tr><td>MID</td><td>CLEAN, CONSOLE, TAPE</td><td>Keep it clean or barely coloured so the mono parts stay solid and the mix stays mono-safe.</td></tr>
+            <tr><td>SIDE</td><td>TAPE, SATURATE, CASSETTE, OVERDRIVE</td><td>Saturating the sides makes a mix or a pad sound wider and richer without touching what&#x27;s in the middle.</td></tr>
+        </tbody></table>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="modes" aria-labelledby="md-title">
+    <div class="wrap">
+      <p class="label">Types</p>
+      <h2 id="md-title">54 types for every slice</h2>
+      <p class="lead">Click a slice's type for the list. CHARACTER changes its job with the type; its name above the knob shows what it does.</p>
+      <h3 class="mode-group">UNTOUCHED</h3>
+      <p class="note mode-lead">No distortion.</p>
+      <div class="modes">
+          <article class="mode"><h3>CLEAN</h3><p>The slice passes as it is. Its LEVEL, MIX and the FILTER still work. Use it for the sub, for the parts you want to protect, or to hear what the others do.</p></article>
+      </div>
+      <h3 class="mode-group">ANALOG</h3>
+      <p class="note mode-lead">FEVER&#x27;s five circuits, with memory: they react to how loud the sound has been, not only to each sample. CHARACTER (COLOUR) makes them darker or brighter.</p>
+      <div class="modes">
+          <article class="mode"><h3>TAPE</h3><p class=s>Character: COLOUR</p><p>Soft, round saturation whose top end closes as it gets hot, like tape pushed into the red. Warm, glued and smooth. Drum buses, bass, vocals, the mix.</p></article>
+          <article class="mode"><h3>IRON</h3><p class=s>Character: COLOUR</p><p>A transformer: the low end saturates first and drags the rest with it. Thick, heavy and dark, with weight in the low mids. Bass, kicks, the master.</p></article>
+          <article class="mode"><h3>GERM</h3><p class=s>Character: COLOUR</p><p>A germanium stage: lopsided, with a softened top. The warm, woolly fuzz of old pedals. Synth mids, guitars, keys.</p></article>
+          <article class="mode"><h3>TRIODE</h3><p class=s>Character: COLOUR</p><p>A tube whose bias shifts as it gets louder: sweet even harmonics when soft, more lopsided and growly when driven. The friendliest distortion here; vocals, keys, bass bodies.</p></article>
+          <article class="mode"><h3>PENTODE</h3><p class=s>Character: COLOUR</p><p>A harder tube with a flatter knee and more odd harmonics: brighter, edgier and more forward than TRIODE. Drums, leads, the hit of a TIME split.</p></article>
+      </div>
+      <h3 class="mode-group">CLIP &amp; SATURATE</h3>
+      <p class="note mode-lead">Wave shapers: the curve the wave goes through. The scope shows it, and CHARACTER changes it (its name says how).</p>
+      <div class="modes">
+          <article class="mode"><h3>TUBE</h3><p class=s>Character: WARMTH</p><p>A tube-style curve, softer on the bottom half: warm even harmonics. WARMTH squeezes the bottom harder for more of them.</p></article>
+          <article class="mode"><h3>SOFT CLIP</h3><p class=s>Character: KNEE</p><p>Rounds the peaks off. KNEE goes from very soft (a gentle saturation) to firm (almost a hard clip). Loudness without much colour.</p></article>
+          <article class="mode"><h3>HARD CLIP</h3><p class=s>Character: FOLDBACK</p><p>Flat-tops everything over the ceiling: crisp, bright and loud. FOLDBACK folds what goes over back down, for a harsher, buzzier edge.</p></article>
+          <article class="mode"><h3>ASYM</h3><p class=s>Character: ASYMMETRY</p><p>Hard clipping on the top, soft compression on the bottom. Gritty and lopsided; ASYMMETRY sets how much the bottom is squashed.</p></article>
+          <article class="mode"><h3>DIODE</h3><p class=s>Character: THRESHOLD</p><p>A single diode: the top half clips sharply, the bottom stays open. THRESHOLD lowers the clip point for more fuzz. Buzzy and raw.</p></article>
+          <article class="mode"><h3>SATURATE</h3><p class=s>Character: SOFTNESS</p><p>Gentle tape-like saturation. SOFTNESS makes it softer and more compressed. For glue more than grit.</p></article>
+          <article class="mode"><h3>OVERDRIVE</h3><p class=s>Character: GRIT</p><p>A pedal-style curve with a firm top: the classic overdrive crunch. GRIT sharpens the knee.</p></article>
+          <article class="mode"><h3>RECTIFY</h3><p class=s>Character: HALF·FULL</p><p>Half-wave to full-wave rectification. Full-wave flips the bottom half up, an octave above the note: hollow, ringing, synthy. Great on a bass&#x27;s body.</p></article>
+          <article class="mode"><h3>FOLDBACK</h3><p class=s>Character: THRESHOLD</p><p>Over the threshold the wave mirrors back down instead of clipping. Lower THRESHOLD, more folds: brash, metallic and aggressive.</p></article>
+          <article class="mode"><h3>CUBIC</h3><p class=s>Character: KNEE</p><p>The classic soft polynomial: smooth and musical, mostly the 3rd harmonic. KNEE sets how hard it&#x27;s pushed.</p></article>
+          <article class="mode"><h3>ARCTAN</h3><p class=s>Character: CURVE</p><p>A long, gentle knee, softer than a tanh. CURVE makes it steeper. Subtle density and warmth.</p></article>
+          <article class="mode"><h3>SIGMOID</h3><p class=s>Character: SLOPE</p><p>An S-curve: a low SLOPE is gentle, a high SLOPE turns the wave almost into a square. From soft to brutally flat.</p></article>
+      </div>
+      <h3 class="mode-group">FUZZ &amp; GAIN</h3>
+      <p class="note mode-lead">High gain, some with memory: they gate, scoop or slow down with the sound.</p>
+      <div class="modes">
+          <article class="mode"><h3>GATE FUZZ</h3><p class=s>Character: STARVE</p><p>A starved fuzz: loud parts fuzz, quiet parts sputter and gate, like a pedal on a dying battery. STARVE raises the gate and the sputter. Velcro tails, broken basses.</p></article>
+          <article class="mode"><h3>WALL FUZZ</h3><p class=s>Character: SCOOP</p><p>Two clipping stages with the mids scooped out between them: a thick, saturated wall of fuzz. SCOOP sets how much of the 1 kHz area is taken out.</p></article>
+          <article class="mode"><h3>OP-AMP</h3><p class=s>Character: SLEW</p><p>Fast gain into the rails of an op-amp, a little off centre, and the output can only move so fast. SLEW slows it: from crisp crunch to dark, ratty grind.</p></article>
+          <article class="mode"><h3>STACKED</h3><p class=s>Character: GAIN SPLIT</p><p>Two gain stages in a row. GAIN SPLIT moves the gain between them: more on the first for hard, compressed crunch; more on the second for a smoother, denser drive.</p></article>
+          <article class="mode"><h3>KRUSH</h3><p class=s>Character: GNARL</p><p>KRUSH&#x27;s signature curve: a hot, lopsided saturation that folds back on itself and is partly rectified, so it snarls with octave-up grit even on quiet parts.</p></article>
+      </div>
+      <h3 class="mode-group">FOLD &amp; HARMONICS</h3>
+      <p class="note mode-lead">Folders and harmonic generators: they add overtones more than they clip.</p>
+      <div class="modes">
+          <article class="mode"><h3>FOLD</h3><p class=s>Character: FOLDS</p><p>Wave folding through a sine: loud parts fold over into bright, metallic overtones. FOLDS sets how many times. The classic West-coast sound.</p></article>
+          <article class="mode"><h3>TRI FOLD</h3><p class=s>Character: FOLDS</p><p>Straight-line folds: sharper and brighter than FOLD, with more high harmonics. Keep it gentle on top bands, or blend it.</p></article>
+          <article class="mode"><h3>MULTI FOLD</h3><p class=s>Character: STAGES</p><p>One to four sine folders in a row. Each stage multiplies the overtones: from rich to bell-like chaos.</p></article>
+          <article class="mode"><h3>CHEBYSHEV</h3><p class=s>Character: HARMONIC</p><p>Adds exactly one harmonic, from the 2nd to the 8th (HARMONIC picks it), blended with the clean sound. Organ-like and tuned: the 2nd warms, the 3rd hollows, the higher ones ring.</p></article>
+          <article class="mode"><h3>POLY</h3><p class=s>Character: EVEN·ODD</p><p>A polynomial from even (the 2nd harmonic: warm, round) to odd (the 3rd: hollow, edgy). Subtle, clean colour.</p></article>
+          <article class="mode"><h3>SINE DRIVE</h3><p class=s>Character: CHAOS</p><p>A sine shaper with a fast wobble folded in. CHAOS adds unstable, FM-like overtones: gritty, alive and a bit unpredictable.</p></article>
+      </div>
+      <h3 class="mode-group">DIGITAL</h3>
+      <p class="note mode-lead">Broken numbers: bits, codecs, wrap-around and glitches.</p>
+      <div class="modes">
+          <article class="mode"><h3>BITS</h3><p class=s>Character: BITS</p><p>Bit reduction from 15 down to 3 bits. From a faint grain to harsh, stepped crunch. Quiet parts go first.</p></article>
+          <article class="mode"><h3>BITWISE</h3><p class=s>Character: PATTERN</p><p>Each sample mixed with a shifted copy of its own bits: a glitchy digital buzz that follows the sound. PATTERN picks the shift. Silence stays silent.</p></article>
+          <article class="mode"><h3>MU-LAW</h3><p class=s>Character: BITS</p><p>A telephone codec at 8 down to 4 bits: grainy, small and lo-fi, but quiet details stay audible. Phone and radio voices, crunchy tails.</p></article>
+          <article class="mode"><h3>OVERFLOW</h3><p class=s>Character: WRAP</p><p>Like a number that overflows: past the limit the wave jumps to the other side. Brutal, ripping distortion. WRAP lowers the limit.</p></article>
+          <article class="mode"><h3>SLEW</h3><p class=s>Character: RATE</p><p>The output can only move so fast. RATE goes from 20 kHz down to 300 Hz: the highs dull and turn into a soft, triangle-like grind.</p></article>
+          <article class="mode"><h3>DROPOUT</h3><p class=s>Character: AMOUNT</p><p>Random short holds (up to 20 ms), like a failing digital stream: stutters and glitches. AMOUNT sets how often.</p></article>
+      </div>
+      <h3 class="mode-group">DYNAMIC</h3>
+      <p class="note mode-lead">They move with the sound&#x27;s loudness.</p>
+      <div class="modes">
+          <article class="mode"><h3>BIAS DRIFT</h3><p class=s>Character: DRIFT</p><p>Loud parts push the curve off centre, like a starving power supply: hits go lopsided and sag. DRIFT sets how far, and how slowly it recovers.</p></article>
+          <article class="mode"><h3>SAG</h3><p class=s>Character: RECOVERY</p><p>An amp at its limit: loud notes squash and then bloom back as they fade. RECOVERY sets how slowly (50 to 600 ms). Plucks and basses come alive.</p></article>
+          <article class="mode"><h3>EXPAND FUZZ</h3><p class=s>Character: THRESHOLD</p><p>Quiet parts clean, loud parts fuzz. THRESHOLD sets where the fuzz starts. Dirt only on the accents.</p></article>
+      </div>
+      <h3 class="mode-group">CHARACTER</h3>
+      <p class="note mode-lead">Gear with a personality.</p>
+      <div class="modes">
+          <article class="mode"><h3>TRANSISTOR</h3><p class=s>Character: BUZZ</p><p>A transistor stage with a little dead zone around zero: quiet parts buzz, loud parts round off. BUZZ widens the dead zone. Vintage, nasal crunch.</p></article>
+          <article class="mode"><h3>CONSOLE</h3><p class=s>Character: WEIGHT</p><p>A mixing desk pushed a little: gentle saturation with even harmonics. WEIGHT adds more. For buses and the master.</p></article>
+          <article class="mode"><h3>CASSETTE</h3><p class=s>Character: WEAR</p><p>Squeezed, saturated, the top worn off and a slow wobble. WEAR makes it darker and wobblier. Lo-fi beats, nostalgic pads.</p></article>
+      </div>
+      <h3 class="mode-group">CYCLE</h3>
+      <p class="note mode-lead">For one-note pitched sounds (808s, basses, leads): SHEAR finds each cycle of the wave and reshapes it, so the tone changes and the pitch stays. Noise and drums pass as they are.</p>
+      <div class="modes">
+          <article class="mode"><h3>BEND</h3><p class=s>Character: − · ± · +</p><p>Each cycle is read with its phase bent: DRIVE is how far (BEND %), CHARACTER which way (towards the end, the middle or the start). Phase-distortion tones: from a soft brightening to a vocal, synthy snarl.</p></article>
+          <article class="mode"><h3>SYNC</h3><p class=s>Character: WINDOW</p><p>Each cycle is re-read faster (DRIVE: 1x to 8x) and restarted at the start of every real cycle: the tearing tone of a hard-synced oscillator. WINDOW goes from hard sync to a soft, rounded one.</p></article>
+      </div>
+      <h3 class="mode-group">DRAW</h3>
+      <p class="note mode-lead">Your own curve.</p>
+      <div class="modes">
+          <article class="mode"><h3>DRAW</h3><p class=s>Character: MIRROR</p><p>Click the curve on the display to edit it: points, bends and a grid. MIRROR at 0 uses the whole curve; at 100 it mirrors the right half, so the curve is symmetric (odd harmonics only).</p></article>
+      </div>
+      <h3 class="mode-group">SPECTRAL</h3>
+      <p class="note mode-lead">SHRAPNEL&#x27;s six effects work on the sound&#x27;s spectrum, so they add about 43 ms of latency. DRIVE sets how much.</p>
+      <div class="modes">
+          <article class="mode"><h3>HARMONICS</h3><p class=s>Character: EVEN·ODD</p><p>Adds harmonics 2 to 8 to every note, at their true frequencies and locked to them. No aliasing and no clashing tones, even on chords: the cleanest way to make a sound richer and louder.</p></article>
+          <article class="mode"><h3>CLIP</h3><p class=s>Character: WIDTH</p><p>Pulls the quiet partials and the noise up to meet the loud ones: a flat, aggressive, in-your-face spectrum. WIDTH sets how flat.</p></article>
+          <article class="mode"><h3>CRUSH</h3><p class=s>Character: BLOCKS</p><p>A spectral bitcrusher: levels snap to steps and the spectrum merges into blocks. Digital, robotic and grainy.</p></article>
+          <article class="mode"><h3>SMEAR</h3><p class=s>Character: BLUR</p><p>Every frequency is held and released slowly, and blurred into its neighbours: washed, broken-tape textures. BLUR spreads it wider.</p></article>
+          <article class="mode"><h3>SCRAMBLE</h3><p class=s>Character: GATING</p><p>Random phases and randomly gated frequencies: whispery and breathy, then noise shaped like the sound. GATING sets how many frequencies drop out.</p></article>
+          <article class="mode"><h3>WARP</h3><p class=s>Character: STRETCH</p><p>Moves and stretches the frequencies so the harmonics stop lining up: metallic, bell-like and inharmonic. STRETCH squeezes or spreads them.</p></article>
+      </div>
+      <h3 class="mode-group">MOD</h3>
+      <p class="note mode-lead">A second wave, the CARRIER, moves the slice. DRIVE shows as DEPTH, CHARACTER as RATIO: the carrier&#x27;s pitch as ¼, ½, 1, 1.5, 2, 3, 4, 6 or 8 times its source (set in the CARRIER tab: the sound&#x27;s own pitch, MIDI, the key, any Hz or a sidechain).</p>
+      <div class="modes">
+          <article class="mode"><h3>FM</h3><p class=s>Character: RATIO</p><p>Frequency modulation: the slice&#x27;s pitch is wobbled by the carrier at audio rate. Growls, metallic sidebands and Serum-style warp. Ratio 1 or 2 stays musical; odd ratios clang.</p></article>
+          <article class="mode"><h3>AM</h3><p class=s>Character: RATIO</p><p>Amplitude modulation: the slice&#x27;s level follows the carrier. At low ratios a throb, at audio rate new tones around the note: hollow, bell-like or robotic.</p></article>
+          <article class="mode"><h3>RM</h3><p class=s>Character: RATIO</p><p>Ring modulation: the slice multiplied by the carrier, leaving only the sum and difference tones. Metallic, robotic; at ratio 1 on its own pitch, an octave and a sub.</p></article>
+          <article class="mode"><h3>PD</h3><p class=s>Character: RATIO</p><p>Phase distortion, as in Serum 2&#x27;s PD warp: the carrier bends the wave&#x27;s phase. Sharp, synthy, CZ-style tones that keep the pitch.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="presets" aria-labelledby="pr-title">
+    <div class="wrap">
+      <p class="label">Presets</p>
+      <h2 id="pr-title">104 factory presets</h2>
+      <ul class="presets">
+        <li><span class="n">BASS · REESE TEETH</span><span class="d">Sub stays clean, the body growls, the top folds</span></li>
+        <li><span class="n">BASS · 808 PHONE</span><span class="d">Harmonics so an 808 reads on small speakers, sub untouched</span></li>
+        <li><span class="n">BASS · MIDNIGHT</span><span class="d">Germanium weight above the sub</span></li>
+        <li><span class="n">BASS · VOWEL TALK</span><span class="d">Distorted mids talk through a moving vowel filter</span></li>
+        <li><span class="n">BASS · GROWL RESO</span><span class="d">A tuned ring in the key under a folded body</span></li>
+        <li><span class="n">BASS · PLUS MINUS</span><span class="d">Top halves tube-warm, bottom halves fold: rich, lopsided</span></li>
+        <li><span class="n">BASS · STRING SUB</span><span class="d">The bass excites a tuned string that follows MIDI</span></li>
+        <li><span class="n">BASS · OCTAVE FUZZ</span><span class="d">The body rectified an octave up, the sub clean</span></li>
+        <li><span class="n">BASS · WALL</span><span class="d">Two-stage fuzz with the mids scooped: a wall of sustain</span></li>
+        <li><span class="n">BASS · SUB SPEAKS</span><span class="d">One exact harmonic over the sub so it reads on phones</span></li>
+        <li><span class="n">BASS · GROWL STACK</span><span class="d">Sub clean, stacked gain on the body, folds on top</span></li>
+        <li><span class="n">BASS · NEURO RIP</span><span class="d">Four bands: sub clean, rectified low mids, wall fuzz, folded top</span></li>
+        <li><span class="n">BASS · TALKING WOBBLE</span><span class="d">A vowel that talks in eighths over a fuzzed body</span></li>
+        <li><span class="n">BASS · HOLLOW SQUARE</span><span class="d">Odd harmonics only: hollow and square, sub kept</span></li>
+        <li><span class="n">BASS · WARM 3RD</span><span class="d">A soft third harmonic over the whole bass</span></li>
+        <li><span class="n">BASS · SAG PLUCK</span><span class="d">Plucks bloom and sag like an amp at its limit</span></li>
+        <li><span class="n">BASS · BROKEN SPEAKER</span><span class="d">Transistor buzz with the top rolled off</span></li>
+        <li><span class="n">BASS · SPLIT HALVES</span><span class="d">Upper half tape-warm, lower half wall fuzz</span></li>
+        <li><span class="n">BASS · ONE SIDE FOLD</span><span class="d">Only the lower half folds: a lopsided, vocal edge</span></li>
+        <li><span class="n">BASS · SUB HARMONIC RING</span><span class="d">A ring an octave under, following the key</span></li>
+        <li><span class="n">BASS · ACID SQUELCH</span><span class="d">Resonant low-pass jumping on every note</span></li>
+        <li><span class="n">BASS · TONE ONLY GRIT</span><span class="d">The notes get harmonics, the noise and attacks stay clean</span></li>
+        <li><span class="n">BASS · ALIVE GROWL</span><span class="d">Random vowels and a drifting drive: never the same twice</span></li>
+        <li><span class="n">BASS · MOVING SPLIT</span><span class="d">The crossover itself sweeps: the fuzz walks up and down the bass</span></li>
+        <li><span class="n">BASS · SHEAR SPLIT</span><span class="d">SHEAR&#x27;s own filter: two peaks splitting apart in time with the bar</span></li>
+        <li><span class="n">BASS · LADDER PLUCK</span><span class="d">A 24 dB ladder snapping open on every note</span></li>
+        <li><span class="n">BASS · FM GROWL</span><span class="d">FM on the body at twice the note, depth breathing in time</span></li>
+        <li><span class="n">BASS · RING OCTAVE</span><span class="d">Ring mod an octave under the note: hollow and dark</span></li>
+        <li><span class="n">BASS · PD BEND</span><span class="d">Phase distortion above a clean sub: the bass gets a bright, talking edge</span></li>
+        <li><span class="n">BASS · FM THEN FUZZ</span><span class="d">Four bands: clean sub, FM low mids, wall fuzz, folded top</span></li>
+        <li><span class="n">BASS · FM INTO SLICES</span><span class="d">FM on everything first, then the split distorts it: a Serum-style warp-then-drive growl</span></li>
+        <li><span class="n">BASS · SUB OCTAVE AM</span><span class="d">AM on the whole bass from a carrier an octave down: a pulsing weight</span></li>
+        <li><span class="n">BASS · MONO BODY WIDE FUZZ</span><span class="d">A warm middle and a fuzzed stereo edge</span></li>
+        <li><span class="n">REESE · DARK WALL</span><span class="d">Wall fuzz on the body, phaser drifting on top</span></li>
+        <li><span class="n">REESE · WIDE COMB</span><span class="d">A comb tuned to the key, left and right apart</span></li>
+        <li><span class="n">REESE · MOVING VOWEL</span><span class="d">Slow vowel sweep across a fuzzed mid band</span></li>
+        <li><span class="n">REESE · SLOW NOTCH</span><span class="d">A soft notch that wanders through the body over 8 bars</span></li>
+        <li><span class="n">REESE · BREATHING PEAK</span><span class="d">A gentle peak that rises and sinks on its own, 4 bars at a time</span></li>
+        <li><span class="n">REESE · WIDE WANDER</span><span class="d">Left and right notches apart, drifting closer and further over 8 bars</span></li>
+        <li><span class="n">REESE · HOLLOW DRIFT</span><span class="d">Wider, hollow notch on the whole growl, slowly moving</span></li>
+        <li><span class="n">REESE · NOTCH TO PEAK</span><span class="d">One band drifting from a soft notch to a soft peak and back, over 8 bars</span></li>
+        <li><span class="n">REESE · GLASS SHIMMER</span><span class="d">A thin peak high on the body: a slow, glassy shimmer</span></li>
+        <li><span class="n">REESE · DRIFTING</span><span class="d">Width and filter that drift on their own</span></li>
+        <li><span class="n">REESE · FLANGED</span><span class="d">Fuzzed body through a slow, deep flanger</span></li>
+        <li><span class="n">REESE · FM DETUNE</span><span class="d">FM with the carrier a few cents off: slow beating movement</span></li>
+        <li><span class="n">808 · DISTORTED TAIL</span><span class="d">The hit clean, the tail fuzzes up as it rings</span></li>
+        <li><span class="n">808 · CLIPPED THUMP</span><span class="d">Hard-clipped attack, round tail</span></li>
+        <li><span class="n">808 · OCTAVE GROWL</span><span class="d">Rectified body: the 808 growls an octave up, the sub stays</span></li>
+        <li><span class="n">808 · TRAP SATURATION</span><span class="d">Even harmonics for weight, a touch of clip</span></li>
+        <li><span class="n">808 · BEND PUNCH</span><span class="d">Each cycle bent towards its start: punchy and talking, no fuzz</span></li>
+        <li><span class="n">DRUMS · NEON PUNCH</span><span class="d">Triode bloom on every hit, blended in</span></li>
+        <li><span class="n">DRUMS · METAL HITS</span><span class="d">The hits folded into clanky metal, the body left alone</span></li>
+        <li><span class="n">DRUMS · HIP HOP PUNCH</span><span class="d">Fatter, louder drums with snap</span></li>
+        <li><span class="n">DRUMS · SAG BLOOM</span><span class="d">Loud hits sag and bloom back like a tired amp</span></li>
+        <li><span class="n">DRUMS · OP-AMP SMACK</span><span class="d">Op-amp rails on the hits, the room left alone</span></li>
+        <li><span class="n">DRUMS · CRUSHED ROOM</span><span class="d">Clean hits, the room crushed to 8-bit</span></li>
+        <li><span class="n">DRUMS · TRANSIENT FUZZ</span><span class="d">Only the attacks fuzz: snappy and dirty</span></li>
+        <li><span class="n">DRUMS · NOISE TO DUST</span><span class="d">The top of the kit (hats, snare air) turned to bit dust, the rest warmed</span></li>
+        <li><span class="n">DRUMS · BUS CONSOLE</span><span class="d">Console weight on the kit, the top slightly softened</span></li>
+        <li><span class="n">DRUMS · RESONANT KIT</span><span class="d">Every hit rings a note in the key</span></li>
+        <li><span class="n">DRUMS · RANDOM CRUSH</span><span class="d">Random gates crush some beats, not others</span></li>
+        <li><span class="n">DRUMS · SQUASHED ROOM</span><span class="d">Hard glue on crushed tails: a pumping room</span></li>
+        <li><span class="n">KICK · BEATER BITE</span><span class="d">Bitwise click on the beater, clean boom</span></li>
+        <li><span class="n">KICK · HARD TECHNO</span><span class="d">Clipped hit, overdriven body, rumble tail</span></li>
+        <li><span class="n">KICK · ROUND SAG</span><span class="d">Sag rounds the punch into a softer bloom</span></li>
+        <li><span class="n">KICK · PUNCH ENVELOPE</span><span class="d">Drive spikes on each kick, then lets go</span></li>
+        <li><span class="n">SNARE · CRACK</span><span class="d">Pentode edge on the crack, body untouched</span></li>
+        <li><span class="n">SNARE · FOLDED BODY</span><span class="d">The crack clean, the body folded into ring</span></li>
+        <li><span class="n">SNARE · TRASHY</span><span class="d">Noise rectified and gated: trashy and loud</span></li>
+        <li><span class="n">SNARE · TUNED RING</span><span class="d">The snare excites a ring tuned to the key</span></li>
+        <li><span class="n">PERC · METAL CLANG</span><span class="d">Multi-fold and comb: clanky metal</span></li>
+        <li><span class="n">PERC · WOODEN</span><span class="d">Short sine drive and a vowel: woody knocks</span></li>
+        <li><span class="n">SYNTH · WARPED HARMONICS</span><span class="d">Spectral harmonics on the tones, wobble in time</span></li>
+        <li><span class="n">SYNTH · DIGITAL ARP</span><span class="d">Mu-law grit gating in sixteenths</span></li>
+        <li><span class="n">LEAD · DIFFUSED</span><span class="d">All-pass smear: the lead turns into a laser chirp</span></li>
+        <li><span class="n">PAD · TAPE HAZE</span><span class="d">Cassette wear and a slow phaser</span></li>
+        <li><span class="n">PAD · SHIMMER RING</span><span class="d">A bright ring through the vowel, high up</span></li>
+        <li><span class="n">PAD · GRAIN CLOUD</span><span class="d">Tones smeared, the noise scrambled</span></li>
+        <li><span class="n">PAD · SPARKLE COMB</span><span class="d">Random sparks open a comb in the key</span></li>
+        <li><span class="n">PAD · TINY ROOM</span><span class="d">A small tuned room after soft saturation</span></li>
+        <li><span class="n">KEYS · OLD UPRIGHT</span><span class="d">Console warmth and a softened top</span></li>
+        <li><span class="n">VOCAL · RADIO PHONE</span><span class="d">Mu-law in a narrow band</span></li>
+        <li><span class="n">VOCAL · AGGRO</span><span class="d">Transistor bite on the mids, air kept</span></li>
+        <li><span class="n">VOCAL · WARM GRIT</span><span class="d">Triode grit that thickens a vocal</span></li>
+        <li><span class="n">VOCAL · RASP</span><span class="d">Pulls the hidden rasp up, blended in</span></li>
+        <li><span class="n">TEXTURE · TONE HARMONICS</span><span class="d">Harmonics on the tones only, air and hits untouched</span></li>
+        <li><span class="n">TEXTURE · TAPE GHOST</span><span class="d">Smeared into a washed, broken-tape blur</span></li>
+        <li><span class="n">FX · COMB METAL</span><span class="d">Comb filter tuned to the key, rings like a pipe</span></li>
+        <li><span class="n">FX · RESONANT ROOM</span><span class="d">Long tuned feedback through the vowel filter</span></li>
+        <li><span class="n">FX · SINGING BOWL</span><span class="d">A long ring through the comb, in the key</span></li>
+        <li><span class="n">FX · METAL ROOM</span><span class="d">A bright, ringing metal box</span></li>
+        <li><span class="n">FX · PD EVERYTHING</span><span class="d">Phase distortion bending the whole sound, an octave up</span></li>
+        <li><span class="n">FX · SIDECHAIN DUCK DIRT</span><span class="d">The distortion ducks when the sidechain (a kick) hits: send it to the sidechain</span></li>
+        <li><span class="n">LO-FI · 8-BIT SAMPLER</span><span class="d">Mu-law companding like an old 8-bit sampler</span></li>
+        <li><span class="n">LO-FI · CASSETTE</span><span class="d">Squeezed, worn top, a slow wobble</span></li>
+        <li><span class="n">LO-FI · VHS</span><span class="d">Cassette wobble, mu-law grit, dark</span></li>
+        <li><span class="n">LO-FI · DUSTY SAMPLER</span><span class="d">Bits and a soft top, like an old sampler</span></li>
+        <li><span class="n">MIX · WIDE DIRT</span><span class="d">The centre clean, the sides saturated: wider, still mono-safe</span></li>
+        <li><span class="n">MIX · SUB SAFE WARMTH</span><span class="d">Warmth from 150 Hz up, the low end untouched</span></li>
+        <li><span class="n">MIX · WARM GLUE</span><span class="d">Gentle tube and saturation for buses</span></li>
+        <li><span class="n">MASTER · CONSOLE GLUE</span><span class="d">Gentle desk saturation across the mix</span></li>
+        <li><span class="n">MASTER · TAPE AND AIR</span><span class="d">Tape on the body, soft clip on the top</span></li>
+        <li><span class="n">MASTER · KISS</span><span class="d">A touch of tape, the low end clean</span></li>
+        <li><span class="n">MASTER · GLUED BUS</span><span class="d">Warm tape and glue that pulls the mix together</span></li>
+      </ul>
+      <p class="note">Choose Save preset… at the bottom of the list to store your own. They are kept in <code>%APPDATA%\SHEAR\Presets</code> on Windows and <code>~/Library/Application Support/SHEAR/Presets</code> on a Mac, so you can back them up or share them.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="tips" aria-labelledby="tp-title">
+    <div class="wrap">
+      <p class="label">Tips</p>
+      <h2 id="tp-title">Getting the most out of it</h2>
+      <ul class="tips">
+        <li>On bass, leave the lowest slice CLEAN and drive the one above it. The sub stays solid on big systems and the growl is what phones and laptops hear.</li>
+        <li>Turn on LEVEL MATCH while you choose types: louder always sounds better, and SHEAR's slices already keep their level as you raise DRIVE.</li>
+        <li>DELTA plays only what SHEAR adds. If you can hear the melody or the kick in it, you're doing more than you think.</li>
+        <li>Hard folds on the top band crackle on low notes. Blend them (MIX 30 to 60%) or move them to a BAND slice that starts higher.</li>
+        <li>For vocals, TEXTURE lets you clip only the breath and rasp: the pitch stays clean and the voice gets edge.</li>
+        <li>TIME on drums: distort the HIT for crack, or the TAIL for dirt, and keep the other clean. It works on every hit with no sidechain or MIDI.</li>
+        <li>An LFO on a crossover cut, or on a filter's MORPH on one slice, makes a static bass talk. Sync it to 1 or 2 bars.</li>
+        <li>The MOD types follow the sound's own pitch by default (TRACK). On chords or noisy sounds use MIDI, KEY or FREE instead.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="install" aria-labelledby="in-title">
+    <div class="wrap">
+      <p class="label">Install</p>
+      <h2 id="in-title">Up and running in a minute</h2>
+      <div class="os-cols">
+        <div class="os-col">
+          <h3 class="os-title">Windows</h3>
+          <ol class="steps">
+            <li><h3>Unzip</h3><p>Open the downloaded <code>.zip</code>. Inside is the plugin (<code>.vst3</code>) and a standalone app.</p></li>
+            <li><h3>Copy the .vst3</h3><p>Move the <code>.vst3</code> to <code>C:\Program Files\Common Files\VST3</code>. Every Windows DAW looks there.</p></li>
+            <li><h3>Rescan</h3><p>Let your DAW scan for new plugins. The plugin shows up under <b>Noise Division</b>.</p></li>
+          </ol>
+          <p class="reqs">Windows 10 or 11, 64-bit. VST3 host or the standalone app.</p>
+        </div>
+        <div class="os-col">
+          <h3 class="os-title"><span class="kc">macOS</span></h3>
+          <ol class="steps">
+            <li><h3>Open the installer</h3><p>Double-click the <code>.pkg</code>. It installs the Audio Unit, the VST3 and the standalone app.</p></li>
+            <li><h3>If macOS blocks it</h3><p>Open System Settings, Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. This shows once, because the installers aren't from the App Store.</p></li>
+            <li><h3>Open your DAW</h3><p>Logic and GarageBand find the AU on their next start. Ableton Live, FL Studio, Reaper, Bitwig and Studio One use the VST3.</p></li>
+          </ol>
+          <p class="reqs">macOS 10.13 or newer, Apple Silicon or Intel. AU or VST3 host, or the standalone app.</p>
+        </div>
+      </div>
+      <div class="manual-box">
+        <div class="ico" aria-hidden="true">PDF</div>
+        <div><h3>SHEAR user manual</h3><p>Installation, every control, types, presets, tips and troubleshooting in one PDF to keep next to your DAW.</p></div>
+        <a class="btn ghost" href="../../manuals/SHEAR-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> Download PDF</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="help" aria-labelledby="hp-title">
+    <div class="wrap">
+      <p class="label">Help</p>
+      <h2 id="hp-title">Troubleshooting</h2>
+      <div class="faq">
+      <details><summary>Where are KRUSH, SHRAPNEL and FEVER?</summary><p>SHEAR replaces them: their modes are all in SHEAR (KRUSH's shapes under SHAPE, SHRAPNEL's effects under SPECTRAL, FEVER's circuits under ANALOG). SHEAR is a new plugin, so old sessions don't open their settings in it: keep the old plugins installed for those projects. They are still on the Legacy plugins page.</p></details>
+      <details><summary>Clicks or crackle on low notes</summary><p>Usually hard folds or clips on a top slice catching the sharp edge of every cycle. Lower that slice's DRIVE or MIX, or choose a softer type (SOFT CLIP, SATURATE).</p></details>
+      <details><summary>The low end got muddy</summary><p>Set the HEAT BAND's low end above the sub (around 80 to 120 Hz), or leave the lowest BAND slice CLEAN.</p></details>
+      <details><summary>The MOD types sound out of tune</summary><p>TRACK follows single notes. On chords, drums or noise choose MIDI, KEY or FREE in the CARRIER tab.</p></details>
+      <details><summary>It's late against the other tracks</summary><p>TEXTURE, the SPECTRAL types and CYCLE need about 43 ms. Your DAW should compensate it; for playing live, use BAND with LOW oversampling.</p></details>
+      <details><summary>The CPU load is high</summary><p>Lower the oversampling to 2x, use fewer slices, or avoid stacking several SPECTRAL slices.</p></details>
+      <details><summary>The plugin doesn't show up</summary><p>Check the <code>.vst3</code> is in <code>C:\Program Files\Common Files\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW.</p></details>
+      <details><summary>No name, maker or category in FL Studio</summary><p>Rescan with <b>Verify plugins</b> ticked in the plugin manager.</p></details>
+      <details><summary>macOS says the installer can't be opened</summary><p>System Settings, Privacy &amp; Security, <b>Open Anyway</b>. The installers aren't signed with an Apple developer certificate yet.</p></details>
+      <details><summary>Windows SmartScreen warns about the app</summary><p>Click <b>More info</b>, then <b>Run anyway</b>. This only concerns the standalone app.</p></details>
+      <details><summary>The window is too big or too small</summary><p>Drag the bottom-right corner. Every plugin scales from 60% to 200% and remembers the size.</p></details>
+      <details><summary>Something else is wrong</summary><p>E-mail <a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a> with the plugin name, version, your DAW and your operating system.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec others" aria-labelledby="ot-title">
+    <div class="wrap">
+      <p class="label">More from Noise Division</p>
+      <h2 id="ot-title">The rest of the arsenal</h2>
+      <div class="cards">
+        <article class="card" style="--c:#c8ff1f">
+          <div class="stage"><img src="../../img/merge.webp" alt="" width="2200" height="1513" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Layer fusion lab</p>
+            <h3><a href="../../plugins/merge/">MERGE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#fff200">
+          <div class="stage"><img src="../../img/hazmat.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Handle your drums with care</p>
+            <h3><a href="../../plugins/hazmat/">HAZMAT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff6a1a">
+          <div class="stage"><img src="../../img/flashover.webp" alt="" width="1840" height="1240" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Harmonic loudness</p>
+            <h3><a href="../../plugins/flashover/">FLASHOVER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff9a3c">
+          <div class="stage"><img src="../../img/alloy.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Old iron, new tricks</p>
+            <h3><a href="../../plugins/alloy/">ALLOY</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e65a48">
+          <div class="stage"><img src="../../img/solid.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The glue, made smarter</p>
+            <h3><a href="../../plugins/solid/">SOLID</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#3d9bff">
+          <div class="stage"><img src="../../img/bassyncer.webp" alt="" width="2560" height="1600" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Basses as one</p>
+            <h3><a href="../../plugins/bassyncer/">BASSYNCER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2fd0ff">
+          <div class="stage"><img src="../../img/chainr.webp" alt="" width="2200" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Precision sidechain</p>
+            <h3><a href="../../plugins/chainr/">CHAINR</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#f64438">
+          <div class="stage"><img src="../../img/sauce.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Mix balancer</p>
+            <h3><a href="../../plugins/sauce/">SAUCE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e6dcc8">
+          <div class="stage"><img src="../../img/spectrakill.webp" alt="" width="2080" height="1400" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Spectral compressor</p>
+            <h3><a href="../../plugins/spectrakill/">SPECTRAKILL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3038">
+          <div class="stage"><img src="../../img/peakslayer.webp" alt="" width="2000" height="1320" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clipper</p>
+            <h3><a href="../../plugins/peakslayer/">PEAKSLAYER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2ee6d6">
+          <div class="stage"><img src="../../img/transplant.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Section-aware match EQ</p>
+            <h3><a href="../../plugins/transplant/">TRANSPLANT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffa648">
+          <div class="stage"><img src="../../img/masterfuse.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">One-knob mastering</p>
+            <h3><a href="../../plugins/masterfuse/">MASTERFUSE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#46f08f">
+          <div class="stage"><img src="../../img/snapline.webp" alt="" width="2780" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clean loudness</p>
+            <h3><a href="../../plugins/snapline/">SNAPLINE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3d8b">
+          <div class="stage"><img src="../../img/vitals.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The vital signs of your mix</p>
+            <h3><a href="../../plugins/vitals/">VITALS</a></h3>
+            
+            
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="donate slim" aria-labelledby="do-title">
+    <div class="wrap">
+      <div class="txt">
+        <p class="label" style="color:var(--orange)">Support</p>
+        <h2 id="do-title">Keep the plugins free</h2>
+        <p>Everything here is free and stays free. If a plugin made it into your tracks and you want to say thanks, a donation pays for the time that goes into new plugins and updates.</p>
+      </div>
+      <div>
+        <div class="donate-options">
+          <a class="donate-option beer" href="#" data-donate="bmc"><span><strong>Buy me a beer <span class="emoji" aria-hidden="true">🍺</span></strong><span>On Buy Me a Coffee: one beer, a round, or monthly</span></span><span class="go">Cheers →</span></a>
+          <a class="donate-option paypal" href="#" data-donate="paypal"><span><strong>PayPal</strong><span>Send any amount directly</span></span><span class="go">Donate →</span></a>
+        </div>
+        <p class="donate-msg" id="donate-msg" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="about">
+      <a class="brand" href="../../">NOISE <b>DIVISION</b></a>
+      <p>Free VST3 and AU plugins for Windows and macOS. Free to use in commercial and personal music.</p>
+      <p>© 2026 Noise Division</p>
+    </div>
+    <div>
+      <h2>Plugins</h2>
+      <ul>
+        <li><a href="../../plugins/merge/">MERGE</a></li>
+        <li><a href="../../plugins/hazmat/">HAZMAT</a></li>
+        <li><a href="../../plugins/flashover/">FLASHOVER</a></li>
+        <li><a href="../../plugins/shear/">SHEAR</a></li>
+        <li><a href="../../plugins/alloy/">ALLOY</a></li>
+        <li><a href="../../plugins/solid/">SOLID</a></li>
+        <li><a href="../../plugins/bassyncer/">BASSYNCER</a></li>
+        <li><a href="../../plugins/chainr/">CHAINR</a></li>
+        <li><a href="../../plugins/sauce/">SAUCE</a></li>
+        <li><a href="../../plugins/spectrakill/">SPECTRAKILL</a></li>
+        <li><a href="../../plugins/peakslayer/">PEAKSLAYER</a></li>
+        <li><a href="../../plugins/transplant/">TRANSPLANT</a></li>
+        <li><a href="../../plugins/masterfuse/">MASTERFUSE</a></li>
+        <li><a href="../../plugins/snapline/">SNAPLINE</a></li>
+        <li><a href="../../plugins/vitals/">VITALS</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Noise Division</h2>
+      <ul>
+        <li><a href="../../contact/">Contact</a></li>
+        <li><a href="../../donate/">Donate</a></li>
+        <li><a href="../../legacy/">Legacy plugins</a></li>
+        <li><a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+<script src="../../assets/site.js?v=c08d4fd7" defer></script>
+</body>
+</html>

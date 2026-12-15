@@ -25,10 +25,10 @@
     <image:image><image:loc>https://noisedivision.net/img/flashover.webp</image:loc><image:title>FLASHOVER</image:title></image:image>
   </url>
   <url>
-    <loc>https://noisedivision.net/plugins/fever/</loc>
+    <loc>https://noisedivision.net/plugins/shear/</loc>
     <lastmod>2026-12-15</lastmod>
     <priority>0.9</priority>
-    <image:image><image:loc>https://noisedivision.net/img/fever.webp</image:loc><image:title>FEVER</image:title></image:image>
+    <image:image><image:loc>https://noisedivision.net/img/shear.webp</image:loc><image:title>SHEAR</image:title></image:image>
   </url>
   <url>
     <loc>https://noisedivision.net/plugins/alloy/</loc>
@@ -41,24 +41,6 @@
     <lastmod>2026-12-15</lastmod>
     <priority>0.9</priority>
     <image:image><image:loc>https://noisedivision.net/img/solid.webp</image:loc><image:title>SOLID</image:title></image:image>
-  </url>
-  <url>
-    <loc>https://noisedivision.net/plugins/krush/</loc>
-    <lastmod>2026-12-15</lastmod>
-    <priority>0.9</priority>
-    <image:image><image:loc>https://noisedivision.net/img/krush.webp</image:loc><image:title>KRUSH</image:title></image:image>
-  </url>
-  <url>
-    <loc>https://noisedivision.net/plugins/shrapnel/</loc>
-    <lastmod>2026-12-15</lastmod>
-    <priority>0.9</priority>
-    <image:image><image:loc>https://noisedivision.net/img/shrapnel.webp</image:loc><image:title>SHRAPNEL</image:title></image:image>
-  </url>
-  <url>
-    <loc>https://noisedivision.net/plugins/dark/</loc>
-    <lastmod>2026-12-15</lastmod>
-    <priority>0.9</priority>
-    <image:image><image:loc>https://noisedivision.net/img/dark.webp</image:loc><image:title>DARK</image:title></image:image>
   </url>
   <url>
     <loc>https://noisedivision.net/plugins/bassyncer/</loc>
@@ -113,6 +95,11 @@
     <lastmod>2026-12-15</lastmod>
     <priority>0.9</priority>
     <image:image><image:loc>https://noisedivision.net/img/vitals.webp</image:loc><image:title>VITALS</image:title></image:image>
+  </url>
+  <url>
+    <loc>https://noisedivision.net/legacy/</loc>
+    <lastmod>2026-12-15</lastmod>
+    <priority>0.3</priority>
   </url>
   <url>
     <loc>https://noisedivision.net/contact/</loc>
