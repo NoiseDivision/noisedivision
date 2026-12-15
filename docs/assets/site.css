@@ -123,18 +123,6 @@ nav.links > a.hot:hover { color: var(--amber); }
 .stack .s-2 { width: 52%; right: 0; top: 0; z-index: 2; }
 .stack .s-3 { width: 50%; left: 0; bottom: 0; z-index: 1; }
 
-.trace { position: relative; z-index: 1; }
-.trace .wrap { padding-block: 0 44px; }
-.trace svg { display: block; width: 100%; height: auto; overflow: visible; }
-.trace .node-label { font-family: var(--display); font-weight: 600; font-size: 12px; letter-spacing: 0.2em; fill: var(--steel); }
-.trace .node-name { font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: 0.12em; fill: var(--silver); }
-.trace a:hover .node-name { fill: #fff; }
-.trace a:hover rect { stroke: var(--orange); }
-.pulse { stroke-dasharray: 18 140; animation: flow 2.6s linear infinite; }
-@keyframes flow { to { stroke-dashoffset: -158; } }
-@media (prefers-reduced-motion: reduce) { .pulse { animation: none; opacity: 0; } }
-@media (max-width: 860px) { .trace { display: none; } }
-
 /* ---------- home: plugin grid */
 .section-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
 .section-head h2 { font-size: var(--step-3); text-transform: uppercase; letter-spacing: 0.04em; margin-top: 10px; }
@@ -468,3 +456,175 @@ kbd { font-family: var(--display); font-weight: 700; font-size: 0.8em; border: 1
 .lb-close:hover, .lb-close:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
 html.lb-open { overflow: hidden; }
 @keyframes lb-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ================================================================== home: scroll motion
+   Everything below only moves when site.js has put class "m" on <html> (JS on, reduced motion off). */
+
+
+/* ---- a thin heat bar along the top: how far down the page you are */
+.scroll-bar { position: fixed; inset: 0 0 auto 0; height: 2px; z-index: 200; transform-origin: 0 50%; transform: scaleX(var(--p, 0));
+  background: linear-gradient(90deg, var(--red), var(--orange), var(--amber)); box-shadow: 0 0 10px rgba(255, 90, 50, .6); pointer-events: none; }
+
+/* ---- hero: the windows arrive one after another, then drift apart at different speeds as you scroll */
+.m .stack img { will-change: transform, opacity; transition: opacity .9s ease, filter .9s ease; }
+.m .stack:not(.in) img { opacity: 0; filter: blur(6px); }
+.m .stack.in .s-3 { transition-delay: .05s; } .m .stack.in .s-2 { transition-delay: .2s; } .m .stack.in .s-1 { transition-delay: .35s; }
+.m .hero .wrap > div:first-child { will-change: transform, opacity; }
+.m .hero h1 .line { display: inline-block; transform: translateY(40%); opacity: 0; transition: transform .8s cubic-bezier(.2,.8,.2,1), opacity .8s; }
+.m .hero.in h1 .line { transform: none; opacity: 1; }
+.m .hero.in h1 .line + br + .line { transition-delay: .12s; }
+
+/* ---- reveal: things slide up into place when they come into view (staggered in grids) */
+.m .rv { opacity: 0; transform: translateY(28px) scale(.985); transition: opacity .7s ease, transform .8s cubic-bezier(.2,.8,.2,1); transition-delay: var(--d, 0s); }
+.m .rv.in { opacity: 1; transform: none; }
+.m .card .stage img { transition: transform 1.2s cubic-bezier(.2,.8,.2,1); }
+.m .card.rv:not(.in) .stage img { transform: scale(1.08); }
+
+/* ---- THE PLUGINS BY JOB: one screen stays put; scrolling walks through the jobs, and inside each job
+   through its plugins one by one. The section is as tall as the walk (set by proto.js). */
+.chapters { position: relative; border-bottom: 1px solid var(--line); }
+.m .ch-pin { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+.ch-glow { position: absolute; inset: 0; pointer-events: none; transition: background .8s;
+  background: radial-gradient(60% 55% at 72% 52%, color-mix(in srgb, var(--ac, #ff3038) 16%, transparent), transparent 70%); }
+.ch-wrap { position: relative; height: 100%; width: min(1240px, 100% - 48px); margin: 0 auto; }
+.m .ch { position: absolute; inset: 62px 0 56px 0; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr); gap: 56px; align-items: center;
+}
+.m .ch { visibility: hidden; pointer-events: none; }
+.ch.on { visibility: visible; pointer-events: auto; }
+/* text: the active job's lines come up from below, the one before leaves upward */
+.m .ch-txt > * { opacity: 0; transform: translateY(34px); transition: opacity .5s, transform .7s cubic-bezier(.2,.8,.2,1); }
+.ch.past .ch-txt > * { transform: translateY(-34px); }
+.ch.on .ch-txt > * { opacity: 1; transform: none; }
+.ch.on .ch-txt > :nth-child(2) { transition-delay: .06s; } .ch.on .ch-txt > :nth-child(3) { transition-delay: .12s; } .ch.on .ch-txt > :nth-child(4) { transition-delay: .18s; }
+.ch-k { font-family: var(--display); font-size: .78rem; letter-spacing: .24em; text-transform: uppercase; color: var(--steel); }
+.ch-k span { color: var(--cc); font-weight: 700; }
+.ch h2 { font-size: clamp(2rem, 4.4vw, 3.6rem); line-height: 1; text-transform: uppercase; letter-spacing: .02em; margin-top: 14px; }
+.ch-lead { color: var(--silver); margin-top: 16px; max-width: 40ch; line-height: 1.55; }
+.ch-list { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 2px; counter-reset: n; }
+.ch-list a { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: baseline; padding: 9px 0 9px 16px; text-decoration: none; color: inherit;
+  border-left: 2px solid var(--line-2); opacity: .38; transition: opacity .35s, border-color .35s, background .35s; }
+.ch-list b { font-family: var(--display); font-size: 1.05rem; letter-spacing: .12em; color: #fff; }
+.ch-list .kind { font-size: .82rem; color: var(--steel); }
+.ch-list .txt { grid-column: 1 / -1; font-size: .9rem; color: var(--silver); line-height: 1.45; max-height: 0; overflow: hidden; opacity: 0; transition: max-height .45s, opacity .35s, margin .45s; }
+.ch-list li.on a { opacity: 1; border-color: var(--c); background: linear-gradient(90deg, color-mix(in srgb, var(--c) 14%, transparent), transparent 70%); }
+.ch-list li.on b { color: var(--c); }
+.ch-list li.on .txt { max-height: 3em; opacity: 1; margin-top: 4px; }
+.ch-list a:hover { opacity: 1; }
+/* pictures: a deck. The active plugin in front, the next ones waiting behind it, the ones done thrown up and away */
+.ch-stage { position: relative; height: min(62vh, 560px); }
+.ch-stage img { position: absolute; left: 50%; top: 50%; width: auto; height: auto; max-width: 100%; max-height: 100%; border-radius: 8px;
+  --d: 0; --x: 0px; transform: translate(-50%, -50%) translate(var(--x), calc(var(--d) * -26px)) scale(calc(1 - var(--d) * .07)); opacity: calc(1 - var(--d) * .35);
+  filter: brightness(calc(1 - var(--d) * .3)); box-shadow: 0 40px 90px rgba(0,0,0,.6), 0 0 70px color-mix(in srgb, var(--c) 22%, transparent);
+  transition: transform .8s cubic-bezier(.2,.8,.2,1), opacity .6s, filter .6s; }
+.ch:not(.on) .ch-stage img { opacity: 0; --x: 80px; }
+.ch.past .ch-stage img { --x: -80px; }
+.ch-stage img.gone { transform: translate(-50%, -50%) translate(-40px, -90px) rotate(-4deg) scale(1.04); opacity: 0; }
+/* the jobs along the bottom: where you are, how far through it, and a jump to each */
+.ch-nav { position: absolute; z-index: 3; left: 50%; bottom: 22px; transform: translateX(-50%); width: min(1240px, 100% - 48px); display: grid; grid-template-columns: repeat(var(--jobs, 6), 1fr); gap: 10px; }
+.ch-nav button { all: unset; cursor: pointer; display: grid; gap: 8px; font-family: var(--display); font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--steel); transition: color .3s; }
+.ch-nav i { position: relative; height: 2px; background: var(--line-2); overflow: hidden; }
+.ch-nav i::after { content: ""; position: absolute; inset: 0; background: var(--cc); transform-origin: 0 50%; transform: scaleX(var(--f, 0)); }
+.ch-nav button.on, .ch-nav button:hover { color: #fff; }
+.ch-nav b { color: var(--cc); font-weight: 600; margin-right: 6px; }
+@media (max-width: 900px) {
+  .m .ch { inset: 92px 0 14px 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: 36vh auto; gap: 18px; align-content: center; }
+  .ch-stage { height: 36vh; order: -1; }
+  .ch h2 { font-size: 1.7rem; margin-top: 8px; }
+  .ch-lead { font-size: .92rem; margin-top: 8px; }
+  .ch-list { margin-top: 12px; }
+  .ch-list a { padding: 6px 0 6px 12px; }
+  .ch-list b { font-size: .92rem; }
+  .ch-list .kind { font-size: .74rem; }
+  .ch-nav { bottom: 12px; gap: 6px; } .ch-nav span { display: none; } .m .ch { bottom: 40px; }
+}
+@media (max-width: 900px) and (max-height: 760px) { .ch-lead { display: none; } .ch-list .txt { display: none; } }
+
+/* ---- EVERY MODE: scrolling down moves a reel of screens sideways */
+.reel { position: relative; border-bottom: 1px solid var(--line); }
+.m .reel .pin { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+.reel .pin { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; }
+.reel .head { width: min(1180px, 100% - 48px); margin: 0 auto 34px; display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; }
+.reel .head h2 { margin-top: 10px; }
+.reel .head .count { font-family: var(--display); color: var(--steel); letter-spacing: .2em; font-size: .78rem; }
+.reel .track { width: max-content; display: flex; gap: 28px; padding-inline: max(24px, calc(50vw - 590px)); will-change: transform; }
+.reel figure { flex: 0 0 auto; width: min(62vw, 720px, calc((100vh - var(--reel-room, 300px)) * 1.55)); margin: 0; transition: transform .5s, opacity .5s; }
+.reel figure img { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+.reel figcaption { margin-top: 12px; font-family: var(--display); font-size: .78rem; letter-spacing: .2em; color: var(--steel); }
+.reel figcaption b { color: var(--c); font-weight: 600; }
+.reel .bar { width: min(1180px, 100% - 48px); margin: 30px auto 0; height: 2px; background: var(--line); }
+.reel .bar i { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--rp, 0)); background: linear-gradient(90deg, #ff4fd8, #ff3038); }
+
+
+/* ---- the plugin pages' SCREENS: the same reel, with a heading, a lead and a caption under each card */
+.sec.reel { --reel-room: 420px; }
+.m .sec.reel .pin { padding-top: 92px; }   /* under the header and the page's section bar */
+.sec.reel .head { margin-bottom: 30px; }
+.sec.reel .head .lead { margin-top: 12px; }
+.sec.reel .head h2 { margin-top: 10px; }
+.reel .gal-item { display: block; }
+.reel .gal-item a { position: relative; display: block; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0,0,0,.55); cursor: zoom-in; transition: border-color .2s; }
+.reel .gal-item a img { border: 0; border-radius: 0; box-shadow: none; }
+.reel .gal-item a::after { content: "+ ZOOM"; position: absolute; right: 12px; bottom: 12px; font-family: var(--display); font-size: .68rem; letter-spacing: .2em; color: #fff;
+  background: rgba(8, 9, 11, .8); border: 1px solid var(--line-2); padding: 5px 8px; border-radius: 3px; opacity: .75; transition: opacity .2s, border-color .2s; }
+.reel .gal-item a:hover, .reel .gal-item a:focus-visible { border-color: var(--c, var(--accent)); transform: none; }
+.reel .gal-item a:hover::after, .reel .gal-item a:focus-visible::after { opacity: 1; border-color: var(--c, var(--accent)); }
+.sec.reel figcaption { font-family: inherit; letter-spacing: 0; margin-top: 14px; max-width: 64ch; }
+.sec.reel figcaption p { font-size: .9rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sec.reel .bar i { background: var(--accent); }
+@media (max-width: 900px) { .sec.reel { --reel-room: 470px; } .reel figure { width: min(84vw, calc((100vh - var(--reel-room)) * 1.55)); } .sec.reel figcaption p { -webkit-line-clamp: 4; } }
+
+/* ---- plugin page hero, and "How it works" lighting up stage by stage */
+.m .p-hero .info > * { opacity: 0; transform: translateY(26px); transition: opacity .7s, transform .8s cubic-bezier(.2,.8,.2,1); }
+.m .p-hero.in .info > * { opacity: 1; transform: none; }
+.m .p-hero.in .info > :nth-child(2) { transition-delay: .06s; } .m .p-hero.in .info > :nth-child(3) { transition-delay: .12s; }
+.m .p-hero.in .info > :nth-child(4) { transition-delay: .18s; } .m .p-hero.in .info > :nth-child(n+5) { transition-delay: .24s; }
+.m .p-hero .shot { will-change: transform; }
+.m .p-hero .shot img { transition: opacity 1s ease .15s, transform 1.2s cubic-bezier(.2,.8,.2,1) .15s, filter 1s ease .15s; }
+.m .p-hero:not(.in) .shot img { opacity: 0; transform: scale(1.06); filter: blur(6px); }
+.m .p-hero .info { will-change: transform, opacity; }
+.m .chain.rv-chain li { opacity: .2; transition: opacity .5s; }
+.m .chain.rv-chain li::after { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; transition: transform .45s; }
+.m .chain.rv-chain.in li { opacity: 1; }
+.m .chain.rv-chain.in li::after { transform: scaleX(1); }
+.m .chain.rv-chain.in li:nth-child(1), .m .chain.rv-chain.in li:nth-child(1)::after { transition-delay: 0.00s; }
+.m .chain.rv-chain.in li:nth-child(2), .m .chain.rv-chain.in li:nth-child(2)::after { transition-delay: 0.12s; }
+.m .chain.rv-chain.in li:nth-child(3), .m .chain.rv-chain.in li:nth-child(3)::after { transition-delay: 0.24s; }
+.m .chain.rv-chain.in li:nth-child(4), .m .chain.rv-chain.in li:nth-child(4)::after { transition-delay: 0.36s; }
+.m .chain.rv-chain.in li:nth-child(5), .m .chain.rv-chain.in li:nth-child(5)::after { transition-delay: 0.48s; }
+.m .chain.rv-chain.in li:nth-child(6), .m .chain.rv-chain.in li:nth-child(6)::after { transition-delay: 0.60s; }
+.m .chain.rv-chain.in li:nth-child(7), .m .chain.rv-chain.in li:nth-child(7)::after { transition-delay: 0.72s; }
+.m .chain.rv-chain.in li:nth-child(8), .m .chain.rv-chain.in li:nth-child(8)::after { transition-delay: 0.84s; }
+.m .chain.rv-chain.in li:nth-child(9), .m .chain.rv-chain.in li:nth-child(9)::after { transition-delay: 0.96s; }
+.m .chain.rv-chain.in li:nth-child(10), .m .chain.rv-chain.in li:nth-child(10)::after { transition-delay: 1.08s; }
+.m .chain.rv-chain.in li:nth-child(11), .m .chain.rv-chain.in li:nth-child(11)::after { transition-delay: 1.20s; }
+.m .chain.rv-chain.in li:nth-child(12), .m .chain.rv-chain.in li:nth-child(12)::after { transition-delay: 1.32s; }
+
+/* without JS, or with reduced motion: the jobs one under another (first plugin's picture each) and a swipeable reel */
+html:not(.m) .ch { display: grid; padding-block: 72px; border-top: 1px solid var(--line); }
+html:not(.m) .ch-wrap { height: auto; }
+html:not(.m) .ch-nav, html:not(.m) .ch-glow { display: none; }
+html:not(.m) .ch-list a { opacity: 1; }
+html:not(.m) .ch-list .txt { max-height: none; opacity: 1; margin-top: 4px; }
+html:not(.m) .ch-stage { height: auto; }
+html:not(.m) .ch .ch-stage img { position: static; transform: none; opacity: 1; filter: none; max-height: 60vh; display: block; margin: 0 auto; }
+html:not(.m) .ch .ch-stage img ~ img { display: none; }
+html:not(.m) .reel .pin { padding-block: 80px; }
+html:not(.m) .reel figure { width: min(78vw, 720px); }
+html:not(.m) .reel .track { width: auto; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 12px; }
+html:not(.m) .reel figure { scroll-snap-align: center; }
+html:not(.m) .reel .bar { display: none; }
+@media (max-width: 900px) { html:not(.m) .ch { grid-template-columns: minmax(0, 1fr); gap: 24px; } html:not(.m) .ch-stage { order: -1; } }
+
+/* ---- suite: the number counts up */
+.m .count-up { font-variant-numeric: tabular-nums; }
+
+/* ---- phones */
+@media (max-width: 900px) {
+  .reel figure { width: 82vw; }
+}
+
+/* ---- people who asked for less motion get the normal page */
+@media (prefers-reduced-motion: reduce) {
+  .scroll-bar { display: none; }
+}
+.reel h2.big { font-size: var(--step-3); text-transform: uppercase; letter-spacing: .04em; }

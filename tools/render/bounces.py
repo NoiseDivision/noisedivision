@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Before/after players from bounces made in a DAW (CHAINR and PYRE).
+"""Before/after players from bounces made in a DAW (CHAINR and FLASHOVER).
 
     python tools/render/bounces.py chainr <folder with the bounces>
-    python tools/render/bounces.py pyre <folder with the bounces>
+    python tools/render/bounces.py flashover <folder with the bounces>
 
-CHAINR works on a whole song (a drum bus on its sidechain, a map of the song), and PYRE's demos are a mix and a lead
+CHAINR works on a whole song (a drum bus on its sidechain, a map of the song), and FLASHOVER's demos are a mix and a lead
 played in a session, so their players are bounced, not rendered from the four sample clips. The file names each
 one expects are in BOUNCES below (any of WAV, FLAC, AIFF; a prefix before the name is fine).
 
@@ -34,14 +34,14 @@ BOUNCES = {
         "rcmap": ("Mix · MAP", "MAP trigger · Preset: Drum Bus Map with the bass bus (PER BASS)",
                   "Mix_before_sidechain", "Mix_MAP_Per_Bass_Default"),
     },
-    "pyre": {
+    "flashover": {
         "pylead": ("Lead", "IGNITE 15% · HEAT 15% · TILT -6 dB/oct · BURN +3 dB",
                    "Pyre_lead_before", "Pyre_lead_after"),
         "pymix": ("Mix", "IGNITE 5% · HEAT 10% · TILT -2 dB/oct · BURN 0 dB",
                   "Pyre_before", "Pyre_after"),
     },
 }
-PREFIX = {"chainr": "rc", "pyre": "py"}
+PREFIX = {"chainr": "rc", "flashover": "py"}
 
 
 def find(folder, stem):

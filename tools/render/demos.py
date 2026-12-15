@@ -193,9 +193,9 @@ def main(src, tools):
                 }
                 print(f"{slug}/{cid}: {label}; change {diff:+.1f} LU, heard {after_lufs - lufs(x, sr):+.1f} LU, peak {20 * np.log10(np.abs(y).max()):.1f} dB")
             out["plugins"][slug] = entry
-    # CHAINR's and PYRE's players come from DAW bounces (bounces.py): keep them
+    # CHAINR's and FLASHOVER's players come from DAW bounces (bounces.py): keep them
     old = json.loads((REPO / "scripts" / "site" / "demos.json").read_text()) if (REPO / "scripts" / "site" / "demos.json").exists() else {}
-    for plugin, prefix in (("chainr", "rc"), ("pyre", "py")):
+    for plugin, prefix in (("chainr", "rc"), ("flashover", "py")):
         if plugin in old.get("plugins", {}):
             out["clips"] += [c for c in old["clips"] if c["id"].startswith(prefix)]
             out["plugins"][plugin] = old["plugins"][plugin]

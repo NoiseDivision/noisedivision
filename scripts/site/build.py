@@ -14,7 +14,7 @@ import html
 import json
 import pathlib
 
-from content import (SITE, PLUGINS, INSTALL_WIN, INSTALL_MAC, REQUIREMENTS, DAW_RESCAN, TROUBLE_COMMON, for_plugin)
+from content import (SITE, PLUGINS, INSTALL_WIN, INSTALL_MAC, REQUIREMENTS, DAW_RESCAN, TROUBLE_COMMON, for_plugin, JOBS, REEL)
 
 # before/after audio, written by tools/render/demos.py (pages build without it, just with no player)
 _demos_file = pathlib.Path(__file__).resolve().parent / "demos.json"
@@ -91,7 +91,8 @@ def head(R, *, title, desc, path, image, image_w=1200, image_h=630, ld=None, og_
 <link rel="preload" href="{R}assets/fonts/chakra-petch-bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{R}assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{R}assets/site.css?v={CSS_V}">
-{style}{ld_html}</head>
+{style}{ld_html}<script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("m")</script>
+</head>
 """
 
 
@@ -261,39 +262,61 @@ def write(path, text):
 
 
 # ------------------------------------------------------------------ home
-def trace(R):
-    # the signal chain under the hero: IN -> the plugins in the order you'd chain them in a DAW -> OUT, each node links to its page
-    # (plugin, x, width) along the chain; the path dips between the boxes
-    W = {"pyre": 76, "krush": 88, "shrapnel": 118, "dark": 76, "chainr": 96, "spectrakill": 144, "peakslayer": 118, "masterfuse": 128, "snapline": 104, "transplant": 136, "vitals": 90, "merge": 84, "fever": 80, "alloy": 80, "solid": 80, "sauce": 80, "hazmat": 90}
-    nodes, x = [], 50
-    for p in PLUGINS:                                  # the site order is the chain order
-        nodes.append((p["slug"], x, W.get(p["slug"], 100))); x += W.get(p["slug"], 100) + 28
-    end = x - 28 + 58                                  # OUT, right after the last box
-    path = f"M 0 46 H {nodes[0][1] - 22}"
-    for i, (_, x, w) in enumerate(nodes):
-        gap = (nodes[i + 1][1] - (x + w)) if i + 1 < len(nodes) else 60
-        d = min(20, gap / 2 - 3)                      # slope width: down after this box, up before the next
-        path += f" L {x - 2} 26 H {x + w + 2} L {x + w + 2 + d:g} 46"
-        path += f" H {(nodes[i + 1][1] - 2 - min(20, gap / 2 - 3)) if i + 1 < len(nodes) else end:g}"
-    names = {p["slug"]: p["name"] for p in PLUGINS}
-    links = "\n".join(
-        f'        <a href="{R}plugins/{s}/"><rect x="{x}" y="14" width="{w}" height="24" fill="#111214" stroke="#3a3c42"/><text class="node-name" x="{x + w / 2:g}" y="31" text-anchor="middle">{names[s]}</text></a>'
-        for s, x, w in nodes)
-    return f"""<div class="trace" aria-hidden="true">
-    <div class="wrap">
-      <svg viewBox="0 0 {end:g} 90" preserveAspectRatio="xMidYMid meet">
-        <defs>
-          <linearGradient id="heat" x1="0" x2="1"><stop offset="0" stop-color="#ff3038"/><stop offset=".7" stop-color="#ff7138"/><stop offset="1" stop-color="#ffa648"/></linearGradient>
-          <filter id="glow" filterUnits="userSpaceOnUse" x="-20" y="-20" width="{end + 52:g}" height="130"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        </defs>
-        <path d="{path}" fill="none" stroke="url(#heat)" stroke-width="2" filter="url(#glow)"/>
-        <path class="pulse" d="{path}" fill="none" stroke="#ffe2c8" stroke-width="3" stroke-linecap="round" filter="url(#glow)"/>
-        <text class="node-label" x="0" y="74">IN</text>
-{links}
-        <text class="node-label" x="{end:g}" y="74" text-anchor="end">OUT</text>
-      </svg>
+# gallery image heights by file (all 1600 wide), for the reel
+GAL_H = {g[0]: g[2] for p in PLUGINS for g in p.get("gallery", [])}
+
+
+def jobs_sec(R):
+    # the plugins by job: one screen stays pinned while the page scrolls through the jobs, and inside each job through its
+    # plugins one by one (site.js sets the section's height and picks what's on). Without JS / with reduced motion: see site.css
+    by = {p["slug"]: p for p in PLUGINS}
+    listed = [s for *_, items in JOBS for s, _ in items]
+    missing = [p["slug"] for p in PLUGINS if p["slug"] not in listed]
+    assert not missing and len(listed) == len(set(listed)), f"content.JOBS: every plugin once; missing {missing}"
+    n, arts = len(JOBS), []
+    for i, (job, title, lead, col, items) in enumerate(JOBS):
+        rows = "".join(
+            f'<li style="--c:{by[s]["accent"]}"><a href="{R}plugins/{s}/"><b>{by[s]["name"]}</b><span class="kind">{esc(by[s]["kind"])}</span><span class="txt">{esc(line)}</span></a></li>'
+            for s, line in items)
+        imgs = "".join(
+            f'<img src="{R}img/{by[s]["img"]}" alt="{by[s]["name"]}" width="{by[s]["w"]}" height="{by[s]["h"]}" loading="lazy" decoding="async" style="--c:{by[s]["accent"]}">'
+            for s, _ in items)
+        arts.append(f"""        <article class="ch" style="--cc:{col}" data-n="{len(items)}">
+          <div class="ch-txt"><p class="ch-k"><span>{i + 1:02d}</span> / {n:02d} · {job}</p><h2>{title}</h2><p class="ch-lead">{lead}</p><ol class="ch-list">{rows}</ol></div>
+          <div class="ch-stage">{imgs}</div>
+        </article>""")
+    nav = "".join(f'<button type="button" style="--cc:{col}"><i></i><span><b>{i + 1:02d}</b>{job}</span></button>' for i, (job, _, _, col, _) in enumerate(JOBS))
+    body = "\n".join(arts)
+    return f"""<section class="chapters" aria-label="The plugins by job" style="--jobs:{n}">
+    <div class="ch-pin">
+      <div class="ch-glow"></div>
+      <nav class="ch-nav" aria-label="Jobs">{nav}</nav>
+      <div class="ch-wrap">
+{body}
+      </div>
     </div>
-  </div>"""
+  </section>"""
+
+
+def reel_sec(R):
+    # a sideways reel of modes, moved by scrolling down (site.js); a plain swipeable row without JS / with reduced motion
+    by = {p["slug"]: p for p in PLUGINS}
+    names = []
+    for s, _, _ in REEL:
+        if by[s]["name"] not in names:
+            names.append(by[s]["name"])
+    figs = "\n".join(
+        f'        <figure class="gal-item" style="--c:{by[s]["accent"]}"><a href="{R}img/gallery/{f}" aria-label="{by[s]["name"]} {m}: full size"><img src="{R}img/gallery/{f}" alt="{by[s]["name"]} in {m} mode" width="1600" height="{GAL_H.get(f, 1000)}" loading="lazy" decoding="async"></a><figcaption><b>{by[s]["name"]}</b> · {m}</figcaption></figure>'
+        for s, m, f in REEL)
+    return f"""<section class="reel" aria-labelledby="re-title">
+    <div class="pin">
+      <div class="head"><div><p class="label">Every mode</p><h2 id="re-title" class="big">One plugin, many voices</h2></div><span class="count">{" · ".join(names)} · {len(REEL)} modes · click to zoom</span></div>
+      <div class="track">
+{figs}
+      </div>
+      <div class="bar"><i></i></div>
+    </div>
+  </section>"""
 
 
 def build_home():
@@ -323,7 +346,7 @@ def build_home():
     <div class="wrap">
       <div>
         <p class="label">Audio plugins · Free to download</p>
-        <h1>Loud tools.<br><span class="heat">Zero price.</span></h1>
+        <h1><span class="line">Loud tools.</span><br><span class="line heat">Zero price.</span></h1>
         <p class="lede">{words} free VST3 and AU plugins for producers who push their mixes hard. For Windows and Mac, no account, no catch.</p>
         <div class="chips">
           <span class="chip">VST3 · AU · Standalone</span>
@@ -343,7 +366,7 @@ def build_home():
     </div>
   </section>
 
-  {trace(R)}
+  {jobs_sec(R)}
 
   <section class="grid-sec" id="plugins" aria-labelledby="pl-title" style="scroll-margin-top:62px">
     <div class="wrap">
@@ -359,6 +382,8 @@ def build_home():
       </div>
     </div>
   </section>
+
+  {reel_sec(R)}
 
   {suite_block(R, words)}
 
@@ -408,9 +433,9 @@ def listen_section(R, p, demo):
             "Tick Match loudness to compare at equal volume."
             if p["slug"] == "chainr" else
             "Bounced from a real session. Lead: a synth lead with a little IGNITE and HEAT and BURN at +3 dB, for level. "
-            "Mix: a whole track through PYRE, gently: a touch of HEAT with TILT toward bright, and no BURN. "
+            "Mix: a whole track through FLASHOVER, gently: a touch of HEAT with TILT toward bright, and no BURN. "
             "The level change is real here; tick Match loudness to compare at equal volume."
-            if p["slug"] == "pyre" else
+            if p["slug"] == "flashover" else
             "Same clips on every plugin page. The level change is real here, since loudness is what it's for; tick Match loudness to compare at equal volume."
             if demo["keepLevel"] else
             "Same clips on every plugin page. Before and after play at the same loudness, so you hear the character, not a volume jump.")
@@ -515,21 +540,23 @@ def spotlight_sec(p, sp=None):
 
 
 def gallery_sec(R, p):
-    # the plugin's modes and views, one screenshot each (click: the full size)
+    # the plugin's modes and views as a reel of cards: scrolling down slides them sideways (site.js), without JS or with
+    # reduced motion a row you swipe. Click a card: the full size (site.js lightbox)
     g = p.get("gallery")
     if not g: return ""
     items = "\n        ".join(
         f'''<figure class="gal-item"><a href="{R}img/gallery/{f}" aria-label="{esc(t)}: full size"><img src="{R}img/gallery/{f}" alt="{esc(p['name'])}: {esc(t)}. {esc(strip_tags(c))}" width="{w}" height="{h}" loading="lazy" decoding="async"></a>
           <figcaption><h3>{esc(t)}</h3><p>{c}</p></figcaption></figure>''' for f, w, h, t, c in g)
     return f"""
-  <section class="sec" id="screens" aria-labelledby="gl-title">
-    <div class="wrap">
-      <p class="label">Screens</p>
-      <h2 id="gl-title">{esc(p.get("gallery_title", "Every mode, every view"))}</h2>
-      <p class="lead">{p.get("gallery_lead", "What " + p["name"] + " looks like as you switch it around. Click a picture to see it full size.")}</p>
-      <div class="gallery">
+  <section class="sec reel" id="screens" aria-labelledby="gl-title">
+    <div class="pin">
+      <div class="head"><div><p class="label">Screens</p><h2 id="gl-title">{esc(p.get("gallery_title", "Every mode, every view"))}</h2>
+        <p class="lead">{p.get("gallery_lead", "What " + p["name"] + " looks like as you switch it around. Click a picture to see it full size.")}</p></div>
+        <span class="count">{len(g)} screens · click to zoom</span></div>
+      <div class="track">
         {items}
       </div>
+      <div class="bar"><i></i></div>
     </div>
   </section>
 """
