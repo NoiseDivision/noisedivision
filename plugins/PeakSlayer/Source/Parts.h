@@ -33,6 +33,7 @@ struct PartsRuntime
     std::atomic<double> posPpq { -1.0 }, posSec { -1.0 }, posBarLen { 4.0 }, posBeatLen { 1.0 }, posBpm { 120.0 };
     std::atomic<bool> havePos { false }, playing { false };
     std::atomic<int> current { -1 };
+    std::atomic<float> gainBase { std::nanf ("") };                 // (SNAPLINE: the GAIN knob's own value; a part's GAIN is relative to it here)
 
     void prepare (double sampleRate)
     {

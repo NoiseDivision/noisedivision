@@ -7,6 +7,8 @@ FlatlineProcessor::FlatlineProcessor()
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "PARAMS", createLayout())
 {
+    // PARTS: a part's GAIN is what the GAIN knob is while it plays (0..20 dB, empty: the knob's own GAIN)
+    partsModel.absGain = true; partsModel.gainMin = 0.0f; partsModel.gainMax = 20.0f;
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout FlatlineProcessor::createLayout()
@@ -199,6 +201,8 @@ void FlatlineProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     if (parts.manual.load())
     {   // (the part's settings, at the block's end of their crossfade)
         s.glueAmount = parts.value (0) * 0.01; s.lowFocus = parts.value (1) * 0.01; s.clipDriveDb = parts.value (2);
+        // GAIN: the knob's own value; the playing part's GAIN comes on top of it sample-exact, as an offset (the knob shows the sum)
+        if (const float gb = parts.gainBase.load(); ! std::isnan (gb)) s.gainDb = gb;
     }
     dsp.process (io, numCh, buffer.getNumSamples(), s);
     if (dsp.latency() != wantLatency.load()) { wantLatency.store (dsp.latency()); triggerAsyncUpdate(); }
@@ -239,7 +243,7 @@ void FlatlineProcessor::setStateInformation (const void* data, int size)
             dsp.sec.refKIn.store ((float) (double) apvts.state.getProperty ("secRefK", -120.0));   // (none: CALIBRATE)
             dsp.sec.refLowIn.store ((float) (double) apvts.state.getProperty ("secRefLow", -120.0));
             dsp.sec.refPending.store (true);
-            partsModel.fromTree (apvts.state.getChildWithName ("PARTS")); partsModel.apply (parts);
+            partsModel.fromTree (apvts.state.getChildWithName ("PARTS"), apvts.getRawParameterValue ("gain")->load()); partsModel.apply (parts);
         }
 }
 

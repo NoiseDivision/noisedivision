@@ -24,12 +24,17 @@ struct PartsModel
         juce::String name;
         double ppq = -1.0, sec = -1.0;
         float push = 0.0f, fadeMs = 0.0f;                           // GAIN (dB, -24..+24), FADE in (ms)
+        bool hasPush = false;                                       // (absGain: the part sets GAIN; else the knob)
         std::array<float, PartsRuntime::kVals> val {};
         std::array<bool, PartsRuntime::kVals> has {};
     };
     std::vector<Part> parts;
     bool showBars = true;
     int knobEdits = 0;                                              // (counts settings a knob wrote into a part: the panel refreshes)
+    // the knobs' own values: what a setting left empty plays (and where its knob goes back to). Kept with the session.
+    std::array<float, PartsRuntime::kVals> base { std::nanf (""), std::nanf (""), std::nanf ("") };
+    // absGain (SNAPLINE): a part's GAIN is the GAIN knob's value while it plays (empty: the knob), not an offset
+    bool absGain = false; float gainMin = -24.0f, gainMax = 24.0f; float gainBase = std::nanf ("");
 
     double key (const Part& p, double bpm) const { return p.ppq >= 0 ? p.ppq * 60.0 / bpm : p.sec >= 0 ? p.sec : 1e12; }
     void sort (double bpm) { std::stable_sort (parts.begin(), parts.end(), [&] (const Part& a, const Part& b) { return key (a, bpm) < key (b, bpm); }); }
@@ -40,31 +45,53 @@ struct PartsModel
         for (int i = 0; i < n; ++i)
         {
             auto& s = rt.slots[(size_t) i]; const auto& p = parts[(size_t) i];
-            s.ppq.store (p.ppq); s.sec.store (p.sec); s.push.store (p.push); s.fadeMs.store (p.fadeMs);
-            for (int k = 0; k < PartsRuntime::kVals; ++k) { s.val[(size_t) k].store (p.val[(size_t) k]); s.has[(size_t) k].store (p.has[(size_t) k]); }
+            s.ppq.store (p.ppq); s.sec.store (p.sec); s.fadeMs.store (p.fadeMs);
+            // absGain: the offset from the knob's own GAIN to the part's (0 when the part leaves GAIN to the knob)
+            s.push.store (absGain ? (p.hasPush && ! std::isnan (gainBase) ? p.push - gainBase : 0.0f) : p.push);
+            // a setting left empty plays the knob's own value (once it's known), so the switch is sample-exact too
+            for (int k = 0; k < PartsRuntime::kVals; ++k)
+            {
+                const bool b = ! std::isnan (base[(size_t) k]);
+                s.val[(size_t) k].store (p.has[(size_t) k] ? p.val[(size_t) k] : (b ? base[(size_t) k] : 0.0f));
+                s.has[(size_t) k].store (p.has[(size_t) k] || b);
+            }
         }
+        rt.gainBase.store (gainBase);
         rt.count.store (n); rt.manual.store (n > 0);                 // (the parts play whenever there are any)
     }
     juce::ValueTree toTree() const
     {
         juce::ValueTree t ("PARTS");
         t.setProperty ("bars", showBars, nullptr);
+        for (int k = 0; k < PartsRuntime::kVals; ++k) if (! std::isnan (base[(size_t) k])) t.setProperty ("b" + juce::String (k), base[(size_t) k], nullptr);
+        if (absGain) { t.setProperty ("gainAbs", true, nullptr); if (! std::isnan (gainBase)) t.setProperty ("gbase", gainBase, nullptr); }
         for (const auto& p : parts)
         {
             juce::ValueTree c ("PART");
-            c.setProperty ("name", p.name, nullptr); c.setProperty ("ppq", p.ppq, nullptr); c.setProperty ("sec", p.sec, nullptr); c.setProperty ("push", p.push, nullptr); c.setProperty ("fade", p.fadeMs, nullptr);
+            c.setProperty ("name", p.name, nullptr); c.setProperty ("ppq", p.ppq, nullptr); c.setProperty ("sec", p.sec, nullptr); c.setProperty ("fade", p.fadeMs, nullptr);
+            if (! absGain || p.hasPush) c.setProperty ("push", p.push, nullptr);
             for (int k = 0; k < PartsRuntime::kVals; ++k) if (p.has[(size_t) k]) c.setProperty ("v" + juce::String (k), p.val[(size_t) k], nullptr);
             t.appendChild (c, nullptr);
         }
         return t;
     }
-    void fromTree (const juce::ValueTree& t)
+    // legacyGain (absGain): the GAIN knob as the session saved it; parts saved before GAIN was absolute had an offset to it
+    void fromTree (const juce::ValueTree& t, float legacyGain = std::nanf (""))
     {
-        parts.clear(); if (! t.isValid()) return;
+        parts.clear(); for (auto& b : base) b = std::nanf (""); gainBase = std::nanf (""); if (! t.isValid()) return;
         showBars = t.getProperty ("bars", true);
+        for (int k = 0; k < PartsRuntime::kVals; ++k) if (t.hasProperty ("b" + juce::String (k))) base[(size_t) k] = (float) (double) t.getProperty ("b" + juce::String (k));
+        const bool savedAbs = t.getProperty ("gainAbs", false);
+        if (absGain) gainBase = t.hasProperty ("gbase") ? (float) (double) t.getProperty ("gbase") : legacyGain;
         for (const auto& c : t)
         {
             Part p; p.name = c.getProperty ("name").toString(); p.ppq = c.getProperty ("ppq", -1.0); p.sec = c.getProperty ("sec", -1.0); p.push = (float) (double) c.getProperty ("push", 0.0); p.fadeMs = (float) (double) c.getProperty ("fade", 0.0);
+            if (absGain && savedAbs) p.hasPush = c.hasProperty ("push");
+            else if (absGain)
+            {   // an older session: GAIN was added to the knob; now it is the knob's value while the part plays
+                p.hasPush = std::abs (p.push) > 1.0e-4f && ! std::isnan (legacyGain);
+                if (p.hasPush) p.push = juce::jlimit (gainMin, gainMax, legacyGain + p.push);
+            }
             for (int k = 0; k < PartsRuntime::kVals; ++k) { const juce::Identifier id ("v" + juce::String (k)); p.has[(size_t) k] = c.hasProperty (id); p.val[(size_t) k] = (float) (double) c.getProperty (id, 0.0); }
             parts.push_back (p);
         }
@@ -112,58 +139,84 @@ struct PartsLook
 
 // The knobs follow the parts. When a part with its own setting starts playing, that setting's knob moves to it (as a
 // change from the plugin, so the DAW and the editor see it). While the part plays, turning the knob changes the part's
-// setting, and typing a new value into the playing part's row moves the knob. A setting left empty leaves its knob
-// alone. Runs on the message thread (the processor owns it), so it works with the editor closed too.
+// setting, and typing a new value into the playing part's row moves the knob. A part that leaves a setting empty takes
+// its knob back to the knob's own value (the model's base: turn the knob there to change it). Runs on the message thread (the processor owns it), so it works with the editor closed too.
 class PartsKnobs : private juce::Timer
 {
 public:
-    PartsKnobs (juce::AudioProcessorValueTreeState& s, PartsModel& m, PartsRuntime& r, std::array<const char*, PartsRuntime::kVals> ids)
-        : state (s), model (m), rt (r)
+    // gainId (SNAPLINE, with model.absGain): the GAIN knob follows the parts' GAIN too
+    PartsKnobs (juce::AudioProcessorValueTreeState& s, PartsModel& m, PartsRuntime& r, std::array<const char*, PartsRuntime::kVals> ids, const char* gainId = nullptr)
+        : model (m), rt (r)
     {
         for (int k = 0; k < PartsRuntime::kVals; ++k) params[(size_t) k] = dynamic_cast<juce::RangedAudioParameter*> (s.getParameter (ids[(size_t) k]));
+        if (gainId != nullptr) gainParam = dynamic_cast<juce::RangedAudioParameter*> (s.getParameter (gainId));
         startTimerHz (30);
     }
     ~PartsKnobs() override { stopTimer(); }
 
 private:
+    // one knob: target = the playing part's value, or the knob's own value (base) when the part leaves it empty.
+    // A part starting (or its row edited): the knob goes to the target. The knob turned: the part takes it if it has
+    // its own value, else the knob's own value does. Returns 1: a part changed, 2: the base changed.
+    int follow (juce::RangedAudioParameter& prm, bool started, bool has, float& partVal, float& base, float& lastPart, bool& lastHas, float& lastKnob)
+    {
+        const auto& range = prm.getNormalisableRange();
+        const float eps = (range.end - range.start) * 1.0e-4f;
+        const float kv = range.convertFrom0to1 (prm.getValue());
+        int changed = 0;
+        if (std::isnan (base)) { base = has ? (std::isnan (lastKnob) ? kv : lastKnob) : kv; changed = 2; }   // (first time: the knob as it is)
+        const float target = has ? partVal : base;
+        const bool edited = has && ! std::isnan (lastPart) && std::abs (partVal - lastPart) > eps;
+        if (started || edited || has != lastHas)
+        {
+            if (std::abs (kv - target) > eps) set (prm, target);
+        }
+        else if (! std::isnan (lastKnob) && std::abs (kv - lastKnob) > eps)
+        {
+            if (has) { partVal = range.snapToLegalValue (kv); changed = 1; }
+            else { base = range.snapToLegalValue (kv); changed = 2; }
+        }
+        lastPart = has ? partVal : std::nanf (""); lastHas = has;
+        lastKnob = range.convertFrom0to1 (prm.getValue());
+        return changed;
+    }
     void timerCallback() override
     {
         const int cur = rt.current.load();
         const bool inPart = cur >= 0 && cur < (int) model.parts.size();
-        bool wrote = false;
+        const bool started = cur != lastCur;
+        bool wrote = false, based = false;
         for (int k = 0; k < PartsRuntime::kVals; ++k)
         {
             auto* prm = params[(size_t) k]; if (prm == nullptr) continue;
-            const auto& range = prm->getNormalisableRange();
-            const float eps = (range.end - range.start) * 1.0e-4f;
-            const float kv = range.convertFrom0to1 (prm->getValue());
-            if (inPart && model.parts[(size_t) cur].has[(size_t) k])
-            {
-                auto& p = model.parts[(size_t) cur];
-                const float pv = p.val[(size_t) k];
-                if (cur != lastCur || std::abs (pv - lastPart[(size_t) k]) > eps)
-                {   // a part just started (or its row was edited): the knob goes to the part's setting
-                    if (std::abs (kv - pv) > eps) set (*prm, pv);
-                }
-                else if (std::abs (kv - lastKnob[(size_t) k]) > eps)
-                {   // the knob was turned while the part plays: the part takes it
-                    p.val[(size_t) k] = range.snapToLegalValue (kv); wrote = true;
-                }
-                lastPart[(size_t) k] = p.val[(size_t) k];
-            }
-            else lastPart[(size_t) k] = std::nanf ("");
-            lastKnob[(size_t) k] = range.convertFrom0to1 (prm->getValue());
+            float dummy = 0.0f;
+            const bool has = inPart && model.parts[(size_t) cur].has[(size_t) k];
+            float& pv = inPart ? model.parts[(size_t) cur].val[(size_t) k] : dummy;
+            const int c = follow (*prm, started, has, pv, model.base[(size_t) k], lastPart[(size_t) k], lastHas[(size_t) k], lastKnob[(size_t) k]);
+            wrote = wrote || c == 1; based = based || c == 2;
         }
-        if (wrote) { model.apply (rt); ++model.knobEdits; }
+        if (gainParam != nullptr && model.absGain)
+        {
+            float dummy = 0.0f;
+            const bool has = inPart && model.parts[(size_t) cur].hasPush;
+            float& pv = inPart ? model.parts[(size_t) cur].push : dummy;
+            const int c = follow (*gainParam, started, has, pv, model.gainBase, lastGainPart, lastGainHas, lastGainKnob);
+            wrote = wrote || c == 1; based = based || c == 2;
+        }
+        if (wrote || based) model.apply (rt);
+        if (wrote) ++model.knobEdits;
         lastCur = cur;
     }
     static void set (juce::RangedAudioParameter& p, float v)
     {
         p.beginChangeGesture(); p.setValueNotifyingHost (p.convertTo0to1 (v)); p.endChangeGesture();
     }
-    juce::AudioProcessorValueTreeState& state; PartsModel& model; PartsRuntime& rt;
+    PartsModel& model; PartsRuntime& rt;
     std::array<juce::RangedAudioParameter*, PartsRuntime::kVals> params {};
-    std::array<float, PartsRuntime::kVals> lastPart {}, lastKnob {};
+    juce::RangedAudioParameter* gainParam = nullptr;
+    std::array<float, PartsRuntime::kVals> lastPart { std::nanf (""), std::nanf (""), std::nanf ("") }, lastKnob { std::nanf (""), std::nanf (""), std::nanf ("") };
+    std::array<bool, PartsRuntime::kVals> lastHas {};
+    float lastGainPart = std::nanf (""), lastGainKnob = std::nanf (""); bool lastGainHas = false;
     int lastCur = -2;
 };
 
@@ -209,7 +262,8 @@ public:
         g.setFont (look.body (12)); g.setColour (look.text); g.drawText (now, (int) r.getX() + 18, (int) r.getY() + 48, 260, 20, juce::Justification::centredLeft);
         g.setColour (look.accent); g.drawText ("PLAYING: " + part, (int) r.getX() + 280, (int) r.getY() + 48, 300, 20, juce::Justification::centredLeft);
         if (juce::Time::getMillisecondCounter() < flashUntil) { g.setColour (look.warn); g.drawText (flash, (int) r.getX() + 18, (int) r.getBottom() - 30, (int) r.getWidth() - 36, 18, juce::Justification::centredLeft); }
-        else { g.setFont (look.body (10.5f)); g.setColour (look.dim); g.drawText ("GAIN: added to the plugin's own push (-24..+24 dB); the total never goes under 0 dB.   FADE: how the part fades in (0 = on its first sample).   A setting moves its knob while the part plays; left empty: the knob stays.", (int) r.getX() + 18, (int) r.getBottom() - 30, (int) r.getWidth() - 36, 18, juce::Justification::centredLeft); }
+        else { g.setFont (look.body (10.5f)); g.setColour (look.dim); g.drawText (model.absGain ? "GAIN and the settings: the knobs move to them while the part plays; left empty: the knob's own value.   FADE: how the part fades in (0 = on its first sample)."
+                                                                                      : "GAIN: added to the plugin's own push (-24..+24 dB); the total never goes under 0 dB.   FADE: how the part fades in (0 = on its first sample).   Settings: the knobs move to them while the part plays; left empty: the knob's own value.", (int) r.getX() + 18, (int) r.getBottom() - 30, (int) r.getWidth() - 36, 18, juce::Justification::centredLeft); }
         // column titles
         g.setFont (look.body (10.5f)); g.setColour (look.dim);
         const int hy = (int) r.getY() + 80, x0 = (int) r.getX() + 18;
@@ -288,6 +342,13 @@ private:
         return {};
     }
     static juce::String gainText (float v) { return (v > 0.0f ? "+" : "") + juce::String (v, 1); }
+    juce::String pushText (const PartsModel::Part& p) const { return model.absGain ? (p.hasPush ? juce::String (p.push, 1) : juce::String()) : gainText (p.push); }
+    void readPush (PartsModel::Part& q, const juce::String& t0)
+    {
+        const auto t = t0.trim();
+        if (model.absGain) { q.hasPush = t.isNotEmpty() && t != "-"; if (q.hasPush) q.push = juce::jlimit (model.gainMin, model.gainMax, t.getFloatValue()); }
+        else q.push = juce::jlimit (-24.0f, 24.0f, t.getFloatValue());
+    }
     juce::String valText (int k, float v) const { const auto& s = sets[(size_t) k]; return juce::String (v * s.shown, s.decimals); }
     void rebuild()
     {
@@ -302,12 +363,13 @@ private:
             r->addAndMakeVisible (r->set); r->addAndMakeVisible (r->del);
             r->name.setText (p.name.isNotEmpty() ? p.name : "PART " + juce::String ((int) i + 1), false);
             r->start.setText (startText (p), false);
-            r->push.setText (gainText (p.push), false);
+            r->push.setText (pushText (p), false); if (model.absGain) r->push.setTextToShowWhenEmpty ("knob", look.dim);
             r->fade.setText (juce::String (juce::roundToInt (p.fadeMs)), false); r->fade.setInputRestrictions (5, "0123456789.");
             for (int k = 0; k < PartsRuntime::kVals; ++k) { r->v[(size_t) k].setText (p.has[(size_t) k] ? valText (k, p.val[(size_t) k]) : juce::String(), false); r->v[(size_t) k].setTextToShowWhenEmpty ("knob", look.dim); }
             r->start.setTooltip ("Where the part starts: bars (33.1 = bar 33, beat 1; 33.2.50 = half-way into beat 2) or time (1:12.5 or 72.5s).");
             r->set.setTooltip ("SET: this part starts where the DAW's cursor is now.");
-            r->push.setTooltip ("GAIN: added to the plugin's own push (-24..+24 dB). The total never goes under 0 dB (the signal never under its input).");
+            r->push.setTooltip (model.absGain ? "GAIN: the GAIN knob while this part plays (the knob moves there). Empty: the knob's own GAIN."
+                                              : "GAIN: added to the plugin's own push (-24..+24 dB). The total never goes under 0 dB (the signal never under its input).");
             r->fade.setTooltip ("FADE: how long this part fades in (ms). 0 = it switches on its exact first sample.");
             const int idx = (int) i;
             r->name.onReturnKey = r->name.onFocusLost = [this, idx] { if (auto* q = part (idx)) { q->name = rowComps[(size_t) idx]->name.getText().trim(); model.apply (rt); notify(); } };
@@ -320,12 +382,12 @@ private:
                     else rowComps[(size_t) idx]->start.setText (startText (*q), false);
                 }
             };
-            r->push.onReturnKey = r->push.onFocusLost = [this, idx] { if (auto* q = part (idx)) { q->push = juce::jlimit (-24.0f, 24.0f, rowComps[(size_t) idx]->push.getText().getFloatValue()); rowComps[(size_t) idx]->push.setText (gainText (q->push), false); model.apply (rt); notify(); } };
+            r->push.onReturnKey = r->push.onFocusLost = [this, idx] { if (auto* q = part (idx)) { readPush (*q, rowComps[(size_t) idx]->push.getText()); rowComps[(size_t) idx]->push.setText (pushText (*q), false); model.apply (rt); notify(); } };
             r->fade.onReturnKey = r->fade.onFocusLost = [this, idx] { if (auto* q = part (idx)) { q->fadeMs = juce::jlimit (0.0f, 10000.0f, rowComps[(size_t) idx]->fade.getText().getFloatValue()); rowComps[(size_t) idx]->fade.setText (juce::String (juce::roundToInt (q->fadeMs)), false); model.apply (rt); notify(); } };
             // name, GAIN, FADE and the settings take effect as they're typed (no ENTER needed); leaving the field tidies
             // the text. (STARTS AT waits for ENTER or a click elsewhere: each start re-sorts the parts.)
             r->name.onTextChange = [this, idx] { if (auto* q = part (idx)) { q->name = rowComps[(size_t) idx]->name.getText().trim(); notify(); } };
-            r->push.onTextChange = [this, idx] { if (auto* q = part (idx)) { q->push = juce::jlimit (-24.0f, 24.0f, rowComps[(size_t) idx]->push.getText().getFloatValue()); model.apply (rt); notify(); } };
+            r->push.onTextChange = [this, idx] { if (auto* q = part (idx)) { readPush (*q, rowComps[(size_t) idx]->push.getText()); model.apply (rt); notify(); } };
             r->fade.onTextChange = [this, idx] { if (auto* q = part (idx)) { q->fadeMs = juce::jlimit (0.0f, 10000.0f, rowComps[(size_t) idx]->fade.getText().getFloatValue()); model.apply (rt); notify(); } };
             for (int k = 0; k < PartsRuntime::kVals; ++k)
                 r->v[(size_t) k].onTextChange = [this, idx, k]
@@ -388,11 +450,14 @@ private:
         {   // a knob changed a part's setting: show it (not in a field that's being typed in)
             seenKnobEdits = model.knobEdits;
             for (size_t i = 0; i < rowComps.size() && i < model.parts.size(); ++i)
+            {
                 for (int k = 0; k < PartsRuntime::kVals; ++k)
                 {
                     auto& t = rowComps[i]->v[(size_t) k]; const auto& p = model.parts[i];
                     if (! t.hasKeyboardFocus (true) && p.has[(size_t) k]) t.setText (valText (k, p.val[(size_t) k]), false);
                 }
+                if (! rowComps[i]->push.hasKeyboardFocus (true)) rowComps[i]->push.setText (pushText (model.parts[i]), false);
+            }
         }
         repaint (frame().toNearestInt().withHeight (80));
         if (flashUntil != 0 && juce::Time::getMillisecondCounter() > flashUntil) { flashUntil = 0; repaint(); }

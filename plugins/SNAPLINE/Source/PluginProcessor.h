@@ -48,7 +48,7 @@ private:
     fl::Engine dsp;
 public:
     nd::PartsModel partsModel; nd::PartsRuntime parts;   // SECTIONS: the song's parts
-    nd::PartsKnobs partsKnobs { apvts, partsModel, parts, { "glue", "lowFocus", "clipDrive" } };   // (the knobs follow the playing part)
+    nd::PartsKnobs partsKnobs { apvts, partsModel, parts, { "glue", "lowFocus", "clipDrive" }, "gain" };   // (GAIN too: a part's GAIN is the knob's value)   // (the knobs follow the playing part)
     bool partsOpen = false;                              // (the PARTS panel was open: the editor opens it again when it's recreated)
 private:
     std::atomic<int> wantLatency { -1 };

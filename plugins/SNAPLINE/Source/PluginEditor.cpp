@@ -1091,7 +1091,7 @@ FlatContent::FlatContent (FlatlineProcessor& p, FlatLookAndFeel& l)
     learnBtn.onClick = [this] { if (learning) { learning = false; learnMsg = {}; } else startLearn(); };
     addAndMakeVisible (learnBtn);
     // SECTIONS - MANUAL: the song's parts (the button in the GAIN panel, where SECTIONS is)
-    partsBtn.setTooltip ("PARTS: the song's parts - where each starts (bars or time, or SET at the DAW's cursor), its GAIN on top of GAIN (-24..+24 dB, never under the input level), its FADE in, and its GLUE / LOW FOCUS / clipper DRIVE.");
+    partsBtn.setTooltip ("PARTS: the song's parts - where each starts (bars or time, or SET at the DAW's cursor), its GAIN, its FADE in, and its GLUE / LOW FOCUS / clipper DRIVE. While a part plays, the knobs move to its values; one it leaves empty goes back to your own setting.");
     partsBtn.onClick = [this] { openParts(); };
     addAndMakeVisible (partsBtn);
     if (std::getenv ("FL_SHOW_PARTS") || proc.partsOpen) juce::MessageManager::callAsync ([sp = juce::Component::SafePointer<FlatContent> (this)] { if (sp) sp->openParts(); });   // (test host)
@@ -1422,14 +1422,14 @@ void FlatContent::paint (juce::Graphics& g)
         auto& e = proc.engine();
         g.setFont (lnf.title (10.5f, 2.4f)); g.setColour (text);
         g.drawText ("SECTIONS", Rectangle<float> (34, 671, 80, 12), Justification::centredLeft, false);
-        // the part that plays and its gain (as applied: never under the input level); click: the PARTS panel
+        // the part that plays; click: the PARTS panel
         const auto& ps = proc.partsModel.parts; const int cur = proc.parts.current.load();
         if (ps.empty()) lab ("OFF", 96, 671, 106, dim, Justification::centredRight);
         else
         {
-            const float pd = -e.sectionsDb.load();
-            const String name = cur >= 0 && cur < (int) ps.size() ? (ps[(size_t) cur].name.isNotEmpty() ? ps[(size_t) cur].name : "PART " + String (cur + 1)) : String ("-");
-            lab (name.substring (0, 12) + "  " + num (pd, 1, true) + " DB", 96, 671, 106, std::abs (pd) > 0.05f ? amber : mint, Justification::centredRight);
+            // (the part's GAIN shows on the GAIN knob itself: here only which part plays)
+            const String name = cur >= 0 && cur < (int) ps.size() ? (ps[(size_t) cur].name.isNotEmpty() ? ps[(size_t) cur].name : "PART " + String (cur + 1)) : String ("BEFORE PART 1");
+            lab (name.substring (0, 16), 96, 671, 106, mint, Justification::centredRight);
         }
     }
     // ---- LOW FOCUS panel
