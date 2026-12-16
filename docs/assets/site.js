@@ -124,7 +124,7 @@ for (const ab of document.querySelectorAll(".ab")) {
   const tabs = [...ab.querySelectorAll("[data-clip]")], sides = [...ab.querySelectorAll("[data-side]")].filter((b) => b.tagName === "BUTTON");
   const settingEl = ab.querySelector(".ab-setting"), levelEl = ab.querySelector(".ab-level"), matchBox = ab.querySelector(".ab-match input");
   const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#ff3038";
-  let ctx = null, gB = null, gA = null, srcs = [], buffers = {}, clip = data.clips[0], side = "after";
+  let ctx = null, gB = null, gA = null, srcs = [], buffers = {}, clip = data.clips[0], side = "before";   // every player starts on BEFORE
   let playing = false, startAt = 0, offset = 0, raf = 0, token = 0;
 
   const url = (which, id) => `${data.base}${which}/${id}.mp3`;
@@ -296,7 +296,7 @@ for (const v of document.querySelectorAll("video[data-src]")) {
 
 // ---- SCREENS: a picture opens over the page; the X, a click anywhere or Esc closes it (arrows: the next / previous)
 (() => {
-  const links = [...document.querySelectorAll(".gal-item a")];
+  const links = [...document.querySelectorAll(".gal-item a, a.sc-zoom")];
   if (!links.length) return;
   const box = document.createElement("div");
   box.className = "lightbox"; box.hidden = true;
@@ -309,7 +309,7 @@ for (const v of document.querySelectorAll("video[data-src]")) {
     at = (i + links.length) % links.length;
     const a = links[at], fig = a.closest("figure");
     img.src = a.href; img.alt = a.querySelector("img").alt;
-    cap.textContent = fig.querySelector("h3") ? fig.querySelector("h3").textContent : (fig.querySelector("figcaption") || {}).textContent || "";
+    cap.textContent = a.dataset.cap ? a.dataset.cap : fig.querySelector("h3") ? fig.querySelector("h3").textContent : (fig.querySelector("figcaption") || {}).textContent || "";
   };
   const open = (i) => { back = document.activeElement; show(i); box.hidden = false; document.documentElement.classList.add("lb-open"); close.focus(); };
   const shut = () => { box.hidden = true; img.removeAttribute("src"); document.documentElement.classList.remove("lb-open"); if (back) back.focus(); };

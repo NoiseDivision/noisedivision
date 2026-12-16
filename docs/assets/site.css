@@ -625,3 +625,21 @@ html:not(.m) .ch .ch-stage img ~ img { display: none; }
 .legacy-item .ctas { display: flex; flex-wrap: wrap; gap: 10px; }
 .legacy-item .dl-note { margin-top: 10px; }
 @media (max-width: 720px) { .legacy-item { grid-template-columns: 1fr; } }
+
+/* modes showcase (PEAKSLAYER): one big row per mode */
+.showcase .sc-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 34px; }
+.showcase .sc-tabs a { font-family: var(--display); font-weight: 700; letter-spacing: 0.14em; font-size: 0.95rem; color: #fff; text-decoration: none; padding: 10px 18px; border: 1px solid var(--line); border-bottom: 3px solid var(--mc); border-radius: 4px; background: var(--panel); transition: background .2s; }
+.showcase .sc-tabs a:hover { background: color-mix(in srgb, var(--mc) 18%, var(--panel)); }
+.sc-mode { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 38px; align-items: center; padding: 34px 0; border-top: 1px solid var(--line); scroll-margin-top: 110px; }
+.sc-mode.flip-side { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
+.sc-mode.flip-side .sc-shot { order: 2; }
+.sc-shot { margin: 0; }
+.sc-shot img { width: 100%; height: auto; display: block; border-radius: 6px; box-shadow: 0 0 0 1px var(--line), 0 24px 60px -20px color-mix(in srgb, var(--mc) 45%, transparent); }
+.sc-txt .sc-num { font-family: var(--display); font-weight: 600; letter-spacing: 0.2em; font-size: 0.75rem; color: var(--steel); }
+.sc-txt h3 { font-size: clamp(2.2rem, 4.5vw, 3.4rem); letter-spacing: 0.06em; line-height: 1; margin: 6px 0 4px; color: var(--mc); }
+.sc-txt .sc-tag { font-family: var(--display); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #fff; margin-bottom: 14px; }
+.sc-txt > p:not(.sc-num):not(.sc-tag) { color: var(--silver); }
+.sc-txt dl { display: grid; gap: 10px; margin-top: 18px; }
+.sc-txt dt { font-family: var(--display); font-weight: 600; font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--mc); }
+.sc-txt dd { margin: 2px 0 0; color: #e8e8e8; }
+@media (max-width: 860px) { .sc-mode, .sc-mode.flip-side { grid-template-columns: 1fr; gap: 20px; } .sc-mode.flip-side .sc-shot { order: 0; } }

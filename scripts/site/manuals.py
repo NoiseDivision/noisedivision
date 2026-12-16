@@ -108,8 +108,7 @@ def body_html(p):
         wf = "".join(f"<li>{t}</li>" for t in p["workflow"])
         secs.append((p.get("workflow_title", "Workflow"), f"<p>{p.get('workflow_lead', '')}</p><ol class='steps'>{wf}</ol>"))
 
-    if p.get("spotlight"):
-        sp = p["spotlight"]
+    for sp in p.get("spotlights", []) + ([p["spotlight"]] if p.get("spotlight") else []):
         paras = "".join(f"<p>{t}</p>" for t in sp["paras"])
         fig = ""
         if sp.get("figure"):

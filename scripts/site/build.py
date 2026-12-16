@@ -427,14 +427,14 @@ def listen_section(R, p, demo):
       <p class="label">Hear it</p>
       <h2 id="ls-title">Before and after</h2>
       <p class="lead">{lead}</p>
-      <div class="ab" data-side="after">
+      <div class="ab" data-side="before">
         <div class="ab-tabs" role="tablist" aria-label="Sample">{tabs}</div>
         <div class="ab-main">
           <button class="ab-play" type="button" aria-label="Play">{ICON_PLAY}</button>
           <div class="ab-wave" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><canvas></canvas></div>
           <div class="ab-switch" role="group" aria-label="Before or after">
-            <button type="button" data-side="before" aria-pressed="false">Before</button>
-            <button type="button" data-side="after" aria-pressed="true">After</button>
+            <button type="button" data-side="before" aria-pressed="true">Before</button>
+            <button type="button" data-side="after" aria-pressed="false">After</button>
           </div>
         </div>
         <div class="ab-foot">
@@ -464,6 +464,36 @@ def workflow_sec(p):
       <ol class="steps">
           {steps}
       </ol>
+    </div>
+  </section>
+"""
+
+
+def showcase_sec(R, p):
+    # the modes, big: one row each with its screen, what it does, what it's for and its presets (PEAKSLAYER)
+    sc = p.get("showcase")
+    if not sc:
+        return ""
+    rows = ""
+    for k, (name, tag, col, img, w, h, what, use, presets) in enumerate(sc["modes"]):
+        rows += f"""
+      <article class="sc-mode{' flip-side' if k % 2 else ''}" id="sc-{name.lower()}" style="--mc:{col}">
+        <figure class="sc-shot"><a href="{R}img/gallery/{img}" class="sc-zoom" data-cap="{esc(name)}: {esc(tag)}" aria-label="{esc(name)}: full size"><img src="{R}img/gallery/{img}" alt="{esc(p['name'])} in {esc(name)} mode" width="{w}" height="{h}" loading="lazy" decoding="async"></a></figure>
+        <div class="sc-txt">
+          <p class="sc-num">0{k + 1} / 0{len(sc['modes'])}</p>
+          <h3>{esc(name)}</h3>
+          <p class="sc-tag">{esc(tag)}</p>
+          <p>{esc(what)}</p>
+          <dl><div><dt>Use it on</dt><dd>{esc(use)}</dd></div><div><dt>Presets</dt><dd>{esc(presets)}</dd></div></dl>
+        </div>
+      </article>"""
+    return f"""
+  <section class="sec showcase" id="modes" aria-labelledby="sc-title">
+    <div class="wrap">
+      <p class="label">Modes</p>
+      <h2 id="sc-title">{esc(sc['title'])}</h2>
+      <p class="lead">{esc(sc['lead'])}</p>
+      <nav class="sc-tabs" aria-label="The modes">{"".join(f'<a href="#sc-{esc(m[0]).lower()}" style="--mc:{m[2]}">{esc(m[0])}</a>' for m in sc["modes"])}</nav>{rows}
     </div>
   </section>
 """
@@ -556,6 +586,7 @@ def build_plugin(p):
     s = p["slug"]
     demo = DEMOS["plugins"].get(p["slug"])
     sections = ([("listen", "Listen")] if demo else []) + [("overview", "Overview")]
+    if p.get("showcase"): sections.append(("modes", "Modes"))
     for x in p.get("spotlights", []): sections.append((x["id"], x["nav"]))
     if p.get("spotlight"): sections.append((p["spotlight"]["id"], p["spotlight"]["nav"]))
     if p.get("gallery"): sections.append(("screens", "Screens"))
@@ -599,7 +630,7 @@ def build_plugin(p):
       <div class="info">
         <p class="label kind">{esc(p.get('tagline', p['kind']))}</p>
         <h1 id="p-title">{p['name']}</h1>
-        {(lambda hs: f'<a class="new-link" href="#{hs["id"]}">{esc(hs["label"])}: {esc(hs["nav_long"])} <span aria-hidden="true">→</span></a>')((p.get("spotlights") or [p["spotlight"]])[0]) if (p.get("spotlights") or p.get("spotlight")) else ""}
+        {(lambda hs: f'<a class="new-link" href="#{hs["id"]}">{esc(hs["label"])}: {esc(hs["nav_long"])} <span aria-hidden="true">→</span></a>')((p.get("spotlights") or [p["spotlight"]])[0]) if (p.get("spotlights") or p.get("spotlight")) else (f'<a class="new-link" href="#modes">{len(p["showcase"]["modes"])} clipping modes: {" · ".join(m[0] for m in p["showcase"]["modes"])} <span aria-hidden="true">→</span></a>' if p.get("showcase") else "")}
         <p class="pitch">{p['pitch']}</p>
         {download_buttons(p)}
         <p class="dl-note" data-note="{s}">{DL_NOTE if p.get("standalone", True) else DL_NOTE.replace(" and the app", "").replace("AU, VST3", "AU and VST3")}</p>
@@ -641,6 +672,7 @@ def build_plugin(p):
     </div>
   </section>
 """
+    body += showcase_sec(R, p)
     body += spotlight_sec(p)
     body += gallery_sec(R, p)
     if p.get("chain"):
