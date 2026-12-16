@@ -251,6 +251,147 @@ for (const ab of document.querySelectorAll(".ab")) {
   showClip();
 }
 
+// ---- video demo (plugin pages): BEFORE / AFTER with the plugin's window playing along, and a slider through the
+// passes the clip was bounced at. All passes play in sync; the slider crossfades between the two nearest passes
+// (equal power) and shows the nearest one's picture; BEFORE greys the picture out. Nothing loads before play.
+for (const vd of document.querySelectorAll(".vd")) {
+  const data = JSON.parse(vd.querySelector(".vd-data").textContent);
+  const q = (s) => vd.querySelector(s);
+  const screen = q(".vd-screen"), poster = q(".vd-poster"), big = q(".vd-big"), badge = q(".vd-badge"), loadingEl = q(".vd-loading");
+  const playBtn = q(".ab-play"), range = q(".vd-range"), amount = q(".vd-amount"), nameEl = q(".vd-name"), valEl = q(".vd-val"), ticks = q(".vd-ticks");
+  const settingEl = q(".ab-setting"), levelEl = q(".ab-level"), matchBox = q(".ab-match input");
+  const tabs = [...vd.querySelectorAll("[data-clip]")], sides = [...vd.querySelectorAll(".ab-switch button")];
+  let clip = data.clips[0], vids = [], ctx = null, gB = null, gains = [], srcs = [], buffers = null, loadedFor = null;
+  let side = "before", playing = false, t0 = 0, offset = 0, dur = 0, token = 0;
+
+  const ctl = () => clip.control || null;
+  const vals = () => clip.passes.map((p) => p.v);
+  const valueAt = (t) => { const v = vals(); return v[0] + (v[v.length - 1] - v[0]) * t; };      // t: 0..1 along the slider
+  const tOf = (x) => { const v = vals(); return v.length > 1 ? (x - v[0]) / (v[v.length - 1] - v[0]) : 1; };
+  const fmt = (x) => { const c = ctl(); const s = Math.abs(x) < 1e-9 ? 0 : x; return (c.prefix && s > 0 ? c.prefix : "") + s.toFixed(c.dec).replace("-", "−") + c.suffix; };
+  function weights() {
+    const n = clip.passes.length, w = new Array(n).fill(0);
+    if (n === 1) { w[0] = 1; return { w, near: 0 }; }
+    const v = vals(), x = valueAt(range.value / 1000);
+    let i = 0; while (i < n - 2 && (x - v[i + 1]) * Math.sign(v[n - 1] - v[0]) > 0) i++;
+    const t = Math.min(1, Math.max(0, (x - v[i]) / (v[i + 1] - v[i])));
+    w[i] = Math.cos(t * Math.PI / 2); w[i + 1] = Math.sin(t * Math.PI / 2);
+    return { w, near: t < 0.5 ? i : i + 1, i, t };
+  }
+  function louder() {
+    const { w, i, t } = weights(), P = clip.passes;
+    const l = P.length === 1 ? P[0].lufs : P[i].lufs + (P[i + 1].lufs - P[i].lufs) * t;
+    return l - clip.beforeLufs;
+  }
+  function apply(ramp = 0.03) {
+    const c = ctl(), { w, near } = weights();
+    if (c) { const x = valueAt(range.value / 1000); valEl.textContent = fmt(x); range.style.setProperty("--p", (range.value / 10) + "%"); range.setAttribute("aria-valuetext", fmt(x)); }
+    vids.forEach((v, k) => v.classList.toggle("on", k === near));
+    if (data.keepLevel) {
+      const L = louder();
+      levelEl.textContent = matchBox && matchBox.checked ? `After turned down ${Math.abs(L).toFixed(1)} dB to match`
+        : Math.abs(L) < 0.3 ? "Same loudness" : `After is ${Math.abs(L).toFixed(1)} dB ${L > 0 ? "louder" : "quieter"}`;
+    } else levelEl.textContent = "";
+    if (!ctx || !gB) return;
+    const now = ctx.currentTime, match = data.keepLevel && matchBox && matchBox.checked;
+    gB.gain.setTargetAtTime(side === "before" ? 1 : 0, now, ramp);
+    gains.forEach((g, k) => g.gain.setTargetAtTime(side === "after" ? w[k] * (match ? Math.pow(10, -(clip.passes[k].lufs - clip.beforeLufs) / 20) : 1) : 0, now, ramp));
+  }
+  function setSide(s) {
+    side = s; vd.dataset.side = s;
+    sides.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.side === s)));
+    badge.textContent = s === "before" ? "Before · plugin off" : `After · ${data.name} on`;
+    apply(0.015);
+  }
+  function showClip() {
+    const c = ctl();
+    screen.style.aspectRatio = `${clip.w}/${clip.h}`;
+    screen.style.maxWidth = `calc(72vh * ${(clip.w / clip.h).toFixed(4)})`;      // (a tall window stays on screen)
+    poster.src = `${data.base}${clip.id}/poster.jpg`; poster.width = clip.w; poster.height = clip.h; poster.classList.remove("gone");
+    settingEl.textContent = clip.setting;
+    tabs.forEach((t) => t.setAttribute("aria-selected", String(+t.dataset.clip === data.clips.indexOf(clip))));
+    vids.forEach((v) => { v.pause(); v.removeAttribute("src"); v.load(); v.remove(); }); vids = [];
+    if (!clip.still) clip.passes.forEach((p, k) => {      // (a still: bounced elsewhere; the picture is the plugin's window)
+      const v = document.createElement("video");
+      v.muted = true; v.playsInline = true; v.loop = true; v.preload = "none"; v.dataset.src = `${data.base}${clip.id}/p${k}.mp4`;
+      v.setAttribute("aria-hidden", "true"); v.style.zIndex = k + 1; screen.insertBefore(v, badge); vids.push(v);
+    });
+    amount.hidden = !c;
+    if (c) {
+      nameEl.textContent = c.name;
+      range.setAttribute("aria-label", c.name);
+      range.value = Math.round(tOf(c.start) * 1000);
+      ticks.innerHTML = "";
+      for (const p of clip.passes) {
+        const s = document.createElement("span"); s.style.left = (tOf(p.v) * 100) + "%"; s.textContent = fmt(p.v).replace(c.suffix, "");
+        if (c.mark !== null && Math.abs(p.v - c.mark) < 1e-6) { s.className = "mark"; s.title = c.markLabel; }
+        ticks.append(s);
+      }
+    }
+    vd.classList.toggle("no-amount", !c);
+    apply();
+  }
+  async function load() {
+    if (loadedFor === clip) return;
+    const my = ++token;
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    vd.classList.add("loading"); loadingEl.hidden = false;
+    const files = ["before", ...clip.passes.map((p, k) => `p${k}`)];
+    const bufs = await Promise.all(files.map((f) => fetch(`${data.base}${clip.id}/${f}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((a) => ctx.decodeAudioData(a))));
+    if (my !== token) throw new Error("stale");
+    buffers = bufs; dur = Math.min(...bufs.map((b) => b.duration)); loadedFor = clip;
+    if (gB) { gB.disconnect(); gains.forEach((g) => g.disconnect()); }
+    gB = ctx.createGain(); gB.connect(ctx.destination);
+    gains = clip.passes.map(() => { const g = ctx.createGain(); g.gain.value = 0; g.connect(ctx.destination); return g; });
+    vd.classList.remove("loading"); loadingEl.hidden = true;
+  }
+  const pos = () => (playing ? ((ctx.currentTime - t0) % dur + dur) % dur : offset);
+  function stopSources() { srcs.forEach((s) => { try { s.stop(); } catch (e) {} s.disconnect(); }); srcs = []; }
+  async function play() {
+    try { await load(); } catch (e) { if (e.message !== "stale") { vd.classList.remove("loading"); loadingEl.hidden = true; levelEl.innerHTML = '<span class="ab-err">Couldn\'t load the demo.</span>'; } return; }
+    if (ctx.state === "suspended") await ctx.resume();
+    document.querySelectorAll(".vd.playing, .ab.playing").forEach((o) => o !== vd && o.querySelector(".ab-play").click());
+    const when = ctx.currentTime + 0.08;
+    stopSources();
+    srcs = buffers.map((b, k) => { const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.loopEnd = dur; s.connect(k === 0 ? gB : gains[k - 1]); s.start(when, offset % dur); return s; });
+    t0 = when - offset; playing = true; vd.classList.add("playing"); playBtn.setAttribute("aria-label", "Pause"); big.setAttribute("aria-label", "Pause");
+    vids.forEach((v) => { if (!v.src) { v.src = v.dataset.src; v.preload = "auto"; } v.currentTime = offset; const pr = v.play(); if (pr) pr.catch(() => {}); });
+    if (!clip.still) poster.classList.add("gone");
+    apply(); requestAnimationFrame(sync);
+  }
+  function pause() {
+    if (!playing) return;
+    offset = pos(); playing = false; stopSources(); vids.forEach((v) => v.pause());
+    vd.classList.remove("playing"); playBtn.setAttribute("aria-label", "Play"); big.setAttribute("aria-label", "Play");
+  }
+  function sync() {      // keep every picture on the sound's clock
+    if (!playing) return;
+    const t = pos();
+    vids.forEach((v) => {
+      if (v.seeking || v.readyState < 2) return;
+      const d = Math.abs(v.currentTime - t);
+      if (d > 0.1 && d < dur - 0.1) v.currentTime = t;
+      if (v.paused) { const pr = v.play(); if (pr) pr.catch(() => {}); }
+    });
+    requestAnimationFrame(sync);
+  }
+  const toggle = () => (playing ? pause() : play());
+  playBtn.addEventListener("click", toggle); big.addEventListener("click", (e) => { e.stopPropagation(); toggle(); }); screen.addEventListener("click", toggle);
+  sides.forEach((b) => b.addEventListener("click", () => setSide(b.dataset.side)));
+  range.addEventListener("input", () => apply());
+  if (matchBox) matchBox.addEventListener("change", () => apply());
+  tabs.forEach((t) => t.addEventListener("click", () => {
+    const c = data.clips[+t.dataset.clip]; if (c === clip) return;
+    const was = playing; pause(); token++; clip = c; offset = 0; showClip();
+    if (was) play();
+  }));
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("textarea, select, input:not([type=range])") || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "b" || e.key === "B") setSide(side === "after" ? "before" : "after");
+  });
+  showClip();
+}
+
 /* clips that play one after another, on a loop (VITALS: the strip). Two <video>s: one plays while the next loads. */
 document.querySelectorAll("[data-playlist]").forEach((box) => {
   const files = JSON.parse(box.dataset.playlist), vids = [...box.querySelectorAll("video")], dots = [...box.querySelectorAll(".pl-dots button")];

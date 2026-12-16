@@ -19,6 +19,9 @@ from content import (SITE, PLUGINS, INSTALL_WIN, INSTALL_MAC, REQUIREMENTS, DAW_
 # before/after audio, written by tools/render/demos.py (pages build without it, just with no player)
 _demos_file = pathlib.Path(__file__).resolve().parent / "demos.json"
 DEMOS = json.loads(_demos_file.read_text()) if _demos_file.exists() else {"clips": [], "plugins": {}}
+# the video demos (tools/render/video/videos.py): the plugin's window and its sound, with a slider through five passes
+_videos_file = pathlib.Path(__file__).resolve().parent / "videos.json"
+VIDEOS = json.loads(_videos_file.read_text()) if _videos_file.exists() else {}
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
@@ -450,6 +453,54 @@ def listen_section(R, p, demo):
 """
 
 
+def video_section(R, p, v):
+    """BEFORE / AFTER with the plugin's own window playing along, and a slider through the passes it was bounced at."""
+    tabs = "".join(
+        f'<button type="button" role="tab" aria-selected="{"true" if i == 0 else "false"}" data-clip="{i}">{esc(c["label"])}</button>'
+        for i, c in enumerate(v["clips"]))
+    first = v["clips"][0]
+    base = f'{R}video/demos/{p["slug"]}/'
+    data = {"base": base, "keepLevel": v["keepLevel"], "name": p["name"], "clips": v["clips"]}
+    match = '<label class="ab-match"><input type="checkbox"> Match loudness</label>' if v["keepLevel"] else ""
+    return f"""
+  <section class="sec listen" id="listen" aria-labelledby="ls-title">
+    <div class="wrap">
+      <p class="label">Hear it, see it</p>
+      <h2 id="ls-title">Before and after</h2>
+      <p class="lead">{esc(v["lead"])}</p>
+      <div class="vd" data-side="before">
+        {f'<div class="ab-tabs" role="tablist" aria-label="Sample">{tabs}</div>' if len(v["clips"]) > 1 else ""}
+        <div class="vd-screen" style="aspect-ratio:{first["w"]}/{first["h"]}">
+          <img class="vd-poster" src="{base}{first["id"]}/poster.jpg" alt="{esc(p["name"])} playing the {esc(first["label"].lower())} clip" width="{first["w"]}" height="{first["h"]}" loading="lazy">
+          <span class="vd-badge">Before · plugin off</span>
+          <button class="vd-big" type="button" aria-label="Play">{ICON_PLAY}</button>
+          <span class="vd-loading" hidden>Loading…</span>
+        </div>
+        <div class="vd-bar">
+          <button class="ab-play" type="button" aria-label="Play">{ICON_PLAY}</button>
+          <div class="vd-amount">
+            <div class="vd-top"><span class="vd-name"></span><b class="vd-val"></b></div>
+            <input class="vd-range" type="range" min="0" max="1000" step="1" value="1000">
+            <div class="vd-ticks" aria-hidden="true"></div>
+          </div>
+          <div class="ab-switch" role="group" aria-label="Before or after">
+            <button type="button" data-side="before" aria-pressed="true">Before</button>
+            <button type="button" data-side="after" aria-pressed="false">After</button>
+          </div>
+        </div>
+        <div class="ab-foot">
+          <span class="ab-setting">{esc(first["setting"])}</span>
+          <span class="ab-level"></span>
+          {match}
+          <span class="ab-hint">Press <kbd>B</kbd> to flip</span>
+        </div>
+        <script type="application/json" class="vd-data">{json.dumps(data, separators=(",", ":"), ensure_ascii=False)}</script>
+      </div>
+    </div>
+  </section>
+"""
+
+
 def workflow_sec(p):
     # a worked method, step by step (SNAPLINE: set the sound, calibrate, LEARN)
     if not p.get("workflow"):
@@ -585,7 +636,8 @@ def build_plugin(p):
     R = "../../"
     s = p["slug"]
     demo = DEMOS["plugins"].get(p["slug"])
-    sections = ([("listen", "Listen")] if demo else []) + [("overview", "Overview")]
+    video = VIDEOS.get(p["slug"])
+    sections = ([("listen", "Listen")] if demo or video else []) + [("overview", "Overview")]
     if p.get("showcase"): sections.append(("modes", "Modes"))
     for x in p.get("spotlights", []): sections.append((x["id"], x["nav"]))
     if p.get("spotlight"): sections.append((p["spotlight"]["id"], p["spotlight"]["nav"]))
@@ -647,7 +699,7 @@ def build_plugin(p):
     </div>
   </nav>
 
-{listen_section(R, p, demo)}
+{video_section(R, p, video) if video else listen_section(R, p, demo)}
   <section class="sec" id="overview" aria-labelledby="ov-title">
     <div class="wrap">
       <p class="label">Overview</p>

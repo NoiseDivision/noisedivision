@@ -1,0 +1,1293 @@
+{
+ "peakslayer": {
+  "keepLevel": true,
+  "lead": "Each clip went through PEAKSLAYER five times, at the marks under the slider, with the plugin's window recorded on every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. The level change is real here, since loudness is what it's for; tick Match loudness to compare at equal volume.",
+  "clips": [
+   {
+    "id": "drums",
+    "label": "Drums",
+    "setting": "DRUMS mode · Preset: Hard Slam",
+    "w": 1000,
+    "h": 660,
+    "dur": 13.241,
+    "beforeLufs": -19.4,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -19.5
+     },
+     {
+      "v": 3,
+      "lufs": -15.41
+     },
+     {
+      "v": 5.5,
+      "lufs": -12.01
+     },
+     {
+      "v": 8,
+      "lufs": -9.86
+     },
+     {
+      "v": 11,
+      "lufs": -9.9
+     }
+    ],
+    "control": {
+     "name": "CLIP",
+     "start": 8,
+     "dec": 1,
+     "suffix": "",
+     "prefix": "",
+     "mark": 8,
+     "markLabel": "Hard Slam"
+    }
+   },
+   {
+    "id": "bass",
+    "label": "Bass",
+    "setting": "SLAY mode · Preset: Slay Bass Grit · the bottom line split from the top",
+    "w": 1000,
+    "h": 660,
+    "dur": 14.013,
+    "beforeLufs": -13.13,
+    "passes": [
+     {
+      "v": -2.5,
+      "lufs": -6.26
+     },
+     {
+      "v": -3.9,
+      "lufs": -6.67
+     },
+     {
+      "v": -5.3,
+      "lufs": -7.05
+     },
+     {
+      "v": -6.6,
+      "lufs": -7.37
+     },
+     {
+      "v": -8,
+      "lufs": -7.69
+     }
+    ],
+    "control": {
+     "name": "BOTTOM",
+     "start": -2.5,
+     "dec": 1,
+     "suffix": " dB",
+     "prefix": "",
+     "mark": -2.5,
+     "markLabel": "Slay Bass Grit"
+    }
+   },
+   {
+    "id": "vocal",
+    "label": "Vocal",
+    "setting": "Preset: Soft Glue",
+    "w": 1000,
+    "h": 660,
+    "dur": 11.676,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": null,
+      "lufs": -13.87
+     }
+    ]
+   },
+   {
+    "id": "mix",
+    "label": "Mix",
+    "setting": "CLEAN mode · Preset: Clean Master",
+    "w": 1000,
+    "h": 660,
+    "dur": 33.125,
+    "beforeLufs": -13.09,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -13.2
+     },
+     {
+      "v": 1.5,
+      "lufs": -11.16
+     },
+     {
+      "v": 2.5,
+      "lufs": -9.8
+     },
+     {
+      "v": 3.5,
+      "lufs": -8.47
+     },
+     {
+      "v": 5,
+      "lufs": -6.65
+     }
+    ],
+    "control": {
+     "name": "CLIP",
+     "start": 3.5,
+     "dec": 1,
+     "suffix": "",
+     "prefix": "",
+     "mark": 3.5,
+     "markLabel": "Clean Master"
+    }
+   }
+  ]
+ },
+ "shear": {
+  "keepLevel": false,
+  "lead": "Each clip went through SHEAR five times, at the marks under the MIX slider, with the plugin's window recorded on every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. Before and after play at the same loudness, so you hear the character, not a volume jump.",
+  "clips": [
+   {
+    "id": "drums",
+    "label": "Drums",
+    "setting": "Preset: DRUMS · HIP HOP PUNCH",
+    "w": 1100,
+    "h": 788,
+    "dur": 13.241,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 75,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "MIX",
+     "start": 100,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "sh808",
+    "label": "Bass",
+    "setting": "Preset: 808 · TRAP SATURATION",
+    "w": 1100,
+    "h": 788,
+    "dur": 6.621,
+    "beforeLufs": -13.66,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -13.66
+     },
+     {
+      "v": 25,
+      "lufs": -13.66
+     },
+     {
+      "v": 50,
+      "lufs": -13.66
+     },
+     {
+      "v": 75,
+      "lufs": -13.66
+     },
+     {
+      "v": 100,
+      "lufs": -13.66
+     }
+    ],
+    "control": {
+     "name": "MIX",
+     "start": 100,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "vocal",
+    "label": "Vocal",
+    "setting": "Preset: VOCAL · RASP",
+    "w": 1100,
+    "h": 788,
+    "dur": 11.676,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 75,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "MIX",
+     "start": 100,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "mix",
+    "label": "Mix",
+    "setting": "Preset: MASTER · KISS",
+    "w": 1100,
+    "h": 788,
+    "dur": 22.069,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 75,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "MIX",
+     "start": 100,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   }
+  ]
+ },
+ "flashover": {
+  "keepLevel": true,
+  "lead": "Bounced through FLASHOVER five times each, at the marks under the slider, with the plugin's window recorded on every pass. Lead: a synth lead with a little IGNITE and BURN at +3 dB. Mix: a whole track, with a touch of IGNITE and TILT toward bright. The level change is real here; tick Match loudness to compare at equal volume.",
+  "clips": [
+   {
+    "id": "pylead",
+    "label": "Lead",
+    "setting": "IGNITE 15% · TILT −6 dB/oct · BURN +3 dB",
+    "w": 920,
+    "h": 620,
+    "dur": 11.034,
+    "beforeLufs": -12.78,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -5.61
+     },
+     {
+      "v": 4,
+      "lufs": -5.53
+     },
+     {
+      "v": 8,
+      "lufs": -5.44
+     },
+     {
+      "v": 12,
+      "lufs": -5.34
+     },
+     {
+      "v": 15,
+      "lufs": -5.22
+     }
+    ],
+    "control": {
+     "name": "HEAT",
+     "start": 15,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "pymix",
+    "label": "Mix",
+    "setting": "IGNITE 5% · TILT −2 dB/oct · BURN 0 dB",
+    "w": 920,
+    "h": 620,
+    "dur": 16.552,
+    "beforeLufs": -6.53,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -4.99
+     },
+     {
+      "v": 2.5,
+      "lufs": -4.92
+     },
+     {
+      "v": 5,
+      "lufs": -4.85
+     },
+     {
+      "v": 7.5,
+      "lufs": -4.77
+     },
+     {
+      "v": 10,
+      "lufs": -4.69
+     }
+    ],
+    "control": {
+     "name": "HEAT",
+     "start": 10,
+     "dec": 1,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   }
+  ]
+ },
+ "snapline": {
+  "keepLevel": true,
+  "lead": "One mix, four of SNAPLINE's tricks, each bounced five times at the marks under the slider with the plugin's window recorded. All start from the Default preset with the ceiling at −0.1 dB. The level change is real here; tick Match loudness to compare at equal volume.",
+  "clips": [
+   {
+    "id": "slmask",
+    "label": "Mask",
+    "setting": "Default · ceiling −0.1 dB · clipper on MASK, DRIVE +7.5 dB",
+    "w": 1100,
+    "h": 570,
+    "dur": 14.015,
+    "beforeLufs": -16.68,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -9.26
+     },
+     {
+      "v": 2.5,
+      "lufs": -9.26
+     },
+     {
+      "v": 5,
+      "lufs": -9.26
+     },
+     {
+      "v": 7.5,
+      "lufs": -9.26
+     },
+     {
+      "v": 10,
+      "lufs": -9.26
+     }
+    ],
+    "control": {
+     "name": "MASK",
+     "start": 10,
+     "dec": 1,
+     "suffix": " dB",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "slsnap",
+    "label": "Snap",
+    "setting": "Default · ceiling −0.1 dB · SNAP style",
+    "w": 1100,
+    "h": 570,
+    "dur": 14.015,
+    "beforeLufs": -16.68,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -16.68
+     },
+     {
+      "v": 2.25,
+      "lufs": -14.38
+     },
+     {
+      "v": 4.5,
+      "lufs": -12.35
+     },
+     {
+      "v": 6.75,
+      "lufs": -10.81
+     },
+     {
+      "v": 9,
+      "lufs": -9.9
+     }
+    ],
+    "control": {
+     "name": "GAIN",
+     "start": 4.5,
+     "dec": 1,
+     "suffix": " dB",
+     "prefix": "+",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "slfocus",
+    "label": "Low focus",
+    "setting": "Default · ceiling −0.1 dB · GAIN +3 dB · PUSH +2.5 dB · DENSE ← → TIGHT",
+    "w": 1100,
+    "h": 570,
+    "dur": 14.015,
+    "beforeLufs": -16.68,
+    "passes": [
+     {
+      "v": -100,
+      "lufs": -14.37
+     },
+     {
+      "v": -50,
+      "lufs": -13.45
+     },
+     {
+      "v": 0,
+      "lufs": -12.35
+     },
+     {
+      "v": 50,
+      "lufs": -12.46
+     },
+     {
+      "v": 100,
+      "lufs": -12.56
+     }
+    ],
+    "control": {
+     "name": "LOW FOCUS",
+     "start": 100,
+     "dec": 0,
+     "suffix": "",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "slglue",
+    "label": "Glue",
+    "setting": "Default · ceiling −0.1 dB · GAIN +3 dB · GLUE type LOUD",
+    "w": 1100,
+    "h": 570,
+    "dur": 14.015,
+    "beforeLufs": -16.68,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -13.69
+     },
+     {
+      "v": 25,
+      "lufs": -13.32
+     },
+     {
+      "v": 50,
+      "lufs": -12.97
+     },
+     {
+      "v": 75,
+      "lufs": -12.64
+     },
+     {
+      "v": 100,
+      "lufs": -12.33
+     }
+    ],
+    "control": {
+     "name": "GLUE",
+     "start": 100,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   }
+  ]
+ },
+ "masterfuse": {
+  "keepLevel": true,
+  "lead": "Each clip went through MASTERFUSE five times, at the marks under the AMOUNT slider, with the plugin's window recorded on every pass. The level change is real here, since loudness is what it's for; tick Match loudness to compare at equal volume.",
+  "clips": [
+   {
+    "id": "drums",
+    "label": "Drums",
+    "setting": "The one knob: AMOUNT · LEVEL MATCH off",
+    "w": 520,
+    "h": 680,
+    "dur": 13.241,
+    "beforeLufs": -19.4,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -14.51
+     },
+     {
+      "v": 25,
+      "lufs": -13.61
+     },
+     {
+      "v": 50,
+      "lufs": -13.19
+     },
+     {
+      "v": 75,
+      "lufs": -12.64
+     },
+     {
+      "v": 100,
+      "lufs": -12.74
+     }
+    ],
+    "control": {
+     "name": "AMOUNT",
+     "start": 70,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "bass",
+    "label": "Bass",
+    "setting": "The one knob: AMOUNT · LEVEL MATCH off",
+    "w": 520,
+    "h": 680,
+    "dur": 13.714,
+    "beforeLufs": -19.4,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -14.5
+     },
+     {
+      "v": 25,
+      "lufs": -13.47
+     },
+     {
+      "v": 50,
+      "lufs": -12.93
+     },
+     {
+      "v": 75,
+      "lufs": -12.1
+     },
+     {
+      "v": 100,
+      "lufs": -11.67
+     }
+    ],
+    "control": {
+     "name": "AMOUNT",
+     "start": 60,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "vocal",
+    "label": "Vocal",
+    "setting": "The one knob: AMOUNT · LEVEL MATCH off",
+    "w": 520,
+    "h": 680,
+    "dur": 11.676,
+    "beforeLufs": -19.4,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -14.51
+     },
+     {
+      "v": 25,
+      "lufs": -13.51
+     },
+     {
+      "v": 50,
+      "lufs": -12.79
+     },
+     {
+      "v": 75,
+      "lufs": -12.03
+     },
+     {
+      "v": 100,
+      "lufs": -11.37
+     }
+    ],
+    "control": {
+     "name": "AMOUNT",
+     "start": 50,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "mix",
+    "label": "Mix",
+    "setting": "The one knob: AMOUNT · LEVEL MATCH off",
+    "w": 520,
+    "h": 680,
+    "dur": 22.069,
+    "beforeLufs": -19.4,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -14.5
+     },
+     {
+      "v": 25,
+      "lufs": -13.3
+     },
+     {
+      "v": 50,
+      "lufs": -12.48
+     },
+     {
+      "v": 75,
+      "lufs": -11.53
+     },
+     {
+      "v": 100,
+      "lufs": -10.81
+     }
+    ],
+    "control": {
+     "name": "AMOUNT",
+     "start": 60,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   }
+  ]
+ },
+ "alloy": {
+  "keepLevel": false,
+  "lead": "Each clip went through ALLOY five times, at the marks under the circuit's DRIVE, with the plugin's window recorded on every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. Before and after play at the same loudness, so you hear the character, not a volume jump.",
+  "clips": [
+   {
+    "id": "drums",
+    "label": "Drums",
+    "setting": "Preset: BRITISH CHANNEL · DRUM BUS",
+    "w": 1100,
+    "h": 688,
+    "dur": 13.241,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 12.5,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 37.5,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "DRIVE",
+     "start": 25,
+     "dec": 1,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "albass",
+    "label": "Bass",
+    "setting": "Preset: 808 · BODY & BITE",
+    "w": 1100,
+    "h": 688,
+    "dur": 6.857,
+    "beforeLufs": -13.0,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -13.0
+     },
+     {
+      "v": 12.5,
+      "lufs": -13.0
+     },
+     {
+      "v": 25,
+      "lufs": -13.0
+     },
+     {
+      "v": 37.5,
+      "lufs": -13.0
+     },
+     {
+      "v": 50,
+      "lufs": -13.0
+     }
+    ],
+    "control": {
+     "name": "DRIVE",
+     "start": 25,
+     "dec": 1,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "vocal",
+    "label": "Vocal",
+    "setting": "Preset: TUBE PROGRAM · VOCAL AIR",
+    "w": 1100,
+    "h": 688,
+    "dur": 11.676,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 12.5,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 37.5,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "DRIVE",
+     "start": 25,
+     "dec": 1,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "mix",
+    "label": "Mix",
+    "setting": "Preset: MASTER · LOUD & CLEAN · AUTO off",
+    "w": 1100,
+    "h": 688,
+    "dur": 22.069,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 12.5,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 37.5,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "DRIVE",
+     "start": 25,
+     "dec": 1,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "alpiano",
+    "label": "Piano",
+    "setting": "Preset: PIANO · CONCERT GRAND · AUTO off",
+    "w": 1100,
+    "h": 688,
+    "dur": 33.125,
+    "beforeLufs": -23.56,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -23.56
+     },
+     {
+      "v": 12.5,
+      "lufs": -23.56
+     },
+     {
+      "v": 25,
+      "lufs": -23.56
+     },
+     {
+      "v": 37.5,
+      "lufs": -23.56
+     },
+     {
+      "v": 50,
+      "lufs": -23.56
+     }
+    ],
+    "control": {
+     "name": "DRIVE",
+     "start": 25,
+     "dec": 1,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   }
+  ]
+ },
+ "spectrakill": {
+  "keepLevel": false,
+  "lead": "Each clip went through SPECTRAKILL five times, at the marks under the slider, with the plugin's window recorded on every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. Before and after play at the same loudness, so you hear the character, not a volume jump.",
+  "clips": [
+   {
+    "id": "drums",
+    "label": "Drums",
+    "setting": "Preset: Drum Detail",
+    "w": 1040,
+    "h": 700,
+    "dur": 13.241,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 75,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "MIX",
+     "start": 100,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "skbass",
+    "label": "Bass",
+    "setting": "Preset: Upward Detail",
+    "w": 1040,
+    "h": 700,
+    "dur": 13.714,
+    "beforeLufs": -13.76,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -13.76
+     },
+     {
+      "v": 25,
+      "lufs": -13.76
+     },
+     {
+      "v": 50,
+      "lufs": -13.76
+     },
+     {
+      "v": 75,
+      "lufs": -13.76
+     },
+     {
+      "v": 100,
+      "lufs": -13.76
+     }
+    ],
+    "control": {
+     "name": "UP",
+     "start": 100,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "vocal",
+    "label": "Vocal",
+    "setting": "Preset: Upward Detail",
+    "w": 1040,
+    "h": 700,
+    "dur": 11.676,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 75,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "MIX",
+     "start": 100,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "mix",
+    "label": "Mix",
+    "setting": "Preset: Full Mix Glue",
+    "w": 1040,
+    "h": 700,
+    "dur": 22.069,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 75,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "MIX",
+     "start": 100,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   }
+  ]
+ },
+ "solid": {
+  "keepLevel": false,
+  "lead": "Each clip went through SOLID five times, at the marks under the MIX slider, with the plugin's window recorded on every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. Before and after play at the same loudness, so you hear the compression, not a volume jump.",
+  "clips": [
+   {
+    "id": "drums",
+    "label": "Drums",
+    "setting": "Preset: DRUM BUS · PUNCH",
+    "w": 1020,
+    "h": 662,
+    "dur": 13.241,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 75,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "MIX",
+     "start": 100,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "mix",
+    "label": "Mix",
+    "setting": "Preset: MIX · LOUD MASTER BUS",
+    "w": 1020,
+    "h": 662,
+    "dur": 22.069,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 75,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "MIX",
+     "start": 100,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   }
+  ]
+ },
+ "hazmat": {
+  "keepLevel": false,
+  "lead": "The drum loop went through HAZMAT five times, at the marks under the slider, with the plugin's window recorded on every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. Before and after play at the same loudness, so you hear the character, not a volume jump.",
+  "clips": [
+   {
+    "id": "drums",
+    "label": "Drums",
+    "setting": "Preset: BUS · SMASH ROOM",
+    "w": 1100,
+    "h": 696,
+    "dur": 13.241,
+    "beforeLufs": -19.79,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -19.79
+     },
+     {
+      "v": 25,
+      "lufs": -19.79
+     },
+     {
+      "v": 50,
+      "lufs": -19.79
+     },
+     {
+      "v": 75,
+      "lufs": -19.79
+     },
+     {
+      "v": 100,
+      "lufs": -19.79
+     }
+    ],
+    "control": {
+     "name": "MIX",
+     "start": 100,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   }
+  ]
+ },
+ "bassyncer": {
+  "keepLevel": false,
+  "lead": "The mix went through BASSYNCER's FOCUS five times, at the marks under CONTRAST, with the plugin's window recorded on every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. Before and after play at the same loudness.",
+  "clips": [
+   {
+    "id": "bsfocus",
+    "label": "Focus",
+    "setting": "FOCUS · Preset: Glue",
+    "w": 1100,
+    "h": 688,
+    "dur": 6.857,
+    "beforeLufs": -10.99,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -10.99
+     },
+     {
+      "v": -25,
+      "lufs": -10.99
+     },
+     {
+      "v": -50,
+      "lufs": -10.99
+     },
+     {
+      "v": -75,
+      "lufs": -10.99
+     },
+     {
+      "v": -100,
+      "lufs": -10.99
+     }
+    ],
+    "control": {
+     "name": "CONTRAST",
+     "start": 0,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "bsmix",
+    "label": "Mix",
+    "setting": "MIX · Preset: Reese stack · SUB tuned +3, MAIN 1 balance +2 dB, MAIN 2 −3 dB (three tracks linked)",
+    "w": 1100,
+    "h": 688,
+    "dur": 6.857,
+    "still": true,
+    "beforeLufs": -15.22,
+    "passes": [
+     {
+      "v": null,
+      "lufs": -15.22
+     }
+    ]
+   }
+  ]
+ }
+}
