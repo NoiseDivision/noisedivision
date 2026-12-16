@@ -460,8 +460,8 @@ def video_section(R, p, v):
         for i, c in enumerate(v["clips"]))
     first = v["clips"][0]
     base = f'{R}video/demos/{p["slug"]}/'
-    data = {"base": base, "keepLevel": v["keepLevel"], "name": p["name"], "clips": v["clips"]}
-    match = '<label class="ab-match"><input type="checkbox"> Match loudness</label>' if v["keepLevel"] else ""
+    data = {"base": base, "keepLevel": v["keepLevel"], "name": p["name"], "clips": v["clips"], "matchOn": v.get("matchOn", False)}
+    match = (f'<label class="ab-match"><input type="checkbox"{" checked" if v.get("matchOn") else ""}> Match loudness</label>' if v["keepLevel"] else "")
     return f"""
   <section class="sec listen" id="listen" aria-labelledby="ls-title">
     <div class="wrap">

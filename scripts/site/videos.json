@@ -46,31 +46,31 @@
    {
     "id": "bass",
     "label": "Bass",
-    "setting": "SLAY mode · Preset: Slay Bass Grit · the bottom line split from the top",
+    "setting": "SLAY mode · Preset: Slay Bass Grit · the bottom line split from the top · the bass 5.5 dB lower in",
     "w": 1000,
     "h": 660,
     "dur": 14.013,
-    "beforeLufs": -13.13,
+    "beforeLufs": -18.63,
     "passes": [
      {
       "v": -2.5,
-      "lufs": -6.26
+      "lufs": -9.01
      },
      {
       "v": -3.9,
-      "lufs": -6.67
+      "lufs": -9.31
      },
      {
       "v": -5.3,
-      "lufs": -7.05
+      "lufs": -9.65
      },
      {
       "v": -6.6,
-      "lufs": -7.37
+      "lufs": -9.96
      },
      {
       "v": -8,
-      "lufs": -7.69
+      "lufs": -10.28
      }
     ],
     "control": {
@@ -138,7 +138,8 @@
      "markLabel": "Clean Master"
     }
    }
-  ]
+  ],
+  "matchOn": false
  },
  "shear": {
   "keepLevel": false,
@@ -304,7 +305,8 @@
      "markLabel": ""
     }
    }
-  ]
+  ],
+  "matchOn": false
  },
  "flashover": {
   "keepLevel": true,
@@ -390,7 +392,8 @@
      "markLabel": ""
     }
    }
-  ]
+  ],
+  "matchOn": true
  },
  "snapline": {
   "keepLevel": true,
@@ -399,47 +402,7 @@
    {
     "id": "slmask",
     "label": "Mask",
-    "setting": "Default · ceiling −0.1 dB · clipper on MASK, DRIVE +7.5 dB",
-    "w": 1100,
-    "h": 570,
-    "dur": 14.015,
-    "beforeLufs": -16.68,
-    "passes": [
-     {
-      "v": 0,
-      "lufs": -9.26
-     },
-     {
-      "v": 2.5,
-      "lufs": -9.26
-     },
-     {
-      "v": 5,
-      "lufs": -9.26
-     },
-     {
-      "v": 7.5,
-      "lufs": -9.26
-     },
-     {
-      "v": 10,
-      "lufs": -9.26
-     }
-    ],
-    "control": {
-     "name": "MASK",
-     "start": 10,
-     "dec": 1,
-     "suffix": " dB",
-     "prefix": "",
-     "mark": null,
-     "markLabel": ""
-    }
-   },
-   {
-    "id": "slsnap",
-    "label": "Snap",
-    "setting": "Default · ceiling −0.1 dB · SNAP style",
+    "setting": "Default · ceiling −0.1 dB · clipper on MASK: the CLIP knob pushed",
     "w": 1100,
     "h": 570,
     "dur": 14.015,
@@ -450,25 +413,65 @@
       "lufs": -16.68
      },
      {
-      "v": 2.25,
-      "lufs": -14.38
+      "v": 2.5,
+      "lufs": -14.18
      },
      {
-      "v": 4.5,
-      "lufs": -12.35
+      "v": 5,
+      "lufs": -11.69
      },
      {
-      "v": 6.75,
-      "lufs": -10.81
+      "v": 7.5,
+      "lufs": -9.26
      },
      {
-      "v": 9,
-      "lufs": -9.9
+      "v": 10,
+      "lufs": -7.07
+     }
+    ],
+    "control": {
+     "name": "CLIP (MASK)",
+     "start": 10,
+     "dec": 1,
+     "suffix": " dB",
+     "prefix": "+",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "slsnap",
+    "label": "Snap",
+    "setting": "Default · ceiling −0.1 dB · SNAP style, SMART on",
+    "w": 1100,
+    "h": 570,
+    "dur": 14.015,
+    "beforeLufs": -16.68,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -16.68
+     },
+     {
+      "v": 2.5,
+      "lufs": -14.18
+     },
+     {
+      "v": 5,
+      "lufs": -11.94
+     },
+     {
+      "v": 7.5,
+      "lufs": -10.39
+     },
+     {
+      "v": 10,
+      "lufs": -9.6
      }
     ],
     "control": {
      "name": "GAIN",
-     "start": 4.5,
+     "start": 10,
      "dec": 1,
      "suffix": " dB",
      "prefix": "+",
@@ -556,7 +559,8 @@
      "markLabel": ""
     }
    }
-  ]
+  ],
+  "matchOn": false
  },
  "masterfuse": {
   "keepLevel": true,
@@ -722,7 +726,8 @@
      "markLabel": ""
     }
    }
-  ]
+  ],
+  "matchOn": false
  },
  "alloy": {
   "keepLevel": false,
@@ -928,7 +933,8 @@
      "markLabel": ""
     }
    }
-  ]
+  ],
+  "matchOn": false
  },
  "spectrakill": {
   "keepLevel": false,
@@ -1094,7 +1100,8 @@
      "markLabel": ""
     }
    }
-  ]
+  ],
+  "matchOn": false
  },
  "solid": {
   "keepLevel": false,
@@ -1180,7 +1187,8 @@
      "markLabel": ""
     }
    }
-  ]
+  ],
+  "matchOn": false
  },
  "hazmat": {
   "keepLevel": false,
@@ -1226,7 +1234,8 @@
      "markLabel": ""
     }
    }
-  ]
+  ],
+  "matchOn": false
  },
  "bassyncer": {
   "keepLevel": false,
@@ -1288,6 +1297,7 @@
      }
     ]
    }
-  ]
+  ],
+  "matchOn": false
  }
 }

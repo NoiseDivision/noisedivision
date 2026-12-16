@@ -389,6 +389,7 @@ for (const vd of document.querySelectorAll(".vd")) {
     if (e.target.closest("textarea, select, input:not([type=range])") || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === "b" || e.key === "B") setSide(side === "after" ? "before" : "after");
   });
+  if (matchBox && data.matchOn) matchBox.checked = true;      // (FLASHOVER: starts matched, it gets a lot louder)
   showClip();
 }
 

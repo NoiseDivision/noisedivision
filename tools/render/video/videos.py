@@ -54,9 +54,9 @@ DEMOS = {
         ("drums", "Drums", "drums", "Hard Slam", [], "clip",
          ctl("CLIP", [0, 3, 5.5, 8, 11], 8, dec=1, to_param=lambda v: v / 11, mark=8, mark_label="Hard Slam"),
          "DRUMS mode · Preset: Hard Slam"),
-        ("bass", "Bass", "PEAKSLAYER_BASS_DRY.flac", "Slay Bass Grit", [], "asym",
+        ("bass", "Bass", "PEAKSLAYER_BASS_DRY.flac@-5.5", "Slay Bass Grit", [], "asym",
          ctl("BOTTOM", [-2.5, -3.9, -5.3, -6.6, -8], -2.5, dec=1, suffix=" dB", to_param=lambda v: -v, mark=-2.5, mark_label="Slay Bass Grit"),
-         "SLAY mode · Preset: Slay Bass Grit · the bottom line split from the top"),
+         "SLAY mode · Preset: Slay Bass Grit · the bottom line split from the top · the bass 5.5 dB lower in"),
         ("vocal", "Vocal", "vocal", "Soft Glue", [], None, None, "Preset: Soft Glue"),
         ("mix", "Mix", "PEAKSLAYER_MIX_DRY.flac", "Clean Master", [], "clip",
          ctl("CLIP", [0, 1.5, 2.5, 3.5, 5], 3.5, dec=1, to_param=lambda v: v / 11, mark=3.5, mark_label="Clean Master"),
@@ -90,10 +90,10 @@ DEMOS = {
         "One mix, four of SNAPLINE's tricks, each bounced five times at the marks under the slider with the plugin's "
         "window recorded. All start from the Default preset with the ceiling at −0.1 dB. The level change is real here; "
         "tick Match loudness to compare at equal volume.", [
-        ("slmask", "Mask", "SNAPLINE_MIX_DRY.flac", "Default", ["ceiling=-0.1", "clipOn=1", "clipMode=3", "clipDrive=7.5"], "maskHide",
-         ctl("MASK", [0, 2.5, 5, 7.5, 10], 10, dec=1, suffix=" dB"), "Default · ceiling −0.1 dB · clipper on MASK, DRIVE +7.5 dB"),
-        ("slsnap", "Snap", "SNAPLINE_MIX_DRY.flac", "Default", ["ceiling=-0.1", "style=4"], "gain",
-         ctl("GAIN", [0, 2.25, 4.5, 6.75, 9], 4.5, dec=1, suffix=" dB", prefix="+"), "Default · ceiling −0.1 dB · SNAP style"),
+        ("slmask", "Mask", "SNAPLINE_MIX_DRY.flac", "Default", ["ceiling=-0.1", "clipOn=1", "clipMode=3"], "clipDrive",
+         ctl("CLIP (MASK)", [0, 2.5, 5, 7.5, 10], 10, dec=1, suffix=" dB", prefix="+"), "Default · ceiling −0.1 dB · clipper on MASK: the CLIP knob pushed"),
+        ("slsnap", "Snap", "SNAPLINE_MIX_DRY.flac", "Default", ["ceiling=-0.1", "style=4", "snapSmart=1"], "gain",
+         ctl("GAIN", [0, 2.5, 5, 7.5, 10], 10, dec=1, suffix=" dB", prefix="+"), "Default · ceiling −0.1 dB · SNAP style, SMART on"),
         ("slfocus", "Low focus", "SNAPLINE_MIX_DRY.flac", "Default", ["ceiling=-0.1", "gain=3", "focusPush=2.5"], "lowFocus",
          ctl("LOW FOCUS", [-100, -50, 0, 50, 100], 100, dec=0), "Default · ceiling −0.1 dB · GAIN +3 dB · PUSH +2.5 dB · DENSE ← → TIGHT"),
         ("slglue", "Glue", "SNAPLINE_MIX_DRY.flac", "Default", ["ceiling=-0.1", "gain=3", "glueType=0"], "glue",
@@ -160,8 +160,11 @@ TMP = pathlib.Path(tempfile.mkdtemp(prefix="nd-videos-"))
 
 def source(src, name):
     """The clip as a float WAV for the renderer, and as audio: the shared clips set to TARGET_LUFS."""
+    name, _, trim = name.partition("@")          # "file@-5.5": the clip turned down 5.5 dB before the plugin
     path = src / (SHARED.get(name, name))
     x, sr = sf.read(str(path), always_2d=True)
+    if trim:
+        x = x * 10 ** (float(trim) / 20)
     if x.shape[1] == 1:
         x = np.repeat(x, 2, axis=1)
     if name in SHARED:
@@ -264,6 +267,9 @@ def bounce(slug, tool, keep, b, src, tools):
             "beforeLufs": round(bl, 2), "passes": [{"v": None, "lufs": round(lufs(y, sr), 2)}]}
 
 
+MATCH_ON = {"flashover"}      # players that start with Match loudness ticked
+
+
 def main(src, tools, only):
     src, tools = pathlib.Path(src), pathlib.Path(tools)
     jf = pathlib.Path(os.environ.get("VIDEOS_JSON", REPO / "scripts" / "site" / "videos.json"))
@@ -279,7 +285,7 @@ def main(src, tools, only):
         else:
             clips = [render(slug, tool, keep, d, src, tools) for d in demos]
             clips += [bounce(slug, tool, keep, b, src, tools) for b in BOUNCES if b[0] == slug]
-        data[slug] = {"keepLevel": keep, "lead": lead, "clips": clips}
+        data[slug] = {"keepLevel": keep, "lead": lead, "clips": clips, "matchOn": slug in MATCH_ON}
         jf.write_text(json.dumps(data, ensure_ascii=False, indent=1))
     print("wrote", jf)
 
