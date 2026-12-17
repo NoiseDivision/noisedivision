@@ -40,12 +40,49 @@ const REPO = GITHUB_REPO.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, ""
 for (const a of document.querySelectorAll("[data-download]")) {
   const key = a.dataset.download, file = FILES[key] && FILES[key][a.dataset.os];
   // legacy plugins: pinned to the last release that built them (data-tag)
-  if (REPO && file) { a.href = a.dataset.tag ? `https://github.com/${REPO}/releases/download/${a.dataset.tag}/${file}` : `https://github.com/${REPO}/releases/latest/download/${file}`; continue; }
+  if (REPO && file) {
+    a.href = a.dataset.tag ? `https://github.com/${REPO}/releases/download/${a.dataset.tag}/${file}` : `https://github.com/${REPO}/releases/latest/download/${file}`;
+    // the download starts as usual; a moment later a short thank-you suggests a donation (at most once a month)
+    a.addEventListener("click", (e) => { if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) setTimeout(() => thanks(a.href, file, key === "suite"), 450); });
+    continue;
+  }
   a.addEventListener("click", (e) => {
     e.preventDefault();
     const note = document.querySelector(`[data-note="${key}"]`);
     if (note) { note.dataset.state = "missing"; note.textContent = "The downloads aren't up yet. Check back soon."; }
   });
+}
+
+// ---- after a download: "your download has started", and a gentle ask to donate (once every 30 days per browser)
+function thanks(href, file, suite) {
+  const KEY = "nd-thanks-shown", MONTH = 30 * 24 * 3600 * 1000;
+  try { if (Date.now() - Number(localStorage.getItem(KEY) || 0) < MONTH) return; localStorage.setItem(KEY, String(Date.now())); } catch (e) {}
+  if (!DONATE.bmc && !DONATE.paypal) return;
+  let d = document.getElementById("dl-thanks");
+  if (!d) {
+    d = document.createElement("dialog");
+    d.id = "dl-thanks"; d.className = "dl-thanks"; d.setAttribute("aria-labelledby", "dl-thanks-title");
+    d.innerHTML = `
+      <button class="x" type="button" aria-label="Close">×</button>
+      <p class="label">Your download has started</p>
+      <h2 id="dl-thanks-title">Enjoy the plugin</h2>
+      <p class="msg">Noise Division plugins are free, and they'll stay free. If they're useful in your music, a small donation helps keep new ones coming.</p>
+      <div class="donate-options">
+        ${DONATE.bmc ? `<a class="donate-option beer" href="${DONATE.bmc}" target="_blank" rel="noopener"><span><strong>Buy me a beer <span class="emoji" aria-hidden="true">🍺</span></strong><span>On Buy Me a Coffee</span></span><span class="go">Cheers →</span></a>` : ""}
+        ${DONATE.paypal ? `<a class="donate-option paypal" href="${DONATE.paypal}" target="_blank" rel="noopener"><span><strong>PayPal</strong><span>Any amount</span></span><span class="go">Donate →</span></a>` : ""}
+      </div>
+      <div class="foot"><button class="no" type="button">No thanks</button><span class="again">Download didn't start? <a href="#"></a></span></div>`;
+    document.body.appendChild(d);
+    const close = () => d.close();
+    d.querySelector(".x").addEventListener("click", close);
+    d.querySelector(".no").addEventListener("click", close);
+    d.querySelectorAll(".donate-option").forEach((o) => o.addEventListener("click", () => setTimeout(close, 300)));
+    d.addEventListener("click", (e) => { if (e.target === d) close(); });     // a click on the dimmed backdrop
+  }
+  d.querySelector("h2").textContent = suite ? "Enjoy the plugins" : "Enjoy the plugin";
+  const again = d.querySelector(".again a"); again.href = href; again.textContent = "Try again";
+  again.setAttribute("aria-label", "Download " + file + " again");
+  if (typeof d.showModal === "function") { if (!d.open) d.showModal(); } else d.setAttribute("open", "");
 }
 
 // ---- donation buttons

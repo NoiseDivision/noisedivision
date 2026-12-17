@@ -686,3 +686,21 @@ html:not(.m) .ch .ch-stage img ~ img { display: none; }
 .sc-txt dt { font-family: var(--display); font-weight: 600; font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--mc); }
 .sc-txt dd { margin: 2px 0 0; color: #e8e8e8; }
 @media (max-width: 860px) { .sc-mode, .sc-mode.flip-side { grid-template-columns: 1fr; gap: 20px; } .sc-mode.flip-side .sc-shot { order: 0; } }
+
+/* after a download: the thank-you / donate dialog (site.js) */
+.dl-thanks { width: min(480px, calc(100vw - 32px)); padding: 28px 28px 20px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-top: 2px solid var(--red); border-radius: 6px; box-shadow: 0 30px 80px rgba(0,0,0,.7); }
+.dl-thanks::backdrop { background: rgba(6,7,8,.72); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.dl-thanks[open] { animation: dl-in .22s ease-out; }
+@keyframes dl-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dl-thanks[open] { animation: none; } }
+.dl-thanks .label { margin: 0; font-family: var(--display); font-weight: 600; font-size: 0.75rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--orange); }
+.dl-thanks h2 { margin: 8px 0 0; font-size: var(--step-2); text-transform: uppercase; }
+.dl-thanks .msg { margin: 12px 0 20px; color: var(--silver); }
+.dl-thanks .donate-option { padding: 14px 16px; }
+.dl-thanks .donate-option strong { font-size: 1.05rem; }
+.dl-thanks .x { position: absolute; top: 10px; right: 12px; width: 36px; height: 36px; border: 0; background: none; color: var(--steel); font-size: 1.6rem; line-height: 1; cursor: pointer; border-radius: 3px; }
+.dl-thanks .x:hover, .dl-thanks .x:focus-visible { color: #fff; background: var(--raised); }
+.dl-thanks .foot { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-top: 16px; font-size: 0.85rem; color: var(--steel); }
+.dl-thanks .no { padding: 8px 0; border: 0; background: none; color: var(--silver); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.dl-thanks .no:hover { color: #fff; }
+.dl-thanks .again a { color: var(--orange); }
