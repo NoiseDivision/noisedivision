@@ -46,40 +46,40 @@
    {
     "id": "bass",
     "label": "Bass",
-    "setting": "SLAY mode · Preset: Slay Bass Grit · the bottom line split from the top · the bass 5.5 dB lower in",
+    "setting": "SLAY mode · Preset: Slay Bass Grit · the top line from 0 to −10 dB (the bottom 2.5 dB under it) · the bass 6 dB lower in",
     "w": 1000,
     "h": 660,
     "dur": 14.013,
-    "beforeLufs": -18.63,
+    "beforeLufs": -19.13,
     "passes": [
      {
+      "v": 0,
+      "lufs": -19.28
+     },
+     {
       "v": -2.5,
-      "lufs": -9.01
+      "lufs": -16.77
      },
      {
-      "v": -3.9,
-      "lufs": -9.31
+      "v": -5,
+      "lufs": -14.28
      },
      {
-      "v": -5.3,
-      "lufs": -9.65
+      "v": -7.5,
+      "lufs": -11.82
      },
      {
-      "v": -6.6,
-      "lufs": -9.96
-     },
-     {
-      "v": -8,
-      "lufs": -10.28
+      "v": -10,
+      "lufs": -9.57
      }
     ],
     "control": {
-     "name": "BOTTOM",
-     "start": -2.5,
+     "name": "TOP",
+     "start": 0,
      "dec": 1,
      "suffix": " dB",
      "prefix": "",
-     "mark": -2.5,
+     "mark": -10,
      "markLabel": "Slay Bass Grit"
     }
    },
