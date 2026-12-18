@@ -1,0 +1,84 @@
+# AZIMOTH CPU bench: builds AzBench (the CPU benchmark) on Windows and macOS, runs it once on GitHub's own machines, and
+# hands you the program to run on your computer. Nothing is released and the website isn't touched.
+#
+#   Put this file in .github/workflows/ and AZIMOTH's source in plugins/AZIMOTH/ (or change "source" when you run it).
+#   Run it: Actions tab -> "AZIMOTH CPU bench" -> Run workflow.
+#   When it's done (about 15-25 minutes), the run's page has, under "Artifacts":
+#     AzBench-Windows   AzBench.exe and RUN-BENCH.bat: unzip, double-click RUN-BENCH.bat, send back the .txt it writes
+#     AzBench-macOS     the same for a Mac
+#     bench-results-*   GitHub's own machines' results (an extra data point; they are shared, so treat them as rough)
+name: AZIMOTH CPU bench
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Where AZIMOTH's source is (the folder with its CMakeLists.txt)"
+        default: "plugins/AZIMOTH"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    name: AzBench (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+          - name: macOS
+            os: macos-14
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build AzBench
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="${{ inputs.source }}"
+          # one architecture on the Mac is enough for a bench (and twice as quick to build)
+          extra=""; [ "$RUNNER_OS" = "macOS" ] && extra="-DCMAKE_OSX_ARCHITECTURES=arm64"
+          cmake -S "$src" -B build -DCMAKE_BUILD_TYPE=Release -DAZIMOTH_BENCH=ON $extra
+          cmake --build build --config Release --target AzBench --parallel 4
+
+      - name: Package it for your computer
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            cp build/AzBench_artefacts/Release/AzBench.exe out/
+            printf '%s\r\n' '@echo off' 'cd /d "%~dp0"' \
+              'echo AZIMOTH CPU bench: about 3-5 minutes. Close FL Studio and other heavy programs first.' \
+              'echo.' 'AzBench.exe' 'echo.' 'echo Done. Send the AZIMOTH-bench-*.txt file in this folder.' \
+              'start "" .' 'pause' > out/RUN-BENCH.bat
+          else
+            cp build/AzBench_artefacts/Release/AzBench out/
+            printf '%s\n' '#!/bin/bash' 'cd "$(dirname "$0")"' 'xattr -dr com.apple.quarantine . 2>/dev/null' \
+              'echo "AZIMOTH CPU bench: about 3-5 minutes. Close other heavy programs first."' './AzBench' \
+              'echo "Done. Send the AZIMOTH-bench-*.txt file in this folder."' 'open .' > out/RUN-BENCH.command
+            chmod +x out/RUN-BENCH.command out/AzBench
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AzBench-${{ matrix.name }}
+          path: out/
+
+      - name: Run it here too (GitHub's machine)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd out && ./AzBench${{ runner.os == 'Windows' && '.exe' || '' }} | tee bench-console.txt
+          echo '### AzBench on GitHub ${{ matrix.name }}' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"; cat bench-console.txt >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bench-results-${{ matrix.name }}
+          path: out/*.txt

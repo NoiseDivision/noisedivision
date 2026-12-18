@@ -1,0 +1,26 @@
+AZIMOTH CPU bench  (48 kHz, 256-sample blocks, one core, 6 s of audio per run)
+Computer: vm  |  Intel(R) Xeon(R) Processor @ 2.30GHz  |  2 cores (2 threads)  |  Linux
+Date: 17 Dec 2026 7:55:04pm
+
+Scenario                                     tracks  % core/track  tracks/core  x real time
+HALL, headphones, ROOM, 1 track                   1          6.65           15         15.0
+HALL, headphones, ROOM                           32          8.51           12          0.4
+HALL, headphones, ROOM, ECO                      32          6.26           16          0.5
+HALL, EARLY on each + one TAIL bus               33          6.10           16          0.5
+HALL, EARLY + ECO + one TAIL bus                 33          3.00           33          1.0
+HALL, DRY placement only                         32          1.44           69          2.2
+HALL, speakers                                   32          7.94           13          0.4
+HALL, mics ORTF                                  32         11.12            9          0.3
+HALL, mics DECCA TREE                            32         12.11            8          0.3
+HALL, DECCA + OUTRIGGERS + AMBIENT               32         15.52            6          0.2
+ROOM, headphones, ROOM                           32          7.67           13          0.4
+HALL, HORSESHOE shape                            32          9.59           10          0.3
+PLATE                                            32          1.54           65          2.0
+SWELL (convolution)                               8          6.34           16          2.0
+CLASSIC HALL (on a send)                          8         10.31           10          1.2
+HALL, headphones, ROOM (big session)             64          9.35           11          0.2
+HALL, 7.1.4 out                                   8         11.24            9          1.1
+
+How to read it: '% core/track' is one AZIMOTH copy's share of one core. 'tracks/core' is how many copies one core runs
+in real time with nothing else on it (leave headroom: a session also runs other plugins). 'x real time' is the whole
+run (all its copies) against the clock.
