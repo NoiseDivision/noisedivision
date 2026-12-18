@@ -16,6 +16,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <complex>
 #include <memory>
 #include <vector>
 #include <cstdint>
@@ -275,6 +276,11 @@ struct Biquad
         else      setCoefs (A * ((A + 1) - (A - 1) * c + sa), 2 * A * ((A - 1) - (A + 1) * c), A * ((A + 1) - (A - 1) * c - sa),
                             (A + 1) + (A - 1) * c + sa, -2 * ((A - 1) + (A + 1) * c), (A + 1) + (A - 1) * c - sa);
     }
+    void bell (double fs, double f, double q, double gainDb)
+    {
+        const double A = std::pow (10.0, gainDb / 40.0), w = 2 * kPi * std::min (f, fs * 0.45) / fs, c = std::cos (w), al = std::sin (w) / (2 * std::max (0.1, q));
+        setCoefs (1 + al * A, -2 * c, 1 - al * A, 1 + al / A, -2 * c, 1 - al / A);
+    }
 };
 struct LR4
 {
@@ -329,10 +335,10 @@ struct SliceSettings
     bool solo = false, mute = false;
 };
 // new filters are added at the end, so saved projects keep theirs; filterOrder() is the order the list shows
-enum FilterType { FVowel = 0, FClassic, FNotchPeak, FComb, FPhaser, FScream, FLadder, FFlanger, FReverb, FDiffuser, FRing, FShear, kFilterTypes };
+enum FilterType { FVowel = 0, FClassic, FNotchPeak, FComb, FPhaser, FScream, FLadder, FFlanger, FReverb, FDiffuser, FRing, FShear, FReject, kFilterTypes };
 inline const char* filterName (int f)
 {
-    static const char* n[] = { "VOWEL", "CLASSIC", "NOTCH \xe2\x80\xba PEAK", "COMB", "PHASER", "SCREAM", "LADDER", "FLANGER", "REVERB", "DIFFUSER", "RING", "SHEAR" };
+    static const char* n[] = { "VOWEL", "CLASSIC", "NOTCH \xe2\x80\xba PEAK", "COMB", "PHASER", "SCREAM", "LADDER", "FLANGER", "REVERB", "DIFFUSER", "RING", "SHEAR", "REJECT" };
     return n[juce::jlimit (0, kFilterTypes - 1, f)];
 }
 // DIFFUSER's knobs, as Serum 2's Diffusor maps them (measured from renders)
@@ -341,19 +347,20 @@ inline double diffuserQ (double res) { const double k = juce::jlimit (0.0, 1.0, 
 inline const char* filterMorphText (int f)
 {
     static const char* n[] = { "A \xc2\xb7 E \xc2\xb7 I \xc2\xb7 O \xc2\xb7 U", "LP \xe2\x80\xba BP \xe2\x80\xba HP", "NOTCH \xe2\x80\xba PEAK", "\xe2\x88\x92 \xe2\x80\xba +", "STAGES",
-                               "SOFT \xe2\x80\xba SCREAM", "12 \xe2\x80\xba 24 dB", "STILL \xe2\x80\xba SWEEP", "DARK \xe2\x80\xba BRIGHT", "STAGES", "SINE \xe2\x80\xba SQUARE", "SPLIT" };
+                               "SOFT \xe2\x80\xba SCREAM", "12 \xe2\x80\xba 24 dB", "STILL \xe2\x80\xba SWEEP", "DARK \xe2\x80\xba BRIGHT", "STAGES", "SINE \xe2\x80\xba SQUARE", "SPLIT", "NARROW \xe2\x80\xba WIDE" };
     return n[juce::jlimit (0, kFilterTypes - 1, f)];
 }
 inline const std::vector<int>& filterOrder()
 {
-    static const std::vector<int> o { FClassic, FLadder, FNotchPeak, FVowel, FScream, FShear, FComb, FPhaser, FFlanger, FDiffuser, FReverb, FRing };
+    static const std::vector<int> o { FClassic, FLadder, FNotchPeak, FReject, FVowel, FScream, FShear, FComb, FPhaser, FFlanger, FDiffuser, FReverb, FRing };
     return o;
 }
 inline const char* filterGroup (int f)
 {
-    switch (f) { case FClassic: case FLadder: case FNotchPeak: return "CLASSIC"; case FVowel: case FScream: case FShear: return "CHARACTER"; default: return "TONAL"; }
+    switch (f) { case FClassic: case FLadder: case FNotchPeak: case FReject: return "CLASSIC"; case FVowel: case FScream: case FShear: return "CHARACTER"; default: return "TONAL"; }
 }
 enum PitchMode { AutoKey = 0, MidiNote, FreeHz };
+inline double rejectPeakDb (double res) { return 24.0 * std::pow (std::max (0.0, res), 0.7); }   // REJECT: the bells on its edges
 // ---- the MOD carrier: one wave, shared by every MOD slice (each slice plays it at its own RATIO)
 enum CarrierSource { CarTrack = 0, CarMidi, CarKey, CarFree, CarSide };
 enum CarrierShape { CarSine = 0, CarTri, CarSaw, CarSquare };
@@ -477,7 +484,11 @@ struct Settings
     double bpm = 120.0, ppq = 0.0; bool playing = false, havePpq = false;
     // OUTPUT
     float heatLo = 20.0f, heatHi = 20000.0f, tilt = 0.0f, dynamics = 0.0f, mix = 1.0f, outDb = 0.0f;
-    float glue = 0.0f;          // 0..1: the bus compressor on the wet
+    float glue = 0.0f;          // 0..1: the bus compressor on the wet (BUS), or how deep OTT goes
+    int glueMode = 0;           // 0 BUS, 1 OTT
+    // EQ: low shelf, two bells, high shelf; PRE (into the distortion, the dry untouched) or POST (on the wet, before GLUE)
+    bool eqOn = false, eqPost = false;
+    std::array<float, 4> eqF { 80.0f, 400.0f, 2500.0f, 8000.0f }, eqG {}, eqQ { 0.7f, 1.0f, 1.0f, 0.7f };
     bool levelMatch = true, clip = true, delta = false;
     int os = 0;                                          // 0: 2x, 1: 4x, 2: 8x
 };
@@ -536,6 +547,10 @@ inline Setter setterFor (const juce::String& id)
         { "rTone", [] (Settings& s, float v) { s.resTone = v * 0.01f; } }, { "rPitch", [] (Settings& s, float v) { s.resPitch = v; } },
         { "heatLo", [] (Settings& s, float v) { s.heatLo = v; } }, { "heatHi", [] (Settings& s, float v) { s.heatHi = v; } },
         { "glue", [] (Settings& s, float v) { s.glue = v * 0.01f; } },
+        { "eqLoF", [] (Settings& s, float v) { s.eqF[0] = v; } }, { "eqLoG", [] (Settings& s, float v) { s.eqG[0] = v; } },
+        { "eqB1F", [] (Settings& s, float v) { s.eqF[1] = v; } }, { "eqB1G", [] (Settings& s, float v) { s.eqG[1] = v; } }, { "eqB1Q", [] (Settings& s, float v) { s.eqQ[1] = v; } },
+        { "eqB2F", [] (Settings& s, float v) { s.eqF[2] = v; } }, { "eqB2G", [] (Settings& s, float v) { s.eqG[2] = v; } }, { "eqB2Q", [] (Settings& s, float v) { s.eqQ[2] = v; } },
+        { "eqHiF", [] (Settings& s, float v) { s.eqF[3] = v; } }, { "eqHiG", [] (Settings& s, float v) { s.eqG[3] = v; } },
         { "tilt", [] (Settings& s, float v) { s.tilt = v * 0.01f; } }, { "dyn", [] (Settings& s, float v) { s.dynamics = v * 0.01f; } },
         { "mix", [] (Settings& s, float v) { s.mix = v * 0.01f; } }, { "out", [] (Settings& s, float v) { s.outDb = v; } },
         { "carOct", [] (Settings& s, float v) { s.carOct = v; } }, { "carSemi", [] (Settings& s, float v) { s.carSemi = v; } }, { "carFine", [] (Settings& s, float v) { s.carFine = v; } },
@@ -569,6 +584,122 @@ inline juce::String noteName (int midi)
     return juce::String (n[((midi % 12) + 12) % 12]) + juce::String (midi / 12 - 1);
 }
 
+// ---------------------------------------------------------------- EQ: low shelf, two bells, high shelf (stereo)
+struct Eq4
+{
+    std::array<std::array<Biquad, 4>, 2> bq;
+    std::array<float, 4> f { -1, -1, -1, -1 }, g {}, q {};
+    std::array<bool, 4> on {};
+    void reset() { for (auto& c : bq) for (auto& b : c) b.reset(); }
+    // coefficients only when something moved; a band at 0 dB is skipped
+    void set (double fs, const std::array<float, 4>& F, const std::array<float, 4>& G, const std::array<float, 4>& Q)
+    {
+        for (int k = 0; k < 4; ++k)
+        {
+            if (F[(size_t) k] == f[(size_t) k] && G[(size_t) k] == g[(size_t) k] && Q[(size_t) k] == q[(size_t) k]) continue;
+            f[(size_t) k] = F[(size_t) k]; g[(size_t) k] = G[(size_t) k]; q[(size_t) k] = Q[(size_t) k];
+            const bool wasOn = on[(size_t) k];
+            on[(size_t) k] = std::abs (G[(size_t) k]) > 0.01f;
+            const double hz = juce::jlimit (20.0, fs * 0.45, (double) F[(size_t) k]);
+            for (auto& c : bq)
+            {
+                if (! wasOn) c[(size_t) k].reset();
+                if (k == 0) c[0].shelf (false, fs, hz, G[0]);
+                else if (k == 3) c[3].shelf (true, fs, hz, G[3]);
+                else c[(size_t) k].bell (fs, hz, Q[(size_t) k], G[(size_t) k]);
+            }
+        }
+    }
+    inline float process (int c, float x)
+    {
+        double y = x;
+        for (int k = 0; k < 4; ++k) if (on[(size_t) k]) y = bq[(size_t) c][(size_t) k].process (y);
+        return (float) y;
+    }
+    // the curve, in dB at hz (for the display)
+    static double responseDb (double fs, const std::array<float, 4>& F, const std::array<float, 4>& G, const std::array<float, 4>& Q, double hz)
+    {
+        double db = 0;
+        for (int k = 0; k < 4; ++k)
+        {
+            if (std::abs (G[(size_t) k]) <= 0.01f) continue;
+            Biquad b; const double fk = juce::jlimit (20.0, fs * 0.45, (double) F[(size_t) k]);
+            if (k == 0) b.shelf (false, fs, fk, G[0]); else if (k == 3) b.shelf (true, fs, fk, G[3]); else b.bell (fs, fk, Q[(size_t) k], G[(size_t) k]);
+            const std::complex<double> z = std::polar (1.0, -2.0 * kPi * hz / fs), z2 = z * z;
+            db += 20.0 * std::log10 (std::abs ((b.b0 + b.b1 * z + b.b2 * z2) / (1.0 + b.a1 * z + b.a2 * z2)) + 1e-12);
+        }
+        return db;
+    }
+};
+
+// ---------------------------------------------------------------- GLUE in OTT mode: three bands, each squeezed from both sides
+// The bands split at 88 Hz and 2.5 kHz (24 dB/oct, summing flat). In each, loud parts are pulled down (4:1 above
+// -24 dBFS) and quiet parts pulled up (3:1 below -36 dBFS, at most +24 dB, fading out below -66 dBFS so silence and
+// hiss stay where they are). Attack and release per band as in the classic preset. DEPTH (the GLUE knob) blends each
+// band's gain towards 1, like OTT's own depth, which stays phase-true because every band keeps its own path.
+struct OttGlue
+{
+    struct Band { double env = -120; double att = 0.9, rel = 0.99; };
+    std::array<Band, 3> b;
+    std::array<LR4, 2> lp1, hp1, lp2, hp2; std::array<AllpassLR4, 2> apLow;
+    float maxDown = 0, maxUp = 0;           // this block's largest cut and boost (dB, for the meter)
+    void prepare (double fs)
+    {
+        static const double att[3] = { 0.0478, 0.0224, 0.0135 }, rel[3] = { 0.282, 0.282, 0.132 };
+        for (int k = 0; k < 3; ++k) { b[(size_t) k].att = std::exp (-1.0 / (att[k] * fs)); b[(size_t) k].rel = std::exp (-1.0 / (rel[k] * fs)); }
+        for (int c = 0; c < 2; ++c)
+        {
+            lp1[(size_t) c].lowpass (fs, 88.0); hp1[(size_t) c].highpass (fs, 88.0);
+            lp2[(size_t) c].lowpass (fs, std::min (2500.0, fs * 0.4)); hp2[(size_t) c].highpass (fs, std::min (2500.0, fs * 0.4));
+            apLow[(size_t) c].set (fs, std::min (2500.0, fs * 0.4));
+        }
+        reset();
+    }
+    void reset()
+    {
+        for (auto& x : b) x.env = -120;
+        for (int c = 0; c < 2; ++c) { lp1[(size_t) c].reset(); hp1[(size_t) c].reset(); lp2[(size_t) c].reset(); hp2[(size_t) c].reset(); apLow[(size_t) c].reset(); }
+        maxDown = maxUp = 0;
+    }
+    static float gainDb (double env)
+    {
+        const double thrDown = -24.0, thrUp = -36.0;
+        double g = 0;
+        if (env > thrDown) g = -(env - thrDown) * (1.0 - 1.0 / 4.0);
+        else if (env < thrUp)
+        {
+            g = std::min (24.0, (thrUp - env) * (1.0 - 1.0 / 3.0));
+            g *= juce::jlimit (0.0, 1.0, (env + 78.0) / 12.0);            // no lift for silence: fades out from -66 to -78 dBFS
+        }
+        return (float) (g + 4.5);                                          // made up: -18 dBFS comes out at -18 dBFS
+    }
+    // both sides at once, in place; depth 0..1
+    inline void process (float& L, float& R, float depth)
+    {
+        double band[3][2];
+        const float in[2] = { L, R };
+        for (int c = 0; c < 2; ++c)
+        {
+            const double x = in[c];
+            const double lo = apLow[(size_t) c].process (lp1[(size_t) c].process (x)), rest = hp1[(size_t) c].process (x);
+            band[0][c] = lo; band[1][c] = lp2[(size_t) c].process (rest); band[2][c] = hp2[(size_t) c].process (rest);
+        }
+        double outL = 0, outR = 0;
+        for (int k = 0; k < 3; ++k)
+        {
+            auto& B = b[(size_t) k];
+            const double a = std::max (std::abs (band[k][0]), std::abs (band[k][1]));
+            const double lvl = 20.0 * std::log10 (a + 1.0e-7);
+            B.env = lvl > B.env ? lvl + B.att * (B.env - lvl) : lvl + B.rel * (B.env - lvl);
+            const float gDb = gainDb (B.env) * depth;
+            maxDown = std::max (maxDown, -gDb); maxUp = std::max (maxUp, gDb);
+            const double g = std::exp (gDb * 0.1151293);
+            outL += band[k][0] * g; outR += band[k][1] * g;
+        }
+        L = (float) outL; R = (float) outR;
+    }
+};
+
 // ---------------------------------------------------------------- the morphing filter (stereo; SPREAD moves the sides apart)
 class MorphFilter
 {
@@ -598,6 +729,7 @@ public:
             for (auto& d : c.diff) std::fill (d.begin(), d.end(), 0.0f);
             for (auto& l : c.revLp) l = 0;
             c.ringPh = 0;
+            c.rjPk[0].reset(); c.rjPk[1].reset();
         }
     }
     // set per block (or per chunk): type, cutoff (Hz), morph 0..1, spread semitones, res 0..1, drive dB
@@ -622,6 +754,7 @@ public:
                 case FDiffuser: peak = 1.0; break;                                  // an all-pass: unity everywhere
                 case FRing: peak = 1.0; break;
                 case FShear: peak = 1.9; break;
+                case FReject: peak = std::pow (10.0, 0.9 * rejectPeakDb (r) / 20.0); break;   // the two edge peaks
                 default: peak = 1.0; break;
             }
         }
@@ -675,6 +808,18 @@ public:
                 for (int k = 0; k < C.nDs; ++k) C.ds[(size_t) k].setWide (fs, f, q);
             }
             else if (t == FRing) C.ringInc = f / fs;
+            else if (t == FReject)
+            {   // REJECT: a band taken out around the cutoff, with a resonant peak on each edge (the Serum kind).
+                // Two notch stages in a row (each the sound minus its own band, so the cut in the middle is total and
+                // everything well outside stays flat), then a bell on each edge. MORPH (WIDTH): the band, a fifth of an
+                // octave to four octaves, so the peaks move apart; RES: how high the peaks stand (0: a plain cut)
+                const double oct = 0.2 + (4.0 - 0.2) * morph, h = std::pow (2.0, 0.5 * oct);
+                const double q = 1.0 / (h - 1.0 / h);
+                C.svf[0].setWide (fs, f, q); C.svf[1].setWide (fs, f, q);
+                const double g = rejectPeakDb (r), qb = 0.9 + 5.0 * r;
+                C.rjPeaks = g > 0.05;
+                if (C.rjPeaks) { C.rjPk[0].bell (fs, juce::jlimit (20.0, fs * 0.45, f / h), qb, g); C.rjPk[1].bell (fs, juce::jlimit (20.0, fs * 0.45, f * h), qb, g); }
+            }
             else if (t == FShear)
             {
                 // two resonant peaks that move apart around the cutoff as MORPH goes up (up to an octave and a half each way)
@@ -706,6 +851,15 @@ public:
                 C.svf[0].process (x, lp, bp, hp);
                 const double m = morph * 2.0;
                 y = m <= 1.0 ? lp * (1 - m) + bp * m * 1.4 : bp * 1.4 * (2 - m) + hp * (m - 1);
+                break;
+            }
+            case FReject:
+            {
+                C.svf[0].process (x, lp, bp, hp);
+                const double y1 = x - C.svf[0].k * bp;
+                C.svf[1].process (y1, lp, bp, hp);
+                y = y1 - C.svf[1].k * bp;
+                if (C.rjPeaks) y = C.rjPk[1].process (C.rjPk[0].process (y));
                 break;
             }
             case FNotchPeak:
@@ -869,6 +1023,7 @@ private:
         std::array<std::vector<float>, 4> rev; std::array<double, 4> revD { 100, 130, 160, 190 }, revLp {}; int revPos = 0; double revG = 0.7, revDamp = 0.5;
         std::array<std::vector<float>, 2> diff; int diffPos = 0;
         double ringPh = 0, ringInc = 0.01;
+        std::array<Biquad, 2> rjPk; bool rjPeaks = false;                    // REJECT: the edge peaks
     };
     double fs = 48000, morph = 0.3, r = 0.4, driveG = 1, peak = 1; int t = FVowel;
     std::array<Chan, 2> ch;
@@ -2035,7 +2190,8 @@ public:
         for (auto& L : lfos) L = LfoState {};
         hitPending = false;
         dynPeak = dynFast = dynSlow = 0;
-        glueEnv = -120.0f; glueAvg = 0.0f; glueRedMax = 0.0f;
+        glueEnv = -120.0f; glueAvg = 0.0f; glueRedMax = 0.0f; glueLiftMax = 0.0f;
+        ott.prepare (fs); eq.reset(); eq.f = { -1, -1, -1, -1 };
         glueAtt = (float) std::exp (-1.0 / (0.010 * fs)); glueRel = (float) std::exp (-1.0 / (0.150 * fs)); glueAvgK = (float) (1.0 - std::exp (-1.0 / (0.6 * fs)));
     }
     void setSettings (const Settings& s) { set = s; }
@@ -2072,6 +2228,7 @@ public:
     struct RandShown { std::array<std::atomic<float>, lfo::kMaxSteps * 2 + 2> v {}; std::atomic<int> steps { 8 }, kind { 0 }, serial { 0 }; };
     std::array<RandShown, lfo::kLfos> randShown;
     std::atomic<float> glueReduction { 0 };     // dB, for the meter
+    std::atomic<float> glueLift { 0 };          // dB: OTT's largest upward lift
     std::atomic<float> carrierHz { 110 }, trackedHz { 55 }; std::atomic<bool> trackVoiced { false }, sideActive { false };
     std::atomic<float> resHz { 0 }, filterHz { 800 }, textureShares[3] {};
     std::atomic<float> sliceLevel[kMaxSlices] {};
@@ -2199,6 +2356,11 @@ private:
         resFilter.set (w.filterType, cutoff, w.morph, w.spreadSt, w.res, 0.0);
         for (int i = 0; i < ns; ++i) slices[(size_t) i].filter.set (w.filterType, cutoff, w.morph, w.spreadSt, w.res, w.filterDriveDb);
 
+        // the EQ (PRE: into the distortion; POST: on the wet). Moving it from one place to the other starts it clean
+        const bool eqActive = w.eqOn && (std::abs (w.eqG[0]) > 0.01f || std::abs (w.eqG[1]) > 0.01f || std::abs (w.eqG[2]) > 0.01f || std::abs (w.eqG[3]) > 0.01f);
+        if (w.eqPost != eqPostFor) { eqPostFor = w.eqPost; eq.reset(); }
+        if (eqActive) eq.set (fs, w.eqF, w.eqG, w.eqQ);
+        const bool eqPre = eqActive && ! w.eqPost, eqPostOn = eqActive && w.eqPost;
         // the heat band
         const bool heatLoOn = w.heatLo > 20.5f, heatHiOn = w.heatHi < 19900.0f && w.heatHi < fs * 0.45;
         if (w.heatLo != heatLoFor || w.heatHi != heatHiFor)
@@ -2281,6 +2443,7 @@ private:
                     xd = ap + (x - b);                                    // the HEAT band's outside stays as it is
                 }
                 dryBuf[c][i] = dryDelay[(size_t) c].process ((float) xd);
+                if (eqPre) band[c][i] = eq.process (c, band[c][i]);
                 if (filterAllOn && ! w.filterPost) band[c][i] += w.filterMix * (filterAll.process (c, band[c][i]) - band[c][i]);
             }
         }
@@ -2480,12 +2643,14 @@ private:
                     y += w.feedback * 1.5f * ring;
                 }
                 if (std::abs (tiltFor) > 1e-4f) y = (float) tiltHi[(size_t) c].process (tiltLo[(size_t) c].process (y));
+                if (eqPostOn) y = eq.process (c, y);
                 y *= dynG;
                 wet[c][i] = y;
             }
             // GLUE: one knob of bus compression on the wet, both sides together. More GLUE: lower threshold, higher
             // ratio; a soft knee; release that stretches on sustained squeeze; the average reduction is made up
-            if (w.glue > 0.001f)
+            if (w.glue > 0.001f && w.glueMode == 1) ott.process (wet[0][i], wet[1][i], w.glue);
+            else if (w.glue > 0.001f)
             {
                 const float a = std::max (std::abs (wet[0][i]), std::abs (wet[1][i]));
                 const float lvl = 20.0f * std::log10 (a + 1.0e-6f);
@@ -2504,8 +2669,11 @@ private:
             sumOut += wet[0][i] * wet[0][i] + wet[1][i] * wet[1][i];
             sumIn += dryL * dryL + dryR * dryR;
         }
+        if (w.glueMode == 1) { glueRedMax = std::max (glueRedMax, ott.maxDown); glueLiftMax = std::max (glueLiftMax, ott.maxUp); ott.maxDown = ott.maxUp = 0; }
         glueReduction.store (glueRedMax); glueRedMax *= 0.9f;
-        if (w.glue <= 0.001f) { glueEnv = -120.0f; glueAvg = 0.0f; glueReduction.store (0.0f); }
+        glueLift.store (glueLiftMax); glueLiftMax *= 0.9f;
+        if (w.glueMode != glueModeFor) { glueModeFor = w.glueMode; ott.reset(); glueEnv = -120.0f; glueAvg = 0.0f; glueRedMax = glueLiftMax = 0.0f; }
+        if (w.glue <= 0.001f) { glueEnv = -120.0f; glueAvg = 0.0f; glueReduction.store (0.0f); glueLift.store (0.0f); ott.reset(); }
         // LEVEL MATCH: the wet comes out as loud as the dry went in (slow, about 0.4 s)
         {
             const float k = 1.0f - std::exp (-(float) n / (0.4f * (float) fs));
@@ -2592,6 +2760,8 @@ private:
     bool hitPending = false; int lastMidiNotes = 0;
     float lmIn = 1e-6f, lmOut = 1e-6f, lmG = 1.0f, lmNow = 1.0f;
     float dynPeak = 0, dynFast = 0, dynSlow = 0;
+    OttGlue ott; Eq4 eq; int glueModeFor = 0; bool eqPostFor = false;
+    float glueLiftMax = 0.0f;
     float glueEnv = -120.0f, glueAvg = 0.0f, glueRedMax = 0.0f, glueAtt = 0.99f, glueRel = 0.999f, glueAvgK = 1.0e-5f;
     int lastLatency = -1, colCount = 0, hitFlag = 0;
     float colAccIn = 0, colAccMax = 0, colAccMin = 0, colAccS[3] {};

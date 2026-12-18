@@ -739,6 +739,66 @@ int main()
         fails += ok ? 0 : 1;
     }
 
+    // 1.1: REJECT, the EQ (PRE and POST) and GLUE's OTT mode
+    {
+        const double pi2 = 2 * juce::MathConstants<double>::pi;
+        auto sineGainDb = [&] (auto&& proc, double hz, double amp)
+        {
+            double si = 0, so = 0;
+            for (int i = 0; i < (int) fs * 2; ++i)
+            {
+                const float x = (float) (amp * std::sin (pi2 * hz * i / fs));
+                const float y = proc (x);
+                if (i > (int) fs) { si += x * x; so += y * y; }
+            }
+            return 10 * std::log10 (so / si + 1e-30);
+        };
+        // REJECT: total cut at the cutoff, flat well outside; RES raises a peak on each edge, MORPH moves them apart
+        {
+            auto at = [&] (double hz, double morph, double res) { shr::MorphFilter f; f.prepare (fs); f.set (shr::FReject, 1000, morph, 0, res, 0); return sineGainDb ([&] (float x) { return f.process (0, x); }, hz, 0.1); };
+            const double c = at (1000, 0.3, 1.0), lo = at (60, 0.3, 0.0), hi = at (15000, 0.3, 0.0);
+            auto peakOf = [&] (double morph, double res, double& hzAt)
+            {   double best = -99; for (double hz = 100; hz < 900; hz *= 1.04) { const double g = at (hz, morph, res); if (g > best) { best = g; hzAt = hz; } } return best; };
+            double hzN = 0, hzW = 0, hz0 = 0;
+            const double pN = peakOf (0.2, 1.0, hzN), pW = peakOf (0.6, 1.0, hzW), p0 = peakOf (0.3, 0.0, hz0), pHalf = peakOf (0.3, 0.5, hz0);
+            const bool ok = c < -40 && std::abs (lo) < 0.5 && std::abs (hi) < 0.5 && pN > 8 && pW > 8 && hzW < hzN && p0 < 0.3 && pHalf > 3 && pHalf < pN;
+            std::printf ("reject: centre %.1f dB, 60 Hz %.2f, 15k %.2f; lower peak RES 1 %.1f dB @ %.0f Hz (wider: %.1f dB @ %.0f Hz), RES 0.5 %.1f, RES 0 %.2f  %s\n",
+                         c, lo, hi, pN, hzN, pW, hzW, pHalf, p0, ok ? "ok" : "FAIL");
+            fails += ok ? 0 : 1;
+        }
+        auto engGainDb = [&] (shr::Settings st, double hz, double amp)
+        {
+            auto e = std::make_unique<shr::Engine>(); e->prepare (fs, 512); e->setSettings (st);
+            std::vector<float> l ((size_t) fs * 2), r;
+            for (size_t i = 0; i < l.size(); ++i) l[i] = (float) (amp * std::sin (pi2 * hz * (double) i / fs));
+            r = l; const auto in = l;
+            for (size_t i = 0; i + 512 <= l.size(); i += 512) e->process (l.data() + i, r.data() + i, 512);
+            double si = 0, so = 0; bool fin = true;
+            for (size_t i = (size_t) fs; i + 512 <= l.size(); ++i) { si += in[i] * in[i]; so += l[i] * l[i]; fin &= std::isfinite (l[i]); }
+            return fin ? 10 * std::log10 (so / si + 1e-30) : 999.0;
+        };
+        shr::Settings base; base.numSlices = 1; base.slice[0].type = shr::Clean; base.levelMatch = false; base.clip = false;
+        // EQ: +12 dB bell at 1 kHz; PRE and POST both give it on a clean slice, 100 Hz untouched; PRE leaves the dry alone
+        for (int post = 0; post < 2; ++post)
+        {
+            shr::Settings st = base; st.eqOn = true; st.eqPost = post == 1; st.eqF[1] = 1000; st.eqG[1] = 12; st.eqQ[1] = 1;
+            const double b = engGainDb (st, 1000, 0.05), o = engGainDb (st, 100, 0.05);
+            shr::Settings dry = st; dry.mix = 0.0f; const double d = engGainDb (dry, 1000, 0.05);
+            const bool ok = std::abs (b - 12) < 0.6 && std::abs (o) < 0.6 && std::abs (d) < 0.3;
+            std::printf ("eq %s: bell %.2f dB, 100 Hz %.2f, dry (MIX 0) %.2f  %s\n", post ? "POST" : "PRE ", b, o, d, ok ? "ok" : "FAIL");
+            fails += ok ? 0 : 1;
+        }
+        // OTT: quiet lifted, loud pulled down, silence-level hiss not lifted, finite
+        {
+            shr::Settings st = base; st.glue = 1.0f; st.glueMode = 1;
+            const double quiet = engGainDb (st, 1000, 0.003), loud = engGainDb (st, 1000, 0.7), hiss = engGainDb (st, 1000, 0.00003);
+            shr::Settings half = st; half.glue = 0.5f; const double quietHalf = engGainDb (half, 1000, 0.003);
+            const bool ok = quiet > 6 && loud < -6 && std::abs (hiss) < 6 && quietHalf > 2 && quietHalf < quiet && loud < 900;
+            std::printf ("ott: -50 dBFS %+.1f dB (half %+.1f), -3 dBFS %+.1f dB, -90 dBFS %+.1f dB  %s\n", quiet, quietHalf, loud, hiss, ok ? "ok" : "FAIL");
+            fails += ok ? 0 : 1;
+        }
+    }
+
     // 4. CPU: heaviest (TEXTURE, 3 spectral slices) and BAND 4 slices at 8x
     {
         shr::Settings s; s.axis = shr::Texture; s.numSlices = 3;

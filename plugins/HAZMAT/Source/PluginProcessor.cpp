@@ -25,7 +25,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout ImpactProcessor::createLayou
     auto add = [&p] (auto* x) { p.emplace_back (x); };
     using PID = juce::ParameterID;
     add (new juce::AudioParameterChoice (PID { "mode", 1 }, "Mode", juce::StringArray { "BUS", "KICK", "SNARE", "HATS", "TOMS" }, 0));
-    add (new APF (PID { "punch", 1 }, "Punch", NR (0.f, 12.f, 0.01f), 0.f, fmt (dbStr)));
+    // PUNCH is FAT since 1.1: the 0..12 range is kept so old sessions and automation load, shown as 0..100 %
+    add (new APF (PID { "punch", 1 }, "Punch", NR (0.f, 12.f, 0.01f), 0.f, fmt ([] (float v, int) { return juce::String (juce::roundToInt (v / 12.f * 100.f)) + "%"; })));
     add (new APF (PID { "crisp", 1 }, "Crisp", NR (0.f, 12.f, 0.01f), 0.f, fmt (dbStr)));
     add (new APF (PID { "glue", 1 }, "Glue", NR (0.f, 100.f, 0.1f), 0.f, fmt (pctStr)));
     add (new APF (PID { "dark", 1 }, "Darkness", NR (-100.f, 100.f, 0.1f), 0.f, fmt (bipStr)));

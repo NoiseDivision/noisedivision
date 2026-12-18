@@ -144,6 +144,27 @@ juce::AudioProcessorValueTreeState::ParameterLayout ShearProcessor::createLayout
     p.push_back (std::make_unique<Bool> (pid ("lvlMatch"), "Level Match", true));
     p.push_back (std::make_unique<Bool> (pid ("clip"), "Clip", true));
     p.push_back (std::make_unique<Bool> (pid ("delta"), "Delta", false));
+    // added in 1.1: version 2, kept at the end so hosts' saved automation keeps its order
+    auto pid2 = [] (const juce::String& id) { return juce::ParameterID { id, 2 }; };
+    p.push_back (std::make_unique<Choice> (pid2 ("glueMode"), "Glue Mode", juce::StringArray { "BUS", "OTT" }, 0));
+    // ---- EQ: low shelf, two bells, high shelf; PRE (into the distortion) or POST (on the wet)
+    p.push_back (std::make_unique<Bool> (pid2 ("eqOn"), "EQ On", true));
+    p.push_back (std::make_unique<Choice> (pid2 ("eqPost"), "EQ Place", juce::StringArray { "PRE", "POST" }, 0));
+    {
+        const auto qAttr = Attr().withStringFromValueFunction ([] (float v, int) { return "Q " + juce::String (v, 2); });
+        const auto gain = [] { return juce::NormalisableRange<float> (-18.0f, 18.0f); };
+        const auto qr = [] { return juce::NormalisableRange<float> (0.2f, 12.0f, 0.0f, 0.4f); };
+        p.push_back (std::make_unique<Float> (pid2 ("eqLoF"), "EQ Low Freq", hzRange (20.0f, 1000.0f, 120.0f), 100.0f, hzAttr()));
+        p.push_back (std::make_unique<Float> (pid2 ("eqLoG"), "EQ Low Gain", gain(), 0.0f, dbAttr()));
+        p.push_back (std::make_unique<Float> (pid2 ("eqB1F"), "EQ Bell 1 Freq", hzRange (20.0f, 20000.0f, 600.0f), 500.0f, hzAttr()));
+        p.push_back (std::make_unique<Float> (pid2 ("eqB1G"), "EQ Bell 1 Gain", gain(), 0.0f, dbAttr()));
+        p.push_back (std::make_unique<Float> (pid2 ("eqB1Q"), "EQ Bell 1 Q", qr(), 1.0f, qAttr));
+        p.push_back (std::make_unique<Float> (pid2 ("eqB2F"), "EQ Bell 2 Freq", hzRange (20.0f, 20000.0f, 600.0f), 2500.0f, hzAttr()));
+        p.push_back (std::make_unique<Float> (pid2 ("eqB2G"), "EQ Bell 2 Gain", gain(), 0.0f, dbAttr()));
+        p.push_back (std::make_unique<Float> (pid2 ("eqB2Q"), "EQ Bell 2 Q", qr(), 1.0f, qAttr));
+        p.push_back (std::make_unique<Float> (pid2 ("eqHiF"), "EQ High Freq", hzRange (1000.0f, 20000.0f, 5000.0f), 8000.0f, hzAttr()));
+        p.push_back (std::make_unique<Float> (pid2 ("eqHiG"), "EQ High Gain", gain(), 0.0f, dbAttr()));
+    }
     return { p.begin(), p.end() };
 }
 
@@ -177,6 +198,9 @@ ShearProcessor::ShearProcessor()
         const auto b = "lfo" + juce::String (i + 1);
         lfoP[i] = { g (b + "sync"), g (b + "div"), g (b + "hz"), g (b + "trig"), g (b + "phase"), g (b + "smooth"), g (b + "bi") };
     }
+    glueMode = g ("glueMode"); eqOn = g ("eqOn"); eqPost = g ("eqPost");
+    eqF[0] = g ("eqLoF"); eqG[0] = g ("eqLoG"); eqF[1] = g ("eqB1F"); eqG[1] = g ("eqB1G"); eqQ[1] = g ("eqB1Q");
+    eqF[2] = g ("eqB2F"); eqG[2] = g ("eqB2G"); eqQ[2] = g ("eqB2Q"); eqF[3] = g ("eqHiF"); eqG[3] = g ("eqHiG");
     glue = g ("glue"); heatLo = g ("heatLo"); heatHi = g ("heatHi"); tilt = g ("tilt"); dyn = g ("dyn"); mix = g ("mix"); out = g ("out");
     lvlMatch = g ("lvlMatch"); clip = g ("clip"); delta = g ("delta");
     wmType = g ("wmType"); wmDepth = g ("wmDepth"); wmRatio = g ("wmRatio"); wmPost = g ("wmPost");
@@ -249,6 +273,8 @@ void ShearProcessor::readSettings (shr::Settings& s)
     { const int wt = (int) wmType.get(); s.wholeType = wt == 0 ? 0 : shr::ModFM + wt - 1; }
     s.wholeDepth = wmDepth.get() * 0.01f; s.wholeRatio = wmRatio.get() * 0.01f; s.wholePost = wmPost.get() > 0.5f;
     s.heatLo = heatLo.get(); s.heatHi = heatHi.get(); s.tilt = tilt.get() * 0.01f; s.glue = glue.get() * 0.01f; s.dynamics = dyn.get() * 0.01f;
+    s.glueMode = (int) glueMode.get(); s.eqOn = eqOn.get() > 0.5f; s.eqPost = eqPost.get() > 0.5f;
+    for (int k = 0; k < 4; ++k) { s.eqF[(size_t) k] = eqF[k].get(); s.eqG[(size_t) k] = eqG[k].get(); if (k == 1 || k == 2) s.eqQ[(size_t) k] = eqQ[k].get(); }
     s.mix = mix.get() * 0.01f; s.outDb = out.get(); s.levelMatch = lvlMatch.get() > 0.5f; s.clip = clip.get() > 0.5f; s.delta = delta.get() > 0.5f;
     shr::sanitize (s);
 }

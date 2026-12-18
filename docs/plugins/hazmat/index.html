@@ -49,7 +49,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Drum bus enhancer)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.0.0",
+   "softwareVersion": "1.1.0",
    "image": "https://noisedivision.net/img/hazmat.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -196,7 +196,7 @@
           
           <span class="ab-hint">Press <kbd>B</kbd> to flip</span>
         </div>
-        <script type="application/json" class="vd-data">{"base":"../../video/demos/hazmat/","keepLevel":false,"name":"HAZMAT","clips":[{"id":"drums","label":"Drums","setting":"Preset: BUS · SMASH ROOM","w":1100,"h":696,"dur":13.241,"beforeLufs":-19.79,"passes":[{"v":0,"lufs":-19.79},{"v":25,"lufs":-19.79},{"v":50,"lufs":-19.79},{"v":75,"lufs":-19.79},{"v":100,"lufs":-19.79}],"control":{"name":"MIX","start":100,"dec":0,"suffix":" %","prefix":"","mark":null,"markLabel":""}}],"matchOn":false}</script>
+        <script type="application/json" class="vd-data">{"base":"../../video/demos/hazmat/","keepLevel":false,"name":"HAZMAT","clips":[{"id":"drums","label":"Drums","setting":"Preset: BUS · SMASH ROOM","w":1100,"h":696,"dur":13.241,"beforeLufs":-19.41,"passes":[{"v":0,"lufs":-19.41},{"v":25,"lufs":-19.41},{"v":50,"lufs":-19.41},{"v":75,"lufs":-19.41},{"v":100,"lufs":-19.41}],"control":{"name":"MIX","start":100,"dec":0,"suffix":" %","prefix":"","mark":null,"markLabel":""}}],"matchOn":false}</script>
       </div>
     </div>
   </section>
@@ -207,7 +207,7 @@
       <h2 id="ov-title">What it does</h2>
       <div class="two">
         <div class="prose">
-            <p>HAZMAT is built around a detector for each drum. In BUS mode the kit is split in three, and the kick, the snare and the hats each get their own: PUNCH lifts the front of every hit, CRISP brings out the top of the hits and adds new harmonics up high, and AIR lifts the very top, most where it is missing. BALANCE decides how much each drum gets. Everything runs with no look-ahead, so the drums never move in time.</p>
+            <p>HAZMAT is built around a detector for each drum. In BUS mode the kit is split in three, and the kick, the snare and the hats each get their own: PUNCH fattens the low end (the kick's body and tail held up and saturated, the top left clean), CRISP brings out the top of the hits and adds new harmonics up high, and AIR lifts the very top, most where it is missing. BALANCE decides how much each drum gets. Everything runs with no look-ahead, so the drums never move in time.</p>
             <p>Press SCAN in the <b>KIT MAP</b> and play the drums: HAZMAT finds each drum's parts and shows them as curves and lanes. Drag a part to turn it up or down: the kick's box, the snare's ring, the hats' air. A part only moves while its own drum hits, so cutting the snare's ring leaves the kick alone. The same page sets each drum's level, attack and sustain. Around it: GLUE, a tuned BOOM, parallel COMP and DIST, a clipper and four macros.</p>
         </div>
         <div style="display:grid;gap:28px;align-content:start">
@@ -227,7 +227,7 @@
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>Zero. With DIST oversampling: about 1 ms at 2x and 1.3 ms at 4x, reported to your DAW</dd></div>
-        <div><dt>Version · Price</dt><dd>1.0.0 · Free</dd></div>
+        <div><dt>Version · Price</dt><dd>1.1.0 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -281,7 +281,7 @@
       <h2 id="qs-title">Up and running</h2>
       <ol class="steps">
           <li><span>Put HAZMAT on the drum bus with <b>MODE</b> on <b>BUS</b> (or on one drum with its own mode).</span></li>
-          <li><span>Turn up <b>PUNCH</b> for the hits, <b>CRISP</b> for their edge and <b>AIR</b> for the top. Everything starts at zero.</span></li>
+          <li><span>Turn up <b>PUNCH</b> for a fatter low end, <b>CRISP</b> for their edge and <b>AIR</b> for the top. Everything starts at zero.</span></li>
           <li><span>Set <b>BALANCE</b>: how much the kick, the snare and the hats each get.</span></li>
           <li><span>Open <b>KIT MAP</b>, press <b>SCAN</b> and play a few bars. Drag the parts you want more or less of.</span></li>
           <li><span>Add <b>GLUE</b>, a little <b>BOOM</b> under the kick, and some parallel <b>COMP</b> or <b>DIST</b> with their blends.</span></li>
@@ -297,7 +297,7 @@
       <p class="lead">From a flat kit to one that hits, without touching each track.</p>
       <ol class="steps">
           <li><span><b>Load BUS · FRONT ROW</b>, or start from <b>Default</b> (everything at zero).</span></li>
-          <li><span><b>Shape the hits</b>: PUNCH 3 to 6 dB, CRISP 2 to 4 dB, AIR 20 to 50 %. BALANCE: more for the snare, less for the hats if they get harsh.</span></li>
+          <li><span><b>Shape the hits</b>: PUNCH 25 to 60 %, CRISP 2 to 4 dB, AIR 20 to 50 %. BALANCE: more for the snare, less for the hats if they get harsh.</span></li>
           <li><span><b>Scan the kit</b>: KIT MAP, SCAN, play the busiest part of the song. Cut the kick's BOX a few dB, the snare's RING if it rings, lift the snare's CRACK.</span></li>
           <li><span><b>Balance the drums</b> in DRUMS: kick LVL +2, hats LVL −2, kick SUS −4 for a tighter kick, snare ATK +3.</span></li>
           <li><span><b>Add weight and grit</b>: BOOM 20 to 40 % tuned to the song's key, COMP BLEND 20 to 30 %, DIST BLEND 15 to 25 % with TUBE or TAPE.</span></li>
@@ -312,7 +312,7 @@
       <h2 id="ct-title">Every control</h2>
       <div class="ctls">
           <div class="ctl-group"><h3>Core</h3>
-            <div class="ctl"><span class="n">PUNCH</span><span class="r">0 – 12 dB · default 0</span><p class="d">Lifts the front of each hit. In BUS, per drum by BALANCE.</p></div>
+            <div class="ctl"><span class="n">PUNCH</span><span class="r">0 – 100% · default 0</span><p class="d">Fattens the low end, the Sausage Fattener kind kept to the lows: the body and tail are held up to the hit's peak and saturated, for weight and low harmonics, while the peak itself barely moves. In BUS the kick's band gets it in full and the snare's band a lighter share (each by BALANCE); the top band is never touched. In the drum modes it works up to about 2.5 × BODY Hz.</p></div>
             <div class="ctl"><span class="n">CRISP</span><span class="r">0 – 12 dB · default 0</span><p class="d">Brings out the top of the hits and adds new harmonics up high.</p></div>
             <div class="ctl"><span class="n">AIR</span><span class="r">0 – 100% · default 0%</span><p class="d">A dynamic lift of the very top (from about 3.5 and 9 kHz). Quiet tails and dull hits get up to about +10 dB, bright peaks only a few: it adds air where it is missing, not hiss.</p></div>
             <div class="ctl"><span class="n">GLUE</span><span class="r">0 – 100% · default 0%</span><p class="d">A gentle bus compressor that holds the kit together.</p></div>
@@ -320,7 +320,7 @@
             <div class="ctl"><span class="n">HZ · KEY</span><span class="r">30 – 120 Hz · or C1 – B2 · default 50 Hz</span><p class="d">BOOM's note, in Hz or as the song's key note (E1 is 41 Hz). Switching carries the setting over.</p></div>
             <div class="ctl"><span class="n">DECAY</span><span class="r">50 – 1500 ms · default 300 ms</span><p class="d">How long BOOM rings.</p></div>
             <div class="ctl"><span class="n">DARKNESS</span><span class="r">−100 – +100% · default 0</span><p class="d">Tilts the tone: right darker, left brighter.</p></div>
-            <div class="ctl"><span class="n">BALANCE</span><span class="r">−100 – +100% each · default 0</span><p class="d">BUS: KICK, SNARE and HATS: how much of PUNCH and CRISP each drum gets.</p></div>
+            <div class="ctl"><span class="n">BALANCE</span><span class="r">−100 – +100% each · default 0</span><p class="d">BUS: KICK, SNARE and HATS: how much of PUNCH (fat) and CRISP each drum gets.</p></div>
             <div class="ctl"><span class="n">BODY · CLICK · TAIL</span><span class="r">drum modes</span><p class="d">BODY Hz (where the weight sits), CLICK Hz (CRACK, SIZZLE or STICK: where the edge starts) and TAIL (−12 to +12 dB: a longer or shorter ring). Picking a mode sets good starting points.</p></div>
           </div>
           <div class="ctl-group"><h3>Kit map</h3>

@@ -284,6 +284,7 @@ private:
     PButton match, clip;
     HeatBand heat;
     Knob tilt, dyn, glue, mix, out;
+    PButton glueBus, glueOtt;
 };
 
 // the modulation sources: LFO (four, with shapes), ENV (two envelope followers), MACRO (four knobs).
@@ -331,6 +332,37 @@ private:
 };
 
 // the shape editor: opens over the display
+// the EQ: four points on a curve over the display (low shelf, two bells, high shelf). Drag a point: frequency and
+// gain; wheel on a bell: its width; double-click: back to 0 dB. PRE boosts what goes into the distortion, POST shapes the result
+class EqEditor : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    explicit EqEditor (ShearProcessor&);
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+    void mouseMove (const juce::MouseEvent&) override;
+    void mouseExit (const juce::MouseEvent&) override { hover = -1; repaint(); }
+    void mouseDoubleClick (const juce::MouseEvent&) override;
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+    std::function<void()> onClose;
+    static bool active (ShearProcessor&);      // ON, and some band away from 0 dB
+private:
+    juce::Rectangle<float> area() const { return { 14, 40, (float) getWidth() - 28, 140 }; }
+    juce::Rectangle<float> closeBox() const { return { (float) getWidth() - 14 - 26, 9, 26, 22 }; }
+    float xOf (float hz) const;
+    float hzOf (float x) const;
+    float yOf (float db) const;
+    float dbOf (float y) const;
+    juce::Point<float> nodePos (int k) const;
+    int nodeAt (juce::Point<float>) const;
+    ShearProcessor& proc;
+    PButton on, pre, post;
+    int drag = -1, hover = -1;
+};
+
 class LfoEditor : public juce::Component
 {
 public:
@@ -439,6 +471,8 @@ private:
     OutputPanel output;
     LfoPanel move;
     LfoEditor lfoEditor;
+    EqEditor eqEditor;
+    PButton eqB;
     std::vector<Knob*> allKnobs;
     int shownModSerial = -1;
     HelpOverlay helpOverlay;

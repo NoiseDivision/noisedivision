@@ -136,7 +136,8 @@ private:
     std::array<juce::RangedAudioParameter*, shr::ModState::kMaxTargets> targetParams {}, targetParamsAudio {};   // the first under modLock, the second the audio thread's copy
     juce::ValueTree lfoTree();
     juce::ValueTree routeTree();
-    P heatLo, heatHi, tilt, dyn, mix, out, lvlMatch, clip, delta, glue;
+    P heatLo, heatHi, tilt, dyn, mix, out, lvlMatch, clip, delta, glue, glueMode, eqOn, eqPost;
+    P eqF[4], eqG[4], eqQ[4];
     P carSrc, carShape, carOct, carSemi, carFine, carHz, carSide;
     P wmType, wmDepth, wmRatio, wmPost;
     int reportedLatency = -1;

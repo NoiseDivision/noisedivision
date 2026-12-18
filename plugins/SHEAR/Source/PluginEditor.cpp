@@ -793,7 +793,7 @@ void HeatBand::mouseDoubleClick (const MouseEvent&)
 #ifdef JucePlugin_VersionString
  #define SHEAR_VERSION_TEXT JucePlugin_VersionString
 #else
- #define SHEAR_VERSION_TEXT "1.0.0"
+ #define SHEAR_VERSION_TEXT "1.1.0"
 #endif
 // the date and time this was compiled, so a test build can be told apart from an older one
 static String buildStamp()
@@ -1644,6 +1644,7 @@ FilterPanel::FilterPanel (ShearProcessor& p)
         if (t == shr::FVowel) { const char* v = "AEIOU"; const float pos = m * 4; const int i0 = jmin (3, (int) pos); return String::charToString (v[i0]) + String::fromUTF8 (" \xe2\x80\xba ") + String::charToString (v[i0 + 1]) + " " + String (roundToInt ((pos - i0) * 100)) + "%"; }
         if (t == shr::FClassic) return String (m < 0.5f ? "LP" : "BP") + String::fromUTF8 (" \xe2\x80\xba ") + (m < 0.5f ? "BP" : "HP") + " " + String (roundToInt (std::fmod (m * 2, 1.0f) * 100)) + "%";
         if (t == shr::FNotchPeak || t == shr::FComb) return String (roundToInt ((m * 2 - 1) * 100)) + "%";
+        if (t == shr::FReject) return String (0.2f + 3.8f * m, 1) + " OCT";
         if (t == shr::FDiffuser) return String (shr::diffuserStages (m)) + " ST";
         return String (roundToInt (m * 100)) + "%";
     };
@@ -2010,15 +2011,23 @@ void ResonatePanel::mouseDown (const MouseEvent& e)
 OutputPanel::OutputPanel (ShearProcessor& p)
     : proc (p), match (p, "lvlMatch", -1, "LEVEL MATCH", 12), clip (p, "clip", -1, String::fromUTF8 ("CLIP \xe2\x88\x92" "0.1"), 12), heat (p),
       tilt (p, "tilt", "TILT", Knob::Under, true), dyn (p, "dyn", "DYNAMICS", Knob::Under, true), glue (p, "glue", "GLUE", Knob::Under),
-      mix (p, "mix", "MIX", Knob::Under), out (p, "out", "OUTPUT", Knob::Under, true)
+      mix (p, "mix", "MIX", Knob::Under), out (p, "out", "OUTPUT", Knob::Under, true),
+      glueBus (p, "glueMode", 0, "BUS", 10), glueOtt (p, "glueMode", 1, "OTT", 10)
 {
-    for (auto* c : std::initializer_list<Component*> { &match, &clip, &heat, &tilt, &dyn, &glue, &mix, &out }) addAndMakeVisible (c);
-    glue.setTooltip ("Bus compression on the distorted sound: holds it together. The value shows how much it squeezes");
+    for (auto* c : std::initializer_list<Component*> { &match, &clip, &heat, &tilt, &dyn, &glue, &mix, &out, &glueBus, &glueOtt }) addAndMakeVisible (c);
+    glue.setTooltip ("Holds the distorted sound together. BUS: one compressor. OTT: three bands, each squeezed from above and lifted from below; GLUE is how deep");
+    glueBus.setTooltip ("GLUE as a bus compressor: one gentle squeeze on everything");
+    glueOtt.setTooltip ("GLUE as OTT: three bands, loud parts pulled down, quiet parts lifted up. Dense, loud, in your face");
     glue.textOverride = [this]
     {
         const int a = roundToInt (pv (proc, "glue"));
         const float gr = proc.engine.glueReduction.load();
         if (a == 0) return String ("OFF");
+        if ((int) pv (proc, "glueMode") == 1)
+        {
+            const float up = proc.engine.glueLift.load();
+            return (gr > 0.5f || up > 0.5f) ? String::fromUTF8 ("\xe2\x88\x92") + String (roundToInt (gr)) + " +" + String (roundToInt (up)) + " dB" : String (a) + " %";
+        }
         return gr > 0.1f ? String::fromUTF8 ("\xe2\x88\x92") + String (gr, 1) + " dB" : String (a) + " %";
     };
     match.setTooltip ("Keeps the loudness of the input, so you judge the sound, not the volume");
@@ -2037,6 +2046,8 @@ void OutputPanel::resized()
     Knob* ks[5] = { &tilt, &dyn, &glue, &mix, &out };
     const int x0 = 16 + 170 + 12, kw = (W - 16 - x0) / 5;
     for (int k = 0; k < 5; ++k) ks[k]->setBounds (x0 + k * kw, 70, kw, 78);
+    const int gx = glue.getX() + (kw - 64) / 2;
+    glueBus.setBounds (gx, 154, 31, 20); glueOtt.setBounds (gx + 33, 154, 31, 20);
 }
 
 void OutputPanel::paint (Graphics& g)
@@ -2431,6 +2442,170 @@ void LfoEditor::commit()
     shape.name = shape.name.startsWith ("CUSTOM") || shape.name.isEmpty() ? String ("CUSTOM") : shape.name.endsWith ("*") ? shape.name : shape.name + " *";
     setTarget (shape);
     shownSerial = proc.modSerial.load();
+}
+
+// ============================================================ EQ
+namespace
+{
+const char* const eqFId[4] = { "eqLoF", "eqB1F", "eqB2F", "eqHiF" };
+const char* const eqGId[4] = { "eqLoG", "eqB1G", "eqB2G", "eqHiG" };
+const char* const eqQId[4] = { "", "eqB1Q", "eqB2Q", "" };
+const char* const eqName[4] = { "LOW SHELF", "BELL 1", "BELL 2", "HIGH SHELF" };
+const char* const eqTag[4] = { "L", "1", "2", "H" };
+constexpr float kEqRange = 20.0f;      // the view: +/- 20 dB
+}
+
+EqEditor::EqEditor (ShearProcessor& p)
+    : proc (p), on (p, "eqOn", -1, "ON", 11), pre (p, "eqPost", 0, "PRE", 11), post (p, "eqPost", 1, "POST", 11)
+{
+    for (auto* b : { &on, &pre, &post }) addAndMakeVisible (b);
+    on.setTooltip ("The EQ in or out (its points stay)");
+    pre.setTooltip ("PRE: before the split. Boost what you want the distortion to bite on; the dry sound stays as it is");
+    post.setTooltip ("POST: on the distorted sound, before GLUE. Shape the result");
+    setTooltip ("Drag a point: frequency and gain. Wheel on a bell: width. Double-click: back to 0 dB");
+}
+
+bool EqEditor::active (ShearProcessor& p)
+{
+    if (pv (p, "eqOn") < 0.5f) return false;
+    for (auto* id : eqGId) if (std::abs (pv (p, id)) > 0.05f) return true;
+    return false;
+}
+
+void EqEditor::resized()
+{
+    on.setBounds (54, 9, 40, 22); pre.setBounds (104, 9, 42, 22); post.setBounds (148, 9, 48, 22);
+}
+
+float EqEditor::xOf (float hz) const { const auto a = area(); return a.getX() + a.getWidth() * std::log (jlimit (20.0f, 20000.0f, hz) / 20.0f) / std::log (1000.0f); }
+float EqEditor::hzOf (float x) const { const auto a = area(); return 20.0f * std::pow (1000.0f, jlimit (0.0f, 1.0f, (x - a.getX()) / a.getWidth())); }
+float EqEditor::yOf (float db) const { const auto a = area(); return a.getCentreY() - db / kEqRange * a.getHeight() * 0.5f; }
+float EqEditor::dbOf (float y) const { const auto a = area(); return jlimit (-18.0f, 18.0f, (a.getCentreY() - y) / (a.getHeight() * 0.5f) * kEqRange); }
+juce::Point<float> EqEditor::nodePos (int k) const { return { xOf (pv (proc, eqFId[k])), yOf (pv (proc, eqGId[k])) }; }
+
+int EqEditor::nodeAt (juce::Point<float> p) const
+{
+    int best = -1; float bd = 12.0f;
+    for (int k = 0; k < 4; ++k) { const float d = nodePos (k).getDistanceFrom (p); if (d < bd) { bd = d; best = k; } }
+    return best;
+}
+
+void EqEditor::paint (Graphics& g)
+{
+    auto& F = ch::Fonts::get();
+    const auto r = getLocalBounds().toFloat();
+    { Path bg; bg.addRoundedRectangle (r.getX(), r.getY(), r.getWidth(), r.getHeight(), 8, 8, true, false, true, false); g.setColour (ch::glass); g.fillPath (bg); }
+    const bool isOn = pv (proc, "eqOn") > 0.5f;
+    drawText (g, "EQ", F.raj (15, 3), ch::ink, { 14, 9, 40, 22 });
+    ch::steel (g, closeBox(), false);
+    drawText (g, String::fromUTF8 ("\xe2\x9c\x95"), F.raj (13), Colour (0xffaeb5bd), closeBox(), Justification::centred);
+    // the readout: the point under the mouse (or being moved)
+    const int shown = drag >= 0 ? drag : hover;
+    if (shown >= 0)
+    {
+        const float gdb = pv (proc, eqGId[shown]);
+        String t = String (eqName[shown]) + "   " + fmtHz (pv (proc, eqFId[shown])) + " Hz   " + (gdb >= 0 ? "+" : String::fromUTF8 ("\xe2\x88\x92")) + String (std::abs (gdb), 1) + " dB";
+        if (shown == 1 || shown == 2) t << "   Q " << String (pv (proc, eqQId[shown]), 2);
+        drawText (g, t, F.monoF (11), ch::accent, { 206, 9, (float) getWidth() - 206 - 48, 22 }, Justification::centredRight);
+    }
+    else drawText (g, pv (proc, "eqPost") > 0.5f ? "ON THE DISTORTED SOUND" : "INTO THE DISTORTION, THE DRY UNTOUCHED", F.monoF (10), ch::faint,
+                   { 206, 9, (float) getWidth() - 206 - 48, 22 }, Justification::centredRight);
+
+    // the grid
+    const auto a = area();
+    g.setColour (Colour (0xff0b0d10)); g.fillRect (a.expanded (2));
+    g.setColour (ch::grid);
+    for (float hz : { 50.0f, 100.0f, 200.0f, 500.0f, 1000.0f, 2000.0f, 5000.0f, 10000.0f }) g.drawVerticalLine (roundToInt (xOf (hz)), a.getY(), a.getBottom());
+    for (float db : { -12.0f, -6.0f, 6.0f, 12.0f }) g.drawHorizontalLine (roundToInt (yOf (db)), a.getX(), a.getRight());
+    g.setColour (Colour (0xff2a2f36)); g.drawHorizontalLine (roundToInt (yOf (0)), a.getX(), a.getRight());
+    g.drawRect (a.expanded (2), 1.0f);
+    for (float hz : { 100.0f, 1000.0f, 10000.0f }) drawText (g, fmtHz (hz), F.monoF (9), ch::faint, { xOf (hz) + 3, a.getBottom() - 13, 40, 11 });
+    for (float db : { -12.0f, 12.0f }) drawText (g, (db > 0 ? "+" : String::fromUTF8 ("\xe2\x88\x92")) + String (roundToInt (std::abs (db))), F.monoF (9), ch::faint, { a.getX() + 3, yOf (db) - 12, 30, 11 });
+
+    // the curve
+    const double fs = proc.getSampleRate() > 0 ? proc.getSampleRate() : 48000.0;
+    std::array<float, 4> Fr, G, Q { 0.7f, 1.0f, 1.0f, 0.7f };
+    for (int k = 0; k < 4; ++k) { Fr[(size_t) k] = pv (proc, eqFId[k]); G[(size_t) k] = pv (proc, eqGId[k]); if (k == 1 || k == 2) Q[(size_t) k] = pv (proc, eqQId[k]); }
+    Path line;
+    const int N = (int) a.getWidth();
+    for (int i = 0; i <= N; ++i)
+    {
+        const float x = a.getX() + i, hz = hzOf (x);
+        const float y = jlimit (a.getY(), a.getBottom(), yOf ((float) shr::Eq4::responseDb (fs, Fr, G, Q, hz)));
+        if (i == 0) line.startNewSubPath (x, y); else line.lineTo (x, y);
+    }
+    const Colour col = isOn ? ch::accent : ch::grey;
+    Path fill (line); fill.lineTo (a.getRight(), yOf (0)); fill.lineTo (a.getX(), yOf (0)); fill.closeSubPath();
+    g.setColour (col.withAlpha (isOn ? 0.16f : 0.06f)); g.fillPath (fill);
+    g.setColour (col.withAlpha (isOn ? 1.0f : 0.45f)); g.strokePath (line, PathStrokeType (2.0f));
+
+    // the points
+    for (int k = 0; k < 4; ++k)
+    {
+        const auto c = nodePos (k);
+        const bool hot = k == drag || k == hover;
+        const bool flat = std::abs (G[(size_t) k]) <= 0.05f;
+        const float rad = hot ? 9.0f : 7.5f;
+        g.setColour (Colours::black.withAlpha (0.6f)); g.fillEllipse (c.x - rad - 1, c.y - rad + 1, rad * 2 + 2, rad * 2 + 2);
+        g.setColour (flat ? Colour (0xff20252c) : col.withAlpha (isOn ? 1.0f : 0.5f)); g.fillEllipse (c.x - rad, c.y - rad, rad * 2, rad * 2);
+        g.setColour (hot ? ch::ink : col.withAlpha (0.8f)); g.drawEllipse (c.x - rad, c.y - rad, rad * 2, rad * 2, 1.2f);
+        drawText (g, eqTag[k], F.raj (11, 0), flat ? ch::soft : Colour (0xff0b0d10), { c.x - rad, c.y - rad, rad * 2, rad * 2 }, Justification::centred);
+    }
+    drawText (g, String::fromUTF8 ("DRAG A POINT \xc2\xb7 WHEEL: WIDTH \xc2\xb7 DOUBLE-CLICK: 0 dB"), F.monoF (10), ch::faint, { 14, 186, (float) getWidth() - 28, 14 }, Justification::centredRight);
+}
+
+void EqEditor::mouseDown (const MouseEvent& e)
+{
+    if (closeBox().contains (e.position)) { if (onClose) onClose(); return; }
+    drag = nodeAt (e.position);
+    if (drag < 0) return;
+    for (auto* id : { eqFId[drag], eqGId[drag] }) if (auto* prm = proc.apvts.getParameter (id)) prm->beginChangeGesture();
+    repaint();
+}
+
+void EqEditor::mouseDrag (const MouseEvent& e)
+{
+    if (drag < 0) return;
+    if (auto* prm = proc.apvts.getParameter (eqFId[drag])) prm->setValueNotifyingHost (prm->convertTo0to1 (hzOf (e.position.x)));
+    if (auto* prm = proc.apvts.getParameter (eqGId[drag]))
+    {
+        float db = dbOf (e.position.y);
+        if (std::abs (db) < 0.4f) db = 0.0f;                                   // a small catch at 0 dB
+        prm->setValueNotifyingHost (prm->convertTo0to1 (db));
+    }
+    repaint();
+}
+
+void EqEditor::mouseUp (const MouseEvent&)
+{
+    if (drag < 0) return;
+    for (auto* id : { eqFId[drag], eqGId[drag] }) if (auto* prm = proc.apvts.getParameter (id)) prm->endChangeGesture();
+    drag = -1; repaint();
+}
+
+void EqEditor::mouseMove (const MouseEvent& e)
+{
+    const int h = nodeAt (e.position);
+    if (h != hover) { hover = h; repaint(); }
+    setMouseCursor (h >= 0 ? MouseCursor::DraggingHandCursor : closeBox().contains (e.position) ? MouseCursor::PointingHandCursor : MouseCursor::NormalCursor);
+}
+
+void EqEditor::mouseDoubleClick (const MouseEvent& e)
+{
+    const int k = nodeAt (e.position);
+    if (k >= 0) { setPv (proc, eqGId[k], 0.0f); repaint(); }
+}
+
+void EqEditor::mouseWheelMove (const MouseEvent& e, const MouseWheelDetails& w)
+{
+    const int k = nodeAt (e.position);
+    if (k != 1 && k != 2) return;
+    if (auto* prm = proc.apvts.getParameter (eqQId[k]))
+    {
+        const float q = jlimit (0.2f, 12.0f, prm->convertFrom0to1 (prm->getValue()) * std::pow (1.25f, (w.deltaY > 0 ? 1.0f : -1.0f) * (w.isReversed ? -1.0f : 1.0f)));
+        prm->beginChangeGesture(); prm->setValueNotifyingHost (prm->convertTo0to1 (q)); prm->endChangeGesture();
+    }
+    repaint();
 }
 
 void LfoEditor::paint (Graphics& g)
@@ -2859,7 +3034,7 @@ void HelpOverlay::paint (Graphics& g)
     const B blocks[] = {
         { 40, 36, "SHEAR BY", "SHEAR cuts the sound into slices and distorts each one its own way. BAND: by frequency (drag the cuts on the display). "
                               "TEXTURE: the tones, the noise (fizz, breath) and the attacks, pulled apart. POLARITY: the upper and lower halves of the wave. "
-                              "TIME: the first milliseconds of each hit, its body and its tail (drag the cuts). MID/SIDE: the centre and the width. SLICES sets how many." },
+                              "TIME: the first milliseconds of each hit, its body and its tail (drag the cuts). MID/SIDE: the centre and the width. SLICES sets how many. EQ opens a four-point EQ over the display: PRE boosts what goes into the distortion (the dry stays), POST shapes the result." },
         { 40, 176, "A SLICE", "Click the type for the list. ANALOG: five circuits with memory (tape, transformer, germanium, two tubes); CHARACTER makes them darker or brighter. "
                              "SHAPE: 35 wave shapers in six groups, and DRAW (your own curve: click it to edit; MIRROR makes it symmetric); CHARACTER changes the curve (its name says how). SPECTRAL: six effects on the sound's spectrum; they add a little latency. MOD: FM, AM, RM, PD (see CARRIER). "
                              "DRIVE pushes the slice into the type; its level is kept, so DRIVE changes the colour, not the volume. BIAS makes the curve lopsided (more even harmonics). "
@@ -2867,14 +3042,14 @@ void HelpOverlay::paint (Graphics& g)
         { 40, 356, "SCOPE", "One cycle of a sine through the slice's type, the dashed line is the clean cycle. The thin warm line along the middle is your sound, live, through the same curve. "
                             "FULL shows one cycle of what comes out." },
         { 40, 456, "LFO / ENV / MACRO", "Modulation sources: four LFOs, two envelope followers (ENV: the input's or the sidechain's loudness; ATTACK, RELEASE, GAIN) and four MACRO knobs. Four LFOs. Drag a tab (or a macro's handle) onto any knob (or a cut on the display, or a slice's LEVEL): a ring shows how far it moves it; drag the ring to change that, right-click the knob to change or remove it. Click a tab to edit its shape over the display: presets (incl. shark fins and 11 random ones), points, bends, grid. BEATS or HZ; FREE, SYNC (to the song), RETRIG (on hits and MIDI notes), ONE (runs once: an envelope)." },
-        { 620, 36, "FILTER", "Twelve filters. CLASSIC: CLASSIC (LP to BP to HP), LADDER (12 to 24 dB), NOTCH to PEAK. CHARACTER: VOWEL (A E I O U), SCREAM, SHEAR (two peaks that split apart). TONAL: COMB, PHASER, FLANGER, DIFFUSER, REVERB, RING. MORPH moves through each one. "
+        { 620, 36, "FILTER", "Thirteen filters. CLASSIC: CLASSIC (LP to BP to HP), LADDER (12 to 24 dB), NOTCH to PEAK, REJECT (a band taken out, a peak on each edge: MORPH spreads them apart, RES makes them higher). CHARACTER: VOWEL (A E I O U), SCREAM, SHEAR (two peaks that split apart). TONAL: COMB, PHASER, FLANGER, DIFFUSER, REVERB, RING. MORPH moves through each one. "
                              "SPREAD moves left and right apart (in semitones). KEY snaps CUTOFF to the notes of the key. PRE filters before the distortion, POST after. "
                              "ON picks what it filters: everything, or one slice. MIX at 0 turns it off." },
         { 620, 196, "RESONATE / CARRIER", "A tuned ring the sound sets off, like a string. KEY: on the home note of the key (AUTO listens and finds it, or pick one). MIDI: on the last note you send to SHEAR. "
                                 "FREE HZ: anywhere. PITCH moves it by octaves (or Hz). FEEDBACK is how much ring, DECAY how long, TONE darker or brighter. "
                                 "THROUGH FILTER sends the ring through the FILTER on every pass. CARRIER (the second tab) is the wave the MOD slices use: from the sound's own pitch (TRACK), MIDI, the KEY, any Hz, or a SIDECHAIN (its pitch or its sound); OCT, SEMI, FINE, shape. Each MOD slice sets its DEPTH and RATIO. WHOLE SOUND: one more MOD on everything, PRE (before the split) or POST (after the slices)." },
         { 620, 376, "OUTPUT", "HEAT BAND: only the frequencies between the two ends are distorted; the lows and highs outside pass clean (great for keeping the sub). "
-                              "TILT: darker or brighter. DYNAMICS: more (+) or less (-) of the attacks. GLUE: one-knob bus compression that holds the distorted sound together (its value shows the squeeze). LEVEL MATCH keeps the loudness of the input. "
+                              "TILT: darker or brighter. DYNAMICS: more (+) or less (-) of the attacks. GLUE: holds the distorted sound together, as one bus compressor (BUS) or three bands squeezed from above and lifted from below (OTT); its value shows the squeeze. LEVEL MATCH keeps the loudness of the input. "
                               "CLIP catches peaks at -0.1 dBFS. DELTA plays only what SHEAR changes. 2x / 4x / 8x oversamples the ANALOG and SHAPE types." },
         { 620, 536, "CONTROLS", "Drag up/down. Double-click: default. Undo / redo: the arrows or Ctrl/Cmd + Z (+ Shift). The dice randomizes (slices, filter, LFOs or everything). Drag the window's corner to resize. A / B: two settings to compare." },
     };
@@ -2951,7 +3126,7 @@ ShearUI::ShearUI (ShearProcessor& p)
       undoB (p, "", 0, String::fromUTF8 ("\xe2\x86\xb6"), 16), redoB (p, "", 0, String::fromUTF8 ("\xe2\x86\xb7"), 16), dice (p, "", 0, String::fromUTF8 ("\xe2\x9a\x84"), 18),
       axisBtn { { p, "axis", 0, "BAND" }, { p, "axis", 1, "TEXTURE" }, { p, "axis", 2, "POLARITY" }, { p, "axis", 3, "TIME" }, { p, "axis", 4, "MID/SIDE" } },
       sliceBtn { { p, "slices", 1, "1", 14 }, { p, "slices", 2, "2", 14 }, { p, "slices", 3, "3", 14 }, { p, "slices", 4, "4", 14 } },
-      display (p), filter (p), resonate (p), output (p), move (p), lfoEditor (p)
+      display (p), filter (p), resonate (p), output (p), move (p), lfoEditor (p), eqEditor (p), eqB (p, "", 0, "EQ")
 {
     auto* bd = new Backdrop();
     bd->draw = [this] (Graphics& g) { drawBackdrop (g); };
@@ -2988,9 +3163,21 @@ ShearUI::ShearUI (ShearProcessor& p)
     }
     for (auto* c : std::initializer_list<Component*> { &filter, &resonate, &output, &move }) addAndMakeVisible (c);
     addChildComponent (lfoEditor);
+    addChildComponent (eqEditor);
+    addAndMakeVisible (eqB);
     addChildComponent (helpOverlay);
+    eqB.onOverride = [this] { return eqEditor.isVisible(); };
+    eqB.setTooltip ("EQ: boost or cut before the distortion (PRE) or after it (POST)");
+    eqB.onClick = [this]
+    {
+        const bool open = ! eqEditor.isVisible();
+        if (open && lfoEditor.isVisible()) { lfoEditor.setVisible (false); move.editorOpen = false; move.repaint(); }
+        eqEditor.setVisible (open); display.editorOpen = open; display.repaint();
+    };
+    eqEditor.onClose = [this] { eqEditor.setVisible (false); display.editorOpen = false; display.repaint(); eqB.repaint(); };
     auto openEditor = [this] (bool open)
     {
+        if (open && eqEditor.isVisible()) { eqEditor.setVisible (false); eqB.repaint(); }
         lfoEditor.setVisible (open); display.editorOpen = open; move.editorOpen = open;
         if (open) lfoEditor.editLfo();
         display.repaint(); move.repaint();
@@ -3043,6 +3230,7 @@ void ShearUI::openCurve (int slice)
 {
     move.showView (0);
     lfoEditor.editCurve (slice);
+    if (eqEditor.isVisible()) { eqEditor.setVisible (false); eqB.repaint(); }
     lfoEditor.setVisible (true); display.editorOpen = true; move.editorOpen = false;
     display.repaint(); move.repaint();
 }
@@ -3073,11 +3261,16 @@ void ShearUI::resized()
         b.setBounds (x, 85, w, 30); x += w + 4;
     }
     for (int i = 0; i < 4; ++i) sliceBtn[i].setBounds (860 - (4 - i) * 30 - (3 - i) * 2, 86, 30, 28);
+    {
+        const int ew = (int) textWidth (F.raj (14, 2), String ("EQ ON")) + 24;
+        eqB.setBounds (sliceBtn[0].getX() - 10 - (int) textWidth (F.raj (14, 4), "SLICES") - 4 - 22 - ew, 85, ew, 30);
+    }
     display.setBounds (20, 126, 840, 210);
     layoutSlices();
     output.setBounds (20, 642, 548, 198);
     move.setBounds (580, 642, 280, 198);
     lfoEditor.setBounds (20, 126, 560, 210);
+    eqEditor.setBounds (20, 126, 560, 210);
     filter.setBounds (876, 84, 304, 452);
     resonate.setBounds (876, 548, 304, 292);
 }
@@ -3124,6 +3317,7 @@ void ShearUI::timerCallback()
     display.tick(); display.repaint();
     move.repaint();
     if (lfoEditor.isVisible()) lfoEditor.tick();
+    eqB.setText (EqEditor::active (proc) ? String ("EQ ON") : String ("EQ"));
     // knobs with an LFO on them move every frame
     const int ms = proc.modSerial.load();
     for (auto* k : allKnobs) if (k->modulated || ms != shownModSerial) k->repaint();

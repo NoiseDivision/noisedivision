@@ -265,13 +265,13 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "shear", "name": "SHEAR", "title": "Shear", "kind": "Split distortion", "tagline": "Split distortion",
-    "version": "1.0.0", "badge": "New: replaces KRUSH, SHRAPNEL and FEVER",
+    "version": "1.1.0", "badge": "New: EQ, OTT glue and a REJECT filter",
     "accent": "#4aa8ff",
     "img": "shear.webp", "w": 2000, "h": 1433, "shape": "xwide",
     "alt": "SHEAR: a dark steel-blue interface with a display that cuts a bass into four frequency slices, a scope showing one cycle through the selected slice, four slice panels each with a distortion type, DRIVE, CHARACTER, BIAS and MIX knobs, a FILTER and RESONATE section on the right, and OUTPUT and LFO sections along the bottom",
-    "card": "Cuts the sound into slices, by frequency, texture, polarity, time or mid/side, and distorts each one its own way. 54 types, twelve filters, LFOs and FM.",
+    "card": "Cuts the sound into slices, by frequency, texture, polarity, time or mid/side, and distorts each one its own way. 54 types, thirteen filters, an EQ, LFOs and FM.",
     "tags": ["5 ways to split", "54 types", "FM · AM · RM · PD"],
-    "meta": "SHEAR, split distortion: a free VST3 and AU plugin for Windows and macOS. Cut the sound into up to four slices by frequency, texture (tones, noise, attacks), polarity, time (hit, body, tail) or mid/side, and give each slice its own distortion: 54 types from tape and tubes to folders, spectral effects, FM, AM, RM and phase distortion. Twelve filters, a tuned resonator, four LFOs, envelopes and macros.",
+    "meta": "SHEAR, split distortion: a free VST3 and AU plugin for Windows and macOS. Cut the sound into up to four slices by frequency, texture (tones, noise, attacks), polarity, time (hit, body, tail) or mid/side, and give each slice its own distortion: 54 types from tape and tubes to folders, spectral effects, FM, AM, RM and phase distortion. Thirteen filters, a PRE/POST EQ, OTT-style glue, a tuned resonator, four LFOs, envelopes and macros.",
     "pitch": "One distortion on the whole sound makes everything fight. SHEAR cuts the sound into up to four slices and distorts each one its own way: the sub clean, the body growling, the top folded. Or split the notes from the noise, the hit from the tail, the top of the wave from the bottom, the centre from the sides.",
     "gallery": [
         ("shear-band.webp", 1600, 1147, "BAND: four slices by frequency", "BASS · FM THEN FUZZ: a clean sub, FM on the low mids, WALL FUZZ above and TRI FOLD on the top. Drag the cuts on the display; the scope shows one cycle through the selected slice."),
@@ -286,16 +286,17 @@ PLUGINS = [
     ],
     "intro": [
         "SHEAR is a distortion that works on slices of the sound. It cuts the sound into up to four slices along one of five axes, gives each slice its own distortion, and adds them back together. BAND cuts by frequency, like a multiband distortion. TEXTURE pulls apart the notes, the noise and the attacks. POLARITY splits the upper and lower halves of the wave. TIME cuts every hit into its first milliseconds, its body and its tail. MID/SIDE splits the centre from the width.",
-        "Each slice picks one of 54 types: FEVER's five analog circuits, KRUSH's shapes and 35 more in six groups, SHRAPNEL's six spectral effects, FM, AM, ring modulation and phase distortion, two CYCLE types that reshape each cycle of a pitched sound, and a curve you draw yourself. DRIVE pushes the slice into its type and the slice keeps its level, so DRIVE changes the colour, not the volume. Around the slices: twelve filters, a tuned resonator, a whole-sound MOD, four LFOs, two envelope followers and four macros that can move almost any control.",
+        "Each slice picks one of 54 types: FEVER's five analog circuits, KRUSH's shapes and 35 more in six groups, SHRAPNEL's six spectral effects, FM, AM, ring modulation and phase distortion, two CYCLE types that reshape each cycle of a pitched sound, and a curve you draw yourself. DRIVE pushes the slice into its type and the slice keeps its level, so DRIVE changes the colour, not the volume. Around the slices: thirteen filters, a four-point EQ before or after the distortion, a tuned resonator, a whole-sound MOD, four LFOs, two envelope followers and four macros that can move almost any control.",
     ],
     "features": [
         "<b>Five ways to split</b>: BAND, TEXTURE, POLARITY, TIME and MID/SIDE, up to four slices",
         "<b>54 types per slice</b>: analog circuits, 35 wave shapers, spectral effects, FM · AM · RM · PD, CYCLE and DRAW",
-        "<b>Twelve filters</b>, from LADDER and VOWEL to COMB, DIFFUSER and REVERB, before or after the distortion, on everything or one slice",
+        "<b>Thirteen filters</b>, from LADDER, VOWEL and a peaked REJECT to COMB, DIFFUSER and REVERB, before or after the distortion, on everything or one slice",
+        "<b>EQ</b>: four points on a curve, PRE to push what gets distorted (the dry untouched) or POST to shape the result",
         "<b>RESONATE</b>: a tuned ring the sound sets off, on the key, a MIDI note or any pitch",
         "<b>Four LFOs, two envelopes, four macros</b>: drag a tab onto a knob, a cut or a slice's level",
-        "<b>HEAT BAND, GLUE, LEVEL MATCH and DELTA</b>: keep the sub clean, hold it together, judge the sound and not the volume",
-        "<b>104 factory presets</b> for bass, reese, 808, drums, vocals, pads, FX and the mix bus",
+        "<b>HEAT BAND, GLUE (BUS or OTT), LEVEL MATCH and DELTA</b>: keep the sub clean, hold it together or squeeze it from both sides, judge the sound and not the volume",
+        "<b>108 factory presets</b> for bass, reese, 808, drums, vocals, pads, FX and the mix bus",
     ],
     "uses": ["Bass, reese and 808", "Drums and drum bus", "Vocals and leads", "Sound design and FX", "Mix and master bus colour"],
     "latency": "From under 1 ms to about 43 ms at 48 kHz, depending on the split and the types (TEXTURE and the SPECTRAL types are the slowest). Compensated by your DAW; LOW latency oversampling is the quickest",
@@ -433,11 +434,11 @@ PLUGINS = [
             ("S · M · •••", "", "S solos the slice, M mutes it. The ••• menu copies and pastes its settings, copies them to other slices, swaps it with another, or resets it to CLEAN."),
         ]),
         ("Filter", [
-            ("Type", "12 filters · default VOWEL", "CLASSIC (low-pass to band-pass to high-pass), LADDER (12 to 24 dB), NOTCH › PEAK, VOWEL (A E I O U), SCREAM, SHEAR (two peaks that split apart), COMB, PHASER, FLANGER, DIFFUSER, REVERB and RING."),
+            ("Type", "13 filters · default VOWEL", "CLASSIC (low-pass to band-pass to high-pass), LADDER (12 to 24 dB), NOTCH › PEAK, REJECT (a band cut out with a resonant peak on each edge: MORPH spreads them apart, RES makes them higher), VOWEL (A E I O U), SCREAM, SHEAR (two peaks that split apart), COMB, PHASER, FLANGER, DIFFUSER, REVERB and RING."),
             ("PRE · POST", "default POST", "Filter before the distortion (shapes what gets distorted) or after it (shapes what comes out)."),
             ("ON", "ALL · 1 – 4 · default ALL", "Filter everything, or one slice only (a talking body over a clean sub)."),
             ("CUTOFF", "20 Hz – 20 kHz · HZ or KEY", "Where the filter sits. KEY snaps it to the notes of the key."),
-            ("MORPH", "0 – 100%", "Moves through each filter: the vowels, LP to HP, notch to peak, the number of stages, the room size."),
+            ("MORPH", "0 – 100%", "Moves through each filter: the vowels, LP to HP, notch to peak, REJECT's width, the number of stages, the room size."),
             ("SPREAD", "−24 – +24 semitones", "Moves the left and right filters apart, for width."),
             ("RES · DRIVE · MIX", "RES 0 – 100% · DRIVE 0 – 24 dB · MIX 0 – 100%", "Resonance, drive into the filter, and how much of it you hear. MIX at 0 turns the filter off."),
         ]),
@@ -459,11 +460,16 @@ PLUGINS = [
             ("ENV 1 – 2", "INPUT or SIDECHAIN · ATTACK 0.1 – 200 ms · RELEASE 5 – 2000 ms · GAIN", "Follows the loudness of the input or the sidechain, to move a control with the sound (or duck it with a kick)."),
             ("MACRO 1 – 4", "0 – 100%", "One knob that moves many controls at once, each by its own amount. Automate the macro."),
         ]),
+        ("EQ", [
+            ("EQ", "the button next to SLICES", "Opens a four-point EQ over the display: a low shelf, two bells and a high shelf, ±18 dB each. Drag a point for frequency and gain, the wheel on a bell for its width, double-click for 0 dB. The button reads EQ ON while it is doing something."),
+            ("PRE · POST", "default PRE", "PRE boosts or cuts what goes into the distortion, so you choose what it bites on; the dry sound stays as it is. POST shapes the distorted sound, before GLUE."),
+            ("ON", "On / Off · default On", "The EQ in or out; its points stay."),
+        ]),
         ("Output", [
             ("HEAT BAND", "20 Hz – 20 kHz · default full range", "Only the frequencies between the two ends are distorted; outside it the sound passes clean. Great for keeping the sub and the air."),
             ("TILT", "−100 – +100%", "Darker or brighter after the slices."),
             ("DYNAMICS", "−100 – +100%", "More (+) or fewer (−) of the attacks."),
-            ("GLUE", "0 – 100%", "One-knob bus compression that holds the distorted sound together; the value shows how much it squeezes."),
+            ("GLUE", "0 – 100% · BUS or OTT", "Holds the distorted sound together. BUS: one bus compressor, the value shows how much it squeezes. OTT: three bands (88 Hz, 2.5 kHz), loud parts pulled down and quiet parts lifted up (at most +24 dB, never the silence); GLUE is how deep, the value shows the cut and the lift."),
             ("MIX · OUTPUT", "0 – 100% · −24 – +12 dB", "Blend with the dry sound (kept in time) and the final level."),
             ("LEVEL MATCH · CLIP", "On / Off · both on by default", "LEVEL MATCH keeps the loudness of the input, so you judge the sound and not the volume. CLIP catches peaks at −0.1 dBFS."),
         ]),
@@ -582,6 +588,10 @@ PLUGINS = [
         ("MASTER · TAPE AND AIR", "Tape on the body, soft clip on the top"),
         ("MASTER · KISS", "A touch of tape, the low end clean"),
         ("MASTER · GLUED BUS", "Warm tape and glue that pulls the mix together"),
+        ("BASS · OTT GRIT", "Triode and fuzz over a clean sub, squeezed hard from both sides by OTT"),
+        ("DRUMS · OTT SMASH", "Tube and saturation, then OTT: the room and the tails come right up"),
+        ("VOCAL · BITE BOOST", "The EQ pushes 2.5 kHz into the drive, so only the bite breaks up; REJECT takes the mud out after"),
+        ("FX · CARVED FUZZ", "Gated fuzz with a hole cut through its middle, the top tamed after"),
     ],
     "preset_dir": "SHEAR",
     "presets_save": "Open the preset list and choose <b>Save preset…</b> at the bottom to store the current settings, slices, LFOs, routes and curves as a preset; <b>Delete</b> removes one of your own.",
@@ -2625,12 +2635,12 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "hazmat", "name": "HAZMAT", "title": "Hazmat", "kind": "Drum bus enhancer", "tagline": "Handle your drums with care",
-    "version": "1.0.0",
-    "badge": "New plugin",
+    "version": "1.1.0",
+    "badge": "New: PUNCH fattens the low end",
     "accent": "#fff200",
     "img": "hazmat.webp", "w": 2200, "h": 1393, "shape": "xwide",
     "alt": "HAZMAT: a black hazard-themed drum plugin with the name in yellow tape letters and yellow and black warning stripes. MODE tabs BUS, KICK, SNARE, HATS and TOMS; a CORE panel with PUNCH, CRISP and AIR knobs, GLUE, BOOM with its key E1 41 Hz, DECAY and DARKNESS, and KICK, SNARE and HATS balance faders; a waveform screen with the input in grey and the processed drums in yellow, K and H tags on the hits and a red clip mark; COMP and DIST parallel panels with blends; four macro cards named SMASH, SNAP, GRIT and THROW; and an OUTPUT panel with CLIP, MIX and meters",
-    "card": "Punch, crisp top and air for a drum bus, with zero latency. It hears the kick, snare and hats apart, maps each drum's parts, and shapes them only while that drum hits.",
+    "card": "A fatter low end, a crisp top and air for a drum bus, with zero latency. It hears the kick, snare and hats apart, maps each drum's parts, and shapes them only while that drum hits.",
     "tags": ["Drum bus", "Zero latency", "Kit map"],
     "meta": "HAZMAT, a free zero-latency drum bus enhancer (VST3, AU and standalone) for Windows and macOS: PUNCH, CRISP and a dynamic AIR per drum, a KIT MAP that finds each drum's parts and shapes them only while that drum hits, per-drum level, attack and sustain, ghost notes and rims, BOOM, glue, and parallel compression and distortion with four macros.",
     "pitch": "One plugin for the drum bus. HAZMAT hears the kick, the snare and the hats apart, so PUNCH, CRISP and AIR go where each drum needs them, with zero latency. Its KIT MAP finds every drum's parts (the kick's body and box, the snare's ring and crack, the hats' air) and lets you turn each one up or down only while that drum hits. Then BOOM, glue, and parallel compression and distortion finish the kit.",
@@ -2642,7 +2652,7 @@ PLUGINS = [
         ("hazmat-toms.webp", 1600, 1013, "TOMS", "BODY, STICK and TAIL."),
     ],
     "intro": [
-        "HAZMAT is built around a detector for each drum. In BUS mode the kit is split in three, and the kick, the snare and the hats each get their own: PUNCH lifts the front of every hit, CRISP brings out the top of the hits and adds new harmonics up high, and AIR lifts the very top, most where it is missing. BALANCE decides how much each drum gets. Everything runs with no look-ahead, so the drums never move in time.",
+        "HAZMAT is built around a detector for each drum. In BUS mode the kit is split in three, and the kick, the snare and the hats each get their own: PUNCH fattens the low end (the kick's body and tail held up and saturated, the top left clean), CRISP brings out the top of the hits and adds new harmonics up high, and AIR lifts the very top, most where it is missing. BALANCE decides how much each drum gets. Everything runs with no look-ahead, so the drums never move in time.",
         "Press SCAN in the <b>KIT MAP</b> and play the drums: HAZMAT finds each drum's parts and shows them as curves and lanes. Drag a part to turn it up or down: the kick's box, the snare's ring, the hats' air. A part only moves while its own drum hits, so cutting the snare's ring leaves the kick alone. The same page sets each drum's level, attack and sustain. Around it: GLUE, a tuned BOOM, parallel COMP and DIST, a clipper and four macros.",
     ],
     "features": [
@@ -2658,7 +2668,7 @@ PLUGINS = [
     "latency": "Zero. With DIST oversampling: about 1 ms at 2x and 1.3 ms at 4x, reported to your DAW",
     "quick": [
         "Put HAZMAT on the drum bus with <b>MODE</b> on <b>BUS</b> (or on one drum with its own mode).",
-        "Turn up <b>PUNCH</b> for the hits, <b>CRISP</b> for their edge and <b>AIR</b> for the top. Everything starts at zero.",
+        "Turn up <b>PUNCH</b> for a fatter low end, <b>CRISP</b> for their edge and <b>AIR</b> for the top. Everything starts at zero.",
         "Set <b>BALANCE</b>: how much the kick, the snare and the hats each get.",
         "Open <b>KIT MAP</b>, press <b>SCAN</b> and play a few bars. Drag the parts you want more or less of.",
         "Add <b>GLUE</b>, a little <b>BOOM</b> under the kick, and some parallel <b>COMP</b> or <b>DIST</b> with their blends.",
@@ -2668,7 +2678,7 @@ PLUGINS = [
     "workflow_lead": "From a flat kit to one that hits, without touching each track.",
     "workflow": [
         "<b>Load BUS · FRONT ROW</b>, or start from <b>Default</b> (everything at zero).",
-        "<b>Shape the hits</b>: PUNCH 3 to 6 dB, CRISP 2 to 4 dB, AIR 20 to 50 %. BALANCE: more for the snare, less for the hats if they get harsh.",
+        "<b>Shape the hits</b>: PUNCH 25 to 60 %, CRISP 2 to 4 dB, AIR 20 to 50 %. BALANCE: more for the snare, less for the hats if they get harsh.",
         "<b>Scan the kit</b>: KIT MAP, SCAN, play the busiest part of the song. Cut the kick's BOX a few dB, the snare's RING if it rings, lift the snare's CRACK.",
         "<b>Balance the drums</b> in DRUMS: kick LVL +2, hats LVL −2, kick SUS −4 for a tighter kick, snare ATK +3.",
         "<b>Add weight and grit</b>: BOOM 20 to 40 % tuned to the song's key, COMP BLEND 20 to 30 %, DIST BLEND 15 to 25 % with TUBE or TAPE.",
@@ -2679,7 +2689,7 @@ PLUGINS = [
         ("Presets", "Click for the list; the arrows step through."),
         ("A / B", "Two settings to compare."),
         ("?", "Help: what each part does."),
-        ("PUNCH", "Lifts the front of each hit."),
+        ("PUNCH", "Fattens the low end: the kick's body and tail held up and saturated."),
         ("CRISP", "The top of the hits, plus new harmonics."),
         ("AIR", "A dynamic top-end lift."),
         ("GLUE", "Gentle bus compression."),
@@ -2738,7 +2748,7 @@ PLUGINS = [
     ],
     "controls": [
         ("Core", [
-            ("PUNCH", "0 – 12 dB · default 0", "Lifts the front of each hit. In BUS, per drum by BALANCE."),
+            ("PUNCH", "0 – 100% · default 0", "Fattens the low end, the Sausage Fattener kind kept to the lows: the body and tail are held up to the hit's peak and saturated, for weight and low harmonics, while the peak itself barely moves. In BUS the kick's band gets it in full and the snare's band a lighter share (each by BALANCE); the top band is never touched. In the drum modes it works up to about 2.5 × BODY Hz."),
             ("CRISP", "0 – 12 dB · default 0", "Brings out the top of the hits and adds new harmonics up high."),
             ("AIR", "0 – 100% · default 0%", "A dynamic lift of the very top (from about 3.5 and 9 kHz). Quiet tails and dull hits get up to about +10 dB, bright peaks only a few: it adds air where it is missing, not hiss."),
             ("GLUE", "0 – 100% · default 0%", "A gentle bus compressor that holds the kit together."),
@@ -2746,7 +2756,7 @@ PLUGINS = [
             ("HZ · KEY", "30 – 120 Hz · or C1 – B2 · default 50 Hz", "BOOM's note, in Hz or as the song's key note (E1 is 41 Hz). Switching carries the setting over."),
             ("DECAY", "50 – 1500 ms · default 300 ms", "How long BOOM rings."),
             ("DARKNESS", "−100 – +100% · default 0", "Tilts the tone: right darker, left brighter."),
-            ("BALANCE", "−100 – +100% each · default 0", "BUS: KICK, SNARE and HATS: how much of PUNCH and CRISP each drum gets."),
+            ("BALANCE", "−100 – +100% each · default 0", "BUS: KICK, SNARE and HATS: how much of PUNCH (fat) and CRISP each drum gets."),
             ("BODY · CLICK · TAIL", "drum modes", "BODY Hz (where the weight sits), CLICK Hz (CRACK, SIZZLE or STICK: where the edge starts) and TAIL (−12 to +12 dB: a longer or shorter ring). Picking a mode sets good starting points."),
         ]),
         ("Kit map", [
@@ -3529,7 +3539,7 @@ JOBS = [
     ]),
     ("Drums", "Drums that hit", "Build the hit, then make the whole bus slam.", "#fff200", [
         ("merge", "Layer up to 8 drum samples into one hit that doesn't fight itself."),
-        ("hazmat", "Punch, crisp top and air for a drum bus, with zero latency."),
+        ("hazmat", "A fatter low end, a crisp top and air for a drum bus, with zero latency."),
     ]),
     ("Low end", "Kick and bass, in sync", "Let the kick and the bass share the bottom instead of fighting over it.", "#3d9bff", [
         ("chainr", "Shape-based sidechain ducking: sync, MIDI, audio or a map of your drums."),

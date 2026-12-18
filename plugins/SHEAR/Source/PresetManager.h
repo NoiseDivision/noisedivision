@@ -503,6 +503,20 @@ public:
               { { "slices", 2 }, { "xo1", 150 }, { "type1", Clean }, { "type2", Tape }, { "drive2", 8 }, { "char2", 40 }, { "glue", 45 }, { "lvlMatch", 1 } } },
             { u ("DRUMS · SQUASHED ROOM"), "Hard glue on crushed tails: a pumping room",
               { { "os", 3 }, { "axis", Time }, { "slices", 2 }, { "type1", Tube }, { "drive1", 10 }, { "type2", GateFuzz }, { "drive2", 18 }, { "cutHit", 20 }, { "glue", 85 }, { "mix", 25 } } },
+            // 1.1: EQ, REJECT, GLUE OTT
+            { u ("BASS · OTT GRIT"), "Triode and fuzz over a clean sub, squeezed hard from both sides by OTT",
+              { { "slices", 3 }, { "xo1", 120 }, { "xo2", 1500 }, { "type1", Clean }, { "type2", Triode }, { "drive2", 10 }, { "char2", 45 },
+                { "type3", WallFuzz }, { "drive3", 8 }, { "level3", -3 }, { "eqB1G", 6 }, { "eqB1F", 900 }, { "eqB1Q", 1.2f },
+                { "glueMode", 1 }, { "glue", 55 } } },
+            { u ("DRUMS · OTT SMASH"), "Tube and saturation, then OTT: the room and the tails come right up",
+              { { "os", 3 }, { "slices", 2 }, { "xo1", 200 }, { "type1", Tube }, { "drive1", 8 }, { "type2", Saturate }, { "drive2", 10 },
+                { "glueMode", 1 }, { "glue", 75 }, { "mix", 60 } } },
+            { u ("VOCAL · BITE BOOST"), "The EQ pushes 2.5 kHz into the drive, so only the bite breaks up; REJECT takes the mud out after",
+              { { "slices", 1 }, { "type1", Overdrive }, { "drive1", 9 }, { "char1", 40 }, { "eqB2G", 10 }, { "eqB2F", 2500 }, { "eqB2Q", 1.4f },
+                { "eqLoG", -6 }, { "eqLoF", 150 }, { "fType", FReject }, { "fPost", 1 }, { "cutoff", 350 }, { "morph", 20 }, { "res", 15 }, { "fMix", 100 }, { "mix", 55 } } },
+            { u ("FX · CARVED FUZZ"), "Gated fuzz with a hole cut through its middle, the top tamed after",
+              { { "slices", 1 }, { "type1", GateFuzz }, { "drive1", 16 }, { "fType", FReject }, { "fPost", 1 }, { "cutoff", 1200 }, { "morph", 45 }, { "res", 70 },
+                { "fMix", 100 }, { "eqPost", 1 }, { "eqHiG", -5 }, { "eqHiF", 6000 }, { "eqLoG", 4 }, { "eqLoF", 120 }, { "glue", 30 } } },
         };
         return f;
     }

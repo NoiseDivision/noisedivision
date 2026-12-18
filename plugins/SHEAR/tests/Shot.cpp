@@ -135,6 +135,18 @@ int main (int argc, char** argv)
             shot ("draw.png");
             panel->onEditor (false);
             p.presets->load (juce::String::fromUTF8 ("MIX \xc2\xb7 WIDE DIRT")); shot ("midside.png");
+            // 1.1: the EQ open (PRE, a low boost and a bell), REJECT in the filter, GLUE in OTT
+            p.presets->load (juce::String::fromUTF8 ("BASS \xc2\xb7 NEURO RIP")); p.setSelectedSlice (2);
+            set ("eqLoG", 6); set ("eqLoF", 90); set ("eqB1G", 9); set ("eqB1F", 1800); set ("eqB1Q", 1.6f); set ("eqB2G", -5); set ("eqB2F", 5000);
+            set ("fType", (float) shr::FReject); set ("cutoff", 900); set ("morph", 40); set ("res", 75); set ("fMix", 100);
+            set ("glueMode", 1); set ("glue", 60);
+            EqEditor* eqe = nullptr;
+            std::function<void (juce::Component&)> findE = [&] (juce::Component& c) { for (auto* ch : c.getChildren()) { if (auto* e = dynamic_cast<EqEditor*> (ch)) eqe = e; findE (*ch); } };
+            findE (*ed);
+            if (eqe != nullptr) { eqe->setVisible (true); eqe->toFront (false); }
+            shot ("eq_reject_ott.png");
+            set ("morph", 15); set ("res", 100); shot ("reject_narrow.png"); set ("morph", 75); set ("res", 40); shot ("reject_wide.png");
+            if (eqe != nullptr) eqe->setVisible (false);
         }
     }
     // website: presets at 2x (hero and gallery)

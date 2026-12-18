@@ -8,7 +8,7 @@ It runs with zero latency (unless you switch on DIST oversampling), so the drums
   - **BUS** is for the whole kit. The kit is split in three: kick, snare and hats each get their own hit detector.
   - **KICK / SNARE / HATS / TOMS** are for a single drum.
 - **CORE**
-  - **PUNCH** lifts the start of each hit.
+  - **PUNCH** fattens the low end, like a Sausage Fattener kept to the lows (100 % here is about 50 % there). The kick's body and tail are held up to its peak and saturated, for weight and low harmonics. The peak itself barely moves. The snare's band gets a lighter share and the top band is never touched, so the highs stay clean. In the drum modes it works up to about 2.5 × BODY Hz. The **FAT** readout under the screen shows the biggest lift.
   - **CRISP** lifts the top of the hits and adds new harmonics up high.
   - **AIR** is a dynamic top-end lift: quiet tails and dull hits get the most air, bright peaks the least.
   - **GLUE** is a gentle bus compressor.

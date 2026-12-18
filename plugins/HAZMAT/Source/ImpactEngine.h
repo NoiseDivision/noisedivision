@@ -5,14 +5,18 @@
 // CORE
 //   BUS mode : the drums are split in three (LR4 crossovers at 150 Hz and 4.5 kHz; the bands sum back flat).
 //              Each band has its own transient detector, tuned for the drum that lives there:
-//                low  = kick  : PUNCH  x KICK balance
-//                mid  = snare : PUNCH  x SNARE balance
+//                low  = kick  : PUNCH (FAT) x KICK balance
+//                mid  = snare : PUNCH (FAT, lighter) x SNARE balance
 //                high = hats  : CRISP  x HATS balance
 //              CRISP also adds an exciter (new harmonics above ~5 kHz), mostly on the hits.
 //   drum modes (KICK SNARE HATS TOMS): one full-band detector tuned for that drum.
-//                PUNCH   : level of each hit, plus a dynamic bell at BODY Hz on the hit
+//                PUNCH   : FAT on the low end (below ~2.5 x BODY Hz)
 //                CRISP   : the hit's top end from CLICK Hz up, boosted and excited on the hit
 //                TAIL    : level of the part after the hit (sustain), + or -
+//   FAT (PUNCH): the low end held up and saturated, the Sausage Fattener kind but kept to the lows. Per band: a
+//              compressor whose threshold follows the band's own hit peak (so it acts the same at any level) and
+//              lifts the body and tail back to the peak, then a tanh saturator scaled to the same peak (low
+//              harmonics, peaks kept). The top band is never touched.
 //   GLUE     : a gentle bus compressor (2:1 to 4:1, 10 ms / 150 ms), with half of its gain reduction made up
 //   DARKNESS : a tilt; + darker (high shelf down, a touch of low end up), - brighter
 // PARALLEL (fed from the core's output, added back on top of it)
@@ -155,6 +159,31 @@ struct Detector
     }
 };
 
+// FAT: hold the band up to its own hit peak and saturate it there (stereo linked). amount 0..1 (1 = about the Sausage Fattener at 50 %)
+struct Fatten
+{
+    double env = 0, P = 1e-5, aE = 0.98, rE = 0.999, rP = 0.9999;
+    void prepare (double fs) { aE = std::exp (-1.0 / (0.001 * fs)); rE = std::exp (-1.0 / (0.060 * fs)); rP = std::exp (-1.0 / (1.5 * fs)); reset(); }
+    void reset() { env = 0; P = 1e-5; }
+    // v: the band, both sides, in place. Returns the lift on this sample (dB), for the meter
+    inline double process (double* v, int nc, double amount)
+    {
+        const double a = nc > 1 ? std::max (std::abs (v[0]), std::abs (v[1])) : std::abs (v[0]);
+        P = a > P ? a : std::max (rP * P, 1e-5);                       // the hit's peak, slowly let go
+        env = a > env ? aE * env + (1 - aE) * a : rE * env + (1 - rE) * a;
+        if (amount < 1e-4) return 0;
+        const double T = 16.0 * amount, R = 1.0 + 2.0 * amount, mk = T * (1.0 - 1.0 / R), d = 2.5 * amount, td = std::tanh (d);
+        const double rel = gainToDb (std::max (env, 1e-9) / P);         // 0 at the peak, negative below it
+        const double over = rel + T;
+        const double gDb = mk - (over > 0 ? over * (1.0 - 1.0 / R) : 0.0);
+        const double w = std::clamp ((rel + 66.0) / 12.0, 0.0, 1.0);    // deep below the hits (silence, noise): left alone
+        const double g = dbToGain (gDb) / P;
+        for (int c = 0; c < nc; ++c) { const double y = P * std::tanh (d * v[c] * g) / td; v[c] += w * (y - v[c]); }
+        const double u = std::min (1.0, std::max (env, 1e-9) / P * dbToGain (gDb));
+        return w * (gDb + gainToDb ((std::tanh (d * u) / td) / u));
+    }
+};
+
 // smooth one-pole for gains
 struct Smooth { double v = 0, a = 0.99; void set (double fs, double ms) { a = std::exp (-1.0 / (ms * 1e-3 * fs)); } inline double run (double t) { v = a * v + (1 - a) * t; return v; } };
 
@@ -204,6 +233,7 @@ public:
         airEnvH = airEnvM = 0;
         airAtt = std::exp (-1.0 / (0.001 * fs)); airRel = std::exp (-1.0 / (0.040 * fs));
         for (auto& d : det) d.reset();
+        for (auto& f : fat) f.prepare (fs);
         tuneDetectors (modeBus);
         lastMode = -1;
         colLen = std::max (1, (int) std::lround (fs * 0.009));
@@ -235,7 +265,7 @@ public:
     {
         const int nc = std::min (numCh, 2);
         if (nc <= 0 || n <= 0) return;
-        if (s.mode != lastMode) { tuneDetectors (s.mode); lastMode = s.mode; }
+        if (s.mode != lastMode) { tuneDetectors (s.mode); lastMode = s.mode; for (auto& f : fat) f.reset(); }
         curOs = std::clamp (s.dirtOs, 0, 2);
         if (curOs != lastOs)
         {
@@ -328,8 +358,12 @@ private:
                 const double snAtk = (s.atkDb[1] * sw1 + s.atkDb[3] * sw3 + s.atkDb[4] * sw4) / swSum * snOn;
                 const double snSus = (s.susDb[1] * sw1 + s.susDb[3] * sw3 + s.susDb[4] * sw4) / swSum * snOn;
                 const double hOn = std::sqrt (act[2]);
-                const double gl = gSm[0].run (punch * wK * det[0].att + (s.atkDb[0] * det[0].att + s.susDb[0] * det[0].sus) * kOn);
-                const double gm = gSm[1].run (punch * wS * det[1].att * gpSm.run (snKind == 4 ? s.ghostPunch : 1.0) + snAtk * det[1].att + snSus * det[1].sus);
+                const double gl = gSm[0].run ((s.atkDb[0] * det[0].att + s.susDb[0] * det[0].sus) * kOn);
+                const double gm = gSm[1].run (snAtk * det[1].att + snSus * det[1].sus);
+                // FAT: the kick's band in full, the snare's band lighter (ghosts by GHOST PUNCH); the top band never
+                const double fatK = std::min (1.0, punch / 12.0 * wK), fatS = std::min (1.0, 0.4 * punch / 12.0 * wS * gpSm.run (snKind == 4 ? s.ghostPunch : 1.0));
+                const double liftK = fat[0].process (lo, nc, fatK), liftS = fat[1].process (mid, nc, fatS);
+                maxGain = std::max (maxGain, std::max (liftK, liftS));
                 // LEVELS: each drum's level while it hits, in the band it lives in (the snare's wires reach into the top band)
                 const double snFam = s.drumDb[1] * act[1] + s.drumDb[3] * act[3] + s.ghostDb * act[4];
                 const double gLo = dbToGain (s.drumDb[0] * act[0]), gMid = dbToGain (snFam), gHi = dbToGain (s.drumDb[2] * act[2] + 0.7 * snFam);
@@ -379,20 +413,23 @@ private:
                     sus = (s.susDb[1] * w1 + s.susDb[3] * w3 + s.susDb[4] * w4) / ws;
                 }
                 else { const int d = s.mode == modeKick ? 0 : s.mode == modeHats ? 2 : 5; atk = s.atkDb[d]; sus = s.susDb[d]; }
-                const double g = gSm[0].run (punch * 0.6 * a * gp + s.tailDb * su + atk * a + sus * su) + lvl;
-                const double body = gSm[1].run (punch / 12.0 * a * gp);
+                const double g = gSm[0].run (s.tailDb * su + atk * a + sus * su) + lvl;
                 const double top = gSm[2].run (crisp * a);
-                maxGain = std::max (maxGain, punch * 0.6 * a + punch * 0.5 * a); maxTop = std::max (maxTop, top);
+                maxTop = std::max (maxTop, top);
                 const double G = dbToGain (g), Gt = dbToGain (top) - 1;
+                // FAT on the drum's low end: split at ~2.5 x BODY Hz (the dry goes through the same split, so MIX never combs)
+                double flo[2] = { 0, 0 }, fhi[2] = { 0, 0 };
+                for (int c = 0; c < nc; ++c) ch[c].fx.split (x[c], flo[c], fhi[c]);
+                for (int c = 0; c < nc; ++c) dryA[c] = flo[c] + fhi[c];
+                maxGain = std::max (maxGain, fat[0].process (flo, nc, std::min (1.0, punch / 12.0 * gp)));
                 for (int c = 0; c < nc; ++c)
                 {
                     auto& C = ch[c];
-                    const double b = C.body.process (x[c]);
-                    const double hp = C.click2.process (C.click1.process (x[c]));
+                    const double xs = flo[c] + fhi[c];
+                    const double hp = C.click2.process (C.click1.process (dryA[c]));
                     double e = std::tanh (hp * 5.0) * 0.2;
                     e = C.exHp2.process (e);
-                    core[c] = (x[c] + b * body * 2.0 + hp * Gt) * G + e * exAmt * (0.3 + 0.7 * a) * 2.0;
-                    dryA[c] = x[c];
+                    core[c] = (xs + hp * Gt) * G + e * exAmt * (0.3 + 0.7 * a) * 2.0;
                 }
             }
 
@@ -660,6 +697,7 @@ private:
     struct Chan
     {
         LR4 x1, x2, ap;
+        LR4 fx;                                   // drum modes: FAT's split
         Biquad partBp[12];
         Biquad exHp1, exHp2, detF, body, click1, click2, darkLo, darkHi, tapeLp, dc, toneLo, toneHi, retHp, retLp;
         int holdN = 0; double held = 0;
@@ -677,6 +715,7 @@ private:
     }
     std::array<Chan, 2> ch;
     std::array<Detector, 3> det;
+    std::array<Fatten, 2> fat;
     std::array<Smooth, 3> gSm;
     double fs = 48000;
     int lastMode = -1;
@@ -815,6 +854,7 @@ private:
             {
                 const double body = std::clamp (s.bodyHz, 20.0, 2000.0), click = std::clamp (s.clickHz, 500.0, 16000.0);
                 c.body.bandpass (fs, body, 1.4);
+                { const double fc = std::clamp (body * 2.5, 120.0, 500.0); if (first) c.fx.set (fs, fc); else c.fx.setKeep (fs, fc); }
                 c.click1.highpass (fs, click); c.click2.highpass (fs, click);
                 // the detector listens around the drum: kick/toms below the click, hats from the click up
                 if (s.mode == modeHats) c.detF.highpass (fs, std::max (2000.0, click * 0.6));

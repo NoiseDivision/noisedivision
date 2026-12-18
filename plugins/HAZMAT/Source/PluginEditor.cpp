@@ -429,7 +429,7 @@ void Display::paintWave (Graphics& g)
         spaced (g, v, f1, hz::ink, { x0 + tw, H - 27, aw - tw + 4, 16 });
     };
     auto db = [] (float v) { return (v >= 0 ? "+" : "") + String (v, 1) + " dB"; };
-    rd ("PEAK", db (e.readout.peakGainDb.load()), 16, Justification::centredLeft);
+    rd ("FAT", db (e.readout.peakGainDb.load()), 16, Justification::centredLeft);
     rd ("CREST", db (e.readout.crestDb.load()), W * 0.37f, Justification::centred);
     {
         const float cl = e.readout.clipDb.load();
@@ -1287,7 +1287,7 @@ void HelpOverlay::paint (Graphics& g)
     hz::stripes (g, { 0, (float) getHeight() - 10, (float) getWidth(), 10 }, 20);
     struct B { int x, y; const char* head; const char* body; };
     const B blocks[] = {
-        { 40, 40, "CORE", "PUNCH lifts the start of every hit. CRISP brings out the top of the hits and adds fresh harmonics up high. AIR lifts the very top: quiet tails and dull hits get the most, bright peaks the least. "
+        { 40, 40, "CORE", "PUNCH fattens the low end: the body and tail of the kick are held up and saturated (the snare's band gets a lighter share, the top none). CRISP brings out the top of the hits and adds fresh harmonics up high. AIR lifts the very top: quiet tails and dull hits get the most, bright peaks the least. "
                           "GLUE is a gentle bus compressor. BOOM adds a tuned low ring under the kick (HZ = its note, DECAY = how long). DARKNESS tilts the tone: right = darker, left = brighter." },
         { 40, 170, "BUS / DRUM MODES", "BUS: the kit is split in three; kick, snare and hats each get their own detector. BALANCE decides how much PUNCH and CRISP each one gets. "
                                        "KICK / SNARE / HATS / TOMS: one drum. BODY Hz is where the hit's weight sits, CLICK where its edge starts, TAIL makes the ring longer or shorter." },
@@ -1332,7 +1332,7 @@ ImpactUI::ImpactUI (ImpactProcessor& p) : proc (p), display (p), kitPage (p), pr
         k->onMacroMenu = [this] (const String& i, Component& c) { macroMenu (i, c); };
         addAndMakeVisible (k);
     };
-    knob ("punch", "PUNCH", 86, false, 79, 170, "PUNCH: lifts the start of each hit");
+    knob ("punch", "PUNCH", 86, false, 79, 170, "PUNCH: a fatter low end. The kick's body and tail are held up and saturated; the highs stay clean");
     knob ("crisp", "CRISP", 86, false, 201, 170, "CRISP: the top of each hit, plus new harmonics up high");
     knob ("air", "AIR", 86, false, 323, 170, "AIR: a dynamic top-end lift. Quiet tails and dull hits get the most air, bright peaks the least");
     knob ("glue", "GLUE", 60, false, 62, 318, "GLUE: gentle bus compression that holds the kit together");
@@ -1366,10 +1366,10 @@ ImpactUI::ImpactUI (ImpactProcessor& p) : proc (p), display (p), kitPage (p), pr
         f->onMacroMenu = [this] (const String& i, Component& c) { macroMenu (i, c); };
         addAndMakeVisible (f);
     };
-    fader ("balKick", true, 10, { 38, 436, 100, 32 }, "KICK", "How much PUNCH the kick gets");
-    fader ("balSnare", true, 10, { 150, 436, 100, 32 }, "SNARE", "How much PUNCH the snare gets");
+    fader ("balKick", true, 10, { 38, 436, 100, 32 }, "KICK", "How much PUNCH (fat) the kick gets");
+    fader ("balSnare", true, 10, { 150, 436, 100, 32 }, "SNARE", "How much PUNCH (fat) the snare gets");
     fader ("balHats", true, 10, { 262, 436, 104, 32 }, "HATS", "How much CRISP the hats get");
-    fader ("bodyHz", false, 10, { 38, 436, 100, 32 }, "BODY HZ", "Where the weight of the hit sits");
+    fader ("bodyHz", false, 10, { 38, 436, 100, 32 }, "BODY HZ", "Where the weight of the hit sits. PUNCH fattens up to about 2.5 x this");
     fader ("clickHz", false, 10, { 150, 436, 100, 32 }, "CLICK", "Where the hit's edge starts (CRISP works from here up)");
     fader ("tail", true, 10, { 262, 436, 104, 32 }, "TAIL", "Longer (+) or shorter (-) ring after the hit");
     fader ("compBlend", false, 14, { 836, 422, 158, 36 }, "COMP BLEND", "How much of the parallel compressor is added on top");
