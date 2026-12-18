@@ -3,6 +3,9 @@
 //
 //   <plugin>_vshot in.wav outdir --sweep id=v1,v2,... [--preset "Name"] [--set id=value ...] [--sidechain sc.wav]
 //                 [--bpm 120] [--fps 30] [--scale 1] [--size WxH] [--secs N]
+//                 [--prop key=value ...] [--scan] [--still S]
+//   --prop: a property on the plugin's state (HAZMAT: view=map opens the KIT MAP); --scan: start the plugin's SCAN as the audio
+//   starts; --still: also save the window at S seconds as outdir/still<i>.png (S seconds of audio in)
 //
 // Writes outdir/pass<i>.wav (the output, latency removed) and outdir/pass<i>.mp4 (the window, no sound).
 // The window is drawn offscreen: after each video frame's worth of audio the message loop runs for one
@@ -51,6 +54,23 @@ static bool setParam (juce::AudioProcessor& proc, const juce::String& id, float 
     return false;
 }
 
+static bool setProp (PROC_CLASS& p, const juce::String& key, const juce::String& value)
+{
+#if defined(PROP_SET)
+    PROP_SET; return true;
+#else
+    juce::ignoreUnused (p, key, value); std::cerr << "this plugin takes no --prop\n"; return false;
+#endif
+}
+static bool startScan (PROC_CLASS& p)
+{
+#if defined(SCAN_START)
+    SCAN_START; return true;
+#else
+    juce::ignoreUnused (p); std::cerr << "this plugin has no scan\n"; return false;
+#endif
+}
+
 static bool loadPreset (PROC_CLASS& p, const juce::String& name)
 {
 #if defined(PRESET_LOAD)
@@ -69,13 +89,16 @@ int main (int argc, char** argv)
     auto in = readWav (cwd.getChildFile (argv[1]), sr);
     auto outDir = cwd.getChildFile (argv[2]); outDir.createDirectory();
     juce::AudioBuffer<float> sc;
-    juce::StringArray sets, sweepVals; juce::String preset, sweepId; int sizeW = 0, sizeH = 0;
+    juce::StringArray sets, sweepVals, props; juce::String preset, sweepId; int sizeW = 0, sizeH = 0; bool scan = false; double still = -1;
     for (int i = 3; i < argc; ++i)
     {
         const juce::String a = juce::String::fromUTF8 (argv[i]);
         auto next = [&] { return juce::String::fromUTF8 (argv[++i]); };
         if (a == "--preset" && i + 1 < argc) preset = next();
         else if (a == "--set" && i + 1 < argc) sets.add (next());
+        else if (a == "--prop" && i + 1 < argc) props.add (next());
+        else if (a == "--scan") scan = true;
+        else if (a == "--still" && i + 1 < argc) still = next().getDoubleValue();
         else if (a == "--sweep" && i + 1 < argc) { auto s = next(); sweepId = s.upToFirstOccurrenceOf ("=", false, false); sweepVals.addTokens (s.fromFirstOccurrenceOf ("=", false, false), ",", ""); }
         else if (a == "--bpm" && i + 1 < argc) bpm = next().getDoubleValue();
         else if (a == "--fps" && i + 1 < argc) fps = next().getDoubleValue();
@@ -105,6 +128,8 @@ int main (int argc, char** argv)
         if (preset.isNotEmpty() && ! loadPreset (*typed, preset)) { std::cerr << "no preset " << preset << "\n"; return 1; }
         for (auto& s : sets) if (! setParam (*proc, s.upToFirstOccurrenceOf ("=", false, false), s.fromFirstOccurrenceOf ("=", false, false).getFloatValue())) return 1;
         if (sweepId.isNotEmpty() && ! setParam (*proc, sweepId, sweepVals[pass].getFloatValue())) return 1;
+        for (auto& s : props) if (! setProp (*typed, s.upToFirstOccurrenceOf ("=", false, false), s.fromFirstOccurrenceOf ("=", false, false))) return 1;
+        if (scan && ! startScan (*typed)) return 1;
         // let the preset/parameter changes settle (async updaters) before the audio starts
         juce::MessageManager::getInstance()->runDispatchLoopUntil (150);
 
@@ -156,6 +181,12 @@ int main (int argc, char** argv)
             for (int y = 0; y < H; ++y)
                 std::memcpy (rgba.data() + (size_t) y * W * 4, bd.getLinePointer (juce::jmin (y, img.getHeight() - 1)), (size_t) juce::jmin (W, img.getWidth()) * 4);
             fwrite (rgba.data(), 1, rgba.size(), pipe);
+            if (still >= 0 && frame == juce::jmin (frames - 1, (int) (still * fps)))
+            {
+                juce::File png = outDir.getChildFile ("still" + juce::String (pass) + ".png"); png.deleteFile();
+                auto big = ed->createComponentSnapshot (ed->getLocalBounds(), true, (float) scale);
+                juce::FileOutputStream os (png); juce::PNGImageFormat().writeImageToStream (big, os);
+            }
             if (frame == frames / 2)
             {   // a still from the middle (the poster)
                 juce::File png = outDir.getChildFile ("pass" + juce::String (pass) + ".png"); png.deleteFile();

@@ -2646,6 +2646,7 @@ PLUGINS = [
     "pitch": "One plugin for the drum bus. HAZMAT hears the kick, the snare and the hats apart, so PUNCH, CRISP and AIR go where each drum needs them, with zero latency. Its KIT MAP finds every drum's parts (the kick's body and box, the snare's ring and crack, the hats' air) and lets you turn each one up or down only while that drum hits. Then BOOM, glue, and parallel compression and distortion finish the kit.",
     "gallery": [
         ("hazmat-bus.webp", 1600, 1013, "BUS", "The kit is split in three at the SPLIT points; the kick, the snare and the hats each get a detector, and BALANCE sets how much of PUNCH and CRISP each one gets. Ghost notes and rims are told apart from the snare's accents."),
+        ("hazmat-kitmap.webp", 1600, 1013, "KIT MAP", "SCAN listens to the hits and finds each drum's parts: here the kick's BODY, BOX and CLICK, the rim's KNOCK and RING, the hats' AIR. Drag a part up or down for its level, sideways to move it; each one only acts while its own drum hits."),
         ("hazmat-kick.webp", 1600, 1013, "KICK", "BODY is where the kick's weight sits, CLICK where the beater starts, TAIL makes the ring longer or shorter."),
         ("hazmat-snare.webp", 1600, 1013, "SNARE", "BODY, CRACK and TAIL; ghost notes and rims are sorted out here too."),
         ("hazmat-hats.webp", 1600, 1013, "HATS", "BODY, SIZZLE and TAIL. AIR does the most here."),
