@@ -318,6 +318,8 @@ int main (int argc, char** argv)
         AzimothProcessor q; q.setParam ("link", 0); q.setParam ("send", -3);
         q.loadPreset (juce::String (juce::CharPointer_UTF8 ("MICS \xc2\xb7 STONE STAIRWELL DRUMS")));
         check (approx (q.param ("rlevel"), -16.0f, 0.01f) && approx (q.param ("send"), -3.0f, 0.01f), "STONE STAIRWELL DRUMS comes in 16 dB down (its LEVEL), the track's SEND kept");
+        q.loadPreset (juce::String (juce::CharPointer_UTF8 ("MICS \xc2\xb7 ECHO CHAMBER")));
+        check (approx (q.param ("rlevel"), -6.0f, 0.01f) && approx (q.param ("send"), -3.0f, 0.01f), "ECHO CHAMBER comes in 6 dB down (its LEVEL), the track's SEND kept");
     }
 
     // ---------------------------------------------------------------- audio
@@ -477,6 +479,24 @@ int main (int argc, char** argv)
             }
         };
         shot ("window");
+        if (std::getenv ("AZ_DUMP") != nullptr)
+        {   // every visible part's place in the window and what it says (for the manual's numbered picture)
+            std::function<void (juce::Component&, int)> dump = [&] (juce::Component& c, int depth)
+            {
+                for (auto* ch : c.getChildren())
+                {
+                    if (! ch->isVisible() || ch->getWidth() < 6) continue;
+                    juce::String label;
+                    if (auto* b = dynamic_cast<juce::Button*> (ch)) label = b->getButtonText();
+                    else if (auto* k = dynamic_cast<Knob*> (ch)) label = "KNOB " + k->getTitle();
+                    else if (auto* cb = dynamic_cast<juce::ComboBox*> (ch)) label = "COMBO " + cb->getText();
+                    const auto r = ed->getLocalArea (ch, ch->getLocalBounds());
+                    std::printf ("DUMP %d %s %s | %s\n", depth, juce::String (typeid (*ch).name()).getLastCharacters (24).toRawUTF8(), r.toString().toRawUTF8(), label.toRawUTF8());
+                    if (depth < 4) dump (*ch, depth + 1);
+                }
+            };
+            dump (*ed, 0);
+        }
         {   // double-click a value: type it (one small knob, one big one)
             std::vector<Knob*> ks;
             std::function<void (juce::Component&)> find = [&] (juce::Component& c) { for (auto* ch : c.getChildren()) { if (auto* k = dynamic_cast<Knob*> (ch)) if (k->isVisible() && k->getParentComponent()->isVisible()) ks.push_back (k); find (*ch); } };

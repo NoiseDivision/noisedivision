@@ -29,6 +29,7 @@ const FILES = {
   sauce:       { win: "SAUCE-Windows.zip",       mac: "SAUCE-macOS.pkg" },
   hazmat:      { win: "HAZMAT-Windows.zip",      mac: "HAZMAT-macOS.pkg" },
   bassyncer:   { win: "BASSYNCER-Windows.zip",   mac: "BASSYNCER-macOS.pkg" },
+  azimoth:     { win: "AZIMOTH-Windows.zip",     mac: "AZIMOTH-macOS.pkg" },
   // every plugin in one download
   suite:       { win: "NoiseDivision-Suite-Windows.zip", mac: "NoiseDivision-Suite-macOS.pkg" },
 };

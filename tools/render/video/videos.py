@@ -68,6 +68,16 @@ DEMOS = {
         "Before and after play at the same loudness, so you hear the character, not a volume jump.", [
         ("drums", "Drums", "drums", "BUS · SMASH ROOM", [], "mix", MIX(), "Preset: BUS · SMASH ROOM"),
     ]),
+    "azimoth": ("azimoth", False,
+        "Put on headphones: AZIMOTH places each track around your head. Every clip went through AZIMOTH five times, at the "
+        "marks under the slider, with the plugin's window recorded on every pass. Between two marks you hear a blend of the "
+        "two nearest passes and see the nearest one. Before and after play at the same loudness.", [
+        ("vocal", "Vocal", "vocal", "PLATE \u00b7 VOCAL GOLD", [], "mix", MIX(), "Preset: PLATE \u00b7 VOCAL GOLD"),
+        ("drums", "Drums", "drums", "MICS \u00b7 LONDON SCORING ROOM", ["mix=100"], "dist",
+         ctl("DISTANCE", [0.5, 1, 2.5, 5, 10], 2.5, dec=1, suffix=" m"), "Preset: MICS \u00b7 LONDON SCORING ROOM \u00b7 MIX 100 % \u00b7 the kit from 0.5 m to 10 m away"),
+        ("azmoth", "Moth", "AZIMOTH_MOTH.wav", None, ["roomUse=2", "mix=100"], "az",
+         ctl("AZIMUTH", [-180, -90, 0, 90, 180], 0, suffix="\u00b0"), "TEST IT's moth, placed only (no room): all the way round your head"),
+    ]),
     "flashover": ("flashover", True,
         "Bounced through FLASHOVER five times each, at the marks under the slider, with the plugin's window recorded on "
         "every pass. Lead: a synth lead with a little IGNITE and BURN at +3 dB. Mix: a whole track, with a touch of IGNITE "

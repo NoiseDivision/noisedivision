@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AZIMOTH: Free Spatial reverb VST3 &amp; AU Plugin | Noise Division</title>
+<meta name="description" content="AZIMOTH, a free spatial reverb (VST3, AU and standalone) for Windows and macOS: place each track in one shared room around the listener, on headphones (3D ear cues), speakers (up to 7.1.4) or through stereo mic setups (XY, ORTF, NOS, AB, Blumlein, Decca tree). Real reflections from wall materials and room shapes, eleven modes from ROOM and HALL to PLATE, SPRING, SWELL, REVERSE and IR, a reverb EQ, delay, duck and gate.">
+<link rel="canonical" href="https://noisedivision.net/plugins/azimoth/">
+<meta name="theme-color" content="#0c0d0f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Noise Division">
+<meta property="og:title" content="AZIMOTH: Free Spatial reverb VST3 &amp; AU Plugin | Noise Division">
+<meta property="og:description" content="AZIMOTH, a free spatial reverb (VST3, AU and standalone) for Windows and macOS: place each track in one shared room around the listener, on headphones (3D ear cues), speakers (up to 7.1.4) or through stereo mic setups (XY, ORTF, NOS, AB, Blumlein, Decca tree). Real reflections from wall materials and room shapes, eleven modes from ROOM and HALL to PLATE, SPRING, SWELL, REVERSE and IR, a reverb EQ, delay, duck and gate.">
+<meta property="og:url" content="https://noisedivision.net/plugins/azimoth/">
+<meta property="og:image" content="https://noisedivision.net/img/og/azimoth.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AZIMOTH: Free Spatial reverb VST3 &amp; AU Plugin | Noise Division">
+<meta name="twitter:description" content="AZIMOTH, a free spatial reverb (VST3, AU and standalone) for Windows and macOS: place each track in one shared room around the listener, on headphones (3D ear cues), speakers (up to 7.1.4) or through stereo mic setups (XY, ORTF, NOS, AB, Blumlein, Decca tree). Real reflections from wall materials and room shapes, eleven modes from ROOM and HALL to PLATE, SPRING, SWELL, REVERSE and IR, a reverb EQ, delay, duck and gate.">
+<meta name="twitter:image" content="https://noisedivision.net/img/og/azimoth.jpg">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#111214">
+<link rel="preload" href="../../assets/fonts/chakra-petch-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=eca94bc1">
+<style>:root { --accent: #ffc56b; --on-accent: #0c0d0f; }</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://noisedivision.net/#org",
+   "name": "Noise Division",
+   "url": "https://noisedivision.net/",
+   "email": "noisedivision@proton.me",
+   "logo": "https://noisedivision.net/img/share.jpg"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "name": "AZIMOTH",
+   "url": "https://noisedivision.net/plugins/azimoth/",
+   "description": "AZIMOTH, a free spatial reverb (VST3, AU and standalone) for Windows and macOS: place each track in one shared room around the listener, on headphones (3D ear cues), speakers (up to 7.1.4) or through stereo mic setups (XY, ORTF, NOS, AB, Blumlein, Decca tree). Real reflections from wall materials and room shapes, eleven modes from ROOM and HALL to PLATE, SPRING, SWELL, REVERSE and IR, a reverb EQ, delay, duck and gate.",
+   "applicationCategory": "MultimediaApplication",
+   "applicationSubCategory": "Audio plugin (Spatial reverb)",
+   "operatingSystem": "Windows, macOS",
+   "softwareVersion": "1.0.0",
+   "image": "https://noisedivision.net/img/azimoth.webp",
+   "author": {
+    "@id": "https://noisedivision.net/#org"
+   },
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+   },
+   "@id": "https://noisedivision.net/plugins/azimoth/#app",
+   "downloadUrl": "https://noisedivision.net/plugins/azimoth/",
+   "softwareHelp": {
+    "@type": "CreativeWork",
+    "url": "https://noisedivision.net/manuals/AZIMOTH-User-Manual.pdf"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Noise Division",
+     "item": "https://noisedivision.net/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Plugins",
+     "item": "https://noisedivision.net/#plugins"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "AZIMOTH",
+     "item": "https://noisedivision.net/plugins/azimoth/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body data-page="azimoth">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Noise Division home"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><line x1="0" y1="7" x2="9" y2="7" stroke="#777a82" stroke-width="1.6"/><rect x="9" y="1.5" width="16" height="11" fill="none" stroke="#c6c8cc" stroke-width="1.6"/><line x1="9" y1="7" x2="25" y2="7" stroke="#ff3038" stroke-width="1.8"/><line x1="25" y1="7" x2="34" y2="7" stroke="#777a82" stroke-width="1.6"/></svg> NOISE <b>DIVISION</b></a>
+    <nav class="links" aria-label="Main">
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-controls="dd-plugins" data-current>Plugins <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1.5 5 5.5l4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="dd-panel" id="dd-plugins">
+          <a href="../../plugins/azimoth/" style="--c:#ffc56b" aria-current="page"><span class="n">AZIMOTH</span><span class="k">Spatial reverb</span></a>
+          <a href="../../plugins/merge/" style="--c:#c8ff1f"><span class="n">MERGE</span><span class="k">Drum layering instrument</span></a>
+          <a href="../../plugins/hazmat/" style="--c:#fff200"><span class="n">HAZMAT</span><span class="k">Drum bus enhancer</span></a>
+          <a href="../../plugins/flashover/" style="--c:#ff6a1a"><span class="n">FLASHOVER</span><span class="k">Harmonic loudness for leads</span></a>
+          <a href="../../plugins/shear/" style="--c:#4aa8ff"><span class="n">SHEAR</span><span class="k">Split distortion</span></a>
+          <a href="../../plugins/alloy/" style="--c:#ff9a3c"><span class="n">ALLOY</span><span class="k">Analog-digital EQ</span></a>
+          <a href="../../plugins/solid/" style="--c:#e65a48"><span class="n">SOLID</span><span class="k">Bus compressor</span></a>
+          <a href="../../plugins/bassyncer/" style="--c:#3d9bff"><span class="n">BASSYNCER</span><span class="k">Bass layering</span></a>
+          <a href="../../plugins/chainr/" style="--c:#2fd0ff"><span class="n">CHAINR</span><span class="k">Sidechain ducking</span></a>
+          <a href="../../plugins/sauce/" style="--c:#f64438"><span class="n">SAUCE</span><span class="k">Mix balancer</span></a>
+          <a href="../../plugins/spectrakill/" style="--c:#e6dcc8"><span class="n">SPECTRAKILL</span><span class="k">Spectral compressor</span></a>
+          <a href="../../plugins/peakslayer/" style="--c:#ff3038"><span class="n">PEAKSLAYER</span><span class="k">Clipper</span></a>
+          <a href="../../plugins/transplant/" style="--c:#2ee6d6"><span class="n">TRANSPLANT</span><span class="k">Match EQ</span></a>
+          <a href="../../plugins/masterfuse/" style="--c:#ffa648"><span class="n">MASTERFUSE</span><span class="k">One-knob mastering</span></a>
+          <a href="../../plugins/snapline/" style="--c:#46f08f"><span class="n">SNAPLINE</span><span class="k">Loudness limiter</span></a>
+          <a href="../../plugins/vitals/" style="--c:#ff3d8b"><span class="n">VITALS</span><span class="k">Metering suite</span></a>
+          <a class="all" href="../../#plugins">All plugins <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="../../contact/">Contact</a>
+      <a class="hot" href="../../donate/">Donate</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="p-hero xwide" aria-labelledby="p-title">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Home</a></li><li><a href="../../#plugins">Plugins</a></li><li aria-current="page">AZIMOTH</li></ol></nav>
+      <div class="info">
+        <p class="label kind">Every track in one room</p>
+        <h1 id="p-title">AZIMOTH</h1>
+        
+        <p class="pitch">A reverb on every track makes ten different rooms. AZIMOTH makes one: every copy you link shares the same room, and each track stands in its own place in it, near or far, left or right, up or down. You hear where everything sits, the way a real recording does.</p>
+        <div class="ctas">
+          <a class="btn primary" href="#" data-download="azimoth" data-os="win"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.6 6.6 1.8v5.5H1zM7.4 1.7 15 .6v6.7H7.4zM1 8.1h5.6v5.5L1 12.8zM7.4 8.1H15v6.8l-7.6-1.1z" fill="currentColor"/></svg> Azimoth for Windows</a>
+          <a class="btn mac" href="#" data-download="azimoth" data-os="mac"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M11.6 8.5c0-2 1.6-2.9 1.7-3-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7s-1.6-.7-2.6-.7C3.4 4 2.1 4.8 1.4 6c-1.5 2.6-.4 6.4 1.1 8.5.7 1 1.5 2.2 2.6 2.1 1-.1 1.4-.7 2.7-.7s1.6.7 2.7.6c1.1 0 1.8-1 2.5-2.1.8-1.2 1.1-2.3 1.1-2.4 0 0-2.5-.9-2.5-3.5zM9.6 2.5c.6-.7 1-1.6.9-2.5-.8 0-1.8.5-2.4 1.2-.5.6-1 1.6-.9 2.5.9.1 1.8-.5 2.4-1.2z" fill="currentColor"/></svg> Azimoth for <span class="kc">macOS</span></a>
+        </div>
+        <p class="dl-note" data-note="azimoth">Free · Windows: .zip with the VST3 and the app · macOS: installer with AU, VST3 and the app, for Apple Silicon and Intel</p>
+        <a class="manual-link" href="../../manuals/AZIMOTH-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> User manual (PDF)</a>
+        <a class="suite-link" href="../../#suite">Want them all? Get the full suite of 16 <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="shot"><img src="../../img/azimoth.webp" alt="AZIMOTH: a dark interface with a moth in the logo. On the left a stage seen from above: a large scoring room with a Decca tree of microphones, this track as a glowing moth and three linked tracks as blue lights around the listener. On the right THIS TRACK (azimuth, elevation, distance, send), the shared ROOM with its modes, materials and a big DECAY knob, the REVERB EQ curves, and the output knobs with a large MIX" width="2200" height="1409" fetchpriority="high"></figure>
+    </div>
+  </section>
+
+  <nav class="toc" aria-label="On this page">
+    <div class="wrap">
+      <a href="#listen">Listen</a>
+      <a href="#overview">Overview</a>
+      <a href="#screens">Screens</a>
+      <a href="#how">How it works</a>
+      <a href="#start">Quick start</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#controls">Controls</a>
+      <a href="#modes">Styles</a>
+      <a href="#presets">Presets</a>
+      <a href="#tips">Tips</a>
+      <a href="#install">Install</a>
+      <a href="#help">Help</a>
+    </div>
+  </nav>
+
+
+  <section class="sec listen" id="listen" aria-labelledby="ls-title">
+    <div class="wrap">
+      <p class="label">Hear it, see it</p>
+      <h2 id="ls-title">Before and after</h2>
+      <p class="lead">Put on headphones: AZIMOTH places each track around your head. Every clip went through AZIMOTH five times, at the marks under the slider, with the plugin&#x27;s window recorded on every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. Before and after play at the same loudness.</p>
+      <div class="vd" data-side="before">
+        <div class="ab-tabs" role="tablist" aria-label="Sample"><button type="button" role="tab" aria-selected="true" data-clip="0">Vocal</button><button type="button" role="tab" aria-selected="false" data-clip="1">Drums</button><button type="button" role="tab" aria-selected="false" data-clip="2">Moth</button></div>
+        <div class="vd-screen" style="aspect-ratio:1100/704">
+          <img class="vd-poster" src="../../video/demos/azimoth/vocal/poster.jpg" alt="AZIMOTH playing the vocal clip" width="1100" height="704" loading="lazy">
+          <span class="vd-badge">Before · plugin off</span>
+          <button class="vd-big" type="button" aria-label="Play"><svg class="i-play" width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="currentColor"/></svg><svg class="i-pause" width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg></button>
+          <span class="vd-loading" hidden>Loading…</span>
+        </div>
+        <div class="vd-bar">
+          <button class="ab-play" type="button" aria-label="Play"><svg class="i-play" width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="currentColor"/></svg><svg class="i-pause" width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg></button>
+          <div class="vd-amount">
+            <div class="vd-top"><span class="vd-name"></span><b class="vd-val"></b></div>
+            <input class="vd-range" type="range" min="0" max="1000" step="1" value="1000">
+            <div class="vd-ticks" aria-hidden="true"></div>
+          </div>
+          <div class="ab-switch" role="group" aria-label="Before or after">
+            <button type="button" data-side="before" aria-pressed="true">Before</button>
+            <button type="button" data-side="after" aria-pressed="false">After</button>
+          </div>
+        </div>
+        <div class="ab-foot">
+          <span class="ab-setting">Preset: PLATE · VOCAL GOLD</span>
+          <span class="ab-level"></span>
+          
+          <span class="ab-hint">Press <kbd>B</kbd> to flip</span>
+        </div>
+        <script type="application/json" class="vd-data">{"base":"../../video/demos/azimoth/","keepLevel":false,"name":"AZIMOTH","clips":[{"id":"vocal","label":"Vocal","setting":"Preset: PLATE · VOCAL GOLD","w":1100,"h":704,"dur":11.676,"beforeLufs":-18.5,"passes":[{"v":0,"lufs":-18.5},{"v":25,"lufs":-18.5},{"v":50,"lufs":-18.5},{"v":75,"lufs":-18.5},{"v":100,"lufs":-18.5}],"control":{"name":"MIX","start":100,"dec":0,"suffix":" %","prefix":"","mark":null,"markLabel":""}},{"id":"drums","label":"Drums","setting":"Preset: MICS · LONDON SCORING ROOM · MIX 100 % · the kit from 0.5 m to 10 m away","w":1100,"h":704,"dur":13.241,"beforeLufs":-18.5,"passes":[{"v":0.5,"lufs":-18.5},{"v":1,"lufs":-18.5},{"v":2.5,"lufs":-18.5},{"v":5,"lufs":-18.5},{"v":10,"lufs":-18.5}],"control":{"name":"DISTANCE","start":2.5,"dec":1,"suffix":" m","prefix":"","mark":null,"markLabel":""}},{"id":"azmoth","label":"Moth","setting":"TEST IT's moth, placed only (no room): all the way round your head","w":1100,"h":704,"dur":12.0,"beforeLufs":-27.6,"passes":[{"v":-180,"lufs":-27.6},{"v":-90,"lufs":-27.6},{"v":0,"lufs":-27.6},{"v":90,"lufs":-27.6},{"v":180,"lufs":-27.6}],"control":{"name":"AZIMUTH","start":0,"dec":0,"suffix":"°","prefix":"","mark":null,"markLabel":""}}],"matchOn":false}</script>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="overview" aria-labelledby="ov-title">
+    <div class="wrap">
+      <p class="label">Overview</p>
+      <h2 id="ov-title">What it does</h2>
+      <div class="two">
+        <div class="prose">
+            <p>AZIMOTH is a reverb that places sounds. Each copy is one track standing somewhere in a room: at an angle around the listener (AZIMUTH), above or below (ELEVATION), near or far (DISTANCE). The direct sound reaches each ear with its own delay and head shadow, every reflection comes back off a real wall with its material's colour, and the tail is worked out from the same room. Link the copies to one ROOM and they share it: one space for the whole mix, every track in its place.</p>
+            <p>Choose how it's heard. HEADPHONES gives 3D ear cues. SPEAKERS pans the sound over your monitors without colouring it, in stereo or surround up to 7.1.4. MICS hears the room through a stereo setup: XY, ORTF, NOS, a spaced AB pair, Blumlein or a Decca tree, with mic types modelled on classic microphones, and OUTRIGGERS, an AMBIENT pair and a CLOSE spot mic to blend in. CLASSIC turns it into a traditional true-stereo reverb for sends and buses.</p>
+        </div>
+        <div style="display:grid;gap:28px;align-content:start">
+          <ul class="features">
+            <li><span><b>One shared room</b>: link the copies on your tracks and they stand in the same space, each in its own place</span></li>
+            <li><span><b>HEADPHONES · SPEAKERS · MICS</b>: 3D ear cues, clean panning up to 7.1.4, or six stereo mic setups with classic mic types</span></li>
+            <li><span><b>Real reflections</b>: walls, floor and ceiling of 11 materials, 13 room shapes and your own drawn floor plan</span></li>
+            <li><span><b>Eleven modes</b>: ROOM, VINTAGE, CHAMBER, HALL, PLATE, SPRING, GATED, BLOOM, SWELL, REVERSE and IR (your own impulse responses)</span></li>
+            <li><span><b>Reverb EQ</b>: how long each frequency rings, and the reverb's own EQ, drawn on one curve</span></li>
+            <li><span><b>DUCK, GATE, FREEZE, a DELAY</b> and a sidechain key, TAIL locked to the song's bars</span></li>
+            <li><span><b>A 3D view</b>, an echogram and six more strip views, 86 presets, ECO for big sessions</span></li>
+          </ul>
+          <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Every track of a mix in one room</span><span class="chip">Orchestral and scoring mixes</span><span class="chip">Drums and rooms</span><span class="chip">Vocals</span><span class="chip">Headphone and immersive mixes</span><span class="chip">Sends and buses (CLASSIC)</span></div></div>
+        </div>
+      </div>
+      <dl class="specs">
+        <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
+        <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
+        <div><dt>Latency</dt><dd>Zero, except REVERSE: the track arrives the reverse LENGTH later, and AZIMOTH reports it to your DAW so everything stays in time</dd></div>
+        <div><dt>Version · Price</dt><dd>1.0.0 · Free</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec" id="screens" aria-labelledby="gl-title">
+    <div class="wrap">
+      <p class="label">Screens</p>
+      <h2 id="gl-title">Every mode, every view</h2>
+      <p class="lead">What AZIMOTH looks like as you switch it around. Use the arrows to flip through, click a picture to see it full size.</p>
+      <div class="flip" aria-roledescription="carousel" aria-label="AZIMOTH screens">
+        <div class="flip-stage">
+          <figure class="gal-item on"><a href="../../img/gallery/azimoth-place.webp" aria-label="PLACE: the stage: full size"><img src="../../img/gallery/azimoth-place.webp" alt="AZIMOTH: PLACE: the stage. This track is the moth; the blue lights are the other tracks in the same room. Drag them around the listener: the direct sound, every reflection and the tail follow." width="1600" height="1025" loading="eager" decoding="async"></a>
+            <figcaption><h3>PLACE: the stage</h3><p>This track is the moth; the blue lights are the other tracks in the same room. Drag them around the listener: the direct sound, every reflection and the tail follow.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/azimoth-3d.webp" aria-label="3D, with the materials: full size"><img src="../../img/gallery/azimoth-3d.webp" alt="AZIMOTH: 3D, with the materials. The room as a wireframe you can turn, with the surfaces&#x27; materials shown on the walls, the floor and the ceiling." width="1600" height="1025" loading="lazy" decoding="async"></a>
+            <figcaption><h3>3D, with the materials</h3><p>The room as a wireframe you can turn, with the surfaces' materials shown on the walls, the floor and the ceiling.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/azimoth-mics.webp" aria-label="MICS: a Decca tree in a scoring room: full size"><img src="../../img/gallery/azimoth-mics.webp" alt="AZIMOTH: MICS: a Decca tree in a scoring room. MICS · LONDON SCORING ROOM: the room heard through a Decca tree over the conductor, with OUTRIGGERS and an AMBIENT pair. Drag the rig like the head." width="1600" height="1025" loading="lazy" decoding="async"></a>
+            <figcaption><h3>MICS: a Decca tree in a scoring room</h3><p>MICS · LONDON SCORING ROOM: the room heard through a Decca tree over the conductor, with OUTRIGGERS and an AMBIENT pair. Drag the rig like the head.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/azimoth-eq.webp" aria-label="The reverb EQ: full size"><img src="../../img/gallery/azimoth-eq.webp" alt="AZIMOTH: The reverb EQ. Blue: how long the room rings at each frequency. Amber: the reverb&#x27;s own EQ, between a low cut and a high cut. Double-click to add a band." width="1600" height="1025" loading="lazy" decoding="async"></a>
+            <figcaption><h3>The reverb EQ</h3><p>Blue: how long the room rings at each frequency. Amber: the reverb's own EQ, between a low cut and a high cut. Double-click to add a band.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/azimoth-tracks.webp" aria-label="TRACKS: full size"><img src="../../img/gallery/azimoth-tracks.webp" alt="AZIMOTH: TRACKS. Every linked track in one list: pick one to edit it from this window, where it sits and how much of it goes into the room." width="1600" height="1025" loading="lazy" decoding="async"></a>
+            <figcaption><h3>TRACKS</h3><p>Every linked track in one list: pick one to edit it from this window, where it sits and how much of it goes into the room.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/azimoth-shapes.webp" aria-label="Room shapes: full size"><img src="../../img/gallery/azimoth-shapes.webp" alt="AZIMOTH: Room shapes. SHAPE changes the floor plan: here an L-shaped room, where a track round the corner is heard through the room, dulled. EDIT draws your own." width="1600" height="1025" loading="lazy" decoding="async"></a>
+            <figcaption><h3>Room shapes</h3><p>SHAPE changes the floor plan: here an L-shaped room, where a track round the corner is heard through the room, dulled. EDIT draws your own.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/azimoth-classic.webp" aria-label="CLASSIC: full size"><img src="../../img/gallery/azimoth-classic.webp" alt="AZIMOTH: CLASSIC. A traditional true-stereo reverb for sends and buses: the track as it is, with the room added. The same rooms, modes and EQ." width="1600" height="1025" loading="lazy" decoding="async"></a>
+            <figcaption><h3>CLASSIC</h3><p>A traditional true-stereo reverb for sends and buses: the track as it is, with the room added. The same rooms, modes and EQ.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/azimoth-views.webp" aria-label="The strip views: full size"><img src="../../img/gallery/azimoth-views.webp" alt="AZIMOTH: The strip views. Under the stage: TAIL over the dry sound, ECHOGRAM (every reflection, when and how loud), DECAY, LOAD, MASKING, STEREO and DELAY. The arrows or a right-click switch between them." width="1600" height="1025" loading="lazy" decoding="async"></a>
+            <figcaption><h3>The strip views</h3><p>Under the stage: TAIL over the dry sound, ECHOGRAM (every reflection, when and how loud), DECAY, LOAD, MASKING, STEREO and DELAY. The arrows or a right-click switch between them.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/azimoth-delay.webp" aria-label="DELAY: full size"><img src="../../img/gallery/azimoth-delay.webp" alt="AZIMOTH: DELAY. A delay before the room: NORMAL or PING-PONG, times in ms or notes, a band-pass in the feedback, drive for dub, its own presets." width="1600" height="1025" loading="lazy" decoding="async"></a>
+            <figcaption><h3>DELAY</h3><p>A delay before the room: NORMAL or PING-PONG, times in ms or notes, a band-pass in the feedback, drive for dub, its own presets.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/azimoth-presets.webp" aria-label="Presets: full size"><img src="../../img/gallery/azimoth-presets.webp" alt="AZIMOTH: Presets. 86 rooms in groups, with search, tags and favourites. A preset is the room: MIX, OUTPUT, DUCK and where the track sits stay as they are." width="1600" height="1025" loading="lazy" decoding="async"></a>
+            <figcaption><h3>Presets</h3><p>86 rooms in groups, with search, tags and favourites. A preset is the room: MIX, OUTPUT, DUCK and where the track sits stay as they are.</p></figcaption></figure>
+        </div>
+        <div class="flip-ui">
+          <button type="button" class="flip-prev" aria-label="Previous screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <span class="flip-count" aria-live="polite"><b>1</b> / 10</span>
+          <button type="button" class="flip-next" aria-label="Next screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+          <span class="flip-dots"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <p class="label">Under the hood</p>
+      <h2 id="how-title">How it works</h2>
+      <p class="lead">What happens to each track, in this order.</p>
+      <ol class="chain">
+        <li><h3>Delay</h3><p>Optional echoes, before the room.</p></li>
+        <li><h3>Direct sound</h3><p>Distance (delay, level, air), the ears&#x27; time difference and head shadow, or panning, or each mic&#x27;s path.</p></li>
+        <li><h3>Reflections</h3><p>Image sources off every wall, up to the 3rd order, each with its material&#x27;s colour (ECO: the 2nd).</p></li>
+        <li><h3>Tail</h3><p>A 16-line network with the room&#x27;s decay per band, or PLATE, SPRING, GATED, BLOOM, VINTAGE, or a convolution.</p></li>
+        <li><h3>Output</h3><p>Reverb EQ, HEAT, MONO, WIDTH, DUCK, GATE, MIX and OUTPUT.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="start" aria-labelledby="qs-title">
+    <div class="wrap">
+      <p class="label">Quick start</p>
+      <h2 id="qs-title">Up and running</h2>
+      <ol class="steps">
+          <li><span>Put AZIMOTH on a track (MIX 100 %). It's linked to ROOM 1 from the start.</span></li>
+          <li><span>Drag the moth on the stage to place the track around you; the strip on the right moves it up or down.</span></li>
+          <li><span>Pick a room: a preset, or a MODE with its materials. Every copy on ROOM 1 gets the same room.</span></li>
+          <li><span>Add AZIMOTH to the other tracks: they appear as blue lights. Drag them into place from any window.</span></li>
+          <li><span>Choose how you listen: HEADPHONES, SPEAKERS or MICS.</span></li>
+          <li><span>Balance the room with each track's SEND, and the room's own LEVEL.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="workflow" aria-labelledby="wf-title">
+    <div class="wrap">
+      <p class="label">Workflow</p>
+      <h2 id="wf-title">A whole mix in one room</h2>
+      <p class="lead">From flat tracks to a band that stands in a space.</p>
+      <ol class="steps">
+          <li><span><b>Put AZIMOTH on every track</b> you want in the room (drums, bass, guitars, vocals) and leave them on ROOM 1.</span></li>
+          <li><span><b>Pick the room once</b>, on any track: a STUDIO, HALL or MICS preset. All the linked tracks follow.</span></li>
+          <li><span><b>Place the band</b>: open TRACKS or drag the lights. Drums a little behind (4 to 6 m), the vocal in front (1 to 2 m), guitars left and right.</span></li>
+          <li><span><b>Set the sends</b>: more room for what should feel far, less for the lead. KEEP LEVEL holds a track's level as you move it back.</span></li>
+          <li><span><b>Shape the room</b> in REVERB EQ: shorter lows if the mix gets muddy, a lower high cut if it gets bright. DUCK keeps the vocal's room out of its words.</span></li>
+          <li><span><b>Big session?</b> Switch on ECO (it switches the whole room), or put the tracks on EARLY and one AZIMOTH on TAIL on a send.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="controls" aria-labelledby="ct-title">
+    <div class="wrap">
+      <p class="label">Reference</p>
+      <h2 id="ct-title">Every control</h2>
+      <div class="ctls">
+          <div class="ctl-group"><h3>This track</h3>
+            <div class="ctl"><span class="n">AZIMUTH</span><span class="r">−180 – +180° · default 0°</span><p class="d">Where around the listener: 0° in front, 90° right, −90° left, 180° behind.</p></div>
+            <div class="ctl"><span class="n">ELEVATION</span><span class="r">−90 – +90° · default 0°</span><p class="d">Up above you or down below (the strip on the stage's right).</p></div>
+            <div class="ctl"><span class="n">DISTANCE</span><span class="r">0.5 – 30 m · default 0.5 m</span><p class="d">How far away: later, duller and more of the room as it moves back.</p></div>
+            <div class="ctl"><span class="n">SEND</span><span class="r">−60 – +6 dB · default 0 dB</span><p class="d">How much of the track goes into the room.</p></div>
+            <div class="ctl"><span class="n">ROOM · EARLY · DRY · TAIL</span><span class="r">default ROOM</span><p class="d">The full room; its first reflections only; placement only (no room); the tail only, with no direct sound (for one AZIMOTH on a send).</p></div>
+            <div class="ctl"><span class="n">KEEP LEVEL</span><span class="r">On / Off · default On</span><p class="d">The track keeps its level as it moves away; only its place and its room change.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Listen on</h3>
+            <div class="ctl"><span class="n">HEADPHONES</span><span class="r"></span><p class="d">Each ear gets its own delay and head shadow: 3D on headphones.</p></div>
+            <div class="ctl"><span class="n">SPEAKERS</span><span class="r"></span><p class="d">Plain panning over your monitors (or a surround layout up to 7.1.4): nothing coloured by ear cues.</p></div>
+            <div class="ctl"><span class="n">MICS</span><span class="r">XY · ORTF · NOS · AB · BLUMLEIN · DECCA TREE</span><p class="d">The room through a stereo mic setup. SPACING (0.2 – 4 m) and HEIGHT (0.5 – 6 m); drag the rig like the head.</p></div>
+            <div class="ctl"><span class="n">MIC TYPE</span><span class="r">IDEAL · LARGE TUBE · LARGE SMOOTH · SMALL CONDENSER · OMNI SPHERE · RIBBON · DYNAMIC</span><p class="d">Estimates of classic microphones (U47, U67, KM84, M50, ribbon and dynamic types): their tone, how their pattern changes with frequency, proximity effect. They are estimates made from published frequency curves and polar diagrams, not measurements of real microphones, and they are not endorsed by or affiliated with the makers, whose model names are their trademarks.</p></div>
+            <div class="ctl"><span class="n">MAIN · OUTRIG · AMBIENT · CLOSE</span><span class="r">−60 – +6 dB each (OFF at −60)</span><p class="d">The setup; two omnis outside it; a pair 6 m behind and above; each track's own spot mic.</p></div>
+            <div class="ctl"><span class="n">ECO</span><span class="r">FULL · ECO · default FULL</span><p class="d">Reflections up to the 2nd order, about 40 % less CPU. Switches every track in the room.</p></div>
+          </div>
+          <div class="ctl-group"><h3>The room</h3>
+            <div class="ctl"><span class="n">ROOM link</span><span class="r">OFF · ROOM 1 – 8 · default ROOM 1</span><p class="d">Copies on the same ROOM share one room. OFF keeps this track on its own.</p></div>
+            <div class="ctl"><span class="n">MODE</span><span class="r">11 modes · default HALL</span><p class="d">See the modes above.</p></div>
+            <div class="ctl"><span class="n">SHAPE · EDIT</span><span class="r">13 floor plans and CUSTOM</span><p class="d">Shoebox, fan, horseshoe, vineyard, arena, dome, L-shape, cross, hallway, tunnel, stairwell, hexagon, parking garage, or draw your own.</p></div>
+            <div class="ctl"><span class="n">WALLS · FLOOR · CEILING · SIDES</span><span class="r">11 materials · default AUTO (the mode&#x27;s)</span><p class="d">Brick, concrete, tile, glass, drywall, wood, plaster, carpet, curtains, panels, stone; SIDES: one per wall.</p></div>
+            <div class="ctl"><span class="n">SIZE</span><span class="r">× 0.5 – 2 · default × 1</span><p class="d">The room's size; the readout shows it in metres.</p></div>
+            <div class="ctl"><span class="n">DECAY</span><span class="r">AUTO · up to 12 s</span><p class="d">How long it rings. AUTO works it out from the materials.</p></div>
+            <div class="ctl"><span class="n">PRE-DELAY · SYNC</span><span class="r">0 – 500 ms · or a note</span><p class="d">When the room starts. SYNC sets it as a note at the song's tempo.</p></div>
+            <div class="ctl"><span class="n">BRIGHTNESS · MOD · DIFFUSION · LEVEL</span><span class="r">−100 – +100 % · 0 – 100 % · 0 – 100 % · −24 – +12 dB</span><p class="d">Tone of the room; a moving, chorus-like tail; how rough the walls are; the reverb's own level.</p></div>
+            <div class="ctl"><span class="n">ERA · TWANG</span><span class="r">VINTAGE · SPRING</span><p class="d">VINTAGE's era ('78, '84, '92); SPRING's twang.</p></div>
+            <div class="ctl"><span class="n">The listener</span><span class="r">drag · scroll</span><p class="d">Where you stand in the room and which way you face.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Reverb EQ</h3>
+            <div class="ctl"><span class="n">Decay (blue)</span><span class="r">× 0.25 – × 4 per band</span><p class="d">How long each part of the spectrum rings, against the room's own decay.</p></div>
+            <div class="ctl"><span class="n">EQ (amber)</span><span class="r">−18 – +18 dB per band</span><p class="d">The reverb's tone, after the room.</p></div>
+            <div class="ctl"><span class="n">LOW CUT · HIGH CUT</span><span class="r">20 – 1000 Hz · 1 – 20 kHz</span><p class="d">The reverb's range.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Output</h3>
+            <div class="ctl"><span class="n">DUCK · SC</span><span class="r">0 – 100 % · default 0</span><p class="d">The room dips (up to −18 dB) while the track plays, or the sidechain with SC.</p></div>
+            <div class="ctl"><span class="n">GATE · CLOSE</span><span class="r">−80 – 0 dB (OFF) · 20 – 2000 ms</span><p class="d">The room cuts when the track (or the sidechain) drops below the threshold; CLOSE sets how fast.</p></div>
+            <div class="ctl"><span class="n">HEAT</span><span class="r">0 – 100 %</span><p class="d">Saturation of the reverb: warmer, denser.</p></div>
+            <div class="ctl"><span class="n">TAIL</span><span class="r">FREE · 1/4 BAR – 4 BARS</span><p class="d">The decay locked to the song's bars.</p></div>
+            <div class="ctl"><span class="n">FREEZE</span><span class="r">On / Off</span><p class="d">Holds the tail as it is.</p></div>
+            <div class="ctl"><span class="n">MIX</span><span class="r">0 – 100 % · default 100 %</span><p class="d">Dry / wet.</p></div>
+            <div class="ctl"><span class="n">MONO < · WIDTH · OUTPUT</span><span class="r">20 – 500 Hz · 0 – 150 % · −24 – +12 dB</span><p class="d">The room's lows in mono below this; its width; the level.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Delay</h3>
+            <div class="ctl"><span class="n">NORMAL · PING-PONG</span><span class="r"></span><p class="d">Before the room: echoes that the room then places.</p></div>
+            <div class="ctl"><span class="n">TIME · SYNC · LINK</span><span class="r">1 – 2000 ms or a note</span><p class="d">Left and right, linked or not.</p></div>
+            <div class="ctl"><span class="n">FEEDBACK · FREQ · Q · DRIVE</span><span class="r"></span><p class="d">Repeats, through a band-pass and a drive for dub.</p></div>
+            <div class="ctl"><span class="n">MIX · DUCK</span><span class="r"></span><p class="d">How much; the echoes dip under the track.</p></div>
+          </div>
+      </div>
+      <p class="note">Every plugin window scales from 60% to 200%: drag the bottom-right corner. Double-click a knob to return it to its default.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="modes" aria-labelledby="md-title">
+    <div class="wrap">
+      <p class="label">Styles</p>
+      <h2 id="md-title">The modes</h2>
+      <p class="lead">The room's kind. The first seven are built from the room itself; SWELL, REVERSE and IR are convolutions.</p>
+      <div class="modes">
+        <article class="mode"><h3>ROOM</h3><p class=s>Best for: Rooms and studios</p><p>A room built from its size and materials: reflections off every wall, then a tail worked out from the same surfaces.</p></article>
+        <article class="mode"><h3>VINTAGE</h3><p class=s>Best for: 80s and 90s colour</p><p>An early digital reverb box: ERA (&#x27;78, &#x27;84, &#x27;92) sets its bandwidth, bits and converter; grainy, warm, moving.</p></article>
+        <article class="mode"><h3>CHAMBER</h3><p class=s>Best for: Vocals, snares</p><p>An echo chamber: a hard, dense, bright room, the classic studio send.</p></article>
+        <article class="mode"><h3>HALL</h3><p class=s>Best for: Orchestras, pads, ballads</p><p>A large hall: a slower build, a long, even tail.</p></article>
+        <article class="mode"><h3>PLATE</h3><p class=s>Best for: Vocals, snares</p><p>A steel plate: no room, a fast, dense, bright tail.</p></article>
+        <article class="mode"><h3>SPRING</h3><p class=s>Best for: Guitars, dub</p><p>A spring tank: the drip and twang of an amp&#x27;s reverb (TWANG sets how much).</p></article>
+        <article class="mode"><h3>GATED</h3><p class=s>Best for: 80s drums</p><p>A big room cut off short: the gated drum sound.</p></article>
+        <article class="mode"><h3>BLOOM</h3><p class=s>Best for: Pads, ambient</p><p>A tail that swells and shimmers after each note.</p></article>
+        <article class="mode"><h3>SWELL</h3><p class=s>Best for: Pads, risers</p><p>The room rises after each hit instead of starting loud.</p></article>
+        <article class="mode"><h3>REVERSE</h3><p class=s>Best for: Transitions, vocals</p><p>The room rises into each hit: the track arrives LENGTH later, and the room leads into it.</p></article>
+        <article class="mode"><h3>IR</h3><p class=s>Best for: Your own spaces</p><p>Load an impulse response file: a room, a hall, a piece of gear.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="presets" aria-labelledby="pr-title">
+    <div class="wrap">
+      <p class="label">Presets</p>
+      <h2 id="pr-title">10 factory presets</h2>
+      <ul class="presets">
+        <li><span class="n">ROOM · …</span><span class="d">8 rooms: neutral, small bright, warm wide, kick extension, large piano and more</span></li>
+        <li><span class="n">STUDIO · …</span><span class="d">7 studio rooms: drums, horns, acoustic guitar, bass room, wooden</span></li>
+        <li><span class="n">MICS · …</span><span class="d">14 rooms heard through mic setups: scoring rooms, a church hall, a ballroom, an echo chamber, a stone stairwell</span></li>
+        <li><span class="n">HALL · …</span><span class="d">9 halls: concert, piano, anthem, strings, 80s cinema, soft pads</span></li>
+        <li><span class="n">CHURCH · …</span><span class="d">3: cathedral, chapel, medium</span></li>
+        <li><span class="n">PLATE · …</span><span class="d">4 plates: gold, pure, snare, vocal gold</span></li>
+        <li><span class="n">VOCAL · …</span><span class="d">11 for vocals: clear space, gloss, rooms, reflections, slapbacks</span></li>
+        <li><span class="n">AMBIENCE · …</span><span class="d">17 short spaces for drums, guitars and grooves</span></li>
+        <li><span class="n">SHAPE · …</span><span class="d">12 shaped rooms: opera horseshoe, vineyard hall, dome, tunnel, parking garage</span></li>
+        <li><span class="n">VINTAGE · WARM</span><span class="d">An 80s digital box</span></li>
+      </ul>
+      <p class="note">A preset is the room: MIX, OUTPUT, DUCK, SEND and where the track sits stay as they are. Save your own from the preset list: they&#x27;re files in Noise Division/AZIMOTH/Presets, in AppData\Roaming on Windows and ~/Library/Application Support on a Mac.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="tips" aria-labelledby="tp-title">
+    <div class="wrap">
+      <p class="label">Tips</p>
+      <h2 id="tp-title">Getting the most out of it</h2>
+      <ul class="tips">
+        <li>Link everything to one ROOM before you start placing: one room makes the mix sound recorded, not assembled.</li>
+        <li>Put the lead vocal close (1 to 2 m) with a low SEND, and the drums further back: depth is distance and send together.</li>
+        <li>On headphones, place a few tracks a little behind you: it opens the mix in a way panning can't.</li>
+        <li>TEST IT plays a moth where the track sits, placed dry: the quickest way to hear a position.</li>
+        <li>Big session: ECO on one track switches the whole room. EARLY on the tracks with one AZIMOTH on TAIL on a send is lighter still.</li>
+        <li>MICS presets are estimates of famous rooms and microphones, built from their published sizes and curves: start there for orchestral and live sounds.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="install" aria-labelledby="in-title">
+    <div class="wrap">
+      <p class="label">Install</p>
+      <h2 id="in-title">Up and running in a minute</h2>
+      <div class="os-cols">
+        <div class="os-col">
+          <h3 class="os-title">Windows</h3>
+          <ol class="steps">
+            <li><h3>Unzip</h3><p>Open the downloaded <code>.zip</code>. Inside is the plugin (<code>.vst3</code>) and a standalone app.</p></li>
+            <li><h3>Copy the .vst3</h3><p>Move the <code>.vst3</code> to <code>C:\Program Files\Common Files\VST3</code>. Every Windows DAW looks there.</p></li>
+            <li><h3>Rescan</h3><p>Let your DAW scan for new plugins. The plugin shows up under <b>Noise Division</b>.</p></li>
+          </ol>
+          <p class="reqs">Windows 10 or 11, 64-bit. VST3 host or the standalone app.</p>
+        </div>
+        <div class="os-col">
+          <h3 class="os-title"><span class="kc">macOS</span></h3>
+          <ol class="steps">
+            <li><h3>Open the installer</h3><p>Double-click the <code>.pkg</code>. It installs the Audio Unit, the VST3 and the standalone app.</p></li>
+            <li><h3>If macOS blocks it</h3><p>Open System Settings, Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. This shows once, because the installers aren't from the App Store.</p></li>
+            <li><h3>Open your DAW</h3><p>Logic and GarageBand find the AU on their next start. Ableton Live, FL Studio, Reaper, Bitwig and Studio One use the VST3.</p></li>
+          </ol>
+          <p class="reqs">macOS 10.13 or newer, Apple Silicon or Intel. AU or VST3 host, or the standalone app.</p>
+        </div>
+      </div>
+      <div class="manual-box">
+        <div class="ico" aria-hidden="true">PDF</div>
+        <div><h3>AZIMOTH user manual</h3><p>Installation, every control, modes, presets, tips and troubleshooting in one PDF to keep next to your DAW.</p></div>
+        <a class="btn ghost" href="../../manuals/AZIMOTH-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> Download PDF</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="help" aria-labelledby="hp-title">
+    <div class="wrap">
+      <p class="label">Help</p>
+      <h2 id="hp-title">Troubleshooting</h2>
+      <div class="faq">
+      <details><summary>The tracks don't share the room</summary><p>Check the ROOM number at the top: copies only share a room with the same number. OFF keeps a track on its own.</p></details>
+      <details><summary>Moving a track on another window doesn't move it here</summary><p>Both copies need to be on the same ROOM; the blue lights are the tracks that are.</p></details>
+      <details><summary>The low end gets muddy</summary><p>Shorten the lows in the blue decay curve, raise LOW CUT, or set MONO < higher.</p></details>
+      <details><summary>The vocal's words blur</summary><p>Add DUCK, a little PRE-DELAY, or use EARLY on the vocal.</p></details>
+      <details><summary>REVERSE is late</summary><p>REVERSE delays the track by its LENGTH on purpose and reports it to your DAW; if your DAW doesn't compensate, shorten LENGTH.</p></details>
+      <details><summary>Too much CPU</summary><p>ECO (for the whole room), EARLY on the tracks with one TAIL on a send, or DRY for tracks that only need a place.</p></details>
+      <details><summary>The plugin doesn't show up</summary><p>Check the <code>.vst3</code> is in <code>C:\Program Files\Common Files\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW.</p></details>
+      <details><summary>No name, maker or category in FL Studio</summary><p>Rescan with <b>Verify plugins</b> ticked in the plugin manager.</p></details>
+      <details><summary>macOS says the installer can't be opened</summary><p>System Settings, Privacy &amp; Security, <b>Open Anyway</b>. The installers aren't signed with an Apple developer certificate yet.</p></details>
+      <details><summary>Windows SmartScreen warns about the app</summary><p>Click <b>More info</b>, then <b>Run anyway</b>. This only concerns the standalone app.</p></details>
+      <details><summary>The window is too big or too small</summary><p>Drag the bottom-right corner. Every plugin scales from 60% to 200% and remembers the size.</p></details>
+      <details><summary>Something else is wrong</summary><p>E-mail <a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a> with the plugin name, version, your DAW and your operating system.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec others" aria-labelledby="ot-title">
+    <div class="wrap">
+      <p class="label">More from Noise Division</p>
+      <h2 id="ot-title">The rest of the arsenal</h2>
+      <div class="cards">
+        <article class="card" style="--c:#c8ff1f">
+          <div class="stage"><img src="../../img/merge.webp" alt="" width="2200" height="1513" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Layer fusion lab</p>
+            <h3><a href="../../plugins/merge/">MERGE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#fff200">
+          <div class="stage"><img src="../../img/hazmat.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Handle your drums with care</p>
+            <h3><a href="../../plugins/hazmat/">HAZMAT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff6a1a">
+          <div class="stage"><img src="../../img/flashover.webp" alt="" width="1840" height="1240" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Harmonic loudness</p>
+            <h3><a href="../../plugins/flashover/">FLASHOVER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#4aa8ff">
+          <div class="stage"><img src="../../img/shear.webp" alt="" width="2000" height="1433" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Split distortion</p>
+            <h3><a href="../../plugins/shear/">SHEAR</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff9a3c">
+          <div class="stage"><img src="../../img/alloy.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Old iron, new tricks</p>
+            <h3><a href="../../plugins/alloy/">ALLOY</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e65a48">
+          <div class="stage"><img src="../../img/solid.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The glue, made smarter</p>
+            <h3><a href="../../plugins/solid/">SOLID</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#3d9bff">
+          <div class="stage"><img src="../../img/bassyncer.webp" alt="" width="2560" height="1600" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Basses as one</p>
+            <h3><a href="../../plugins/bassyncer/">BASSYNCER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2fd0ff">
+          <div class="stage"><img src="../../img/chainr.webp" alt="" width="2200" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Precision sidechain</p>
+            <h3><a href="../../plugins/chainr/">CHAINR</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#f64438">
+          <div class="stage"><img src="../../img/sauce.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Mix balancer</p>
+            <h3><a href="../../plugins/sauce/">SAUCE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e6dcc8">
+          <div class="stage"><img src="../../img/spectrakill.webp" alt="" width="2080" height="1400" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Spectral compressor</p>
+            <h3><a href="../../plugins/spectrakill/">SPECTRAKILL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3038">
+          <div class="stage"><img src="../../img/peakslayer.webp" alt="" width="2000" height="1320" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clipper</p>
+            <h3><a href="../../plugins/peakslayer/">PEAKSLAYER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2ee6d6">
+          <div class="stage"><img src="../../img/transplant.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Section-aware match EQ</p>
+            <h3><a href="../../plugins/transplant/">TRANSPLANT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffa648">
+          <div class="stage"><img src="../../img/masterfuse.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">One-knob mastering</p>
+            <h3><a href="../../plugins/masterfuse/">MASTERFUSE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#46f08f">
+          <div class="stage"><img src="../../img/snapline.webp" alt="" width="2780" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clean loudness</p>
+            <h3><a href="../../plugins/snapline/">SNAPLINE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3d8b">
+          <div class="stage"><img src="../../img/vitals.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The vital signs of your mix</p>
+            <h3><a href="../../plugins/vitals/">VITALS</a></h3>
+            
+            
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="donate slim" aria-labelledby="do-title">
+    <div class="wrap">
+      <div class="txt">
+        <p class="label" style="color:var(--orange)">Support</p>
+        <h2 id="do-title">Keep the plugins free</h2>
+        <p>Everything here is free and stays free. If a plugin made it into your tracks and you want to say thanks, a donation pays for the time that goes into new plugins and updates.</p>
+      </div>
+      <div>
+        <div class="donate-options">
+          <a class="donate-option beer" href="#" data-donate="bmc"><span><strong>Buy me a beer <span class="emoji" aria-hidden="true">🍺</span></strong><span>On Buy Me a Coffee: one beer, a round, or monthly</span></span><span class="go">Cheers →</span></a>
+          <a class="donate-option paypal" href="#" data-donate="paypal"><span><strong>PayPal</strong><span>Send any amount directly</span></span><span class="go">Donate →</span></a>
+        </div>
+        <p class="donate-msg" id="donate-msg" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="about">
+      <a class="brand" href="../../">NOISE <b>DIVISION</b></a>
+      <p>Free VST3 and AU plugins for Windows and macOS. Free to use in commercial and personal music.</p>
+      <p>© 2026 Noise Division</p>
+    </div>
+    <div>
+      <h2>Plugins</h2>
+      <ul>
+        <li><a href="../../plugins/azimoth/">AZIMOTH</a></li>
+        <li><a href="../../plugins/merge/">MERGE</a></li>
+        <li><a href="../../plugins/hazmat/">HAZMAT</a></li>
+        <li><a href="../../plugins/flashover/">FLASHOVER</a></li>
+        <li><a href="../../plugins/shear/">SHEAR</a></li>
+        <li><a href="../../plugins/alloy/">ALLOY</a></li>
+        <li><a href="../../plugins/solid/">SOLID</a></li>
+        <li><a href="../../plugins/bassyncer/">BASSYNCER</a></li>
+        <li><a href="../../plugins/chainr/">CHAINR</a></li>
+        <li><a href="../../plugins/sauce/">SAUCE</a></li>
+        <li><a href="../../plugins/spectrakill/">SPECTRAKILL</a></li>
+        <li><a href="../../plugins/peakslayer/">PEAKSLAYER</a></li>
+        <li><a href="../../plugins/transplant/">TRANSPLANT</a></li>
+        <li><a href="../../plugins/masterfuse/">MASTERFUSE</a></li>
+        <li><a href="../../plugins/snapline/">SNAPLINE</a></li>
+        <li><a href="../../plugins/vitals/">VITALS</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Noise Division</h2>
+      <ul>
+        <li><a href="../../contact/">Contact</a></li>
+        <li><a href="../../donate/">Donate</a></li>
+        <li><a href="../../legacy/">Legacy plugins</a></li>
+        <li><a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+<script src="../../assets/site.js?v=08cc4ccb" defer></script>
+</body>
+</html>

@@ -1201,27 +1201,27 @@
     "w": 1100,
     "h": 696,
     "dur": 13.241,
-    "beforeLufs": -19.41,
+    "beforeLufs": -19.54,
     "passes": [
      {
       "v": 0,
-      "lufs": -19.41
+      "lufs": -19.54
      },
      {
       "v": 25,
-      "lufs": -19.41
+      "lufs": -19.54
      },
      {
       "v": 50,
-      "lufs": -19.41
+      "lufs": -19.54
      },
      {
       "v": 75,
-      "lufs": -19.41
+      "lufs": -19.54
      },
      {
       "v": 100,
-      "lufs": -19.41
+      "lufs": -19.54
      }
     ],
     "control": {
@@ -1296,6 +1296,133 @@
       "lufs": -15.22
      }
     ]
+   }
+  ],
+  "matchOn": false
+ },
+ "azimoth": {
+  "keepLevel": false,
+  "lead": "Put on headphones: AZIMOTH places each track around your head. Every clip went through AZIMOTH five times, at the marks under the slider, with the plugin's window recorded on every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. Before and after play at the same loudness.",
+  "clips": [
+   {
+    "id": "vocal",
+    "label": "Vocal",
+    "setting": "Preset: PLATE · VOCAL GOLD",
+    "w": 1100,
+    "h": 704,
+    "dur": 11.676,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 75,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "MIX",
+     "start": 100,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "drums",
+    "label": "Drums",
+    "setting": "Preset: MICS · LONDON SCORING ROOM · MIX 100 % · the kit from 0.5 m to 10 m away",
+    "w": 1100,
+    "h": 704,
+    "dur": 13.241,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0.5,
+      "lufs": -18.5
+     },
+     {
+      "v": 1,
+      "lufs": -18.5
+     },
+     {
+      "v": 2.5,
+      "lufs": -18.5
+     },
+     {
+      "v": 5,
+      "lufs": -18.5
+     },
+     {
+      "v": 10,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "DISTANCE",
+     "start": 2.5,
+     "dec": 1,
+     "suffix": " m",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "azmoth",
+    "label": "Moth",
+    "setting": "TEST IT's moth, placed only (no room): all the way round your head",
+    "w": 1100,
+    "h": 704,
+    "dur": 12.0,
+    "beforeLufs": -27.6,
+    "passes": [
+     {
+      "v": -180,
+      "lufs": -27.6
+     },
+     {
+      "v": -90,
+      "lufs": -27.6
+     },
+     {
+      "v": 0,
+      "lufs": -27.6
+     },
+     {
+      "v": 90,
+      "lufs": -27.6
+     },
+     {
+      "v": 180,
+      "lufs": -27.6
+     }
+    ],
+    "control": {
+     "name": "AZIMUTH",
+     "start": 0,
+     "dec": 0,
+     "suffix": "°",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
    }
   ],
   "matchOn": false

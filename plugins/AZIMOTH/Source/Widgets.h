@@ -119,6 +119,7 @@ public:
     }
     bool big = false;   // (set before the first layout)
     void setTitle (const juce::String& t) { if (t != title) { title = t; repaint(); } }
+    const juce::String& getTitle() const { return title; }
     void setAccent (juce::Colour c) { slider.setColour (juce::Slider::thumbColourId, c); repaint(); slider.repaint(); }
     void resized() override
     {

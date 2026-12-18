@@ -60,6 +60,7 @@ function(nd_vshot name dir cls loader)
 endfunction()
 
 nd_vshot(peakslayer  PeakSlayer  PeakSlayerProcessor  "p.presets.load (name)")
+nd_vshot(azimoth     AZIMOTH     AzimothProcessor     "p.loadPreset (name)")
 nd_vshot(hazmat      HAZMAT      ImpactProcessor      "p.presets->load (name)" "PROP_SET=p.apvts.state.setProperty (juce::Identifier (key), value, nullptr)" "SCAN_START=p.startScan()")
 nd_vshot(flashover   FLASHOVER   FlashoverProcessor   "")
 nd_vshot(shear       SHEAR       ShearProcessor       "p.presets->load (name)")

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Mac architectures")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Oldest macOS supported")
-project(AZIMOTH VERSION 0.7.0)
+project(AZIMOTH VERSION 1.0.0)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
@@ -18,7 +18,7 @@ juce_add_plugin(AZIMOTH
     BUNDLE_ID com.noisedivision.azimoth
     PLUGIN_MANUFACTURER_CODE Nsdv                    # the same for all Noise Division plugins
     PLUGIN_CODE Azmt
-    FORMATS VST3 AU AAX Standalone                 # (AAX: Mac and Windows only; JUCE 8 carries the AAX SDK)
+    FORMATS VST3 AU Standalone                     # (as the rest of the suite: the installers carry VST3, AU and the app)
     AAX_CATEGORY AAX_ePlugInCategory_Reverb
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
