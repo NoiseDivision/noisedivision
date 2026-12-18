@@ -1,6 +1,7 @@
 // AzBench: how much CPU AZIMOTH needs on this machine, for sessions of many tracks. Run it on the Mac / PC you mix on:
 //     AzBench               the full set (about 2 to 4 minutes)
 //     AzBench quick         fewer tracks (under a minute)
+//     AzBench only N [T] [S] just scenario N (1 = the first in the table), with T tracks for S seconds (for a profiler)
 // It prints a table and writes AZIMOTH-bench-<computer>.txt beside itself. Everything runs on ONE core, block by block as a
 // host would at 48 kHz / 256 samples; a DAW spreads tracks over its cores, so "tracks per core" is the useful number.
 #include "PluginProcessor.h"
@@ -99,6 +100,16 @@ int main (int argc, char** argv)
         Scenario s { "HALL, 7.1.4 out", 8, mode (az::Hall) }; s.layout = juce::AudioChannelSet::create7point1point4(); list.push_back (s);
     }
 
+    if (argc > 2 && juce::String (argv[1]) == "only")
+    {   // one scenario, for a profiler
+        const int n = juce::jlimit (1, (int) list.size(), juce::String (argv[2]).getIntValue());
+        auto sc = list[(size_t) n - 1];
+        if (argc > 3) sc.tracks = juce::jmax (1, juce::String (argv[3]).getIntValue());
+        const double s = argc > 4 ? juce::String (argv[4]).getDoubleValue() : 3.0;
+        const double t = run (sc, s, sr, block);
+        std::printf ("%s: %.2f %% of a core per track\n", sc.name.toRawUTF8(), t / s / (sc.tracks + sc.tailBus) * 100.0);
+        return 0;
+    }
     juce::String rep;
     rep << "AZIMOTH CPU bench  (48 kHz, 256-sample blocks, one core, " << juce::String (secs, 0) << " s of audio per run)\n";
     rep << "Computer: " << juce::SystemStats::getComputerName() << "  |  " << juce::SystemStats::getCpuModel() << "  |  "

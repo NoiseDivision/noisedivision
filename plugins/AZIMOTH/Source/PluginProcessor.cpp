@@ -301,18 +301,20 @@ az::RoomSettings AzimothProcessor::roomFromParams() const
     r.mode = (int) param ("mode");
     r.shape = juce::jlimit (0, az::kShapes - 1, (int) param ("shape"));
     if (r.shape == az::Custom) r.custom = customOutline();
-    r.size = param ("size");
-    r.decay = param ("decay");
-    r.predelayMs = param ("predelay");
-    r.lisX = param ("lisX") / 100.0; r.lisY = param ("lisY") / 100.0; r.lisTurn = param ("lisTurn");
+    // rounded to steps far below hearing: a value handed back a hair off by the host doesn't rebuild the room
+    const auto q = [] (double v, double step) { return std::round (v / step) * step; };
+    r.size = q (param ("size"), 1e-4);
+    r.decay = q (param ("decay"), 1e-3);
+    r.predelayMs = q (param ("predelay"), 0.01);
+    r.lisX = q (param ("lisX") / 100.0, 1e-4); r.lisY = q (param ("lisY") / 100.0, 1e-4); r.lisTurn = q (param ("lisTurn"), 0.01);
     if (param ("preSync") > 0.5f)   // a note at the host's tempo (rounded to 0.1 ms, so a drifting tempo doesn't rebuild the room), at most 500 ms
         r.predelayMs = juce::jmin (500.0, std::round (az::preNoteBeats ((int) param ("preNote")) * 60000.0 / juce::jlimit (30.0, 300.0, (double) hostBpm.load()) * 10.0) / 10.0);
     r.walls = (int) param ("walls") - 1; r.floor = (int) param ("floor") - 1; r.ceiling = (int) param ("ceiling") - 1;
     r.wall = { (int) param ("wallL") - 1, (int) param ("wallR") - 1, (int) param ("wallB") - 1, (int) param ("wallF") - 1 };
     static const int eras[] = { 78, 84, 92 }; r.era = eras[juce::jlimit (0, 2, (int) param ("era"))];
-    r.twang = param ("twang") / 100.0;
-    r.width = param ("width") / 100.0;
-    r.diffusion = param ("diffusion") / 100.0;
+    r.twang = q (param ("twang") / 100.0, 1e-4);
+    r.width = q (param ("width") / 100.0, 1e-4);
+    r.diffusion = q (param ("diffusion") / 100.0, 1e-4);
     {   // TAIL in bars: the decay follows the song's tempo (rounded, so a drifting tempo doesn't rebuild the room)
         static const double bars[] = { 0, 0.25, 0.5, 1, 2, 4 };
         const int t = juce::jlimit (0, 5, (int) param ("tail"));
@@ -519,9 +521,21 @@ void AzimothProcessor::tickLink()
     B.setName (mySlot, trackName.toRawUTF8());
     me.az = param ("az"); me.el = param ("el"); me.dist = param ("dist"); me.send = param ("send"); me.levelDb = meter.load();
 
-    // the shared room
+    // the shared room. Compared with a little give: a host may hand a value back a hair off (FL Studio does), and that must
+    // not count as a change, or every linked copy republishes and readopts the room for ever (and the host drowns in updates)
     std::array<float, az::kShared> cur {};
     for (int k = 0; k < az::kShared; ++k) cur[(size_t) k] = param (az::sharedIds()[k]);
+    auto differs = [this] (int k, float a, float b)
+    {
+        if (a == b) return false;
+        auto* p = sharedParam (k);
+        return p == nullptr || std::abs (p->convertTo0to1 (a) - p->convertTo0to1 (b)) > 2e-5f;
+    };
+    auto changedHere = [&]
+    {
+        for (int k = 0; k < az::kShared; ++k) if (differs (k, cur[(size_t) k], lastLocal[(size_t) k])) return true;
+        return false;
+    };
     const auto shapeText = apvts.state.getProperty ("customShape", "").toString();
     auto publish = [&] (az::Board::RoomRec& rec)
     {
@@ -540,7 +554,8 @@ void AzimothProcessor::tickLink()
     };
     auto adopt = [&] (az::Board::RoomRec& rec)
     {
-        for (int k = 0; k < az::kShared; ++k) setParam (az::sharedIds()[k], rec.v[(size_t) k].load());
+        for (int k = 0; k < az::kShared; ++k)                        // (only what differs: each one is a message to the host)
+            if (const float v = rec.v[(size_t) k].load(); differs (k, param (az::sharedIds()[k]), v)) setParam (az::sharedIds()[k], v);
         if (const int n = rec.nPts.load(); n >= 3)
         {
             az::Outline o;
@@ -560,7 +575,7 @@ void AzimothProcessor::tickLink()
         {   // joining a room: one that's already in use keeps its settings; an empty one takes this copy's
             if (B.others (room, mySlot) > 0 && rec.version.load() > 0) adopt (rec); else publish (rec);
         }
-        else if (cur != lastLocal || shapeText != lastShapeText || irPath() != lastIrText) publish (rec);   // changed here (by hand or automation): the room follows
+        else if (changedHere() || shapeText != lastShapeText || irPath() != lastIrText) publish (rec);   // changed here (by hand or automation): the room follows
         else if (rec.version.load() != seenVersion) adopt (rec);  // changed on another linked track: follow it
     }
     lastRoom = room;
@@ -612,7 +627,7 @@ bool AzimothProcessor::saveUserPreset (const juce::String& raw)
     juce::XmlElement x ("AZIMOTHPRESET");
     for (int k = 0; k < az::kShared; ++k)
     {
-        if (juce::String (az::sharedIds()[k]).startsWith ("lis")) continue;      // (a preset is the room, not where you stand in it)
+        if (juce::String (az::sharedIds()[k]).startsWith ("lis") || juce::String (az::sharedIds()[k]) == "eco") continue;      // (a preset is the room, not where you stand in it, nor the session's CPU setting)
         auto* e = x.createNewChildElement ("P");
         e->setAttribute ("id", az::sharedIds()[k]); e->setAttribute ("v", param (az::sharedIds()[k]));
     }

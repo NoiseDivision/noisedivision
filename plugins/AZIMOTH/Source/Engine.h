@@ -221,6 +221,25 @@ struct Line3
         for (int k = 0; k < 4; ++k) v[k] = g[k] * (a[k] + (c[k] - a[k]) * f);
         return (v[0] + v[2]) + (v[1] + v[3]);
     }
+    // a still reflection over a segment of n samples whose input is already in: sample j is read at delay dLast + (n - 1 - j),
+    // i.e. the reads walk forward one row a sample with the same fraction. The fraction and the band gains (times a) are
+    // folded once; out1[j] += y * k1, out2[j] += y * k2
+    void run (double dLast, const float* g, float a, int n, double* out1, double k1, double* out2, double k2) const
+    {
+        const int i = (int) dLast; const float f = (float) (dLast - i);
+        float ga[4], gc[4];
+        for (int k = 0; k < 4; ++k) { ga[k] = g[k] * a * (1.0f - f); gc[k] = g[k] * a * f; }
+        int ra = (w - 1 - i - (n - 1)) & mask;
+        for (int j = 0; j < n; ++j)
+        {
+            const float* A = &b[(size_t) ra * 4]; const float* C = &b[(size_t) ((ra - 1) & mask) * 4];
+            float v[4];
+            for (int k = 0; k < 4; ++k) v[k] = ga[k] * A[k] + gc[k] * C[k];
+            const double y = (v[0] + v[2]) + (v[1] + v[3]);
+            out1[j] += y * k1; out2[j] += y * k2;
+            ra = (ra + 1) & mask;
+        }
+    }
 };
 
 struct Position { double az = 0, el = 0, dist = 2.0; };
@@ -561,8 +580,8 @@ public:
 
         // lines (CLASSIC: one set per input side)
         const int maxD = (int) (sr * 1.05);                                 // the room's longest reflection plus the 500 ms pre-delay
-        for (int s = 0; s < 2; ++s) { src[s].init (maxD); srcB[s].init (maxD); }
-        maxTap = (double) srcB[0].mask - 2;
+        for (int s = 0; s < 2; ++s) { src[s].init (maxD); srcB[s].init (maxD + kGeomEvery); }
+        maxTap = (double) srcB[0].mask - 2 - kGeomEvery;          // (a segment's input goes in ahead of its reads: room for that)
         for (int s = 0; s < 2; ++s) { spl1[s].set (400, sr); spl2[s].set (3000, sr); }
         const double base = (R.mode == Hall || R.mode == Vintage || R.mode == BloomM ? 0.045 : R.mode == Gated ? 0.03 : R.mode == Chamber ? 0.028 : 0.017) * R.size * vSpread * planScale;
         static const int primes[NL] = { 1009, 1103, 1213, 1307, 1409, 1511, 1601, 1709, 1801, 1901, 2003, 2111, 2203, 2309, 2411, 2503 };
@@ -754,9 +773,25 @@ public:
     {
         const double frzK = 1.0 - std::exp (-1.0 / (0.06 * sr)), useK = 1.0 - std::exp (-1.0 / (0.02 * sr));
         const int nS = classic ? 2 : 1;
-        for (int s = 0; s < n; ++s)
+        for (int s0 = 0; s0 < n; )
         {
-            if (phase == 0) geometry (false);
+        if (phase == 0) geometry (false);
+        const int seg = std::min (n - s0, kGeomEvery - phase);
+        // the segment's input into the band-split line first, then every reflection over the whole segment at once (one
+        // reflection at a time: its delay and gain glide in a straight line until the next geometry update, so its reads
+        // run in order and its setup is paid once, not once a sample)
+        for (int j = 0; j < seg; ++j)
+            for (int q = 0; q < nS; ++q)
+            {
+                const double xq = q == 0 ? inL[s0 + j] : inR[s0 + j];
+                const double lo = spl1[q].run (xq), rest = xq - lo, mid = spl2[q].run (rest);
+                srcB[q].push ((float) lo, (float) mid, (float) (rest - mid));
+            }
+        const bool erSeg = ! noRoom && ! convOnly && (erA > 0 || erTarget > 0) && ! (frz > 0.9999 && frzTarget >= 1.0);
+        if (erSeg) reflectSegment (seg, phase);
+        for (int s = s0; s < s0 + seg; ++s)
+        {
+            const int js = s - s0, lagB = seg - 1 - js;            // lagB: how far this sample's reads sit behind the band-split line's end
             const double t = (phase + 1) / (double) kGeomEvery; phase = (phase + 1) % kGeomEvery;
             frz += (frzTarget - frz) * frzK;
             const double open = 1.0 - frz;
@@ -766,12 +801,7 @@ public:
             const bool doEr = ! convOnly && (erA > 0 || erTarget > 0), doTail = ! convOnly && (tlA > 0 || tlTarget > 0);
             if (doTail && tailCold) { coldStart(); tailCold = false; }
             double x[2] = { inL[s], classic ? (double) inR[s] : 0.0 };
-            for (int q = 0; q < nS; ++q)
-            {
-                src[q].push ((float) x[q]);
-                const double lo = spl1[q].run (x[q]), rest = x[q] - lo, mid = spl2[q].run (rest);
-                srcB[q].push ((float) lo, (float) mid, (float) (rest - mid));
-            }
+            for (int q = 0; q < nS; ++q) src[q].push ((float) x[q]);
 
             // direct (delays and gain glide between geometry updates)
             const double dg = (gPrev + (gNow - gPrev) * t) * (occP + (occN - occP) * t);
@@ -786,7 +816,7 @@ public:
                     const double pg = posG[q.pos]; if (pg < 1e-5) continue;
                     alignas (16) float g[4]; const float tf = (float) t;
                     for (int b = 0; b < 4; ++b) g[b] = mGp[i][b] + (mGn[i][b] - mGp[i][b]) * tf;
-                    const double v = srcB[0].tap (std::min (maxTap, mDp[(size_t) i] + (mDn[(size_t) i] - mDp[(size_t) i]) * t), g) * pg;
+                    const double v = srcB[0].tap (std::min (maxTap, mDp[(size_t) i] + (mDn[(size_t) i] - mDp[(size_t) i]) * t) + lagB, g) * pg;
                     l += q.toL * v; r += q.toR * v;
                 }
                 l = micProx[0].run (rearL.run (airL.run (l * dg))); r = micProx[1].run (rearR.run (airR.run (r * dg)));
@@ -814,66 +844,11 @@ public:
             // reflections (the pre-delay holds back the whole room, its reflections and its tail, but not the direct sound)
             const double preR = R.predelayMs * sr / 1000.0;
             std::array<double, kMaxCh> e {}, ds {};
-            if (! noRoom && open > 1e-4 && doEr)
+            if (! noRoom && open > 1e-4 && doEr && erSeg)
             {
                 std::array<std::array<double, kMaxCh>, 4> bus {};
-                if (mics)
-                {   // each mic: the reflection along its own path, through its pattern per band, its position's fader
-                    // (OUTRIGGERS and AMBIENT take the 1st and 2nd order only: their 3rd-order reflections are part of the wash the tail
-                    // already gives them, and leaving them out keeps each extra pair at about half the main pair's cost)
-                    double wL[kMaxMics], wR[kMaxMics]; int on[kMaxMics], nOn = 0, nOnMain = 0;
-                    for (int pass = 0; pass < 2; ++pass)                 // the main pair's mics first
-                        for (int k = 0; k < rig.n; ++k)
-                        {
-                            const auto& q = rig.m[(size_t) k]; const double pg = posG[q.pos];
-                            if ((q.pos == PosMain) != (pass == 0) || pg < 1e-5) continue;
-                            on[nOn] = k; wL[nOn] = q.toL * pg; wR[nOn] = q.toR * pg; ++nOn;
-                            if (pass == 0) ++nOnMain;
-                        }
-                    for (auto& m : imgs)
-                    {
-                        const double a = m.gainP + (m.gain - m.gainP) * t;
-                        if (a <= 1e-6) continue;
-                        double sL = 0, sR = 0;
-                        const int nUse = m.order >= 3 ? nOnMain : nOn;
-                        for (int j = 0; j < nUse; ++j)
-                        {
-                            const int k = on[j];
-                            const double v = srcB[0].tap (std::min (maxTap, m.mdP[k] + (m.md[k] - m.mdP[k]) * t + preR), m.mg[k]);
-                            sL += wL[j] * v; sR += wR[j] * v;
-                        }
-                        sL *= a; sR *= a;
-                        bus[(size_t) m.order][0] += sL * m.kSpec; bus[(size_t) m.order][1] += sR * m.kSpec;
-                        ds[0] += sL * m.kScat; ds[1] += sR * m.kScat;
-                    }
-                }
-                else if (binaural)
-                {
-                    for (auto& m : imgs)
-                    {
-                        const double a = m.gainP + (m.gain - m.gainP) * t;
-                        if (a <= 1e-6) continue;
-                        double sL = srcB[0].tap (std::min (maxTap, m.dlP + (m.dl - m.dlP) * t + preR), m.gb), sR = srcB[0].tap (std::min (maxTap, m.drP + (m.dr - m.drP) * t + preR), m.gb);
-                        sL *= a * m.shL; sR *= a * m.shR;
-                        bus[(size_t) m.order][0] += sL * m.kSpec; bus[(size_t) m.order][1] += sR * m.kSpec;
-                        ds[0] += sL * m.kScat; ds[1] += sR * m.kScat;
-                    }
-                }
-                else
-                {
-                    for (auto& m : imgs)
-                    {
-                        const double a = m.gainP + (m.gain - m.gainP) * t;
-                        if (a <= 1e-6) continue;
-                        double v = srcB[m.src].tap (std::min (maxTap, m.dlP + (m.dl - m.dlP) * t + preR), m.gb);
-                        v *= a;
-                        for (int q = 0; q < m.nc; ++q)
-                        {
-                            const double g = m.pgP[q] + (m.pg[q] - m.pgP[q]) * t, y = v * g;
-                            bus[(size_t) m.order][m.ch[q]] += y * m.kSpec; ds[m.ch[q]] += y * m.kScat;
-                        }
-                    }
-                }
+                for (int o = 1; o < 4; ++o) for (int c = 0; c < nOut; ++c) bus[(size_t) o][(size_t) c] = erBus[(size_t) o][(size_t) c][(size_t) js];
+                for (int c = 0; c < nOut; ++c) ds[(size_t) c] = erDs[(size_t) c][(size_t) js];
                 for (int c = 0; c < nOut; ++c)
                 {
                     double y = 0;
@@ -993,6 +968,120 @@ public:
                     dir[c][s] = (float) d; room[c][s] = (float) r;
                 }
             if (outA < 1) for (int c = 0; c < nOut; ++c) dir[c][s] = (float) (dir[c][s] * outA);
+        }
+        s0 += seg;
+        }
+    }
+
+    // the reflections over one segment (seg samples from geometry phase ph0), into erBus (by order) and erDs (the scattered part)
+    std::array<std::array<std::array<double, kGeomEvery>, kMaxCh>, 4> erBus {};
+    std::array<std::array<double, kGeomEvery>, kMaxCh> erDs {};
+    std::array<double, kGeomEvery> erTmp {}, erTmp2 {};
+    void reflectSegment (int seg, int ph0)
+    {
+        for (int o = 1; o < 4; ++o) for (int c = 0; c < nOut; ++c) std::fill_n (erBus[(size_t) o][(size_t) c].begin(), seg, 0.0);
+        for (int c = 0; c < nOut; ++c) std::fill_n (erDs[(size_t) c].begin(), seg, 0.0);
+        const double preR = R.predelayMs * sr / 1000.0, inv = 1.0 / kGeomEvery;
+        // sample j of the segment: t = (ph0 + 1 + j) / kGeomEvery; its reads sit (seg - 1 - j) behind the line's end
+        auto lerpAt = [&] (double p, double nw, int j) { return p + (nw - p) * ((ph0 + 1 + j) * inv); };
+        if (mics)
+        {
+            double wL[kMaxMics], wR[kMaxMics]; int on[kMaxMics], nOn = 0, nOnMain = 0;
+            for (int pass = 0; pass < 2; ++pass)
+                for (int k = 0; k < rig.n; ++k)
+                {
+                    const auto& q = rig.m[(size_t) k]; const double pg = posG[q.pos];
+                    if ((q.pos == PosMain) != (pass == 0) || pg < 1e-5) continue;
+                    on[nOn] = k; wL[nOn] = q.toL * pg; wR[nOn] = q.toR * pg; ++nOn;
+                    if (pass == 0) ++nOnMain;
+                }
+            for (auto& m : imgs)
+            {
+                if (m.gainP <= 1e-6 && m.gain <= 1e-6) continue;
+                auto& bL = erBus[(size_t) m.order][0]; auto& bR = erBus[(size_t) m.order][1];
+                const int nUse = m.order >= 3 ? nOnMain : nOn;
+                bool still = m.gainP == m.gain;
+                for (int u = 0; u < nUse && still; ++u) still = m.mdP[on[u]] == m.md[on[u]];
+                if (still)
+                {   // each mic once into a scratch, then to the left and right buses and the scattered part
+                    if (m.gain <= 1e-6) continue;
+                    for (int u = 0; u < nUse; ++u)
+                    {
+                        std::fill_n (erTmp.begin(), seg, 0.0);
+                        srcB[0].run (std::min (maxTap, m.md[on[u]] + preR), m.mg[on[u]], (float) m.gain, seg, erTmp.data(), 1.0, erTmp2.data(), 0.0);
+                        const double sl = wL[u] * m.kSpec, sr2 = wR[u] * m.kSpec, cl = wL[u] * m.kScat, cr = wR[u] * m.kScat;
+                        for (int j = 0; j < seg; ++j) { const double y = erTmp[(size_t) j]; bL[(size_t) j] += y * sl; bR[(size_t) j] += y * sr2; erDs[0][(size_t) j] += y * cl; erDs[1][(size_t) j] += y * cr; }
+                    }
+                    continue;
+                }
+                for (int j = 0; j < seg; ++j)
+                {
+                    const double a = lerpAt (m.gainP, m.gain, j);
+                    if (a <= 1e-6) continue;
+                    double sL = 0, sR = 0;
+                    for (int u = 0; u < nUse; ++u)
+                    {
+                        const int k = on[u];
+                        const double v = srcB[0].tap (std::min (maxTap, lerpAt (m.mdP[k], m.md[k], j) + preR) + (seg - 1 - j), m.mg[k]);
+                        sL += wL[u] * v; sR += wR[u] * v;
+                    }
+                    sL *= a; sR *= a;
+                    bL[(size_t) j] += sL * m.kSpec; bR[(size_t) j] += sR * m.kSpec;
+                    erDs[0][(size_t) j] += sL * m.kScat; erDs[1][(size_t) j] += sR * m.kScat;
+                }
+            }
+        }
+        else if (binaural)
+        {
+            for (auto& m : imgs)
+            {
+                if (m.gainP <= 1e-6 && m.gain <= 1e-6) continue;
+                auto& bL = erBus[(size_t) m.order][0]; auto& bR = erBus[(size_t) m.order][1];
+                const double kSL = m.kSpec * m.shL, kSR = m.kSpec * m.shR, kCL = m.kScat * m.shL, kCR = m.kScat * m.shR;
+                if (m.gainP == m.gain && m.dlP == m.dl && m.drP == m.dr)
+                {   // still (nothing moving): the fast way
+                    srcB[0].run (std::min (maxTap, m.dl + preR), m.gb, (float) m.gain, seg, bL.data(), kSL, erDs[0].data(), kCL);
+                    srcB[0].run (std::min (maxTap, m.dr + preR), m.gb, (float) m.gain, seg, bR.data(), kSR, erDs[1].data(), kCR);
+                    continue;
+                }
+                for (int j = 0; j < seg; ++j)
+                {
+                    const double a = lerpAt (m.gainP, m.gain, j);
+                    if (a <= 1e-6) continue;
+                    const double lag = seg - 1 - j;
+                    const double sL = srcB[0].tap (std::min (maxTap, lerpAt (m.dlP, m.dl, j) + preR) + lag, m.gb) * a,
+                                 sR = srcB[0].tap (std::min (maxTap, lerpAt (m.drP, m.dr, j) + preR) + lag, m.gb) * a;
+                    bL[(size_t) j] += sL * kSL; bR[(size_t) j] += sR * kSR;
+                    erDs[0][(size_t) j] += sL * kCL; erDs[1][(size_t) j] += sR * kCR;
+                }
+            }
+        }
+        else
+        {
+            for (auto& m : imgs)
+            {
+                if (m.gainP <= 1e-6 && m.gain <= 1e-6) continue;
+                auto& bus = erBus[(size_t) m.order];
+                bool still = m.gainP == m.gain && m.dlP == m.dl;
+                for (int q = 0; q < m.nc && still; ++q) still = m.pgP[q] == m.pg[q];
+                if (still)
+                {
+                    for (int q = 0; q < m.nc; ++q)
+                        srcB[m.src].run (std::min (maxTap, m.dl + preR), m.gb, (float) (m.gain * m.pg[q]), seg, bus[(size_t) m.ch[q]].data(), m.kSpec, erDs[(size_t) m.ch[q]].data(), m.kScat);
+                    continue;
+                }
+                for (int j = 0; j < seg; ++j)
+                {
+                    const double a = lerpAt (m.gainP, m.gain, j);
+                    if (a <= 1e-6) continue;
+                    const double v = srcB[m.src].tap (std::min (maxTap, lerpAt (m.dlP, m.dl, j) + preR) + (seg - 1 - j), m.gb) * a;
+                    for (int q = 0; q < m.nc; ++q)
+                    {
+                        const double y = v * lerpAt (m.pgP[q], m.pg[q], j);
+                        bus[(size_t) m.ch[q]][(size_t) j] += y * m.kSpec; erDs[(size_t) m.ch[q]][(size_t) j] += y * m.kScat;
+                    }
+                }
+            }
         }
     }
 
@@ -1122,6 +1211,17 @@ private:
     // every 64 samples: glide the position toward its target (as a direction, so it never swings the long way round),
     // then work out the direct path and every reflection
     void geometry (bool snap)
+    {
+        // still for two passes in a row (the glide has settled to the last bit) and nowhere new to go: everything this would work
+        // out is what it worked out last time, so leave it (a shaped room keeps checking what each reflection can reach)
+        if (! snap && ! poly && stillPasses >= 2 && target.az == lastTarget.az && target.el == lastTarget.el && target.dist == lastTarget.dist) return;
+        const Position before = cur;
+        geometryFull (snap);
+        stillPasses = (! snap && cur.az == before.az && cur.el == before.el && cur.dist == before.dist) ? stillPasses + 1 : 0;
+        lastTarget = target;
+    }
+    int stillPasses = 0; Position lastTarget;
+    void geometryFull (bool snap)
     {
         auto vec = [] (const Position& p, double v[3]) { const double a = p.az * PI / 180, e = p.el * PI / 180; v[0] = std::sin (a) * std::cos (e); v[1] = std::cos (a) * std::cos (e); v[2] = std::sin (e); };
         double c[3], g[3]; vec (cur, c); vec (target, g);
@@ -1343,6 +1443,7 @@ public:
         rebuild();
     }
     const RenderCfg& renderCfg() const { return render; }
+    int rebuildCount() const { return nRebuild.load(); }      // (how often the room was rebuilt: tests)
     void collect() { delete retired.exchange (nullptr); }      // message thread: free a core the audio thread is done with
     // audio thread (or before playback): the EQs change in place, no rebuild: dragging a node never restarts the tail
     void setDecayEq (const DecayEq& d) { dq = d; }
@@ -1414,9 +1515,11 @@ private:
     std::atomic<bool> freezeA { false }; std::atomic<int> useA { 0 }; std::atomic<float> micMixA[kMicPos + 1] { 1.0f, 0.0f, 0.0f, 0.0f };
     float monoNow = -1; Biquad sideHP; double env = 0, duckG = 1, gEnv = 0, gateG = 1; int gateHold = 0;
     std::atomic<float> gateThrA { -100 }, gateRelA { 250 };
+    std::atomic<int> nRebuild { 0 };
     void rebuild()
     {
         if (sr <= 0) return;                                    // (not prepared yet: prepare() builds it)
+        ++nRebuild;
         delete pending.exchange (new Core (sr, room, render, { posAz.load(), posEl.load(), posDist.load() }, DecayEq {}, curve.data(), &echoSnap));   // (gets the decay EQ on its first block)
         collect();
     }

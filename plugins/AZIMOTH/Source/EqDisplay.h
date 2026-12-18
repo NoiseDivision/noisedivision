@@ -117,14 +117,25 @@ public:
     void paint (juce::Graphics& g) override
     {
         const auto r = plot();
-        g.setGradientFill (juce::ColourGradient (sky0, 0, 0, sky1, 0, (float) getHeight(), false));
-        if (mini) g.fillRoundedRectangle (getLocalBounds().toFloat(), 6); else g.fillAll();
-        for (auto& s : stars)
-        {
-            g.setColour (juce::Colours::white.withAlpha (0.05f + 0.22f * s[2]));
-            g.fillEllipse (r.getX() + s[0] * r.getWidth(), r.getY() + s[1] * r.getHeight(), 1.2f, 1.2f);
+        {   // the sky, its stars and the grid: they only change with the size, so drawn once into an image (at the screen's density)
+            const float sc = juce::jmax (1.0f, (float) g.getInternalContext().getPhysicalPixelScaleFactor());
+            const juce::String sig = juce::String (getWidth()) + "x" + juce::String (getHeight()) + "@" + juce::String (sc) + (mini ? "m" : "") + r.toString();
+            if (sig != skySig || ! sky.isValid())
+            {
+                skySig = sig;
+                sky = juce::Image (juce::Image::ARGB, juce::jmax (1, juce::roundToInt (getWidth() * sc)), juce::jmax (1, juce::roundToInt (getHeight() * sc)), true);
+                juce::Graphics sg (sky); sg.addTransform (juce::AffineTransform::scale (sc));
+                sg.setGradientFill (juce::ColourGradient (sky0, 0, 0, sky1, 0, (float) getHeight(), false));
+                if (mini) sg.fillRoundedRectangle (getLocalBounds().toFloat(), 6); else sg.fillAll();
+                for (auto& st : stars)
+                {
+                    sg.setColour (juce::Colours::white.withAlpha (0.05f + 0.22f * st[2]));
+                    sg.fillEllipse (r.getX() + st[0] * r.getWidth(), r.getY() + st[1] * r.getHeight(), 1.2f, 1.2f);
+                }
+                drawGrid (sg, r);
+            }
+            g.drawImageTransformed (sky, juce::AffineTransform::scale (1.0f / sc));
         }
-        drawGrid (g, r);
         drawSpectra (g, r);
         drawDecay (g, r);
         drawPost (g, r);
@@ -194,6 +205,7 @@ public:
 
 private:
     static constexpr int kOrder = 12, kFft = 1 << kOrder, kTrails = 7;
+    juce::Image sky; juce::String skySig;
     static constexpr float kSecLo = 0.1f, kSecSpan = 200.0f, kDb = 18.0f, kSpecTop = -12.0f, kSpecRange = 78.0f;
 
     AzimothProcessor& proc;
@@ -322,8 +334,10 @@ private:
             out[(size_t) c] = db > out[(size_t) c] ? db : std::max (db, out[(size_t) c] - 2.2f);                              // falls back ~66 dB/s
         }
     }
+    int uiTick = 0;
     void timerCallback() override
     {
+        if (! azui::frameDue (*this, uiTick)) return;
         const auto r = plot();
         const int cols = juce::jmax (16, (int) r.getWidth() / 3);
         spectrum (proc.inScope, inSpec, cols, r);

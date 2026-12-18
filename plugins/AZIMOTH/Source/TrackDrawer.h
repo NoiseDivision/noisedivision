@@ -85,5 +85,6 @@ private:
         }
         return v;
     }
-    void timerCallback() override { repaint(); }
+    int uiTick = 0;
+    void timerCallback() override { if (azui::frameDue (*this, uiTick)) repaint(); }
 };

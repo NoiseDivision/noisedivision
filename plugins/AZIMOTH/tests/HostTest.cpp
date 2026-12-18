@@ -5,6 +5,7 @@
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <cstdio>
 #include <thread>
+#include <map>
 
 static int fails = 0, passes = 0;
 static void check (bool ok, const juce::String& what)
@@ -73,6 +74,103 @@ int main (int argc, char** argv)
             juce::AudioBuffer<float> b (2, 512); b.clear(); juce::MidiBuffer m; for (int i = 0; i < 4; ++i) { p.processBlock (b, m); b.clear(); }
             std::printf ("%s\t%.2f\n", az::nameOf (f).toRawUTF8(), p.roomDecay());
         }
+        return 0;
+    }
+    if (std::getenv ("AZ_MANY") != nullptr)
+    {   // a big session with every window open (AZ_MANY=14): all copies linked, audio for all of them on one thread in real time,
+        // the windows on the desktop painting as they would; how busy the message thread gets, and the memory
+        const int N = juce::jmax (1, juce::String (std::getenv ("AZ_MANY")).getIntValue());
+        auto rss = [] { long kb = 0; juce::StringArray l; l.addLines (juce::File ("/proc/self/status").loadFileAsString()); for (auto& x : l) if (x.startsWith ("VmRSS:")) kb = x.fromFirstOccurrenceOf (":", false, false).trim().getLargeIntValue(); return kb / 1024.0; };
+        std::vector<std::unique_ptr<AzimothProcessor>> P;
+        for (int i = 0; i < N; ++i) { P.push_back (std::make_unique<AzimothProcessor>()); P.back()->setParam ("link", 1); P.back()->setParam ("az", -150.0f + 300.0f * i / juce::jmax (1, N - 1)); P.back()->prepareToPlay (sr, 512); }
+        const double m0 = rss();
+        std::atomic<bool> run { true }; std::atomic<double> audioLoad { 0 };
+        std::thread audio ([&]
+        {   juce::AudioBuffer<float> b (2, 512); juce::MidiBuffer m; juce::Random r (1); double busy = 0, total = 0;
+            while (run.load())
+            {   const auto t0 = juce::Time::getMillisecondCounterHiRes();
+                for (auto& p : P) { for (int c = 0; c < 2; ++c) for (int i = 0; i < 512; ++i) b.setSample (c, i, 0.1f * (r.nextFloat() * 2 - 1)); p->processBlock (b, m); }
+                const auto dt = juce::Time::getMillisecondCounterHiRes() - t0; busy += dt; total += juce::jmax (dt, 512.0 / 48.0);
+                audioLoad = busy / juce::jmax (1.0, total);
+                if (dt < 512.0 / 48.0) std::this_thread::sleep_for (std::chrono::microseconds ((int) ((512.0 / 48.0 - dt) * 1000))); } });
+        std::vector<std::unique_ptr<juce::AudioProcessorEditor>> E;
+        for (int i = 0; i < N; ++i)
+        {
+            E.push_back (std::unique_ptr<juce::AudioProcessorEditor> (P[(size_t) i]->createEditor()));
+            E.back()->setVisible (true);         // (offscreen: painted below by hand, every window ~30 times a second, the whole of it)
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (30);
+        }
+        const double m1 = rss();
+        double worst = 0, sum = 0, busyMs = 0; int n = 0;
+        const double t0 = juce::Time::getMillisecondCounterHiRes();
+        while (juce::Time::getMillisecondCounterHiRes() - t0 < 20000)
+        {
+            const auto a = juce::Time::getMillisecondCounterHiRes();
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (5);
+            for (auto& e : E)
+            {   // as a host would: the moving views' areas only, when their window's frame rule says so (AZ_FULL=1: the whole window every frame)
+                if (std::getenv ("AZ_NOPAINT") != nullptr) continue;
+                if (std::getenv ("AZ_FULL") != nullptr) { (void) e->createComponentSnapshot (e->getLocalBounds(), true, 1.0f); continue; }
+                std::vector<juce::Component*> moving;
+                std::function<void (juce::Component&)> find = [&] (juce::Component& c) { for (auto* ch : c.getChildren()) { const juce::String t (typeid (*ch).name()); if (azui::shown (*ch) && (t.contains ("Stage") || t.contains ("TailStrip") || t.contains ("EqDisplay"))) moving.push_back (ch); else if (azui::shown (*ch)) find (*ch); } };
+                find (*e);
+                static std::map<juce::Component*, int> ticks;
+                if (moving.empty() || ! azui::frameDue (*moving[0], ticks[e.get()])) continue;
+                for (auto* mc : moving) (void) e->createComponentSnapshot (e->getLocalArea (mc, mc->getLocalBounds()), true, 1.0f);
+            }
+            const double took = juce::Time::getMillisecondCounterHiRes() - a;
+            if (took < 33) juce::MessageManager::getInstance()->runDispatchLoopUntil ((int) (33 - took));
+            const double over = juce::Time::getMillisecondCounterHiRes() - a - 33; worst = juce::jmax (worst, over); sum += juce::jmax (0.0, over); ++n; busyMs += took;
+            if (std::getenv ("AZ_MOVE") != nullptr && n % 50 == 0) P[(size_t) (n / 50 % N)]->setParam ("az", (float) ((n * 37) % 300 - 150));   // (AZ_MOVE: someone moves a track now and then)
+        }
+        if (std::getenv ("AZ_PAINTPROF") != nullptr)
+        {   // each part's own paint (and its children's), on its own image
+            std::function<void (juce::Component&, int)> prof = [&] (juce::Component& c, int depth)
+            {
+                for (auto* ch : c.getChildren())
+                {
+                    if (! ch->isVisible() || ch->getWidth() < 2) continue;
+                    juce::Image img (juce::Image::ARGB, ch->getWidth(), ch->getHeight(), true);
+                    const auto t = juce::Time::getMillisecondCounterHiRes();
+                    for (int k = 0; k < 5; ++k) { juce::Graphics g (img); ch->paintEntireComponent (g, true); }
+                    const double ms = (juce::Time::getMillisecondCounterHiRes() - t) / 5;
+                    if (ms > 0.4) std::printf ("%*s%-40s %4dx%-4d %6.2f ms%s\n", depth * 2, "", (juce::String (typeid (*ch).name()).substring (0, 38) + " " + ch->getComponentID()).toRawUTF8(), ch->getWidth(), ch->getHeight(), ms, ch->isOpaque() ? "  opaque" : "");
+                    if (depth < 2 && ms > 1.0) prof (*ch, depth + 1);
+                }
+            };
+            prof (*E[0], 0);
+            {
+                std::function<void (juce::Component&)> each = [&] (juce::Component& c) { for (auto* ch : c.getChildren()) { const juce::String t (typeid (*ch).name());
+                    if (ch->isVisible() && (t.contains ("Stage") || t.contains ("TailStrip") || t.contains ("EqDisplay")))
+                    {   const auto area = E[0]->getLocalArea (ch, ch->getLocalBounds());
+                        auto t0 = juce::Time::getMillisecondCounterHiRes();
+                        for (int k = 0; k < 5; ++k) (void) E[0]->createComponentSnapshot (area, true, 1.0f);
+                        std::printf ("region repaint %s %s: %.2f ms\n", t.toRawUTF8(), area.toString().toRawUTF8(), (juce::Time::getMillisecondCounterHiRes() - t0) / 5);
+                    } else each (*ch); } };
+                each (*E[0]);
+            }
+            if (auto* mainC = E[0]->getChildComponent (0))
+            {
+                juce::Image img (juce::Image::ARGB, mainC->getWidth(), mainC->getHeight(), true);
+                auto t = juce::Time::getMillisecondCounterHiRes();
+                for (int k = 0; k < 5; ++k) { juce::Graphics g (img); mainC->paint (g); }
+                std::printf ("Main's own paint (no children): %.2f ms\n", (juce::Time::getMillisecondCounterHiRes() - t) / 5);
+                for (auto* ch : mainC->getChildren())
+                {
+                    if (! ch->isVisible() || ch->getWidth() < 100) continue;
+                    t = juce::Time::getMillisecondCounterHiRes();
+                    for (int k = 0; k < 5; ++k) { juce::Graphics g (img); g.reduceClipRegion (ch->getBounds()); mainC->paint (g); }
+                    std::printf ("  Main's paint clipped to %s %s: %.2f ms\n", typeid (*ch).name(), ch->getBounds().toString().toRawUTF8(), (juce::Time::getMillisecondCounterHiRes() - t) / 5);
+                }
+            }
+        }
+        // what one window's full paint costs
+        const auto a = juce::Time::getMillisecondCounterHiRes();
+        for (int k = 0; k < 5; ++k) (void) E[0]->createComponentSnapshot (E[0]->getLocalBounds(), true, 1.0f);
+        const double paintMs = (juce::Time::getMillisecondCounterHiRes() - a) / 5;
+        std::printf ("MANY %d: memory %.0f MB with no windows, %.0f MB with them (%.1f MB a window); a 33 ms frame late by %.1f ms on average (worst %.0f); message thread %.0f %% busy; one window's full paint %.1f ms; audio thread %.0f %% busy\n",
+                     N, m0, m1, (m1 - m0) / N, sum / juce::jmax (1, n), worst, 100 * busyMs / juce::jmax (1.0, juce::Time::getMillisecondCounterHiRes() - t0), paintMs, 100 * audioLoad.load());
+        E.clear(); run = false; audio.join();
         return 0;
     }
     if (std::getenv ("AZ_LIFECYCLE") != nullptr)
@@ -162,7 +260,65 @@ int main (int argc, char** argv)
     for (int k = 0; k < 20; ++k) { P[0]->setParam ("size", 0.8f + 0.02f * k); tickAll(); }
     tickAll();
     check (approx (P[2]->param ("size"), P[0]->param ("size"), 0.01f), "an automated sweep on A is followed by C");
+    P[2]->setParam ("eco", 1); tickAll(); tickAll();
+    check (P[0]->param ("eco") > 0.5f && P[1]->param ("eco") < 0.5f, "ECO on one linked track (C) switches the whole room to ECO (A follows; B, not linked, keeps its own)");
+    P[0]->setParam ("eco", 0); tickAll(); tickAll();
+    check (P[2]->param ("eco") < 0.5f, "and off again from another (A turns it off, C follows)");
     P.clear();
+
+    // a big linked session in a host that echoes every parameter change back a hair off (as FL Studio does): one change
+    // on one track must settle in a tick or two, not bounce between the copies for ever
+    {
+        struct Echo : juce::AudioProcessorParameter::Listener
+        {
+            std::vector<std::pair<juce::AudioProcessorParameter*, float>> due; bool echoing = false;
+            juce::AudioProcessor* proc = nullptr;
+            void parameterValueChanged (int i, float v) override { if (! echoing) due.push_back ({ proc->getParameters()[i], v }); }
+            void parameterGestureChanged (int, bool) override {}
+            void flush()
+            {
+                echoing = true;
+                for (auto& [p, v] : due) { p->setValue (juce::jlimit (0.0f, 1.0f, v + (v < 0.5f ? 3e-7f : -3e-7f))); p->sendValueChangedMessageToListeners (p->getValue()); }
+                due.clear(); echoing = false;
+            }
+        };
+        const int N = 16;
+        std::vector<std::unique_ptr<AzimothProcessor>> S; std::vector<std::unique_ptr<Echo>> E;
+        for (int i = 0; i < N; ++i)
+        {
+            S.push_back (std::make_unique<AzimothProcessor>()); S.back()->setParam ("link", 3);
+            S.back()->setParam ("az", -150.0f + 20.0f * i); S.back()->prepareToPlay (sr, 512);
+            E.push_back (std::make_unique<Echo>()); E.back()->proc = S.back().get();
+            for (auto* prm : S.back()->getParameters()) prm->addListener (E.back().get());
+        }
+        auto round = [&] { for (auto& p : S) p->tickLink(); for (auto& e : E) e->flush(); };
+        for (int k = 0; k < 6; ++k) round();
+        auto& rec = B.rooms[3];
+        const int v0 = rec.version.load(); int r0 = 0; for (auto& p : S) r0 += p->coreRebuilds();
+        S[5]->setParam ("decay", 2.2f);
+        for (int k = 0; k < 30; ++k) round();
+        int r1 = 0; for (auto& p : S) r1 += p->coreRebuilds();
+        const int pubs = rec.version.load() - v0, rebuilds = r1 - r0;
+        bool same = true; for (auto& p : S) same &= approx (p->param ("decay"), 2.2f, 0.01f);
+        check (same && pubs <= 2 && rebuilds <= 2 * N, juce::String::formatted ("%d linked copies, host echoes: one change settles (%d publishes, %d room rebuilds in 30 ticks)", N, pubs, rebuilds));
+        for (auto& p : S) for (auto* prm : p->getParameters()) prm->removeListener (E[(size_t) (&p - &S[0])].get());
+    }
+
+    // typed values (double-click a knob's value) and a preset that sets the track's SEND
+    {
+        float v = 0; bool ok = true;
+        ok &= Knob::parseTyped ("1.2k", "Hz", v) && approx (v, 1200.0f);
+        ok &= Knob::parseTyped ("-16 dB", "dB", v) && approx (v, -16.0f);
+        ok &= Knob::parseTyped (juce::String (juce::CharPointer_UTF8 ("\xe2\x88\x92" "4.5")), "dB", v) && approx (v, -4.5f);
+        ok &= Knob::parseTyped ("350 ms", "s", v) && approx (v, 0.35f);
+        ok &= Knob::parseTyped ("2.4 s", "ms", v) && approx (v, 2400.0f);
+        ok &= Knob::parseTyped ("40 %", "%", v) && approx (v, 40.0f);
+        ok &= ! Knob::parseTyped ("loud", "dB", v);
+        check (ok, "typed values: 1.2k, -16 dB, a typographic minus, 350 ms into seconds, 2.4 s into ms, 40 %; words refused");
+        AzimothProcessor q; q.setParam ("link", 0); q.setParam ("send", -3);
+        q.loadPreset (juce::String (juce::CharPointer_UTF8 ("MICS \xc2\xb7 STONE STAIRWELL DRUMS")));
+        check (approx (q.param ("rlevel"), -16.0f, 0.01f) && approx (q.param ("send"), -3.0f, 0.01f), "STONE STAIRWELL DRUMS comes in 16 dB down (its LEVEL), the track's SEND kept");
+    }
 
     // ---------------------------------------------------------------- audio
     juce::AudioBuffer<float> imp (1, (int) (0.1 * sr)); imp.clear(); imp.setSample (0, 100, 1.0f);
@@ -321,6 +477,19 @@ int main (int argc, char** argv)
             }
         };
         shot ("window");
+        {   // double-click a value: type it (one small knob, one big one)
+            std::vector<Knob*> ks;
+            std::function<void (juce::Component&)> find = [&] (juce::Component& c) { for (auto* ch : c.getChildren()) { if (auto* k = dynamic_cast<Knob*> (ch)) if (k->isVisible() && k->getParentComponent()->isVisible()) ks.push_back (k); find (*ch); } };
+            find (*ed);
+            Knob* small = nullptr; Knob* bigK = nullptr;
+            for (auto* k : ks) { if (k->big && bigK == nullptr) bigK = k; if (! k->big && small == nullptr) small = k; }
+            if (small != nullptr) small->startTyping();
+            if (bigK != nullptr) bigK->startTyping();
+            shot ("window_typing");
+            check (small != nullptr && bigK != nullptr, "typing a value: a small and a big knob open their text box (window_typing.png)");
+            for (auto* k : { small, bigK }) if (k != nullptr) k->endTyping();
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
+        }
         ed->editTrackForTest (kick.slot()); ed->toggleTracksForTest(); shot ("window_tracks");
         check (ed->editingSlotForTest() == kick.slot(), "another linked track picked for editing");
         ed->editTrackForTest (-1); ed->toggleTracksForTest();

@@ -208,5 +208,6 @@ private:
         const auto label = view.decayLabel();
         if (force || layout || ! (sel == shownSel) || label != shownLabel) { shownSel = sel; shownLabel = label; repaint(); }
     }
-    void timerCallback() override { if (isVisible()) refresh (false); }
+    int uiTick = 0;
+    void timerCallback() override { if (isVisible() && azui::frameDue (*this, uiTick)) refresh (false); }
 };

@@ -501,6 +501,7 @@ private:
         sampleLoad();                                    // (every frame, whatever shows: LOAD opens with its last 8 s)
         if (view == Masking) sampleMask();
         if (view == Stereo) sampleStereo();
-        repaint();
+        if (azui::frameDue (*this, uiTick)) repaint();
     }
+    int uiTick = 0;
 };

@@ -4,6 +4,32 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include "BinaryData.h"
 
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <atomic>
+
+// How often the moving views (stage, tail strip, EQ display, track list) redraw. In a big session every window open at once
+// shares the host's one GUI thread (FL Studio draws them all there), and full-rate drawing in each of them adds up to
+// more than that thread has. So: the window in use (the last one hovered or clicked) at the full rate; the others about
+// 3 times a second. With one or two AZIMOTH windows open, all of them at the full rate. A view in a closed panel: not at all.
+namespace azui
+{
+inline std::atomic<int>& openEditors() { static std::atomic<int> n { 0 }; return n; }
+inline std::atomic<juce::Component*>& activeEditor() { static std::atomic<juce::Component*> a { nullptr }; return a; }
+inline bool shown (const juce::Component& c)          // visible, and every panel it sits in too (a view in a closed panel isn't drawn)
+{
+    for (auto* p = &c; p != nullptr; p = p->getParentComponent()) if (! p->isVisible()) return false;
+    return true;
+}
+inline bool frameDue (juce::Component& c, int& tick)
+{
+    if (! shown (c)) return false;
+    ++tick;
+    if (openEditors().load() <= 2) return true;
+    auto* ed = c.findParentComponentOfClass<juce::AudioProcessorEditor>();
+    return ed == nullptr || ed == activeEditor().load() || tick % 10 == 0;     // (the others ~3 times a second: alive, nearly free)
+}
+}
+
 namespace theme
 {
 // 0.6: darker and neutral (no navy): near-black ground, blue for the room and decay, the moth's amber for the rest

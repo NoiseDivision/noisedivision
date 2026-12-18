@@ -66,6 +66,12 @@ public:
     // the link
     int slot() const { return mySlot; }
     void tickLink();                           // (the timer; public for tests)
+    int coreRebuilds() const { return engine.rebuildCount(); }   // (tests)
+    juce::RangedAudioParameter* sharedParam (int k)            // the shared ids' parameters, looked up once
+    {
+        if (sharedP[0] == nullptr) for (int i = 0; i < az::kShared; ++i) sharedP[(size_t) i] = apvts.getParameter (az::sharedIds()[i]);
+        return sharedP[(size_t) k];
+    }
     az::RoomSettings roomFromParams() const;
     void pushEqs();
     float decayAt (int i) const { return engine.decayAt (i); }
@@ -173,6 +179,7 @@ private:
     int mySlot = -1, lastRoom = -1;
     std::uint64_t uid = 0;
     std::uint32_t seenVersion = 0;
+    std::array<juce::RangedAudioParameter*, az::kShared> sharedP {};
     std::array<float, az::kShared> lastLocal {}; juce::String lastShapeText, lastIrText;
     bool haveLocal = false;
     std::atomic<float> meter { -120.0f }, hostBpm { 120.0f }, hostBeatsPerBar { 4.0f }, cpuLoad { 0.0f };

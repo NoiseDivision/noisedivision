@@ -26,8 +26,17 @@ public:
         getConstrainer()->setFixedAspectRatio ((double) W / H);
         setSize (W, H);
         startTimerHz (4);
+        ++azui::openEditors(); azui::activeEditor() = this;           // (the newest window is the one in use)
+        addMouseListener (this, true);
     }
-    ~AzimothEditor() override { proc.setTest (false); setLookAndFeel (nullptr); }   // (the moth stops when the window closes)
+    void mouseEnter (const juce::MouseEvent&) override { azui::activeEditor() = this; }
+    void mouseDown (const juce::MouseEvent&) override { azui::activeEditor() = this; }
+    ~AzimothEditor() override
+    {
+        removeMouseListener (this);
+        --azui::openEditors(); juce::Component* me = this; azui::activeEditor().compare_exchange_strong (me, nullptr);
+        proc.setTest (false); setLookAndFeel (nullptr);
+    }   // (the moth stops when the window closes)
     void resized() override
     {
         main.setBounds (0, 0, W, H);
@@ -56,6 +65,7 @@ public:
 private:
     struct Main : public juce::Component
     {
+        juce::Image backdrop; float backdropScale = 0;
         Main (AzimothProcessor& p, AzimothEditor& e)
             : proc (p), stage (p), tail (p), overlay (p), link (p, "link", 12.0f), modes (p, "mode"),
               walls (p, "walls"), floor (p, "floor"), ceiling (p, "ceiling"), shapeBox (p, "shape"), micBox (p, "micSetup", 10.5f), micTypeBox (p, "micType", 10.5f),
@@ -126,7 +136,7 @@ private:
             syncAttach = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, "preSync", syncB);
             stylePill (ecoB, 10.5f, theme::dim); ecoB.setButtonText ("ECO"); ecoB.setClickingTogglesState (true);
             ecoB.setColour (juce::TextButton::buttonOnColourId, theme::blue);
-            ecoB.setTooltip ("ECO: fewer reflections (up to the 2nd order) for about 40% less CPU on this track. For big sessions, also try EARLY on the tracks and one AZIMOTH set to TAIL on a send");
+            ecoB.setTooltip ("ECO: fewer reflections (up to the 2nd order) for about 40% less CPU, on every track linked to this room (the whole session in one click). For big sessions, also try EARLY on the tracks and one AZIMOTH set to TAIL on a send");
             ecoAttach = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, "eco", ecoB);
             stylePill (irB, 10.5f, theme::ink); irB.onClick = [this] { chooseIr(); }; refreshIrButton();
             stylePill (delayB, 9.5f, theme::dim); delayB.setButtonText ("DELAY");
@@ -359,8 +369,19 @@ private:
 
         void paint (juce::Graphics& g) override
         {
-            g.setGradientFill (juce::ColourGradient (theme::glow, W * 0.38f, H * 0.30f, theme::bg0, W * 1.05f, H * 1.1f, true));
-            g.fillAll();
+            {   // the backdrop's gradient, worked out once at the screen's pixel density (a radial gradient is slow to fill, and every
+                // view that redraws over it fills it again under itself)
+                const float sc = juce::jmax (1.0f, (float) g.getInternalContext().getPhysicalPixelScaleFactor());
+                if (! backdrop.isValid() || backdropScale != sc)
+                {
+                    backdropScale = sc;
+                    backdrop = juce::Image (juce::Image::RGB, juce::roundToInt (W * sc), juce::roundToInt (H * sc), false);
+                    juce::Graphics bg (backdrop); bg.addTransform (juce::AffineTransform::scale (sc));
+                    bg.setGradientFill (juce::ColourGradient (theme::glow, W * 0.38f, H * 0.30f, theme::bg0, W * 1.05f, H * 1.1f, true));
+                    bg.fillAll();
+                }
+                g.drawImageTransformed (backdrop, juce::AffineTransform::scale (1.0f / sc));
+            }
             // top bar
             if (logo.isValid())
             {   // drawn from a 4x image, smoothed: sharp at every window size
@@ -608,7 +629,7 @@ private:
                 const char* lines[] = {
                     "PLACE / CLASSIC|PLACE puts this track in the room (the stage). CLASSIC is a traditional reverb: the track as it is plus a true-stereo reverb, for sends, buses or any track. HEADPHONES / SPEAKERS / MICS: ear cues for 3D on headphones, plain panning for monitors (surround outputs pan over the speakers), or a stereo mic setup in the room (XY, ORTF, NOS, AB, BLUMLEIN, DECCA TREE; set SPACING and HEIGHT, drag the setup like the head). MIC TYPE: IDEAL, or estimates of classic models (large tube, large smooth, small condenser, omni sphere, ribbon, dynamic). MAIN / OUTRIG / AMBIENT / CLOSE: faders for the mic positions (all the way down: off). 3D: the room in perspective (drag: orbit, drag the moth: move, shift-drag: height); MATERIALS draws each surface's material on it.",
                     "THE STAGE|SHAPE picks the floor plan; EDIT draws your own (drag corners, double-click a wall for a corner, right-click a corner to remove it, click a wall for its material). Drag the moth to place this track around you (the strip on the right: up and down). Blue lights are the other tracks in the same room: drag one to move that track.",
-                    "THIS TRACK|Where it sits (azimuth, elevation, distance) and how much of it goes into the room. ROOM / EARLY / DRY / TAIL: the full room, its first reflections only, placement only, or the tail only (no direct sound: for one AZIMOTH on a send, with the tracks on EARLY, so the room's tail runs once). ECO (top left): fewer reflections, about 40% less CPU. Click another track on the stage, or pick it under TRACKS, to edit that track from here.",
+                    "THIS TRACK|Where it sits (azimuth, elevation, distance) and how much of it goes into the room. ROOM / EARLY / DRY / TAIL: the full room, its first reflections only, placement only, or the tail only (no direct sound: for one AZIMOTH on a send, with the tracks on EARLY, so the room's tail runs once). ECO (top left): fewer reflections, about 40% less CPU, for every track in the room at once. Click another track on the stage, or pick it under TRACKS, to edit that track from here.",
                     "ROOM|Mode (SWELL: the room rises after each hit; REVERSE: it rises into the hit, the track arriving LENGTH later; IR: your own impulse response file), size, decay (AUTO: from the materials; LENGTH in SWELL, REVERSE and IR), pre-delay (SYNC: a note value at the song's tempo), brightness, MOD (a moving, chorus-like tail), LEVEL (the reverb's own level; presets set it, the direct sound doesn't move), and what the walls, floor and ceiling are made of (SIDES: a material per wall). SHAPE (on the stage): the floor plan. Every track on the same ROOM number shares these.",
                     "REVERB EQ|Blue: how long the room rings at each frequency. Amber: the EQ on the reverb. Click the panel or OPEN EQ VIEW to shape them; double-click to add dots.",
                     "OUTPUT|DELAY (the pill) swaps these knobs for the delay: NORMAL or PING-PONG, times in ms or notes (SYNC), LINK, FEEDBACK, the band-pass FREQ and Q, DRIVE (dub), MIX, and its own presets. DUCK dips this track's reverb while it plays (SC: while the sidechain plays). GATE cuts the reverb when the track (or the sidechain) drops below its threshold; CLOSE sets how fast. FREEZE (the small pill) holds the tail. HEAT warms the reverb. TAIL locks the decay to the song's bars. MONO < keeps the reverb's lows in mono. WIDTH, MIX and OUTPUT as usual.",

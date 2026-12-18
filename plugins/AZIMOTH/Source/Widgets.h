@@ -11,6 +11,14 @@ inline juce::Colour materialColour (int m)
     return juce::Colour (c[juce::jlimit (0, az::kMaterials - 1, m)]);
 }
 
+// a knob's slider: a double-click on its centre can be taken over (a big knob shows its value there: type a value)
+class KnobSlider : public juce::Slider
+{
+public:
+    std::function<bool (juce::Point<float>)> onDoubleClickAt;
+    void mouseDoubleClick (const juce::MouseEvent& e) override { if (onDoubleClickAt && onDoubleClickAt (e.position)) return; juce::Slider::mouseDoubleClick (e); }
+};
+
 class Knob : public juce::Component, private juce::Timer
 {
 public:
@@ -28,7 +36,67 @@ public:
         attach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (p.apvts, id, slider);
         if (auto* prm = p.apvts.getParameter (id)) slider.setDoubleClickReturnValue (true, prm->convertFrom0to1 (prm->getDefaultValue()));
         slider.setPopupMenuEnabled (false);
+        slider.onDoubleClickAt = [this] (juce::Point<float> p)
+        {   // a big knob: its value is in the middle, so a double-click there types a value (outside it: back to default)
+            if (! big || p.getDistanceFrom (slider.getLocalBounds().toFloat().getCentre()) > size * 0.28f) return false;
+            startTyping(); return true;
+        };
         startTimerHz (15);
+    }
+    // double-click the value: type one (units are optional: -16, 2.4 s, 350 ms, 1.2k, 40 %). Enter sets it, Esc or a click away leaves it
+    void mouseDoubleClick (const juce::MouseEvent& e) override { if (! big && e.position.y > getHeight() - 17) startTyping(); }
+    void startTyping()
+    {
+        auto* prm = proc.apvts.getParameter (paramId);
+        if (prm == nullptr) return;
+        typing = std::make_unique<juce::TextEditor>();
+        auto& ed = *typing;
+        ed.setJustification (juce::Justification::centred);
+        ed.setFont (theme::label (big ? 17.0f : (size > 50 ? 13.0f : 11.0f)));
+        ed.setColour (juce::TextEditor::backgroundColourId, juce::Colour (0xff101216));
+        ed.setColour (juce::TextEditor::textColourId, theme::ink);
+        ed.setColour (juce::TextEditor::outlineColourId, slider.findColour (juce::Slider::thumbColourId));
+        ed.setColour (juce::TextEditor::focusedOutlineColourId, slider.findColour (juce::Slider::thumbColourId));
+        ed.setSelectAllWhenFocused (true);
+        repaint();
+        ed.setText (prm->getCurrentValueAsText(), false);
+        const auto r = big ? slider.getBounds().withSizeKeepingCentre (juce::jmax (64, size - 18), 26)
+                           : getLocalBounds().removeFromBottom (17).withSizeKeepingCentre (juce::jmin (getWidth(), 84), 17);
+        ed.setBounds (r);
+        addAndMakeVisible (ed);
+        ed.onReturnKey = [this] { commit (typing->getText()); endTyping(); };
+        ed.onEscapeKey = [this] { endTyping(); };
+        ed.onFocusLost = [this] { endTyping(); };
+        ed.grabKeyboardFocus();
+    }
+    // the typed text as a value: the number in it, "k" for thousands, s / ms read against the knob's own unit
+    static bool parseTyped (const juce::String& raw, const juce::String& unit, float& out)
+    {
+        auto t = raw.trim().toLowerCase().replace (juce::String (juce::CharPointer_UTF8 ("\xe2\x88\x92")), "-").replace (",", ".");
+        if (t == "off" || t == "auto") { out = -1.0e9f; return true; }   // (the knob's lowest: OFF, or DECAY's AUTO)
+        const auto num = t.initialSectionContainingOnly ("+-.0123456789");
+        if (num.isEmpty() || num == "-" || num == "+" || num == ".") return false;
+        double v = num.getDoubleValue();
+        const auto rest = t.substring (num.length()).trim();
+        if (rest.startsWith ("k")) v *= 1000.0;
+        const auto u = unit.toLowerCase();
+        if (u == "ms" && rest.startsWith ("s")) v *= 1000.0;
+        if (u == "s" && rest.startsWith ("ms")) v /= 1000.0;
+        out = (float) v; return true;
+    }
+    void commit (const juce::String& text)
+    {
+        auto* prm = proc.apvts.getParameter (paramId);
+        float v = 0;
+        if (prm == nullptr || ! parseTyped (text, prm->getLabel(), v)) return;
+        const auto& range = prm->getNormalisableRange();
+        v = juce::jlimit (range.start, range.end, v);
+        prm->beginChangeGesture(); prm->setValueNotifyingHost (prm->convertTo0to1 (v)); prm->endChangeGesture();
+    }
+    void endTyping()
+    {
+        if (typing == nullptr) return;
+        juce::MessageManager::callAsync ([sp = juce::Component::SafePointer<Knob> (this)] { if (sp != nullptr) { sp->typing.reset(); sp->repaint(); } });
     }
     void paint (juce::Graphics& g) override
     {
@@ -45,7 +113,7 @@ public:
     }
     void paintOverChildren (juce::Graphics& g) override
     {
-        if (! big) return;
+        if (! big || typing != nullptr) return;
         g.setFont (theme::label (19.0f)); g.setColour (theme::ink);
         g.drawText (valueText(), slider.getBounds().toFloat().withSizeKeepingCentre ((float) size, 24), juce::Justification::centred, false);
     }
@@ -60,9 +128,10 @@ public:
     static int heightFor (int knob) { return 15 + knob + 4 + 16; }
     int knobSize() const { return size; }
     void setKnobSize (int s) { if (s != size) { size = s; resized(); repaint(); } }
-    juce::Slider slider;
+    KnobSlider slider;
 
 private:
+    std::unique_ptr<juce::TextEditor> typing;
     AzimothProcessor& proc; const char* paramId; juce::String title; int size; juce::String shown;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attach;
     juce::String valueText() const

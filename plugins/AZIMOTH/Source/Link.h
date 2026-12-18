@@ -26,13 +26,13 @@ inline double preNoteBeats (int i)
     static const double b[] = { 1.0 / 16, 1.0 / 12, 1.0 / 8, 1.0 / 6, 1.0 / 4, 3.0 / 8, 1.0 / 3, 1.0 / 2, 3.0 / 4, 2.0 / 3, 1.0, 1.5, 2.0 };
     return b[juce::jlimit (0, 12, i)];
 }
-constexpr int kShared = 38 + 5 * kDecayPool + 5 * kPostPool;
+constexpr int kShared = 39 + 5 * kDecayPool + 5 * kPostPool;
 inline const char* const* sharedIds()
 {
     static const std::vector<std::string> names = []
     {
         std::vector<std::string> v { "mode", "size", "decay", "predelay", "walls", "floor", "ceiling", "wallL", "wallR", "wallB", "wallF", "era", "twang", "width",
-                                     "diffusion", "heat", "mono", "tail", "bright", "lowcut", "hicut", "mod", "shape", "rlevel", "preSync", "preNote", "lisX", "lisY", "lisTurn", "micSetup", "micSpace", "micHeight", "render", "micType", "micMain", "micOut", "micAmb", "micClose" };
+                                     "diffusion", "heat", "mono", "tail", "bright", "lowcut", "hicut", "mod", "shape", "rlevel", "preSync", "preNote", "lisX", "lisY", "lisTurn", "micSetup", "micSpace", "micHeight", "render", "micType", "micMain", "micOut", "micAmb", "micClose", "eco" };   // (ECO goes with the room: one switch for the whole session)
         for (int i = 1; i <= kDecayPool; ++i) for (auto* k : { "on", "type", "f", "m", "q" }) v.push_back ("d" + std::to_string (i) + k);
         for (int i = 1; i <= kPostPool; ++i) for (auto* k : { "on", "type", "f", "g", "q" }) v.push_back ("p" + std::to_string (i) + k);
         return v;

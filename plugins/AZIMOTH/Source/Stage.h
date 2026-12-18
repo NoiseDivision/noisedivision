@@ -49,14 +49,15 @@ public:
         repaint();
     }
 
-    void paint (juce::Graphics& g) override
+    // the parts that only change with the room, the zoom or the size (cached), or (3D, editing) the whole picture: returns true then
+    bool paintStatic (juce::Graphics& g)
     {
         const auto box = getLocalBounds().toFloat();
         g.setGradientFill (juce::ColourGradient (juce::Colour (0xff0b0e16), box.getCentreX(), box.getHeight() * 0.54f, theme::bg1, box.getRight(), box.getBottom(), true));
         g.fillRoundedRectangle (box, 10);
         g.setColour (theme::edge); g.drawRoundedRectangle (box.reduced (0.5f), 10, 1);
         for (auto& s : stars) { g.setColour (juce::Colour (0xffcfd8f5).withAlpha (s[2] * 0.6f)); g.fillEllipse (s[0] * box.getWidth(), s[1] * box.getHeight(), 1.6f, 1.6f); }
-        if (view3d && ! editing) { paint3d (g, box); return; }
+        if (view3d && ! editing) { paint3d (g, box); return true; }
 
         const auto m = map();
         const int mode = (int) proc.param ("mode");
@@ -88,7 +89,7 @@ public:
                          (box.contains (m.room.getTopLeft()) ? m.room.reduced (10, 8) : box.reduced (16, 12)).withHeight (14), juce::Justification::centredLeft, 11.0f, theme::dim2, false, 0.18f);
         }
         else if (noRoom) theme::caps (g, juce::String (az::modeName (mode)) + "  -  no room, only placement", box.reduced (16, 12).withHeight (14), juce::Justification::centredLeft, 11.0f, theme::dim2);
-        if (editing) { drawEditor (g, m); return; }
+        if (editing) { drawEditor (g, m); return true; }
         // distance rings
         for (double r : { 1.0, 2.0, 5.0, 10.0, 20.0, 40.0 })
         {
@@ -111,14 +112,6 @@ public:
         theme::caps (g, juce::String (juce::CharPointer_UTF8 ("90\xc2\xb0 R")), juce::Rectangle<float> (60, 14).withPosition (m.lis.x + cr + 10, m.lis.y - 7), juce::Justification::centredLeft, 11, theme::dim, false, 0.12f);
         theme::caps (g, juce::String (juce::CharPointer_UTF8 ("L 90\xc2\xb0")), juce::Rectangle<float> (60, 14).withPosition (m.lis.x - cr - 70, m.lis.y - 7), juce::Justification::centredRight, 11, theme::dim, false, 0.12f);
 
-        // the tracks
-        const auto tracks = gather();
-        for (auto& t : tracks)
-            if (! t.me) drawOther (g, m, t);
-        for (auto& t : tracks)
-            if (t.me) drawMe (g, m, t);
-        drawListener (g, m.ear, m.yaw, micsShown() ? (int) proc.param ("micSetup") : -1, proc.param ("micSpace"), (float) m.s, micPositions());
-
         // legend
         const int room = (int) proc.param ("link");
         auto lg = box.reduced (14, 10).withTrimmedRight (46).removeFromBottom (14);
@@ -129,7 +122,39 @@ public:
                      lg, juce::Justification::centredRight, 10.5f, theme::dim2, false, 0.12f);
         theme::caps (g, "UP", juce::Rectangle<float> (box.getRight() - 46, 14, 40, 14), juce::Justification::centred, 9, theme::dim, false, 0.08f);
         theme::caps (g, "DOWN", juce::Rectangle<float> (box.getRight() - 46, box.getBottom() - 30, 40, 14), juce::Justification::centred, 9, theme::dim, false, 0.08f);
+        return false;
     }
+
+    void paint (juce::Graphics& g) override
+    {
+        if (view3d || editing) { paintStatic (g); return; }
+        // the still layer, from the cache (drawn again only when what it shows changes)
+        const float scale = juce::jmax (1.0f, (float) g.getInternalContext().getPhysicalPixelScaleFactor());
+        const auto m = map();
+        juce::String sig; sig << getWidth() << 'x' << getHeight() << '@' << scale << '|' << m.room.toString() << '|' << m.lis.toString() << '|' << m.s << '|' << m.W << '|' << m.L
+                              << '|' << (int) proc.param ("mode") << '|' << (int) proc.param ("shape") << '|' << (int) proc.param ("link") << '|' << (int) manualZoom << '|' << juce::roundToInt (viewR);
+        { const auto o = proc.currentOutline(); for (auto& q : o.pts) sig << ',' << q.x << ';' << q.y; }
+        if (sig != stillSig || ! still.isValid())
+        {
+            stillSig = sig;
+            still = juce::Image (juce::Image::ARGB, juce::jmax (1, juce::roundToInt (getWidth() * scale)), juce::jmax (1, juce::roundToInt (getHeight() * scale)), true);
+            juce::Graphics sg (still); sg.addTransform (juce::AffineTransform::scale (scale));
+            paintStatic (sg);
+        }
+        g.drawImageTransformed (still, juce::AffineTransform::scale (1.0f / scale));
+        // what moves: the tracks, the listener
+        juce::Graphics::ScopedSaveState clip (g);
+        g.reduceClipRegion (getLocalBounds().reduced (2));
+        // the tracks
+        const auto tracks = gather();
+        for (auto& t : tracks)
+            if (! t.me) drawOther (g, m, t);
+        for (auto& t : tracks)
+            if (t.me) drawMe (g, m, t);
+        drawListener (g, m.ear, m.yaw, micsShown() ? (int) proc.param ("micSetup") : -1, proc.param ("micSpace"), (float) m.s, micPositions());
+
+    }
+    juce::Image still; juce::String stillSig;
 
     // ------------------------------------------------------------------ mouse
     void mouseDown (const juce::MouseEvent& e) override
@@ -264,8 +289,10 @@ private:
     bool onEar (const Map& m, juce::Point<float> p) const { return ! proc.isClassic() && m.ear.getDistanceFrom (p) < 20; }   // (every mode: PLATE / SPRING / IR too, in their 14 m box)
 
     void set (const char* id, float v) { auto* p = proc.apvts.getParameter (id); p->setValueNotifyingHost (p->convertTo0to1 (p->getNormalisableRange().snapToLegalValue (v))); }
+    int uiTick = 0;
     void timerCallback() override
     {
+        if (! azui::frameDue (*this, uiTick)) return;
         if (editSlot >= 0 && ! height.isMouseButtonDown())
         {
             const float v = az::Board::get().slots[(size_t) editSlot].el.load();
@@ -290,6 +317,7 @@ private:
             if (editing) target = extent;         // (a shaped room: its whole plan, the shape is the point)
             target = juce::jlimit (3.0, 40.0, target);
             viewR += (target - viewR) * 0.12;
+            if (std::abs (target - viewR) < 1e-3) viewR = target;          // (settled exactly: the stage's still layer stays cached)
         }
         repaint();
     }
