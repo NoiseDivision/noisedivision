@@ -4,6 +4,9 @@
 //   <plugin>_vshot in.wav outdir --sweep id=v1,v2,... [--preset "Name"] [--set id=value ...] [--sidechain sc.wav]
 //                 [--bpm 120] [--fps 30] [--scale 1] [--size WxH] [--secs N]
 //                 [--prop key=value ...] [--scan] [--still S]
+//   --click TEXT: press the editor's button with that text before the audio starts (repeatable; "12.5:TEXT" presses it 12.5 s in)
+//   --wait MS: let the plugin's background work finish before the window opens (an analysis started by --prop)
+//   --extra "file.wav;id=value;prop:key=value;...": one more copy of the plugin in the same process, fed that file (SAUCE's linked tracks)
 //   --prop: a property on the plugin's state (HAZMAT: view=map opens the KIT MAP); --scan: start the plugin's SCAN as the audio
 //   starts; --still: also save the window at S seconds as outdir/still<i>.png (S seconds of audio in)
 //
@@ -71,6 +74,17 @@ static bool startScan (PROC_CLASS& p)
 #endif
 }
 
+static bool clickButton (juce::Component& root, const juce::String& text)
+{
+    for (auto* ch : root.getChildren())
+    {
+        if (! ch->isVisible()) continue;
+        if (auto* b = dynamic_cast<juce::Button*> (ch)) if (b->getButtonText() == text || b->getName() == text || b->getComponentID() == text) { b->triggerClick(); return true; }
+        if (clickButton (*ch, text)) return true;
+    }
+    return false;
+}
+
 static bool loadPreset (PROC_CLASS& p, const juce::String& name)
 {
 #if defined(PRESET_LOAD)
@@ -89,7 +103,7 @@ int main (int argc, char** argv)
     auto in = readWav (cwd.getChildFile (argv[1]), sr);
     auto outDir = cwd.getChildFile (argv[2]); outDir.createDirectory();
     juce::AudioBuffer<float> sc;
-    juce::StringArray sets, sweepVals, props; juce::String preset, sweepId; int sizeW = 0, sizeH = 0; bool scan = false; double still = -1;
+    juce::StringArray sets, sweepVals, props, clicks, extras; int waitMs = 0; juce::String preset, sweepId; int sizeW = 0, sizeH = 0; bool scan = false; double still = -1;
     for (int i = 3; i < argc; ++i)
     {
         const juce::String a = juce::String::fromUTF8 (argv[i]);
@@ -98,6 +112,9 @@ int main (int argc, char** argv)
         else if (a == "--set" && i + 1 < argc) sets.add (next());
         else if (a == "--prop" && i + 1 < argc) props.add (next());
         else if (a == "--scan") scan = true;
+        else if (a == "--wait" && i + 1 < argc) waitMs = next().getIntValue();
+        else if (a == "--extra" && i + 1 < argc) extras.add (next());
+        else if (a == "--click" && i + 1 < argc) clicks.add (next());
         else if (a == "--still" && i + 1 < argc) still = next().getDoubleValue();
         else if (a == "--sweep" && i + 1 < argc) { auto s = next(); sweepId = s.upToFirstOccurrenceOf ("=", false, false); sweepVals.addTokens (s.fromFirstOccurrenceOf ("=", false, false), ",", ""); }
         else if (a == "--bpm" && i + 1 < argc) bpm = next().getDoubleValue();
@@ -130,6 +147,27 @@ int main (int argc, char** argv)
         if (sweepId.isNotEmpty() && ! setParam (*proc, sweepId, sweepVals[pass].getFloatValue())) return 1;
         for (auto& s : props) if (! setProp (*typed, s.upToFirstOccurrenceOf ("=", false, false), s.fromFirstOccurrenceOf ("=", false, false))) return 1;
         if (scan && ! startScan (*typed)) return 1;
+        // the other copies (linked tracks): each with its own file and settings
+        struct Extra { std::unique_ptr<juce::AudioProcessor> proc; juce::AudioBuffer<float> audio; };
+        std::vector<Extra> others;
+        for (auto& ex : extras)
+        {
+            auto parts = juce::StringArray::fromTokens (ex, ";", "");
+            Extra e; e.proc.reset (createPluginFilter());
+            auto lay = e.proc->getBusesLayout();
+            for (auto& s : lay.inputBuses) s = juce::AudioChannelSet::stereo();
+            for (auto& s : lay.outputBuses) s = juce::AudioChannelSet::stereo();
+            e.proc->setBusesLayout (lay); e.proc->setRateAndBufferSizeDetails (sr, block); e.proc->prepareToPlay (sr, block);
+            double r2 = sr; e.audio = readWav (cwd.getChildFile (parts[0]), r2);
+            for (int k = 1; k < parts.size(); ++k)
+            {
+                const auto key = parts[k].upToFirstOccurrenceOf ("=", false, false), val = parts[k].fromFirstOccurrenceOf ("=", false, false);
+                if (key.startsWith ("prop:")) { if (! setProp (*dynamic_cast<PROC_CLASS*> (e.proc.get()), key.substring (5), val)) return 1; }
+                else if (! setParam (*e.proc, key, val.getFloatValue())) return 1;
+            }
+            others.push_back (std::move (e));
+        }
+        if (waitMs > 0) juce::MessageManager::getInstance()->runDispatchLoopUntil (waitMs);
         // let the preset/parameter changes settle (async updaters) before the audio starts
         juce::MessageManager::getInstance()->runDispatchLoopUntil (150);
 
@@ -137,6 +175,11 @@ int main (int argc, char** argv)
         if (sizeW > 0) ed->setSize (sizeW, sizeH);
         ed->setVisible (true);
         juce::MessageManager::getInstance()->runDispatchLoopUntil (300);
+        for (auto& c : clicks) if (! c.containsChar (':') || ! c.upToFirstOccurrenceOf (":", false, false).containsOnly ("0123456789."))
+        {
+            if (! clickButton (*ed, c)) { std::cerr << "no button " << c << "\n"; return 1; }
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (200);
+        }
         const double vsc = maxW > 0 ? juce::jmin (scale, maxW / ed->getWidth()) : scale;      // (a wide window is drawn smaller)
         const int W = juce::roundToInt (ed->getWidth() * vsc) & ~1, H = juce::roundToInt (ed->getHeight() * vsc) & ~1;
 
@@ -170,6 +213,13 @@ int main (int argc, char** argv)
                     for (int c = 0; c < 2; ++c)
                         if (pos < sc.getNumSamples()) io.copyFrom (2 + c, 0, sc, c, pos, juce::jmin (n, sc.getNumSamples() - pos));
                 transport.sample = pos;
+                for (auto& e : others)
+                {   // the other copies first (they tell this one where they are)
+                    juce::AudioBuffer<float> ob (juce::jmax (e.proc->getTotalNumInputChannels(), e.proc->getTotalNumOutputChannels()), n); ob.clear();
+                    const int L = e.audio.getNumSamples();
+                    if (L > 0) for (int c = 0; c < 2; ++c) for (int s = 0; s < n; ++s) ob.setSample (c, s, e.audio.getSample (c, (pos + s) % L));
+                    juce::MidiBuffer m2; e.proc->processBlock (ob, m2);
+                }
                 proc->processBlock (io, midi);
                 for (int c = 0; c < 2; ++c) out.copyFrom (c, pos, io, c, 0, n);
                 pos += n;
@@ -181,6 +231,11 @@ int main (int argc, char** argv)
             for (int y = 0; y < H; ++y)
                 std::memcpy (rgba.data() + (size_t) y * W * 4, bd.getLinePointer (juce::jmin (y, img.getHeight() - 1)), (size_t) juce::jmin (W, img.getWidth()) * 4);
             fwrite (rgba.data(), 1, rgba.size(), pipe);
+            for (auto& c : clicks) if (c.containsChar (':') && c.upToFirstOccurrenceOf (":", false, false).containsOnly ("0123456789.") && frame == (int) (c.upToFirstOccurrenceOf (":", false, false).getDoubleValue() * fps))
+            {
+                if (! clickButton (*ed, c.fromFirstOccurrenceOf (":", false, false))) std::cerr << "no button " << c << "\n";
+                juce::MessageManager::getInstance()->runDispatchLoopUntil (150);
+            }
             if (still >= 0 && frame == juce::jmin (frames - 1, (int) (still * fps)))
             {
                 juce::File png = outDir.getChildFile ("still" + juce::String (pass) + ".png"); png.deleteFile();

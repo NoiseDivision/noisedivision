@@ -1305,33 +1305,73 @@
   "lead": "Put on headphones: AZIMOTH places each track around your head. Every clip went through AZIMOTH five times, at the marks under the slider, with the plugin's window recorded on every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. Before and after play at the same loudness.",
   "clips": [
    {
-    "id": "vocal",
-    "label": "Vocal",
-    "setting": "Preset: PLATE · VOCAL GOLD",
+    "id": "azmoth",
+    "label": "Azimuth",
+    "setting": "TEST IT's moth, 2 m away, placed only (no room): all the way round your head",
     "w": 1100,
     "h": 704,
-    "dur": 11.676,
-    "beforeLufs": -18.5,
+    "dur": 12.0,
+    "beforeLufs": -27.97,
+    "passes": [
+     {
+      "v": -180,
+      "lufs": -27.97
+     },
+     {
+      "v": -90,
+      "lufs": -27.97
+     },
+     {
+      "v": 0,
+      "lufs": -27.97
+     },
+     {
+      "v": 90,
+      "lufs": -27.97
+     },
+     {
+      "v": 180,
+      "lufs": -27.97
+     }
+    ],
+    "control": {
+     "name": "AZIMUTH",
+     "start": 0,
+     "dec": 0,
+     "suffix": "°",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "vocal",
+    "label": "Vocal",
+    "setting": "CLASSIC · Preset: PLATE · VOCAL GOLD",
+    "w": 1100,
+    "h": 704,
+    "dur": 41.143,
+    "beforeLufs": -17.61,
     "passes": [
      {
       "v": 0,
-      "lufs": -18.5
+      "lufs": -17.61
      },
      {
       "v": 25,
-      "lufs": -18.5
+      "lufs": -17.61
      },
      {
       "v": 50,
-      "lufs": -18.5
+      "lufs": -17.61
      },
      {
       "v": 75,
-      "lufs": -18.5
+      "lufs": -17.61
      },
      {
       "v": 100,
-      "lufs": -18.5
+      "lufs": -17.61
      }
     ],
     "control": {
@@ -1379,46 +1419,6 @@
      "start": 2.5,
      "dec": 1,
      "suffix": " m",
-     "prefix": "",
-     "mark": null,
-     "markLabel": ""
-    }
-   },
-   {
-    "id": "azmoth",
-    "label": "Moth",
-    "setting": "TEST IT's moth, placed only (no room): all the way round your head",
-    "w": 1100,
-    "h": 704,
-    "dur": 12.0,
-    "beforeLufs": -27.6,
-    "passes": [
-     {
-      "v": -180,
-      "lufs": -27.6
-     },
-     {
-      "v": -90,
-      "lufs": -27.6
-     },
-     {
-      "v": 0,
-      "lufs": -27.6
-     },
-     {
-      "v": 90,
-      "lufs": -27.6
-     },
-     {
-      "v": 180,
-      "lufs": -27.6
-     }
-    ],
-    "control": {
-     "name": "AZIMUTH",
-     "start": 0,
-     "dec": 0,
-     "suffix": "°",
      "prefix": "",
      "mark": null,
      "markLabel": ""

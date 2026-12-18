@@ -728,6 +728,10 @@ PLUGINS = [
     "tags": ["One knob", "Level match", "Limiter"],
     "meta": "Free one-knob mastering VST3 and AU plugin for Windows and macOS. Three-band compression, saturation, stereo width, air EQ and a two-stage limiter behind a single AMOUNT knob.",
     "pitch": "A full mastering chain behind one knob. Turn it up and the board heats up with it: three-band compression, saturation, stereo width, air and a limiter, all moving together.",
+    "gallery": [
+        ('masterfuse-main.webp', 1600, 1040, "The one knob", "AMOUNT drives the whole mastering chain; LEVEL MATCH lets you compare at the same loudness."),
+        ('masterfuse-advanced.webp', 1600, 1040, "ADVANCED", "The drawer under the knob: INPUT, LIMITER GAIN and OUTPUT."),
+    ],
     "intro": [
         "MASTERFUSE is a complete mastering chain controlled by one knob. As you turn AMOUNT up, it compresses three frequency bands, adds saturation, widens the stereo image, lifts the air and pushes the result into a two-stage limiter, all in balance with each other.",
         "It is meant for quick, good-sounding loudness on a mix, a beat or a demo, without setting up a chain of separate plugins. LEVEL MATCH lets you hear what it does at the same loudness as the original, so you judge the sound and not the volume.",
@@ -788,6 +792,12 @@ PLUGINS = [
     "tags": ["Up & down", "Sidechain", "M/S"],
     "meta": "Free spectral compressor VST3 and AU plugin for Windows and macOS. Pushes down harsh peaks and resonances frequency by frequency, lifts quiet detail, with a threshold curve, M/S and sidechain.",
     "pitch": "A compressor for every frequency at once. Harsh peaks, ringing resonances and boomy notes get pushed down only where and when they poke out, and quiet detail can be lifted up. You watch it happen on an X-ray of your sound.",
+    "gallery": [
+        ('spectrakill-stereo.webp', 1600, 1077, "STEREO", "One threshold line across the spectrum; whatever pokes above it is pushed down (the red marks on top show where). Here Full Mix Glue on a mix."),
+        ('spectrakill-ms.webp', 1600, 1077, "M / S", "The middle and the sides are compressed apart, so a harsh centre doesn't pull the width down with it. L / R does the same for left and right."),
+        ('spectrakill-sidechain.webp', 1600, 1077, "SIDECHAIN", "The threshold listens to another track: here a bass ducked only at the frequencies where the drums hit."),
+        ('spectrakill-up.webp', 1600, 1077, "UP", "Upward Detail: instead of pushing peaks down, the quiet parts of the spectrum are lifted towards the line."),
+    ],
     "intro": [
         "SPECTRAKILL is a spectral compressor. A normal compressor turns the whole sound down when it gets loud. SPECTRAKILL splits the sound into hundreds of frequency bins and compresses each one on its own, so only the frequencies that poke above the threshold are pushed down, at the moment they do.",
         "That makes it good at the things an EQ can't do: harshness that comes and goes, resonances that ring on some notes but not others, boomy bass notes, cymbal spikes. With UP it also works the other way, lifting quiet detail and room sound that sits below the threshold. A sidechain input lets another track decide what gets pushed down.",
@@ -1395,6 +1405,13 @@ PLUGINS = [
     "tags": ["No routing", "Spectral ducking", "Mid / side"],
     "meta": "SAUCE, a free mix balancer (VST3, AU and standalone) for Windows and macOS. Put it on your tracks and give each a role: HERO (must be heard), BODY or BASE. The others make room for the heroes only in the frequencies where they clash, only while they clash, with no sidechain routing; mid/side, lookahead, AUTO SEASON, PLATE MATCH and 24 recipes.",
     "pitch": "A mix where every ingredient can be tasted. Put SAUCE on your tracks and tell it which ones are the HEROES: the kick, the snare, the lead vocal. Every other SAUCE in the group hears them, with no sidechain routing, and makes room only in the frequencies where it covers them, only while it does. The bass steps aside for the kick's low end, the keys for the vocal's presence, the pads for everything, and the rest of the time they stay full.",
+    "gallery": [
+        ('sauce-body.webp', 1600, 1013, "BODY", "This track (KEYS) makes room for every HERO in its group, only where and while it covers one: the red line is the cut right now. INGREDIENTS lists the linked tracks."),
+        ('sauce-hero.webp', 1600, 1013, "HERO", "A hero is never cut: it tells the others where it is. Its row opens with WEIGHT and how much its MID and SIDE count."),
+        ('sauce-base.webp', 1600, 1013, "BASE", "The base makes room for the heroes, and with BODY > BASE for the body too: usually the deepest cuts."),
+        ('sauce-ms.webp', 1600, 1013, "STEREO FIELD: M+S", "The middle and the sides get a cut each (solid and dashed), with their own DEPTH: clear the centre for the vocal and leave the width alone."),
+        ('sauce-off.webp', 1600, 1013, "OFF: the sidechain", "With no role, SAUCE listens to its sidechain input: a classic spectral ducker, here a bass giving way to the kick."),
+    ],
     "intro": [
         "SAUCE is a spectral ducker that works as a team. Each instance has a <b>ROLE</b>: a HERO is what must be heard, a BODY (bass, keys, guitars, lead synths) makes room for the heroes, and a BASE (pads, reverbs, delays, atmospheres) makes room for the heroes and, if you like, for the body too. The instances find each other inside your DAW, so there is nothing to route: the INGREDIENTS list on each one shows the others.",
         "Each BODY or BASE compares itself with the heroes, band by band, all the time. Where it covers a hero, it turns that band down, as deep as REDUCE allows; where it doesn't, it leaves the sound alone. Each hero has a WEIGHT and can ask for room in the middle, in the sides, or both, so a mono kick clears the centre of a wide synth and leaves its width. Or give SAUCE no role and route a sidechain to it, like a classic spectral ducker.",
@@ -1962,6 +1979,15 @@ PLUGINS = [
     "tags": ["Match EQ", "Section by section", "Key-aware low end"],
     "meta": "TRANSPLANT, a section-aware match EQ: a free VST3 and AU plugin for Windows and macOS. It matches each part of your track to the same part of a reference (drop to drop), moves the reference's bass notes into your key before comparing, and lets you edit the curve, hear the reference level-matched and compare both on meters.",
     "pitch": "Match EQ, done properly. TRANSPLANT matches your drop to the reference's drop and your break to its break, not one average to another. It moves the reference's bass notes into your key before comparing, so the curve doesn't boost its notes and cut yours. Then it gives you the curve as points you can drag, and the reference to listen to, level-matched, at the same moment of the song.",
+    "gallery": [
+        ('transplant-match.webp', 1600, 1040, "The match", "Your track in grey, the reference (moved into your key) in red, and the match curve in cyan, for the section that's playing. Both lanes underneath show the sections found in each track."),
+        ('transplant-panel.webp', 1600, 1040, "MATCH", "How the curve is made, per section: AMOUNT, SMOOTH, RANGE, FROM and TO, FULLNESS, GAIN and the PHASE."),
+        ('transplant-sections.webp', 1600, 1040, "SECTIONS", "Which part of the reference each part of your track is matched to: your drop to its drop, your break to its break. AUTO picks; you can choose, or bypass a section."),
+        ('transplant-key.webp', 1600, 1040, "KEY", "Both keys, for the whole songs and for the section on the display, and how far the reference is shifted to line its bass notes up with yours."),
+        ('transplant-refs.webp', 1600, 1040, "REFERENCES", "Up to three references, each moved into your key, then averaged. Or none: the EDM balance."),
+        ('transplant-meters.webp', 1600, 1040, "METERS", "Your track after TRANSPLANT against the reference's matching part: loudness, true peak, PLR, tonal balance and stereo width, side by side."),
+        ('transplant-midside.webp', 1600, 1040, "MID/SIDE", "The middle and the sides each get a curve of their own. Here the SIDE curve of the drop."),
+    ],
     "intro": [
         "An ordinary match EQ averages a whole reference and a whole track and draws the difference. That's rarely what you want: an intro and a drop sound nothing alike, and two songs in different keys have their bass notes at different frequencies, so the curve ends up boosting the reference's notes and cutting yours. TRANSPLANT reads the structure of both songs (intro, build, drop, break, outro) and their keys. Each section of yours is matched to the same kind of section in the reference, and below KEY ZONE the reference's low end is moved into your key before anything is compared.",
         "The result is a curve made of points. Drag any point, add your own, and the ones you've touched stay put. Each section keeps its own points and its own MATCH settings, so an intro can get a light touch while the drop gets the full match.",
@@ -3374,6 +3400,11 @@ PLUGINS = [
     "tags": ["Console glue", "LUFS matched", "Anti-pump"],
     "meta": "SOLID, a free bus compressor (VST3, AU and standalone) for Windows and macOS, matched to the classic console bus compressor: 2:1 to 10:1, attack 0.1 to 30 ms, AUTO release, with sidechain HPF, MIX, RANGE, PEAK CLIP, LUFS MATCH, TONE LOCK, a PUNCH meter, ANTI-PUMP, a song map and LEARN.",
     "pitch": "The bus compressor everyone reaches for: the few dB of glue that make a mix sound finished. SOLID's core is matched to it by measurement, AUTO release and all, so your favourite settings feel the same. Around it are the things it never had: LUFS MATCH and TONE LOCK so IN / OUT is a fair comparison, a PUNCH meter, a meter that glows red when the compression pumps, a map of the whole song, and LEARN to set the threshold for you.",
+    "gallery": [
+        ('solid-needle.webp', 1600, 1040, "NEEDLE", "The meter as a needle: gain reduction with VU ballistics. Here MIX · LOUD MASTER BUS on a full mix, a few dB of glue; PUNCH and ANTI-PUMP report beside it."),
+        ('solid-map.webp', 1600, 1040, "SONG MAP", "The gain reduction through the whole song, drawn as it plays, with its sections numbered and the TARGET line. The backlight turns red where ANTI-PUMP hears the compressor breathing."),
+        ('solid-helpers.webp', 1600, 1040, "M / S, ANALOG and the helpers", "M / S compresses the middle and the sides apart, ANALOG adds the console's colour, and LUFS MATCH and TONE LOCK keep the level and the tone where they were, so you judge the glue alone."),
+    ],
     "intro": [
         "SOLID is a bus compressor in the console tradition: THRESHOLD, RATIO 1.5 to 10, ATTACK 0.1 to 30 ms and RELEASE 0.1 to 1.2 s or AUTO, on the same scales. Its core was fitted to measurements of the classic console bus compressor, through test signals and real mixes, until the two were hard to tell apart: the very soft knee at low ratios that makes it glue rather than squash, and the AUTO release that lets go quickly after a short peak and slowly after a long loud part.",
         "Then it adds what the original never had. <b>LUFS MATCH</b> keeps the output as loud as the input and <b>TONE LOCK</b> corrects the slight tone change compression causes, so IN / OUT tells you only what the dynamics did. <b>PUNCH</b> shows how much the hits lost. <b>ANTI-PUMP</b> hears audible breathing, turns the meter amber and then red, and can fix it. The <b>SONG MAP</b> shows the gain reduction through the whole song, and <b>LEARN</b> sets THRESHOLD so the loudest part gets your TARGET. A sidechain filter, MIX, RANGE, PEAK CLIP, mid/side, an external sidechain and ANALOG colour complete it.",
