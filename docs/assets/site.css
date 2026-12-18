@@ -397,7 +397,7 @@ kbd { font-family: var(--display); font-weight: 700; font-size: 0.8em; border: 1
 @media (hover: none) { .ab-hint { display: none; } }
 
 /* video demo: the plugin's window plays along with the sound (plugin pages) */
-.vd { background: var(--panel); border: 1px solid var(--line); border-top: 2px solid var(--accent); border-radius: 6px; padding: 8px 22px 18px; display: grid; gap: 16px; }
+.vd { background: var(--panel); border: 1px solid var(--line); border-top: 2px solid var(--accent); border-radius: 6px; padding: 8px 22px 18px; display: grid; gap: 16px; isolation: isolate; }   /* (its badge and buttons stay inside it: under the sticky header and its menus) */
 .vd-screen { position: relative; width: 100%; margin: 0 auto; background: #000; border-radius: 4px; overflow: hidden; cursor: pointer; }
 .vd-screen video, .vd-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: filter .25s; }
 .vd-poster { opacity: 1; z-index: 0; transition: opacity .2s, filter .25s; }
