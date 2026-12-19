@@ -58,6 +58,7 @@ bool FlashoverProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 
 void FlashoverProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
+    hostBypass.prepare (sampleRate, juce::jmax (1, getMainBusNumInputChannels()), 0.25);
     chunk = juce::jmax (16, samplesPerBlock);
     os = std::make_unique<juce::dsp::Oversampling<float>> (2, 2, juce::dsp::Oversampling<float>::filterHalfBandPolyphaseIIR, true, true);
     os->initProcessing ((size_t) chunk);
@@ -69,9 +70,17 @@ void FlashoverProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     setLatencySamples (flashover::kN + osLatency);
 }
 
+void FlashoverProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    ::nd::cleanInput (buffer);
+    hostBypass.bypass (buffer, getMainBusNumInputChannels(), getTotalNumOutputChannels(), getLatencySamples());
+}
+
 void FlashoverProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
+    ::nd::cleanInput (buffer);                                        // a NaN or infinity from upstream must not get stuck in here
+    hostBypass.push (buffer, getMainBusNumInputChannels());
     for (int c = getTotalNumInputChannels(); c < getTotalNumOutputChannels(); ++c) buffer.clear (c, 0, buffer.getNumSamples());
     const int numCh = juce::jmin (2, buffer.getNumChannels()), total = buffer.getNumSamples();
     if (numCh == 0 || total == 0 || chunk == 0 || os == nullptr) return;

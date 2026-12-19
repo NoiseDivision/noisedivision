@@ -1,5 +1,6 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
+#include "HostSafety.h"
 #include "KnobDSP.h"
 #include "LevelMatch.h"
 #include <atomic>
@@ -19,6 +20,8 @@ public:
     void releaseResources() override {}
     bool isBusesLayoutSupported (const BusesLayout&) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    void processBlockBypassed (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;   // bypassed by the host: the dry sound, at the reported latency
+    nd::HostBypass hostBypass;
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }

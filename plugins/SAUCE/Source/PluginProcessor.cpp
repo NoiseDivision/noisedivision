@@ -130,6 +130,7 @@ void SauceProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juc
 void SauceProcessor::run (juce::AudioBuffer<float>& buffer, bool bypassed)
 {
     juce::ScopedNoDenormals noDenormals;
+    ::nd::cleanInput (buffer);                                      // a NaN or infinity from upstream must not get stuck in here
     auto main = getBusBuffer (buffer, true, 0);
     const int n = buffer.getNumSamples(), ch = main.getNumChannels();
     if (ch == 0 || n == 0) return;

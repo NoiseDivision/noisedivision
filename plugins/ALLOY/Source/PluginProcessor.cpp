@@ -103,11 +103,12 @@ al::Settings AlloyProcessor::currentSettings() const
 
 void AlloyProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
+    hostBypass.prepare (sampleRate, juce::jmax (1, getMainBusNumInputChannels()), 0.25);
     engine.prepare (sampleRate, std::max (samplesPerBlock, 32));
     engine.setSettings (currentSettings(), true);
     firKey = {}; prepared = true;
     updateFirNow();
-    setLatencySamples (engine.latency());
+    latencyReport.now (engine.latency());
 }
 
 void AlloyProcessor::updateFirNow()
@@ -122,14 +123,22 @@ void AlloyProcessor::updateFirNow()
 
 void AlloyProcessor::timerCallback() { updateFirNow(); }
 
+void AlloyProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    ::nd::cleanInput (buffer);
+    hostBypass.bypass (buffer, getMainBusNumInputChannels(), getTotalNumOutputChannels(), getLatencySamples());
+}
+
 void AlloyProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
+    ::nd::cleanInput (buffer);                                        // a NaN or infinity from upstream must not get stuck in here
+    hostBypass.push (buffer, getMainBusNumInputChannels());
     auto main = getBusBuffer (buffer, true, 0);
     const int n = buffer.getNumSamples(), ch = main.getNumChannels();
     if (ch == 0 || n == 0) return;
     engine.setSettings (currentSettings());
-    if (engine.latency() != getLatencySamples()) setLatencySamples (engine.latency());   // a band went LIN, or back
+    latencyReport.set (engine.latency());                           // a band went LIN, or back (the host is told from the message thread)
     engine.process (main.getWritePointer (0), ch > 1 ? main.getWritePointer (1) : nullptr, n);
     for (int c = ch; c < getTotalNumOutputChannels(); ++c) buffer.clear (c, 0, n);
 }

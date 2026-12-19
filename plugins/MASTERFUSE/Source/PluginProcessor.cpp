@@ -57,6 +57,7 @@ bool MasterFuseProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 
 void MasterFuseProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
+    hostBypass.prepare (sampleRate, juce::jmax (1, getMainBusNumInputChannels()), 0.25);
     dsp.setAmount (apvts.getRawParameterValue ("amount")->load() * kReferenceScale);
     // the limiter works at 0 dB and its output is then trimmed to the ceiling,
     // so the gain into it is the limiter gain plus the (negative) ceiling
@@ -87,9 +88,17 @@ void MasterFuseProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     wetMix.setCurrentAndTargetValue (apvts.getRawParameterValue ("enabled")->load() > 0.5f ? 1.0f : 0.0f);
 }
 
+void MasterFuseProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    ::nd::cleanInput (buffer);
+    hostBypass.bypass (buffer, getMainBusNumInputChannels(), getTotalNumOutputChannels(), getLatencySamples());
+}
+
 void MasterFuseProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
+    ::nd::cleanInput (buffer);                                        // a NaN or infinity from upstream must not get stuck in here
+    hostBypass.push (buffer, getMainBusNumInputChannels());
 
     const int numCh = juce::jmin (2, buffer.getNumChannels());
     const int total = buffer.getNumSamples();

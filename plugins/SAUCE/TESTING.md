@@ -1,10 +1,10 @@
-# SAUCE 1.1.0: what was checked
+# SAUCE 1.1.0 test build: ALIGN
 
-New in 1.1.0: ALIGN, and the fixes listed below. It has the same plugin ID as 1.0.0; projects saved with 1.0.0 open as
-before (ALIGN is off in them).
+A test build. Nothing here is released. It has the same plugin ID as SAUCE 1.0.0, so installing it replaces 1.0.0;
+projects saved with 1.0.0 open as before (ALIGN is off in them).
 
-Everything below is measured in-process on Linux (tests/AlignTest.cpp, tests/CookTest.cpp). It has not been listened
-to or run in a DAW by the author of these checks.
+Everything below is measured in-process on Linux. It has not been listened to, run in a DAW, or built on Windows or
+macOS yet.
 
 ## What ALIGN does
 
@@ -31,7 +31,7 @@ LOCKED +x dB (how much the low end of the two gains), IN PHASE.
 
 Put SAUCE last on the track (or on the bus, if the bass is several layers), so nothing after it moves the phase again.
 
-## What to check in FL Studio
+## What to test in FL Studio
 
 1. Kick with SAUCE as HERO, bass with SAUCE as BODY, same GROUP, ALIGN on, press play. Does it reach LOCKED or
    IN PHASE within a few seconds? Does the low end sound fuller, the same, or worse? Compare with ALIGN off.
@@ -45,7 +45,7 @@ Put SAUCE last on the track (or on the bus, if the bass is several layers), so n
 5. Save, close, reopen: the readout should say LOCKED at once, before pressing play. Bounce and compare with playback.
 6. Loop a section, jump around, change tempo: it should stay locked.
 
-## Fixes in 1.1.0
+## Fixes that came out of the code review (also in this build)
 
 - Bypassing SAUCE from the host in SLOW-COOKED let the sound through 21 ms early (the latency was reported but not
   applied). It now passes the dry sound with the right delay, and a bypassed track stops asking the others for room.
@@ -55,6 +55,8 @@ Put SAUCE last on the track (or on the bus, if the bass is several layers), so n
   wall-clock time and the cuts would fade out, so the bounce could differ from playback. A bounce now waits 5 s.
 - Two counters of sidechain silence could overflow after about 12 hours of running without a sidechain. Harmless in
   practice, fixed.
+- 1.1.1: one NaN or infinite sample from a plugin earlier in the chain left SAUCE broken until it was reloaded. Such
+  samples are now treated as silence (found by tools/stress; everything else in it passes).
 - The new parameter has its own version number, so the parameter order in Logic (AU) does not shift.
 - Up to 256 instances in a project (was 64), and a track can listen to 32 sources (was 16). If the limit is ever hit,
   the window says so instead of the instance working alone silently.
@@ -82,7 +84,7 @@ QUICK. This is not changed in the code; the manual and the website now say it an
 
 - Hosts that run each plugin in its own process (bridged or sandboxed) keep the instances from meeting. Fixing this
   means moving the board to shared memory between processes: a bigger change that has to be tested on Windows and
-  macOS before it replaces what works. Not in 1.1.0.
+  macOS before it replaces what works. Not in this build.
 
 ## Checks run here (tests/AlignTest.cpp, all pass)
 
@@ -108,8 +110,8 @@ reload and is used from the first block; host bypass in SLOW-COOKED gives the dr
 when the bass is turned over after the lock, ALIGN learns again (the sum ends +0.4 dB above no ALIGN); a bass under
 a kick is cut 7.5 dB with the HERO in and 0.00 dB with the HERO switched out.
 
-## Running the checks
+## Building
 
-`cmake -DSAUCE_TESTS=ON`, build `AlignTest` and `CookTest`. `AlignTest` runs the checks; `AlignTest out.png` also
-renders the window with ALIGN locked; `AlignTest out.png 1800` renders it 1800 pixels wide with ALIGN off (the website
-pictures). `CookTest outDir` writes the files behind the SLOW-COOKED timing table.
+Copy this folder to `plugins/SAUCE/` and `ci/sauce-test-build.yml` to `.github/workflows/`, push to main without a
+tag, and run "SAUCE test build" in Actions. Locally: `cmake -DSAUCE_TESTS=ON`, build `AlignTest`, run it
+(`AlignTest out.png` also renders the window).

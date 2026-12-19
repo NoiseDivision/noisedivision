@@ -577,19 +577,28 @@ rc::Settings RecoilProcessor::currentSettings() const
 
 void RecoilProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
+    hostBypass.prepare (sampleRate, juce::jmax (1, getMainBusNumInputChannels()), 0.25);
     hostRate.store (sampleRate);
     engine.prepare (sampleRate, samplesPerBlock);
     for (int k = 0; k < kSlots; ++k) engine.trySetShape (currentNodes (k), k);
     shapeDirty.store (true);                                  // in case a slot was still busy
-    const size_t n = (size_t) juce::jmax (1, samplesPerBlock);
+    const size_t n = (size_t) juce::jmax (8192, samplesPerBlock);      // (room for blocks larger than announced, so the audio thread takes no memory)
     for (auto* v : { &kTmp, &bTmp, &aTmp, &gTmp, &sTmp, &tTmp }) v->assign (n, 0.0f);
     midiTmp.reserve (256);
-    setLatencySamples (0);
+    latencyReport.now (0);
+}
+
+void RecoilProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    ::nd::cleanInput (buffer);
+    hostBypass.bypass (buffer, getMainBusNumInputChannels(), getTotalNumOutputChannels(), getLatencySamples());
 }
 
 void RecoilProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals noDenormals;
+    ::nd::cleanInput (buffer);                                        // a NaN or infinity from upstream must not get stuck in here
+    hostBypass.push (buffer, getMainBusNumInputChannels());
     auto main = getBusBuffer (buffer, true, 0);
     const int n = buffer.getNumSamples();
     const int ch = main.getNumChannels();
@@ -597,7 +606,7 @@ void RecoilProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     for (auto* v : { &kTmp, &bTmp, &aTmp, &gTmp, &sTmp, &tTmp }) if ((int) v->size() < n) v->resize ((size_t) n);
 
     const auto s = currentSettings();
-    if (const int lat = engine.latencyFor (s); lat != getLatencySamples()) setLatencySamples (lat);   // RM SOFTEN's lookahead
+    latencyReport.set (engine.latencyFor (s));                      // RM SOFTEN's lookahead (the host is told from the message thread)
 
     rc::HostTime host;
     if (auto* ph = getPlayHead())

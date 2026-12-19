@@ -163,8 +163,9 @@ void ImpactProcessor::modeDefaults (int mode, float& body, float& click)
 
 void ImpactProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
+    hostBypass.prepare (sampleRate, juce::jmax (1, getMainBusNumInputChannels()), 0.25);
     engine.prepare (sampleRate, samplesPerBlock);
-    setLatencySamples (engine.latencyFor (juce::roundToInt (apvts.getRawParameterValue ("dirtOs")->load())));
+    latencyReport.now (engine.latencyFor (juce::roundToInt (apvts.getRawParameterValue ("dirtOs")->load())));
 }
 
 bool ImpactProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -174,9 +175,17 @@ bool ImpactProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
     return layouts.getMainInputChannelSet() == out;
 }
 
+void ImpactProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    ::nd::cleanInput (buffer);
+    hostBypass.bypass (buffer, getMainBusNumInputChannels(), getTotalNumOutputChannels(), getLatencySamples());
+}
+
 void ImpactProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
+    ::nd::cleanInput (buffer);                                        // a NaN or infinity from upstream must not get stuck in here
+    hostBypass.push (buffer, getMainBusNumInputChannels());
     for (int c = getTotalNumInputChannels(); c < getTotalNumOutputChannels(); ++c) buffer.clear (c, 0, buffer.getNumSamples());
 
     // every continuous parameter = its own value + what the macros add
@@ -238,7 +247,7 @@ void ImpactProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     s.delta = apvts.getRawParameterValue ("delta")->load() > 0.5f;
 
     engine.process (buffer.getArrayOfWritePointers(), buffer.getNumChannels(), buffer.getNumSamples(), s);
-    if (engine.latency() != getLatencySamples()) setLatencySamples (engine.latency());   // only DIST oversampling adds latency
+    latencyReport.set (engine.latency());                           // only DIST oversampling adds latency (the host is told from the message thread)
 }
 
 void ImpactProcessor::switchAB (int slot)

@@ -161,15 +161,16 @@ juce::String BassyncerProcessor::layerInputName (int layer) const
 
 void BassyncerProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
+    hostBypass.prepare (sampleRate, juce::jmax (1, getMainBusNumInputChannels()), 0.25);
     fs = sampleRate;
     lastHq = param ("hq") > 0.5f; look = lastHq ? (int) std::lround (0.040 * fs) : 0;
     mix.prepare (fs, look); focus.prepare (fs, look); link.prepare (fs, look);
     for (auto& e : scEng) e.prepare (fs, look);
     scPos = 0; scQuiet.fill (0);
     setLatencySamples (latencyFor ((int) param ("mode")));
-    silence.assign ((size_t) std::max (1, samplesPerBlock), 0.0f);
-    scratchL.assign ((size_t) std::max (1, samplesPerBlock), 0.0f); scratchR.assign ((size_t) std::max (1, samplesPerBlock), 0.0f);
-    scTmpL.assign ((size_t) std::max (1, samplesPerBlock), 0.0f); scTmpR.assign ((size_t) std::max (1, samplesPerBlock), 0.0f);
+    silence.assign ((size_t) std::max (8192, samplesPerBlock), 0.0f);
+    scratchL.assign ((size_t) std::max (8192, samplesPerBlock), 0.0f); scratchR.assign ((size_t) std::max (8192, samplesPerBlock), 0.0f);
+    scTmpL.assign ((size_t) std::max (8192, samplesPerBlock), 0.0f); scTmpR.assign ((size_t) std::max (8192, samplesPerBlock), 0.0f);
     held.reset(); midiHz = 0; lastMode = -1;
 }
 
@@ -212,9 +213,18 @@ void BassyncerProcessor::setTrackValue (int slot, const juce::String& what, floa
     for (int i = 0; i < bs::kRequests; ++i) if (what == juce::String (ids[(size_t) i])) { sl.req[(size_t) i] = v; return; }
 }
 
+void BassyncerProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    ::nd::cleanInput (buffer);
+    hostBypass.bypass (buffer, getMainBusNumInputChannels(), getTotalNumOutputChannels(), getLatencySamples());
+}
+
 void BassyncerProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals nd;
+    ::nd::cleanInput (buffer);                                        // a NaN or infinity from upstream must not get stuck in here
+    hostBypass.push (buffer, getMainBusNumInputChannels());
+    bs::LinkBoard::patience().store (isNonRealtime() ? 5000u : 400u);
     const int n = buffer.getNumSamples(); if (n == 0) return;
     if ((int) scratchL.size() < n) { scratchL.resize ((size_t) n); scratchR.resize ((size_t) n); silence.resize ((size_t) n); scTmpL.resize ((size_t) n); scTmpR.resize ((size_t) n); }   // (a host that sends a larger block than promised)
     const int mode = (int) param ("mode");

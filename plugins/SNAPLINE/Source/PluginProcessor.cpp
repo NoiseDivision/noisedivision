@@ -166,6 +166,7 @@ bool FlatlineProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 
 void FlatlineProcessor::prepareToPlay (double sampleRate, int)
 {
+    hostBypass.prepare (sampleRate, juce::jmax (1, getMainBusNumInputChannels()), 0.25);
     rate.store (sampleRate);
     dsp.setMaskPath (apvts.getRawParameterValue ("clipOn")->load() > 0.5f && juce::roundToInt (apvts.getRawParameterValue ("clipMode")->load()) == 3);
     dsp.setSnapPath (juce::roundToInt (apvts.getRawParameterValue ("style")->load()) == 4, apvts.getRawParameterValue ("snapHigh")->load() > 0.5f);
@@ -174,9 +175,17 @@ void FlatlineProcessor::prepareToPlay (double sampleRate, int)
     setLatencySamples (dsp.latency());
 }
 
+void FlatlineProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    ::nd::cleanInput (buffer);
+    hostBypass.bypass (buffer, getMainBusNumInputChannels(), getTotalNumOutputChannels(), getLatencySamples());
+}
+
 void FlatlineProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
+    ::nd::cleanInput (buffer);                                        // a NaN or infinity from upstream must not get stuck in here
+    hostBypass.push (buffer, getMainBusNumInputChannels());
     for (int c = getTotalNumInputChannels(); c < getTotalNumOutputChannels(); ++c) buffer.clear (c, 0, buffer.getNumSamples());
     const int numCh = juce::jmin (2, buffer.getNumChannels());
     if (numCh == 0 || buffer.getNumSamples() == 0) return;

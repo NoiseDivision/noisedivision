@@ -229,11 +229,12 @@ bool ShearProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 
 void ShearProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
+    hostBypass.prepare (sampleRate, juce::jmax (1, getMainBusNumInputChannels()), 0.25);
     rate = sampleRate;
     engine.prepare (sampleRate, samplesPerBlock);
     shr::Settings s; readSettings (s); engine.setSettings (s);
     reportedLatency = engine.latency();
-    setLatencySamples (reportedLatency);
+    latencyReport.now (reportedLatency);
     // the key tracker listens at about 24 kHz (it only needs the notes under 4 kHz)
     keyDecim = std::max (1, (int) std::lround (sampleRate / 24000.0));
     keyFifo.reset();
@@ -279,9 +280,17 @@ void ShearProcessor::readSettings (shr::Settings& s)
     shr::sanitize (s);
 }
 
+void ShearProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    ::nd::cleanInput (buffer);
+    hostBypass.bypass (buffer, getMainBusNumInputChannels(), getTotalNumOutputChannels(), getLatencySamples());
+}
+
 void ShearProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals noDenormals;
+    ::nd::cleanInput (buffer);                                        // a NaN or infinity from upstream must not get stuck in here
+    hostBypass.push (buffer, getMainBusNumInputChannels());
     const int n = buffer.getNumSamples();
     for (int c = getMainBusNumInputChannels(); c < getMainBusNumOutputChannels(); ++c) buffer.clear (c, 0, n);
     if (n == 0) return;
@@ -314,7 +323,7 @@ void ShearProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
     engine.setSettings (s);
 
     const int lat = engine.latency();
-    if (lat != reportedLatency) { reportedLatency = lat; setLatencySamples (lat); }
+    if (lat != reportedLatency) { reportedLatency = lat; latencyReport.set (lat); }      // (the host is told from the message thread)
 
     auto main = getBusBuffer (buffer, true, 0);
     float* l = main.getWritePointer (0);

@@ -108,8 +108,9 @@ std::unique_ptr<TransplantProcessor::Program> TransplantProcessor::flatProgram (
 
 void TransplantProcessor::prepareToPlay (double sampleRate, int blockSize)
 {
+    hostBypass.prepare (sampleRate, juce::jmax (1, getMainBusNumInputChannels()), 0.25);
     const juce::ScopedLock sl (programLock);
-    rate.store (sampleRate);
+    rate.store (sampleRate); maxBlock = juce::jlimit (16, 8192, blockSize);
     L = tp::firLength (sampleRate); B = 256;
     conv.prepare (B, L / B);
     dryLen = L / 2 + B + 65536;   // the latency plus room for a whole host block written ahead
@@ -143,19 +144,28 @@ void TransplantProcessor::prepareToPlay (double sampleRate, int blockSize)
     setLatencySamples (linear ? L / 2 + B : B);
 }
 
+void TransplantProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    ::nd::cleanInput (buffer);
+    hostBypass.bypass (buffer, getMainBusNumInputChannels(), getTotalNumOutputChannels(), getLatencySamples());
+}
+
 void TransplantProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
-    if (buffer.getNumSamples() > 8192)   // very large host blocks: in pieces (the reference buffers hold 16384)
+    // blocks larger than the host announced: in pieces (HEAR ON's convolution is sized for the announced block, the reference buffers hold 16384)
+    if (buffer.getNumSamples() > maxBlock)
     {
-        for (int pos = 0; pos < buffer.getNumSamples(); pos += 8192)
+        for (int pos = 0; pos < buffer.getNumSamples(); pos += maxBlock)
         {
-            const int len = juce::jmin (8192, buffer.getNumSamples() - pos);
+            const int len = juce::jmin (maxBlock, buffer.getNumSamples() - pos);
             juce::AudioBuffer<float> part (buffer.getArrayOfWritePointers(), buffer.getNumChannels(), pos, len);
             juce::MidiBuffer m; processBlock (part, m);
         }
         return;
     }
+    ::nd::cleanInput (buffer);                                        // a NaN or infinity from upstream must not get stuck in here
+    hostBypass.push (buffer, getMainBusNumInputChannels());
     const int n = buffer.getNumSamples(), nCh = juce::jmin (2, buffer.getNumChannels());
     if (n == 0 || nCh == 0) return;
     for (int c = nCh; c < getTotalNumOutputChannels(); ++c) buffer.clear (c, 0, n);

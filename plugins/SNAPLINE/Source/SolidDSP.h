@@ -147,6 +147,7 @@ inline float peakClip (float x)
 struct Oversampler
 {
     int factor = 1, taps = 0; std::vector<float> h; std::vector<float> upHist, dnHist; int upPos = 0, dnPos = 0;
+    Oversampler() { h.reserve (24 * 4 + 1); upHist.reserve (24 * 4 + 1); dnHist.reserve (24 * 4 + 1); }   // room for 4x, so a change of oversampling takes no memory on the audio thread
     void prepare (int f)
     {
         factor = f; if (f == 1) { taps = 0; return; }

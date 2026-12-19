@@ -3,6 +3,7 @@
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_dsp/juce_dsp.h>
 #include <set>
+#include "HostSafety.h"
 #include "TransplantDSP.h"
 
 // TRANSPLANT: a match EQ that moves the reference's low end into your key and matches section to section.
@@ -20,6 +21,9 @@ public:
     void releaseResources() override {}
     bool isBusesLayoutSupported (const BusesLayout&) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    void processBlockBypassed (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;   // bypassed by the host: the dry sound, at the reported latency
+    nd::HostBypass hostBypass;
+    int maxBlock = 512;                                 // the block size the host announced: larger blocks are processed in pieces
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
     const juce::String getName() const override { return JucePlugin_Name; }

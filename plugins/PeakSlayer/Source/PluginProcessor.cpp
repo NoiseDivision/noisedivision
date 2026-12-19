@@ -200,7 +200,8 @@ int PeakSlayerProcessor::latencyFor (int mode, int stages) const noexcept
 
 void PeakSlayerProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
-    baseSampleRate = sampleRate;
+    hostBypass.prepare (sampleRate, juce::jmax (1, getMainBusNumInputChannels()), 0.25);
+    baseSampleRate = sampleRate; preparedBlock = juce::jmax (1, samplesPerBlock);
 
     using OS = juce::dsp::Oversampling<float>;
     for (size_t st = 1; st <= 4; ++st)
@@ -227,7 +228,7 @@ void PeakSlayerProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     lastStages = stagesFor (lastMode, lastHq, (int) apvts.getRawParameterValue ("osf")->load());
     lastSmooth = smoothCeiling();
     lastGuard = guardFor (lastStages) ? (safeOn() ? 3 : 1) : 0;
-    setLatencySamples (latencyFor (lastMode, lastStages));
+    latencyReport.now (latencyFor (lastMode, lastStages));
     setProcessingRate (masked (lastMode) ? sampleRate : sampleRate * (double) (1 << lastStages));
     fadeLen = juce::jmax (1, (int) (0.02 * sampleRate));
     fadePos = 1 << 30;
@@ -289,9 +290,27 @@ float PeakSlayerProcessor::clip (float x, float ceiling, float knee) noexcept
     return std::copysign (y, x);
 }
 
+void PeakSlayerProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    ::nd::cleanInput (buffer);
+    hostBypass.bypass (buffer, getMainBusNumInputChannels(), getTotalNumOutputChannels(), getLatencySamples());
+}
+
 void PeakSlayerProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
+    if (buffer.getNumSamples() > preparedBlock)   // a block larger than the host announced: in pieces (the oversamplers and MASK's buffers are sized for the announced block)
+    {
+        for (int pos = 0; pos < buffer.getNumSamples(); pos += preparedBlock)
+        {
+            const int len = juce::jmin (preparedBlock, buffer.getNumSamples() - pos);
+            juce::AudioBuffer<float> part (buffer.getArrayOfWritePointers(), buffer.getNumChannels(), pos, len);
+            juce::MidiBuffer m; processBlock (part, m);
+        }
+        return;
+    }
+    ::nd::cleanInput (buffer);                                        // a NaN or infinity from upstream must not get stuck in here
+    hostBypass.push (buffer, getMainBusNumInputChannels());
 
     const int numCh = buffer.getNumChannels();
     const int numSamples = buffer.getNumSamples();
@@ -363,7 +382,7 @@ void PeakSlayerProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         adaa = {}; peakGuard.reset();
         hpActive = lpActive = false; // forces a filter reset below
         setProcessingRate (rate);
-        setLatencySamples (latencyFor (mode, stages));
+        latencyReport.set (latencyFor (mode, stages));              // (the host is told from the message thread)
         fadePos = 0;
     }
 

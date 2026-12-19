@@ -78,15 +78,24 @@ sd::Settings SolidProcessor::currentSettings() const
 
 void SolidProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
+    hostBypass.prepare (sampleRate, juce::jmax (1, getMainBusNumInputChannels()), 0.25);
     engine.prepare (sampleRate, std::max (samplesPerBlock, 32));
     engine.prepareToneSplit();
     engine.setSettings (currentSettings());
-    setLatencySamples (engine.latency());
+    latencyReport.now (engine.latency());
+}
+
+void SolidProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    ::nd::cleanInput (buffer);
+    hostBypass.bypass (buffer, getMainBusNumInputChannels(), getTotalNumOutputChannels(), getLatencySamples());
 }
 
 void SolidProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
+    ::nd::cleanInput (buffer);                                        // a NaN or infinity from upstream must not get stuck in here
+    hostBypass.push (buffer, getMainBusNumInputChannels());
     auto main = getBusBuffer (buffer, true, 0);
     const int n = buffer.getNumSamples(), ch = main.getNumChannels();
     if (ch == 0 || n == 0) return;
@@ -110,7 +119,7 @@ void SolidProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
             engine.setTransport (playing, t);
             wasPlaying = playing;
         }
-    if (engine.latency() != getLatencySamples()) setLatencySamples (engine.latency());
+    latencyReport.set (engine.latency());                           // (the host is told from the message thread)
     engine.process (main.getWritePointer (0), ch > 1 ? main.getWritePointer (1) : nullptr, scL, scR, n);
     for (int c = ch; c < getTotalNumOutputChannels(); ++c) buffer.clear (c, 0, n);
 }

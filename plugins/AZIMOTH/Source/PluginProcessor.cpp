@@ -217,6 +217,7 @@ az::RenderCfg AzimothProcessor::renderFor (const juce::AudioChannelSet& layout, 
 
 void AzimothProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
+    hostBypass.prepare (sampleRate, juce::jmax (1, getMainBusNumInputChannels()), 2.1);
     fs = sampleRate;
     const int n = juce::jmax (1, samplesPerBlock);
     for (auto* v : { &mono, &lcB, &key }) v->assign ((size_t) n, 0.0f);
@@ -328,9 +329,31 @@ void AzimothProcessor::setParam (const juce::String& id, float v)
     if (auto* p = apvts.getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 (v));
 }
 
+void AzimothProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    ::nd::cleanInput (buffer);
+    hostBypass.bypass (buffer, getMainBusNumInputChannels(), getTotalNumOutputChannels(), getLatencySamples());
+}
+
 void AzimothProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals nd;
+    if (! mono.empty())
+    {
+        const int lim = (int) mono.size();
+        if (buffer.getNumSamples() > lim)   // a block larger than the host announced: in pieces, so the room keeps sounding
+        {
+            for (int pos = 0; pos < buffer.getNumSamples(); pos += lim)
+            {
+                const int len = juce::jmin (lim, buffer.getNumSamples() - pos);
+                juce::AudioBuffer<float> part (buffer.getArrayOfWritePointers(), buffer.getNumChannels(), pos, len);
+                juce::MidiBuffer m; processBlock (part, m);
+            }
+            return;
+        }
+    }
+    ::nd::cleanInput (buffer);                                        // a NaN or infinity from upstream must not get stuck in here
+    hostBypass.push (buffer, getMainBusNumInputChannels());
     const int n = buffer.getNumSamples();
     struct CpuClock
     {   // the time this block took, against its length: the CPU readout

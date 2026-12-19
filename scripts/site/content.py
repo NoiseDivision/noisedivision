@@ -61,7 +61,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "peakslayer", "name": "PEAKSLAYER", "title": "Peakslayer", "kind": "Clipper",
-    "version": "1.2.1",
+    "version": "1.2.2",
     "badge": "New: CLEAN, MASK and SLAY modes",
     "accent": "#ff3038",
     "img": "peakslayer.webp", "w": 2000, "h": 1320, "shape": "xwide",
@@ -265,7 +265,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "shear", "name": "SHEAR", "title": "Shear", "kind": "Split distortion", "tagline": "Split distortion",
-    "version": "1.1.0", "badge": "New: EQ, OTT glue and a REJECT filter",
+    "version": "1.1.1", "badge": "New: EQ, OTT glue and a REJECT filter",
     "accent": "#4aa8ff",
     "img": "shear.webp", "w": 2000, "h": 1433, "shape": "xwide",
     "alt": "SHEAR: a dark steel-blue interface with a display that cuts a bass into four frequency slices, a scope showing one cycle through the selected slice, four slice panels each with a distortion type, DRIVE, CHARACTER, BIAS and MIX knobs, a FILTER and RESONATE section on the right, and OUTPUT and LFO sections along the bottom",
@@ -721,6 +721,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "masterfuse", "name": "MASTERFUSE", "title": "Masterfuse", "kind": "One-knob mastering",
+    "version": "1.0.1",
     "accent": "#ffa648",
     "img": "masterfuse.webp", "w": 1040, "h": 1360, "shape": "tall",
     "alt": "MASTERFUSE: a dark circuit-board interface with one large knob at 68 percent, a glowing red LED ring, a fuse-shaped on switch and a Level Match button",
@@ -785,6 +786,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "spectrakill", "name": "SPECTRAKILL", "title": "Spectrakill", "kind": "Spectral compressor",
+    "version": "1.0.1",
     "accent": "#e6dcc8",
     "img": "spectrakill.webp", "w": 2080, "h": 1400, "shape": "xwide",
     "alt": "SPECTRAKILL: a bone-white interface with an X-ray style spectrum display, a red threshold line with a curve point at 3.5 kHz, blood dripping from the top where frequencies are cut, and bone-coloured knobs",
@@ -1045,7 +1047,7 @@ PLUGINS = [
 },
 # ---------------------------------------------------------------------------------------------
 {
-    "slug": "chainr", "name": "CHAINR", "title": "Chainr", "kind": "Sidechain ducking", "tagline": "Precision sidechain", "version": "1.3.0",
+    "slug": "chainr", "name": "CHAINR", "title": "Chainr", "kind": "Sidechain ducking", "tagline": "Precision sidechain", "version": "1.3.1",
     "badge": "New: a new look",
     "accent": "#2fd0ff",
     "img": "chainr.webp", "w": 2200, "h": 1440, "shape": "xwide",
@@ -1396,7 +1398,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "sauce", "name": "SAUCE", "title": "Sauce", "kind": "Mix balancer", "tagline": "Mix balancer",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "badge": "New: ALIGN",
     "accent": "#f64438",
     "img": "sauce.webp", "w": 2200, "h": 1393, "shape": "xwide",
@@ -1578,7 +1580,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "flashover", "name": "FLASHOVER", "title": "Flashover", "kind": "Harmonic loudness for leads", "tagline": "Harmonic loudness",
-    "version": "1.1.0", "badge": "New: formerly PYRE",
+    "version": "1.1.1", "badge": "New: formerly PYRE",
     "accent": "#ff6a1a",
     "img": "flashover.webp", "w": 1840, "h": 1240, "shape": "xwide",
     "alt": "FLASHOVER: a brushed steel interface with the logo cut by a molten seam, a sunken firebox where a lead's harmonics burn as orange and yellow flames over a grey ash line, a dashed line showing the slope HEAT aims for, embers rising, and forged steel knobs for IGNITE, HEAT, TILT and BURN with molten seams",
@@ -1671,7 +1673,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "snapline", "name": "SNAPLINE", "title": "Snapline", "kind": "Loudness limiter", "tagline": "Clean loudness",
-    "version": "1.3.1",
+    "version": "1.3.2",
     "badge": "New: SNAP limiting and PARTS",
     "accent": "#46f08f",
     "img": "snapline.webp", "w": 2780, "h": 1440, "shape": "xwide",
@@ -1984,7 +1986,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "transplant", "name": "TRANSPLANT", "title": "Transplant", "kind": "Match EQ", "tagline": "Section-aware match EQ",
-    "version": "1.8.0",
+    "version": "1.8.1",
     "badge": "New plugin",
     "standalone": False,
     "accent": "#2ee6d6",
@@ -2676,7 +2678,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "hazmat", "name": "HAZMAT", "title": "Hazmat", "kind": "Drum bus enhancer", "tagline": "Handle your drums with care",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "badge": "New: PUNCH fattens the low end",
     "accent": "#fff200",
     "img": "hazmat.webp", "w": 2200, "h": 1393, "shape": "xwide",
@@ -2866,7 +2868,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "azimoth", "name": "AZIMOTH", "title": "Azimoth", "kind": "Spatial reverb", "tagline": "Every track in one room",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "badge": "New plugin",
     "accent": "#ffc56b",
     "img": "azimoth.webp", "w": 2200, "h": 1409, "shape": "xwide",
@@ -3231,7 +3233,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "alloy", "name": "ALLOY", "title": "Alloy", "kind": "Analog-digital EQ", "tagline": "Old iron, new tricks",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "badge": "New plugin",
     "accent": "#ff9a3c",
     "img": "alloy.webp", "w": 2200, "h": 1375, "shape": "xwide",
@@ -3406,7 +3408,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "solid", "name": "SOLID", "title": "Solid", "kind": "Bus compressor", "tagline": "The glue, made smarter",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "badge": "New plugin",
     "accent": "#e65a48",
     "img": "solid.webp", "w": 2200, "h": 1430, "shape": "xwide",
@@ -3571,7 +3573,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "bassyncer", "name": "BASSYNCER", "title": "Bassyncer", "kind": "Bass layering", "tagline": "Basses as one",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "badge": "New plugin",
     "accent": "#3d9bff",
     "img": "bassyncer.webp", "w": 2560, "h": 1600, "shape": "xwide",

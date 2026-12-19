@@ -85,7 +85,8 @@ public:
         win.resize (kN);
         for (int i = 0; i < kN; ++i) win[(size_t) i] = std::sqrt (0.5 - 0.5 * std::cos (2.0 * kPi * i / kN));   // sqrt-Hann, periodic
         for (auto& c : ch) { c.frame.assign (kN, 0.0); c.ola.assign (kN, 0.0); c.outQ.assign (kHop, 0.0); c.dry.assign (kN, 0.0); c.dc = c.dcIn = 0; }
-        gainDb.assign (kBins, 0.0); gainSm.assign (kBins, 0.0);
+        gainDb.assign (kBins, 0.0); gainSm.assign (kBins, 0.0); pw.assign (kBins, 0.0);
+        for (auto& c : ch) c.spec.assign ((size_t) kN, {});            // (sized here, so the audio thread never takes memory)
         pos = 0; dryPos = 0; rmsIn = rmsOut = 1e-9;
         // display bands
         for (int b = 0; b <= kBands; ++b) bandEdge[(size_t) b] = 30.0 * std::pow (16000.0 / 30.0, (double) b / kBands);
@@ -146,7 +147,7 @@ private:
     struct Chan { std::vector<double> frame, ola, outQ, dry; double dc = 0, dcIn = 0; std::vector<std::complex<double>> spec; };
     std::array<Chan, 2> ch;
     double fs = 48000.0;
-    std::vector<double> win, gainDb, gainSm;
+    std::vector<double> win, gainDb, gainSm, pw;
     int pos = 0, dryPos = 0;
     double rmsIn = 1e-9, rmsOut = 1e-9, overMax = 0.0;
     FFT fft { kN };
@@ -155,7 +156,7 @@ private:
     void frame (int nc, const Settings& s)
     {
         // analysis
-        std::vector<double> pw (kBins, 0.0);
+        pw.assign ((size_t) kBins, 0.0);                    // (a member: no memory is taken on the audio thread)
         for (int c = 0; c < nc; ++c)
         {
             auto& st = ch[(size_t) c];
@@ -181,7 +182,7 @@ private:
                 if (! (p > pw[(size_t) k - 1] && p >= pw[(size_t) k + 1] && p >= pw[(size_t) k - 2] && p >= pw[(size_t) k + 2])) continue;
                 // prominence: over the higher of the two valleys beside it (the next harmonic may be only a few bins away)
                 double vl = p, vr = p;
-                for (int j = 3; j <= 12; ++j) { vl = std::min (vl, pw[(size_t) (k - j)]); vr = std::min (vr, pw[(size_t) (k + j)]); }
+                for (int j = 3; j <= 12; ++j) { if (k - j >= 1) vl = std::min (vl, pw[(size_t) (k - j)]); vr = std::min (vr, pw[(size_t) (k + j)]); }   // (the lowest peaks have fewer bins to their left: never read before the first)
                 if (p < 4.0 * std::max (vl, vr)) continue;                          // not a harmonic: noise, a skirt
                 const double l = 10.0 * std::log10 (p);
                 if (l < lMax - 72.0) continue;                                      // too far down to be part of the sound

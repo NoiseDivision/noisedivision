@@ -108,7 +108,9 @@ struct LinkBoard
         return -1;
     }
     void release (int i) { if (i >= 0) { slots[(size_t) i].layer = -1; slots[(size_t) i].used = 0; } }
-    static bool fresh (const Slot& s, std::uint32_t now) { return s.used.load() && s.layer.load() >= 0 && now - s.stamp.load() <= 400; }
+    // ms without news before a linked copy counts as gone: longer in a bounce, where a block can take longer than real time
+    static std::atomic<std::uint32_t>& patience() { static std::atomic<std::uint32_t> p { 400 }; return p; }
+    static bool fresh (const Slot& s, std::uint32_t now) { return s.used.load() && s.layer.load() >= 0 && now - s.stamp.load() <= patience().load (std::memory_order_relaxed); }
 
     void setName (int i, const char* utf8)
     {

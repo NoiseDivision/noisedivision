@@ -140,17 +140,26 @@ sk::Settings SpectraKillProcessor::currentSettings() const
 
 void SpectraKillProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
+    hostBypass.prepare (sampleRate, juce::jmax (1, getMainBusNumInputChannels()), 0.25);
     hostRate.store (sampleRate);
     engine.prepare (sampleRate, samplesPerBlock);
     engine.setSettings (currentSettings());
-    setLatencySamples (engine.getLatency());
+    latencyReport.now (engine.getLatency());
     latencySamples.store (engine.getLatency());
     monoScratch.setSize (1, juce::jmax (1, samplesPerBlock));
+}
+
+void SpectraKillProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    ::nd::cleanInput (buffer);
+    hostBypass.bypass (buffer, getMainBusNumInputChannels(), getTotalNumOutputChannels(), getLatencySamples());
 }
 
 void SpectraKillProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals;
+    ::nd::cleanInput (buffer);                                        // a NaN or infinity from upstream must not get stuck in here
+    hostBypass.push (buffer, getMainBusNumInputChannels());
     auto main = getBusBuffer (buffer, true, 0);
     const int n = buffer.getNumSamples();
     const int ch = main.getNumChannels();
@@ -172,7 +181,7 @@ void SpectraKillProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce:
     engine.setSettings (currentSettings());
     if (engine.getLatency() != getLatencySamples())        // quality changed
     {
-        setLatencySamples (engine.getLatency());
+        latencyReport.set (engine.getLatency());                    // (the host is told from the message thread)
         latencySamples.store (engine.getLatency());
     }
 
