@@ -2,8 +2,8 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 // Makes a fixed-size plugin UI resizable: the UI keeps its design size and layout and
-// is simply drawn scaled (60 % to 200 %, same proportions). Drag the bottom-right corner
-// to resize; double-click the corner area to return to the default size (80 %). The size is saved with
+// is simply drawn scaled (50 % to 200 %, same proportions). Drag the bottom-right corner
+// to resize; double-click the corner area to return to the default size (85 %). The size is saved with
 // the project (in the plugin state, property "uiScale").
 template <class UI>
 class ScalableEditor : public juce::AudioProcessorEditor
@@ -37,7 +37,7 @@ public:
             state.setProperty ("uiScale", scale, nullptr);
     }
 
-    // double-click near the resize corner: back to 100 %
+    // double-click near the resize corner: back to the default size
     void mouseDoubleClick (const juce::MouseEvent& e) override
     {
         if (e.x > getWidth() - 24 && e.y > getHeight() - 24)

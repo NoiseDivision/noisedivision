@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "SauceDSP.h"
+#include "SauceAlign.h"
 #include "PresetManager.h"
 #include <atomic>
 
@@ -14,6 +15,7 @@ public:
     void releaseResources() override {}
     bool isBusesLayoutSupported (const BusesLayout&) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+    void processBlockBypassed (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
@@ -49,12 +51,16 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     PresetManager presets { apvts };
     sauce::Engine engine;
+    sauce::Aligner aligner;                              // ALIGN: lines the low end up with the anchor, before SAUCE makes room
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     juce::ValueTree snapshot() const;
     void restore (const juce::ValueTree&);
     void applyName();
+    void run (juce::AudioBuffer<float>&, bool bypassed);
+    void storeAlign();
+    void restoreAlign();                                // hands ALIGN the correction saved with the project
     void timerCallback() override;                      // applies the edits other instances ask for
     juce::String hostName;
 

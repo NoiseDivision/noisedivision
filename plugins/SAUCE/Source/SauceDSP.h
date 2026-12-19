@@ -62,10 +62,10 @@ struct Bands
 // ---------------------------------------------------------------- the link board: what the instances share
 struct LinkBoard
 {
-    static constexpr int kSlots = 64, kMaxSources = 16;
+    static constexpr int kSlots = 256, kMaxSources = 32;        // instances in one project, and sources one track listens to
     struct Slot
     {
-        std::atomic<int> used { 0 }, role { 0 }, group { 0 };
+        std::atomic<int> used { 0 }, role { 0 }, group { 0 }, out { 0 };      // out: switched out with IN, so it asks nobody for room
         std::atomic<juce::uint64> uid { 0 };
         std::atomic<juce::uint32> stamp { 0 };
         std::array<std::atomic<float>, NB> pw;                // band powers (seqlock-guarded by `seq`)
@@ -77,6 +77,7 @@ struct LinkBoard
         Slot() { for (auto& p : pw) p.store (0.0f); for (auto& n : name) n.store (0); }
     };
     std::array<Slot, kSlots> slots;
+    std::atomic<juce::uint32> patience { 400 };              // ms without news before a source counts as gone (longer in a bounce)
     static LinkBoard& get() { static LinkBoard b; return b; }
 
     int claim (juce::uint64 uid)
@@ -87,7 +88,7 @@ struct LinkBoard
             if (slots[(size_t) i].used.compare_exchange_strong (z, 1))
             {
                 auto& s = slots[(size_t) i];
-                s.role.store (0); s.uid.store (uid); s.stamp.store (0); s.cut.store (0); s.level.store (-120);
+                s.role.store (0); s.out.store (0); s.uid.store (uid); s.stamp.store (0); s.cut.store (0); s.level.store (-120);
                 s.reqWeight.store (-1); s.reqMid.store (-1); s.reqSide.store (-1);
                 for (auto& n : s.name) n.store (0);
                 return i;
@@ -96,7 +97,7 @@ struct LinkBoard
         return -1;
     }
     void release (int i) { if (i >= 0) { slots[(size_t) i].role.store (0); slots[(size_t) i].used.store (0); } }
-    bool fresh (const Slot& s, juce::uint32 now) const { return s.used.load() && s.role.load() > 0 && now - s.stamp.load() <= 400; }
+    bool fresh (const Slot& s, juce::uint32 now) const { return s.used.load() && s.role.load() > 0 && now - s.stamp.load() <= patience.load (std::memory_order_relaxed); }
 
     void publish (int i, const Settings& st, const float* pw, float cut, float level)
     {
@@ -107,7 +108,7 @@ struct LinkBoard
         s.seq.fetch_add (1, std::memory_order_acq_rel);          // even: complete
         s.cut.store (cut); s.level.store (level);
         s.weight.store (st.weight); s.midInfl.store (st.midInfl); s.sideInfl.store (st.sideInfl);
-        s.group.store (st.group); s.role.store (st.role); s.stamp.store (juce::Time::getMillisecondCounter());
+        s.group.store (st.group); s.out.store (st.power ? 0 : 1); s.role.store (st.role); s.stamp.store (juce::Time::getMillisecondCounter());
     }
     void unpublish (int i) { if (i >= 0) slots[(size_t) i].role.store (0); }
 
@@ -143,7 +144,7 @@ struct LinkBoard
             if (! fresh (s, now) || s.group.load() != st.group) continue;
             const int r = s.role.load();
             const bool hears = r == hero || (st.role == base && r == body && st.bodyToBase) || (st.sameRole && r == st.role);
-            if (! hears) continue;
+            if (! hears || s.out.load()) continue;                // (a track switched out with IN asks for nothing)
             if (solo != 0 && s.uid.load() != solo) continue;
             auto& src = out.s[(size_t) out.n];
             bool ok = false;
@@ -164,7 +165,7 @@ struct LinkBoard
     }
 
     // the INGREDIENTS list (message thread)
-    struct Ingredient { int slot; juce::uint64 uid; int role; juce::String name; float cut, level, weight, mid, side; bool self, heard; };
+    struct Ingredient { int slot; juce::uint64 uid; int role; juce::String name; float cut, level, weight, mid, side; bool self, heard, out = false; };
     std::vector<Ingredient> ingredients (int self, const Settings& st) const
     {
         std::vector<Ingredient> v;
@@ -174,8 +175,8 @@ struct LinkBoard
             const auto& s = slots[(size_t) i];
             if (! fresh (s, now) || s.group.load() != st.group) continue;
             const int r = s.role.load();
-            const bool heard = i != self && (r == hero || (st.role == base && r == body && st.bodyToBase) || (st.sameRole && r == st.role)) && st.role >= body;
-            v.push_back ({ i, s.uid.load(), r, nameOf (i), s.cut.load(), s.level.load(), s.weight.load(), s.midInfl.load(), s.sideInfl.load(), i == self, heard });
+            const bool heard = i != self && (r == hero || (st.role == base && r == body && st.bodyToBase) || (st.sameRole && r == st.role)) && st.role >= body && ! s.out.load();
+            v.push_back ({ i, s.uid.load(), r, nameOf (i), s.cut.load(), s.level.load(), s.weight.load(), s.midInfl.load(), s.sideInfl.load(), i == self, heard, s.out.load() != 0 });
         }
         std::stable_sort (v.begin(), v.end(), [] (const Ingredient& a, const Ingredient& b) { return a.role < b.role; });
         return v;
@@ -295,6 +296,7 @@ public:
         if (s.role == off) LinkBoard::get().unpublish (linkSlot);
     }
     int latency() const { return s.quality == 1 ? hqN : 0; }
+    int hqLatency() const { return hqN; }
     bool lanesAreMS() const { return s.stereoMode != stereo; }
 
     void process (float* L, float* R, const float* scL, const float* scR, int n)
@@ -305,7 +307,7 @@ public:
         float scPeak = 0;
         if (scL != nullptr) for (int i = 0; i < n; ++i) scPeak = std::max (scPeak, std::abs (scL[i]) + (scR ? std::abs (scR[i]) : 0.0f));
         if (scPeak > 1e-5f) { extHeard = 1.0f; scQuiet = 0; }
-        else if ((scQuiet += n) > (int) (0.5 * fs)) extHeard = 0.0f;         // half a second of silence: no sidechain
+        else if ((scQuiet = std::min (scQuiet, 1 << 28) + n) > (int) (0.5 * fs)) extHeard = 0.0f;         // half a second of silence: no sidechain
         const float powerTarget = s.power ? 1.0f : 0.0f;
         const float pmStep = 1.0f / (float) (0.02 * fs);
         const float aLufs = (float) std::exp (-1.0 / (2.0 * fs));

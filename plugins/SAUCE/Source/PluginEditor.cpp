@@ -151,6 +151,7 @@ void Ingredients::paint (juce::Graphics& g)
             const auto dot = juce::String::fromUTF8 (" \xc2\xb7 ");
             info = (i.self ? "THIS TRACK" + dot : juce::String()) + "WEIGHT " + juce::String (juce::roundToInt (i.weight * 100)) + "%" + dot + "M " + juce::String (juce::roundToInt (i.mid * 100)) + " S " + juce::String (juce::roundToInt (i.side * 100));
             bar = i.weight; barCol = juce::Colour (0xffbfc0c1);
+            if (i.out) { info = (i.self ? "THIS TRACK" + dot : juce::String()) + "SWITCHED OUT" + dot + "ASKS FOR NOTHING"; bar = 0; }
         }
         else { info = (i.self ? "THIS TRACK" + juce::String::fromUTF8 (" \xc2\xb7 ") : juce::String ("GIVING WAY ")) + dbText (i.cut) + " dB"; bar = juce::jlimit (0.0f, 1.0f, i.cut / 12.0f); }
         if (i.self && i.role == 0) info = role == 0 ? "PICK A ROLE TO JOIN" : info;
@@ -184,7 +185,8 @@ void Ingredients::paint (juce::Graphics& g)
     if (rows.size() <= 1)
     {
         g.setFont (lnf.label (14, false)); g.setColour (sx::steelSoft);
-        const juce::String msg = role == 0 ? "ROLE is OFF.\nPick HERO, BODY or BASE (bottom right) to join the kitchen, or route a sidechain in."
+        const juce::String msg = proc.engine.slot() < 0 ? "The kitchen is full: " + juce::String (sauce::LinkBoard::kSlots) + " SAUCE instances are already running.\nThis one works alone (with its sidechain only)."
+                               : role == 0 ? "ROLE is OFF.\nPick HERO, BODY or BASE (bottom right) to join the kitchen, or route a sidechain in."
                                            : "Alone in this group.\nPut SAUCE on other tracks in the same GROUP. (Your DAW must run plug-ins in one process for them to meet.)";
         g.drawFittedText (msg, juce::Rectangle<int> (20, 100, getWidth() - 40, 120), juce::Justification::centredTop, 5);
     }
@@ -537,13 +539,20 @@ SauceUI::SauceUI (SauceProcessor& p) : proc (p)
               "SIMMER: reacts to everything the heroes play. A longer window for finer frequency detail." });
     addRow ("quality", { "QUICK", "SLOW-COOKED" },
             { "QUICK: 32 smooth bell filters follow the analysis. No latency, very little CPU.",
-              "SLOW-COOKED: the cut is made in the frequency domain, exact per frequency, with lookahead. Adds about 21 ms of latency (your DAW compensates)." });
+              "SLOW-COOKED: the cut is made in the frequency domain, exact per frequency. Adds about 21 ms of latency (your DAW compensates). With a sidechain routed in it looks ahead: the cut is there before the hit. With linked tracks it does not (it lands a few ms later than QUICK): for kick and bass, use QUICK or route the kick to the sidechain." });
 
     addToggle ("autoAmt", "AUTO SEASON", "AUTO SEASON: cuts deeper when the heroes are buried, backs off when they already stand out. REDUCE is the middle.");
     addToggle ("lufs", "PLATE MATCH", "PLATE MATCH: brings this track's loudness back up (up to +6 dB, slowly), so IN / OUT compares the space, not the level.");
     addToggle ("sclisten", "TASTE SC", "TASTE SC: hear the sidechain input, to check it's the right one.");
     addToggle ("delta", "STRAINED", "STRAINED: hear only what SAUCE takes out of this track. With an ingredient soloed: what that one source takes.");
     addToggle ("mono", "MONO CHECK", "MONO CHECK: listen in mono, to check the M/S cuts.");
+    alignInfo.setFont (lnf.label (11).withExtraKerningFactor (0.12f)); alignInfo.setColour (juce::Label::textColourId, sx::printSoft);
+    alignInfo.setJustificationType (juce::Justification::centredLeft); alignInfo.setInterceptsMouseClicks (false, false); alignInfo.setMinimumHorizontalScale (0.7f);
+    addAndMakeVisible (alignInfo);
+    addToggle ("align", "ALIGN", "ALIGN (on BODY and BASE tracks): lines this track's low end up with the anchor, so the two add up instead of cancelling, before SAUCE makes room. "
+               "The anchor is whatever is on the sidechain input, or else the HERO with the highest WEIGHT in this group (normally the kick); without a sidechain it learns while the DAW plays. "
+               "It learns over a few hits, then locks and is saved with the project; if the sounds change and the lock stops helping, it learns again by itself. It flips the polarity and turns the phase only: no level changes, no latency. "
+               "The readout shows how many dB the low end of the two gains. To learn again at once, switch it off and on. Put SAUCE last on the track.");
 
     setHelp (settings->getBoolValue ("help", false));
     setSize (kW, kH);
@@ -691,6 +700,28 @@ void SauceUI::timerCallback()
     if (proc.abSlot() != lastAb) { lastAb = proc.abSlot(); abBtn.setButtonText (lastAb == 1 ? "B" : "A"); }
     ++frame;
     if (frame % 3 == 0) ingredients.update();
+    if (frame % 3 == 0)
+        for (auto* t : toggles) if (t->id == "align")
+        {   // ALIGN's button doubles as its readout
+            auto& a = proc.aligner; juce::String txt = "ALIGN";
+            const int role = juce::roundToInt (param ("link"));
+            if (param ("align") > 0.5f)
+            {
+                if (role == 1) txt = "ALIGN: ANCHOR";
+                else if (role == 0) txt = "ALIGN: SET A ROLE";
+                else switch (a.state.load())
+                {
+                    case sauce::Aligner::noAnchor:       txt = "ALIGN: NO HERO"; break;
+                    case sauce::Aligner::waiting:        txt = "ALIGN: PRESS PLAY"; break;
+                    case sauce::Aligner::learning:       txt = "ALIGN: LEARNING " + juce::String (a.progress.load()) + " %"; break;
+                    case sauce::Aligner::locked:         txt = "ALIGN: LOCKED +" + juce::String (juce::jmax (0.0f, a.matchDb.load()), 1) + " dB"; break;
+                    case sauce::Aligner::lockedNoChange: txt = "ALIGN: IN PHASE"; break;
+                    default: break;
+                }
+            }
+            txt = txt.fromFirstOccurrenceOf ("ALIGN", false, false).trimCharactersAtStart (": ");
+            if (txt != alignInfo.getText()) alignInfo.setText (txt, juce::dontSendNotification);
+        }
     if (frame % 6 == 0) refresh();
 }
 
@@ -722,6 +753,7 @@ void SauceUI::resized()
     layoutRow (*rows[3], { 902, 638, 278, 34 });          // COOK
     x = 20;
     for (auto* t : toggles) { const int w = widthOf (t->b.getButtonText(), true); t->b.setBounds (x, 697, w, 50); x += w + 6; }
+    alignInfo.setBounds (x + 4, 697, 1040 - x - 8, 50);      // ALIGN's readout, in the space left before IN
     inBtn.setBounds (1050, 686, 140, 70);
 }
 

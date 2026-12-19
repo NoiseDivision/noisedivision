@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 # for macOS 10.13 and newer. (Ignored on Windows.) Must be set before project().
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Mac architectures")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Oldest macOS supported")
-project(SAUCE VERSION 1.0.0)
+project(SAUCE VERSION 1.1.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -64,3 +64,18 @@ target_link_libraries(SAUCE
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
+
+# Local checks of ALIGN: cmake -DSAUCE_TESTS=ON, then run AlignTest
+option(SAUCE_TESTS "Build the ALIGN test" OFF)
+if(SAUCE_TESTS)
+    juce_add_console_app(AlignTest PRODUCT_NAME "AlignTest")
+    target_sources(AlignTest PRIVATE tests/AlignTest.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+    target_include_directories(AlignTest PRIVATE Source)
+    target_compile_definitions(AlignTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_DISPLAY_SPLASH_SCREEN=0 JucePlugin_Name="SAUCE" JucePlugin_Build_Standalone=0 JucePlugin_VersionString="1.1.0")
+    target_link_libraries(AlignTest PRIVATE SauceAssets juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
+    juce_add_console_app(CookTest PRODUCT_NAME "CookTest")
+    target_sources(CookTest PRIVATE tests/CookTest.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+    target_include_directories(CookTest PRIVATE Source)
+    target_compile_definitions(CookTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_DISPLAY_SPLASH_SCREEN=0 JucePlugin_Name="SAUCE" JucePlugin_Build_Standalone=0 JucePlugin_VersionString="1.1.0")
+    target_link_libraries(CookTest PRIVATE SauceAssets juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
+endif()

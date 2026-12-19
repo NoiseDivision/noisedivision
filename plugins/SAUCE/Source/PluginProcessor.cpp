@@ -44,6 +44,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout SauceProcessor::createLayout
     l.add (std::make_unique<Bool> (juce::ParameterID { "mono", 1 }, "Mono check", false));
     l.add (std::make_unique<Bool> (juce::ParameterID { "mixlock", 1 }, "Mix lock", false));
     l.add (std::make_unique<Bool> (juce::ParameterID { "power", 1 }, "In", true));
+    l.add (std::make_unique<Bool> (juce::ParameterID { "align", 2 }, "Align", false));
     return l;
 }
 
@@ -96,6 +97,10 @@ void SauceProcessor::setParam (const juce::String& id, float value)
 // another instance's INGREDIENTS list asked this one to change its weight or its Mid / Side influence
 void SauceProcessor::timerCallback()
 {
+    storeAlign();
+    // the latency is reported from here (the message thread), not from the audio thread
+    const int lat = apvts.getRawParameterValue ("quality")->load() > 0.5f ? engine.hqLatency() : 0;
+    if (lat != getLatencySamples()) setLatencySamples (lat);
     const int slot = engine.slot();
     if (slot < 0) return;
     auto& sl = sauce::LinkBoard::get().slots[(size_t) slot];
@@ -111,10 +116,18 @@ void SauceProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     engine.setSettings (currentSettings());
     engine.prepare (sampleRate, std::max (samplesPerBlock, 32));
+    aligner.prepare (sampleRate);
+    restoreAlign();
     setLatencySamples (engine.latency());
 }
 
-void SauceProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+void SauceProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) { run (buffer, false); }
+
+// Bypassed by the host: the sound passes untouched but still delayed by the reported latency (SLOW-COOKED), so the track
+// does not jump in time, and this track stops asking the others for room.
+void SauceProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&) { run (buffer, true); }
+
+void SauceProcessor::run (juce::AudioBuffer<float>& buffer, bool bypassed)
 {
     juce::ScopedNoDenormals noDenormals;
     auto main = getBusBuffer (buffer, true, 0);
@@ -128,8 +141,17 @@ void SauceProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
         if (sc.getNumChannels() > 0) { scL = sc.getReadPointer (0); scR = sc.getNumChannels() > 1 ? sc.getReadPointer (1) : scL; }
     }
     else hasExtSc.store (false);
-    engine.setSettings (currentSettings());
-    if (engine.latency() != getLatencySamples()) setLatencySamples (engine.latency());
+    auto st = currentSettings();
+    if (bypassed) { st.power = false; st.role = sauce::off; st.scListen = st.mono = false; }
+    engine.setSettings (st);
+    if (isNonRealtime() && engine.latency() != getLatencySamples()) setLatencySamples (engine.latency());   // (a bounce cannot wait for the timer)
+    sauce::LinkBoard::get().patience.store (isNonRealtime() ? 5000u : 400u);      // a slow bounce: blocks can take longer than real time
+    {   // ALIGN first: the rest of SAUCE then works on the aligned sound. It needs the song position (while the host plays).
+        juce::int64 songPos = -1;
+        if (auto* ph = getPlayHead()) if (auto pos = ph->getPosition()) if (pos->getIsPlaying()) if (auto ts = pos->getTimeInSamples()) songPos = *ts;
+        aligner.process (main.getWritePointer (0), ch > 1 ? main.getWritePointer (1) : nullptr, scL, scR, n, engine.settings(),
+                         apvts.getRawParameterValue ("align")->load() > 0.5f, engine.slot(), songPos);
+    }
     engine.process (main.getWritePointer (0), ch > 1 ? main.getWritePointer (1) : nullptr, scL, scR, n);
     for (int c = ch; c < getTotalNumOutputChannels(); ++c) buffer.clear (c, 0, n);
 }
@@ -149,7 +171,7 @@ void SauceProcessor::restore (const juce::ValueTree& t)
 {
     for (auto* p : getParameters())
         if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
-            if (t.hasProperty (rp->paramID))
+            if (t.hasProperty (rp->paramID) && rp->paramID != "align")      // (A / B never switches ALIGN: it would have to learn again)
             { rp->beginChangeGesture(); rp->setValueNotifyingHost ((float) t.getProperty (rp->paramID)); rp->endChangeGesture(); }
     if (t.hasProperty ("presetName")) presets.setCurrentName (t.getProperty ("presetName").toString());
 }
@@ -190,10 +212,25 @@ void SauceProcessor::setTrackName (const juce::String& n)
 
 void SauceProcessor::applyName() { engine.setName (trackName()); }
 
+// ALIGN: keep what it learned with the project (and forget it when it relearns). Message thread only.
+void SauceProcessor::storeAlign()
+{
+    if (aligner.pendingCand.load() != -3) return;           // a saved correction is still waiting for the first block
+    const int cand = aligner.lockedCand.load(), code = cand == -3 ? -1 : (cand + 2) * 2 + aligner.lockedFlip.load();
+    if (code != (int) apvts.state.getProperty ("alignLock", -1)) apvts.state.setProperty ("alignLock", code, nullptr);
+}
+
+void SauceProcessor::restoreAlign()
+{
+    const int code = (int) apvts.state.getProperty ("alignLock", -1);
+    if (code >= 0) aligner.restore (code / 2 - 2, (code & 1) != 0);
+}
+
 juce::AudioProcessorEditor* SauceProcessor::createEditor() { return new SauceEditor (*this); }
 
 void SauceProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
+    storeAlign();
     if (auto xml = apvts.copyState().createXml()) copyXmlToBinary (*xml, dest);
 }
 
@@ -201,7 +238,7 @@ void SauceProcessor::setStateInformation (const void* data, int size)
 {
     if (auto xml = getXmlFromBinary (data, size))
         if (xml->hasTagName (apvts.state.getType()))
-        { apvts.replaceState (juce::ValueTree::fromXml (*xml)); undo.clearUndoHistory(); applyName(); }
+        { apvts.replaceState (juce::ValueTree::fromXml (*xml)); undo.clearUndoHistory(); applyName(); restoreAlign(); }
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new SauceProcessor(); }

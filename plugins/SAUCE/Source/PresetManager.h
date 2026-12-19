@@ -100,7 +100,7 @@ private:
     struct Factory { juce::String name, description; std::vector<std::pair<juce::String, float>> values; };
 
     // MIX LOCK keeps MIX (and itself, and IN) when a preset loads
-    bool keep (const juce::String& id) const { return id == "mixlock" || id == "power" || (id == "mix" && mixLocked && mixLocked()) || id == "sclisten" || id == "delta" || id == "mono"; }
+    bool keep (const juce::String& id) const { return id == "mixlock" || id == "power" || (id == "mix" && mixLocked && mixLocked()) || id == "sclisten" || id == "delta" || id == "mono" || id == "align"; }
     std::function<bool()> mixLocked;
 
     static bool isPlace (const juce::String& id) { return id == "link" || id == "group" || id == "weight" || id == "midInfl" || id == "sideInfl" || id == "bodyToBase" || id == "sameRole"; }
@@ -127,7 +127,7 @@ private:
             { u ("VOCAL · PADS UNDER THE AIR"), "On pads and synths: room for the vocal's presence and air, 1.5 to 12 kHz", { { "amount", 7 }, { "sens", 60 }, { "release", 300 }, { "lowHz", 1500 }, { "highHz", 12000 } } },
             { u ("VOCAL · REVERB MAKES ROOM"), "On a reverb or delay return: it steps back while the vocal sings and blooms in the gaps", { { "amount", 8 }, { "attack", 15 }, { "release", 350 }, { "range", 12 }, { "lowHz", 200 }, { "highHz", 10000 }, { "stereo", 3 }, { "sideDepth", 70 } } },
             { u ("KICK + BASS · BASS MAKES ROOM"), "On the bass, the kick as the hero: CHOP, the low end only", { { "mode", 0 }, { "amount", 8 }, { "sens", 60 }, { "attack", 2 }, { "release", 80 }, { "lowHz", 30 }, { "highHz", 250 }, { "stereo", 1 } } },
-            { u ("KICK + BASS · SLOW-COOKED"), "With lookahead: the bass is out of the way exactly when the kick lands", { { "mode", 0 }, { "quality", 1 }, { "amount", 9 }, { "attack", 1 }, { "release", 70 }, { "range", 12 }, { "lowHz", 30 }, { "highHz", 200 }, { "stereo", 1 } } },
+            { u ("KICK + BASS · SLOW-COOKED"), "The exact cut for kick and bass. Route the kick to the sidechain and the bass is out of the way before it lands", { { "mode", 0 }, { "quality", 1 }, { "amount", 9 }, { "attack", 1 }, { "release", 70 }, { "range", 12 }, { "lowHz", 30 }, { "highHz", 200 }, { "stereo", 1 } } },
             { u ("SNARE · CUT-THROUGH"), "On guitars or keys, the snare as the hero: the crack comes through", { { "mode", 0 }, { "amount", 6 }, { "attack", 3 }, { "release", 120 }, { "range", 8 }, { "lowHz", 150 }, { "highHz", 6000 } } },
             { u ("DRUMS · BUS OVER SYNTHS"), "On the synths, the drum bus as the hero: the hits punch through, the synths stay full between them", { { "mode", 0 }, { "amount", 5 }, { "attack", 4 }, { "release", 150 }, { "range", 6 }, { "lowHz", 60 }, { "highHz", 10000 } } },
             { u ("DRUMS · DUCK & BREATHE"), "Deep and quick: a spectral pump you can hear, on purpose", { { "mode", 0 }, { "amount", 10 }, { "sens", 70 }, { "attack", 1 }, { "release", 200 }, { "range", 14 } } },

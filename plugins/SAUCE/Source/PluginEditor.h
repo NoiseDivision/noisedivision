@@ -71,6 +71,7 @@ class SauceUI : public juce::Component, private juce::Timer
 {
 public:
     explicit SauceUI (SauceProcessor&);
+    void tick() { timerCallback(); }                    // one UI frame (for the test that renders the window)
     ~SauceUI() override;
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -108,6 +109,7 @@ private:
     void addRow (const juce::String& id, const juce::StringArray& opts, const juce::StringArray& tips, juce::Array<juce::Colour> leds = {});
 
     struct Toggle { juce::TextButton b; juce::String id; };
+    juce::Label alignInfo;                              // ALIGN's readout, next to its button
     juce::OwnedArray<Toggle> toggles;
     void addToggle (const juce::String& id, const juce::String& text, const juce::String& tip);
 

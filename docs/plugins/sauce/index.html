@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SAUCE: Free Mix balancer VST3 &amp; AU Plugin | Noise Division</title>
-<meta name="description" content="SAUCE, a free mix balancer (VST3, AU and standalone) for Windows and macOS. Put it on your tracks and give each a role: HERO (must be heard), BODY or BASE. The others make room for the heroes only in the frequencies where they clash, only while they clash, with no sidechain routing; mid/side, lookahead, AUTO SEASON, PLATE MATCH and 24 recipes.">
+<meta name="description" content="SAUCE, a free mix balancer (VST3, AU and standalone) for Windows and macOS. Put it on your tracks and give each a role: HERO (must be heard), BODY or BASE. The others make room for the heroes only in the frequencies where they clash, only while they clash, with no sidechain routing; mid/side, ALIGN for the low end, AUTO SEASON, PLATE MATCH and 24 recipes.">
 <link rel="canonical" href="https://noisedivision.net/plugins/sauce/">
 <meta name="theme-color" content="#0c0d0f">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Noise Division">
 <meta property="og:title" content="SAUCE: Free Mix balancer VST3 &amp; AU Plugin | Noise Division">
-<meta property="og:description" content="SAUCE, a free mix balancer (VST3, AU and standalone) for Windows and macOS. Put it on your tracks and give each a role: HERO (must be heard), BODY or BASE. The others make room for the heroes only in the frequencies where they clash, only while they clash, with no sidechain routing; mid/side, lookahead, AUTO SEASON, PLATE MATCH and 24 recipes.">
+<meta property="og:description" content="SAUCE, a free mix balancer (VST3, AU and standalone) for Windows and macOS. Put it on your tracks and give each a role: HERO (must be heard), BODY or BASE. The others make room for the heroes only in the frequencies where they clash, only while they clash, with no sidechain routing; mid/side, ALIGN for the low end, AUTO SEASON, PLATE MATCH and 24 recipes.">
 <meta property="og:url" content="https://noisedivision.net/plugins/sauce/">
 <meta property="og:image" content="https://noisedivision.net/img/og/sauce.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="SAUCE: Free Mix balancer VST3 &amp; AU Plugin | Noise Division">
-<meta name="twitter:description" content="SAUCE, a free mix balancer (VST3, AU and standalone) for Windows and macOS. Put it on your tracks and give each a role: HERO (must be heard), BODY or BASE. The others make room for the heroes only in the frequencies where they clash, only while they clash, with no sidechain routing; mid/side, lookahead, AUTO SEASON, PLATE MATCH and 24 recipes.">
+<meta name="twitter:description" content="SAUCE, a free mix balancer (VST3, AU and standalone) for Windows and macOS. Put it on your tracks and give each a role: HERO (must be heard), BODY or BASE. The others make room for the heroes only in the frequencies where they clash, only while they clash, with no sidechain routing; mid/side, ALIGN for the low end, AUTO SEASON, PLATE MATCH and 24 recipes.">
 <meta name="twitter:image" content="https://noisedivision.net/img/og/sauce.jpg">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -45,11 +45,11 @@
    "@type": "SoftwareApplication",
    "name": "SAUCE",
    "url": "https://noisedivision.net/plugins/sauce/",
-   "description": "SAUCE, a free mix balancer (VST3, AU and standalone) for Windows and macOS. Put it on your tracks and give each a role: HERO (must be heard), BODY or BASE. The others make room for the heroes only in the frequencies where they clash, only while they clash, with no sidechain routing; mid/side, lookahead, AUTO SEASON, PLATE MATCH and 24 recipes.",
+   "description": "SAUCE, a free mix balancer (VST3, AU and standalone) for Windows and macOS. Put it on your tracks and give each a role: HERO (must be heard), BODY or BASE. The others make room for the heroes only in the frequencies where they clash, only while they clash, with no sidechain routing; mid/side, ALIGN for the low end, AUTO SEASON, PLATE MATCH and 24 recipes.",
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Mix balancer)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.0.0",
+   "softwareVersion": "1.1.0",
    "image": "https://noisedivision.net/img/sauce.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -181,7 +181,8 @@
             <li><span><b>INGREDIENTS</b>: every track in the group, its role and how much it is giving way; solo one to hear what it alone takes</span></li>
             <li><span><b>Per hero</b> WEIGHT, and how much it may ask of the Mid and the Side</span></li>
             <li><span><b>STEREO FIELD</b>: STEREO, MID, SIDE, M+S or SMART, with PRESERVE to keep the width steady</span></li>
-            <li><span><b>QUICK</b> (zero latency) or <b>SLOW-COOKED</b> (exact per frequency, with lookahead)</span></li>
+            <li><span><b>ALIGN</b>: turns a bass's low end into phase with the kick before making room, with no routing and no latency</span></li>
+            <li><span><b>QUICK</b> (zero latency) or <b>SLOW-COOKED</b> (exact per frequency; with a routed sidechain it looks ahead)</span></li>
             <li><span><b>AUTO SEASON</b>, <b>PLATE MATCH</b>, <b>STRAINED</b> (hear what it takes), <b>MONO CHECK</b>, A / B, UNDO and 24 recipes</span></li>
           </ul>
           <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Kick and bass</span><span class="chip">Vocal over the music</span><span class="chip">Snare through guitars</span><span class="chip">Pads and reverbs</span><span class="chip">Busy arrangements</span><span class="chip">Voice-over</span></div></div>
@@ -191,7 +192,7 @@
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>Zero with COOK on QUICK; about 21 ms with SLOW-COOKED, reported to your DAW</dd></div>
-        <div><dt>Version · Price</dt><dd>1.0.0 · Free</dd></div>
+        <div><dt>Version · Price</dt><dd>1.1.0 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -230,10 +231,11 @@
       <h2 id="how-title">How it works</h2>
       <p class="lead">What happens to the sound, in this order.</p>
       <ol class="chain">
+        <li><h3>Align</h3><p>With ALIGN on, a BODY or BASE first turns its low end into phase with the kick.</p></li>
         <li><h3>Listen</h3><p>Every HERO in the group (weighted), and the sidechain input if one is routed.</p></li>
         <li><h3>Compare</h3><p>This track against them, band by band, between LOW and HIGH, in the Mid and the Side.</p></li>
         <li><h3>Decide</h3><p>REDUCE, TASTE, DEPTH and AUTO SEASON set each band&#x27;s cut; ATTACK and RELEASE time it.</p></li>
-        <li><h3>Cut</h3><p>32 bell filters (QUICK) or in the frequency domain with lookahead (SLOW-COOKED), per the STEREO FIELD.</p></li>
+        <li><h3>Cut</h3><p>32 bell filters (QUICK) or exactly per frequency (SLOW-COOKED), per the STEREO FIELD.</p></li>
         <li><h3>Finish</h3><p>PLATE MATCH, BLEND and IN.</p></li>
       </ol>
     </div>
@@ -260,7 +262,8 @@
       <p class="lead">Three heroes, and the rest of the mix making room for them.</p>
       <ol class="steps">
           <li><span><b>Kick</b>: SAUCE, recipe ROLE · HERO: KICK (full weight, the middle only). <b>Snare</b>: ROLE · HERO: SNARE. <b>Vocal</b>: ROLE · HERO: LEAD VOCAL.</span></li>
-          <li><span><b>Bass</b>: ROLE · BODY. Drag LOW down to 30 Hz and HIGH to about 300 Hz: it only gives way under the kick's low end.</span></li>
+          <li><span><b>Bass</b>: ROLE · BODY. Drag LOW down to 30 Hz and HIGH to about 300 Hz: it only gives way under the kick's low end. Keep COOK on QUICK here (see Tips).</span></li>
+          <li><span><b>ALIGN on the bass</b>: turn it on and press play. After a few kicks the readout says LOCKED and how many dB the low end of kick and bass gained, or IN PHASE if there was nothing to fix. Keep SAUCE last on the bass track.</span></li>
           <li><span><b>Keys and guitars</b>: ROLE · BODY. Leave the range wide; they step aside for the vocal's presence and the snare's crack.</span></li>
           <li><span><b>Pads and the reverb return</b>: ROLE · BASE. They make room for the heroes and for the body.</span></li>
           <li><span><b>Check</b>: solo the vocal (S) in a pad's INGREDIENTS list and turn on STRAINED: you hear exactly what the vocal takes out of the pad.</span></li>
@@ -297,7 +300,7 @@
             <div class="ctl"><span class="n">MID · SIDE DEPTH</span><span class="r">0 – 100% each · default 100%</span><p class="d">M+S and SMART: how much of each cut is applied. Lower SIDE keeps the width.</p></div>
             <div class="ctl"><span class="n">PRESERVE</span><span class="r">0 – 100% · default 50%</span><p class="d">Keeps the width from swinging: in M+S the two cuts stay close; in SMART the lighter cut is lifted towards the deeper one where both halves hold energy.</p></div>
             <div class="ctl"><span class="n">PREP</span><span class="r">CHOP · SIMMER · default SIMMER</span><p class="d">CHOP reacts most to the heroes' hits (fast timing). SIMMER reacts to everything they play (finer frequency detail).</p></div>
-            <div class="ctl"><span class="n">COOK</span><span class="r">QUICK · SLOW-COOKED · default QUICK</span><p class="d">QUICK: 32 smooth bell filters, zero latency. SLOW-COOKED: exact per frequency, with lookahead; about 21 ms of latency.</p></div>
+            <div class="ctl"><span class="n">COOK</span><span class="r">QUICK · SLOW-COOKED · default QUICK</span><p class="d">QUICK: 32 smooth bell filters, zero latency. SLOW-COOKED: the cut is made exactly per frequency, with no phase shift from filters; about 21 ms of latency. With a sidechain routed in, SLOW-COOKED looks ahead: the cut is in place before the hit. With linked tracks (no routing) it can't, and the cut lands a few milliseconds later than with QUICK. See Tips.</p></div>
           </div>
           <div class="ctl-group"><h3>Switches and top bar</h3>
             <div class="ctl"><span class="n">AUTO SEASON</span><span class="r">On / Off · default Off</span><p class="d">Cuts deeper when the heroes are buried, backs off when they already stand out. REDUCE is the middle.</p></div>
@@ -305,8 +308,10 @@
             <div class="ctl"><span class="n">TASTE SC</span><span class="r">On / Off</span><p class="d">Hear the sidechain input, to check it's the right one.</p></div>
             <div class="ctl"><span class="n">STRAINED</span><span class="r">On / Off</span><p class="d">Hear only what SAUCE takes out of this track.</p></div>
             <div class="ctl"><span class="n">MONO CHECK</span><span class="r">On / Off</span><p class="d">Listen in mono, to check the M/S cuts.</p></div>
+            <div class="ctl"><span class="n">ALIGN</span><span class="r">On / Off · default Off</span><p class="d">On a BODY or BASE: lines this track's low end (25 to 300 Hz) up with the anchor, so the two add up instead of cancelling, before SAUCE makes room. The anchor is the sidechain input if one is routed, otherwise the HERO with the highest WEIGHT in the group, normally the kick. Without a sidechain it learns while the DAW plays. It flips the polarity, turns the phase, or both: no level change, no latency, and the HERO is never touched. It learns over a few hits, locks, and is saved with the project; if the sounds change and the lock stops helping, it learns again. Off and on: learn again now. Recipes and A / B never switch it.</p></div>
+            <div class="ctl"><span class="n">ALIGN readout</span><span class="r">next to the button</span><p class="d">SET A ROLE · ANCHOR (this track is the hero) · NO HERO · PRESS PLAY · LEARNING · LOCKED and the dB the low end of the two gained · IN PHASE (nothing to fix).</p></div>
             <div class="ctl"><span class="n">Recipes · A / B · UNDO</span><span class="r">24 factory · yours</span><p class="d">Click the display for the list, to save your own or to delete one of yours.</p></div>
-            <div class="ctl"><span class="n">IN</span><span class="r">On / Off</span><p class="d">Out, the track passes untouched at the same latency.</p></div>
+            <div class="ctl"><span class="n">IN</span><span class="r">On / Off</span><p class="d">Out, the track passes untouched at the same latency, and it asks the others for nothing: on a HERO, switch IN off to hear the mix without the room it takes.</p></div>
           </div>
       </div>
       <p class="note">Every plugin window scales from 60% to 200%: drag the bottom-right corner. Double-click a knob to return it to its default.</p>
@@ -358,6 +363,11 @@
         <li>Reverb and delay returns are perfect BASE tracks: they step back while the vocal sings and bloom in the gaps.</li>
         <li>Use separate GROUPS for parts of a project that shouldn't affect each other.</li>
         <li>Judge it with PLATE MATCH on and IN, not your DAW's bypass.</li>
+        <li>Which COOK: for sustained sounds (a pad under a vocal, keys under a lead) SLOW-COOKED is the cleaner cut. For anything that makes room for a kick or a snare, use QUICK, or route the drum to SAUCE's sidechain and use SLOW-COOKED.</li>
+        <li>Why: SLOW-COOKED only looks ahead at its sidechain input. Measured on a bass under a kick (CHOP, ATTACK 1 ms), the cut is half way down 12 ms after the hit with QUICK, 16 ms after it with SLOW-COOKED and linked tracks, and 6 ms before it with SLOW-COOKED and the kick on the sidechain.</li>
+        <li>ALIGN first, then balance: turn ALIGN on for the bass before you set REDUCE. A low end that adds up needs less cutting.</li>
+        <li>Keep SAUCE last on a track that uses ALIGN, so nothing after it turns the phase again. A bass made of several layers: put SAUCE on their bus.</li>
+        <li>ALIGN with no routing trusts the song position your DAW reports. If a plugin with latency sits before SAUCE on that track and the result sounds wrong, route the kick to SAUCE's sidechain: that way never depends on the position.</li>
       </ul>
     </div>
   </section>
@@ -404,6 +414,10 @@
       <details><summary>It cuts too much, or pumps</summary><p>Lower REDUCE or DEPTH, a slower ATTACK and RELEASE, or try SIMMER. AUTO SEASON backs off when the heroes already stand out.</p></details>
       <details><summary>The width moves around</summary><p>Use M+S with SIDE DEPTH lower, or raise PRESERVE. Give the heroes less Side.</p></details>
       <details><summary>It's late against the other tracks</summary><p>Only with SLOW-COOKED (about 21 ms). Your DAW should compensate; if it doesn't, use QUICK.</p></details>
+      <details><summary>The start of the kick isn't cleared with SLOW-COOKED</summary><p>With linked tracks SLOW-COOKED can't look ahead, so the cut lands a few milliseconds after the hit. Use QUICK on that track, or route the kick to SAUCE's sidechain.</p></details>
+      <details><summary>ALIGN says PRESS PLAY or NO HERO</summary><p>With no sidechain, ALIGN learns only while the DAW plays, and it needs a HERO in the same GROUP. Or route the kick to the sidechain.</p></details>
+      <details><summary>ALIGN made the low end thinner</summary><p>Switch it off and on to learn again while kick and bass play together. If a plugin with latency sits before SAUCE, route the kick to the sidechain instead. And keep SAUCE last on the track.</p></details>
+      <details><summary>The others stopped making room for a hero</summary><p>That hero's IN is off: a track switched out asks the others for nothing.</p></details>
       <details><summary>A duplicated track doesn't show up</summary><p>Each copy appears in INGREDIENTS on its own. If two share a name, double-click the name in the list to rename it.</p></details>
       <details><summary>The plugin doesn't show up</summary><p>Check the <code>.vst3</code> is in <code>C:\Program Files\Common Files\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW.</p></details>
       <details><summary>No name, maker or category in FL Studio</summary><p>Rescan with <b>Verify plugins</b> ticked in the plugin manager.</p></details>
