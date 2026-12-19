@@ -570,6 +570,12 @@ html.lb-open { overflow: hidden; }
 .ch-nav i::after { content: ""; position: absolute; inset: 0; background: var(--cc); transform-origin: 0 50%; transform: scaleX(var(--f, 0)); }
 .ch-nav button.on, .ch-nav button:hover { color: #fff; }
 .ch-nav b { color: var(--cc); font-weight: 600; margin-right: 6px; }
+/* a way past the walk, for whoever doesn't want to scroll through every job */
+.ch-skip { position: absolute; z-index: 4; top: 78px; right: max(24px, calc((100% - 1240px) / 2)); padding: 9px 14px; border: 1px solid var(--line-2); border-radius: 3px;
+  background: rgba(10, 12, 14, .72); backdrop-filter: blur(6px); font-family: var(--display); font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: var(--steel); text-decoration: none; transition: color .3s, border-color .3s; }
+.ch-skip:hover, .ch-skip:focus-visible { color: #fff; border-color: var(--ac, #ff3038); }
+html:not(.m) .ch-skip { position: static; display: inline-block; margin: 24px 0 0 max(24px, calc((100% - 1240px) / 2)); }
+@media (max-width: 720px) { .ch-skip { top: 70px; padding: 7px 10px; font-size: .62rem; } }
 @media (max-width: 900px) {
   .m .ch { inset: 92px 0 14px 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: 36vh auto; gap: 18px; align-content: center; }
   .ch-stage { height: 36vh; order: -1; }

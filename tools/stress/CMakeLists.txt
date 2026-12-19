@@ -2,7 +2,7 @@
 # (AddressSanitizer: GCC or Clang, Linux or macOS).
 #   cmake -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo [-DJUCE_DIR=/path/to/JUCE]
 #   cmake --build build -j
-#   tools/stress/run.sh build            (every plugin, every test; results in build/logs)
+#   bash tools/stress/run.sh build            (every plugin, every test; results in build/logs)
 # What it does to each plugin is listed at the top of run.sh.
 cmake_minimum_required(VERSION 3.22)
 project(NDStress VERSION 1.0.0)
@@ -49,7 +49,7 @@ function(nd_stress name dir)
   target_link_libraries(${name}_stress PRIVATE ndjuce)
   set_target_properties(${name}_stress PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 endfunction()
-foreach(d ALLOY AZIMOTH BASSYNCER CHAINR FLASHOVER HAZMAT MASTERFUSE MERGE PeakSlayer SAUCE SHEAR SNAPLINE SOLID SPECTRAKILL TRANSPLANT VITALS)
+foreach(d ALLOY AZIMOTH BASSYNCER CHAINR FLASHOVER HAZMAT MASTERFUSE MERGE PeakSlayer SAUCE SHEAR SNAPLINE SOLID SPECTRAKILL SPOTLIGHT TARNISH TRANSPLANT VITALS)
   string(TOLOWER ${d} n)
   nd_stress(${n} ${d})
 endforeach()

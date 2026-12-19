@@ -7,6 +7,18 @@
     <image:image><image:loc>https://noisedivision.net/img/share.jpg</image:loc><image:title>Noise Division free audio plugins</image:title></image:image>
   </url>
   <url>
+    <loc>https://noisedivision.net/plugins/spotlight/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.9</priority>
+    <image:image><image:loc>https://noisedivision.net/img/spotlight.webp</image:loc><image:title>SPOTLIGHT</image:title></image:image>
+  </url>
+  <url>
+    <loc>https://noisedivision.net/plugins/tarnish/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <priority>0.9</priority>
+    <image:image><image:loc>https://noisedivision.net/img/tarnish.webp</image:loc><image:title>TARNISH</image:title></image:image>
+  </url>
+  <url>
     <loc>https://noisedivision.net/plugins/azimoth/</loc>
     <lastmod>2026-12-19</lastmod>
     <priority>0.9</priority>

@@ -301,6 +301,7 @@ def jobs_sec(R):
     return f"""<section class="chapters" aria-label="The plugins by job" style="--jobs:{n}">
     <div class="ch-pin">
       <div class="ch-glow"></div>
+      <a class="ch-skip" href="#plugins">Skip to all plugins <span aria-hidden="true">↓</span></a>
       <nav class="ch-nav" aria-label="Jobs">{nav}</nav>
       <div class="ch-wrap">
 {body}

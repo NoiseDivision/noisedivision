@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SPOTLIGHT: Free One-knob vocal chain VST3 &amp; AU Plugin | Noise Division</title>
+<meta name="description" content="SPOTLIGHT, a free one-knob vocal chain (VST3, AU and standalone) for Windows and macOS: gate, pitch correction, clean-up, compression, tone, a de-esser that learns the singer, saturation, a doubler, reverb, delay and six real studio rooms, in 44 presets by genre, with level match and a zero-latency LIVE mode.">
+<link rel="canonical" href="https://noisedivision.net/plugins/spotlight/">
+<meta name="theme-color" content="#0c0d0f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Noise Division">
+<meta property="og:title" content="SPOTLIGHT: Free One-knob vocal chain VST3 &amp; AU Plugin | Noise Division">
+<meta property="og:description" content="SPOTLIGHT, a free one-knob vocal chain (VST3, AU and standalone) for Windows and macOS: gate, pitch correction, clean-up, compression, tone, a de-esser that learns the singer, saturation, a doubler, reverb, delay and six real studio rooms, in 44 presets by genre, with level match and a zero-latency LIVE mode.">
+<meta property="og:url" content="https://noisedivision.net/plugins/spotlight/">
+<meta property="og:image" content="https://noisedivision.net/img/og/spotlight.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SPOTLIGHT: Free One-knob vocal chain VST3 &amp; AU Plugin | Noise Division">
+<meta name="twitter:description" content="SPOTLIGHT, a free one-knob vocal chain (VST3, AU and standalone) for Windows and macOS: gate, pitch correction, clean-up, compression, tone, a de-esser that learns the singer, saturation, a doubler, reverb, delay and six real studio rooms, in 44 presets by genre, with level match and a zero-latency LIVE mode.">
+<meta name="twitter:image" content="https://noisedivision.net/img/og/spotlight.jpg">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#111214">
+<link rel="preload" href="../../assets/fonts/chakra-petch-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=56a94483">
+<style>:root { --accent: #ffd9a8; --on-accent: #0c0d0f; }</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://noisedivision.net/#org",
+   "name": "Noise Division",
+   "url": "https://noisedivision.net/",
+   "email": "noisedivision@proton.me",
+   "logo": "https://noisedivision.net/img/share.jpg"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "name": "SPOTLIGHT",
+   "url": "https://noisedivision.net/plugins/spotlight/",
+   "description": "SPOTLIGHT, a free one-knob vocal chain (VST3, AU and standalone) for Windows and macOS: gate, pitch correction, clean-up, compression, tone, a de-esser that learns the singer, saturation, a doubler, reverb, delay and six real studio rooms, in 44 presets by genre, with level match and a zero-latency LIVE mode.",
+   "applicationCategory": "MultimediaApplication",
+   "applicationSubCategory": "Audio plugin (One-knob vocal chain)",
+   "operatingSystem": "Windows, macOS",
+   "softwareVersion": "1.0.0",
+   "image": "https://noisedivision.net/img/spotlight.webp",
+   "author": {
+    "@id": "https://noisedivision.net/#org"
+   },
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+   },
+   "@id": "https://noisedivision.net/plugins/spotlight/#app",
+   "downloadUrl": "https://noisedivision.net/plugins/spotlight/",
+   "softwareHelp": {
+    "@type": "CreativeWork",
+    "url": "https://noisedivision.net/manuals/SPOTLIGHT-User-Manual.pdf"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Noise Division",
+     "item": "https://noisedivision.net/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Plugins",
+     "item": "https://noisedivision.net/#plugins"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "SPOTLIGHT",
+     "item": "https://noisedivision.net/plugins/spotlight/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body data-page="spotlight">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Noise Division home"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><line x1="0" y1="7" x2="9" y2="7" stroke="#777a82" stroke-width="1.6"/><rect x="9" y="1.5" width="16" height="11" fill="none" stroke="#c6c8cc" stroke-width="1.6"/><line x1="9" y1="7" x2="25" y2="7" stroke="#ff3038" stroke-width="1.8"/><line x1="25" y1="7" x2="34" y2="7" stroke="#777a82" stroke-width="1.6"/></svg> NOISE <b>DIVISION</b></a>
+    <nav class="links" aria-label="Main">
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-controls="dd-plugins" data-current>Plugins <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1.5 5 5.5l4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="dd-panel" id="dd-plugins">
+          <a href="../../plugins/spotlight/" style="--c:#ffd9a8" aria-current="page"><span class="n">SPOTLIGHT</span><span class="k">One-knob vocal chain</span></a>
+          <a href="../../plugins/tarnish/" style="--c:#62c4a4"><span class="n">TARNISH</span><span class="k">The sound of a medium</span></a>
+          <a href="../../plugins/azimoth/" style="--c:#ffc56b"><span class="n">AZIMOTH</span><span class="k">Spatial reverb</span></a>
+          <a href="../../plugins/merge/" style="--c:#c8ff1f"><span class="n">MERGE</span><span class="k">Drum layering instrument</span></a>
+          <a href="../../plugins/hazmat/" style="--c:#fff200"><span class="n">HAZMAT</span><span class="k">Drum bus enhancer</span></a>
+          <a href="../../plugins/flashover/" style="--c:#ff6a1a"><span class="n">FLASHOVER</span><span class="k">Harmonic loudness for leads</span></a>
+          <a href="../../plugins/shear/" style="--c:#4aa8ff"><span class="n">SHEAR</span><span class="k">Split distortion</span></a>
+          <a href="../../plugins/alloy/" style="--c:#ff9a3c"><span class="n">ALLOY</span><span class="k">Analog-digital EQ</span></a>
+          <a href="../../plugins/solid/" style="--c:#e65a48"><span class="n">SOLID</span><span class="k">Bus compressor</span></a>
+          <a href="../../plugins/bassyncer/" style="--c:#3d9bff"><span class="n">BASSYNCER</span><span class="k">Bass layering</span></a>
+          <a href="../../plugins/chainr/" style="--c:#2fd0ff"><span class="n">CHAINR</span><span class="k">Sidechain ducking</span></a>
+          <a href="../../plugins/sauce/" style="--c:#f64438"><span class="n">SAUCE</span><span class="k">Mix balancer</span></a>
+          <a href="../../plugins/spectrakill/" style="--c:#e6dcc8"><span class="n">SPECTRAKILL</span><span class="k">Spectral compressor</span></a>
+          <a href="../../plugins/peakslayer/" style="--c:#ff3038"><span class="n">PEAKSLAYER</span><span class="k">Clipper</span></a>
+          <a href="../../plugins/transplant/" style="--c:#2ee6d6"><span class="n">TRANSPLANT</span><span class="k">Match EQ</span></a>
+          <a href="../../plugins/masterfuse/" style="--c:#ffa648"><span class="n">MASTERFUSE</span><span class="k">One-knob mastering</span></a>
+          <a href="../../plugins/snapline/" style="--c:#46f08f"><span class="n">SNAPLINE</span><span class="k">Loudness limiter</span></a>
+          <a href="../../plugins/vitals/" style="--c:#ff3d8b"><span class="n">VITALS</span><span class="k">Metering suite</span></a>
+          <a class="all" href="../../#plugins">All plugins <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="../../contact/">Contact</a>
+      <a class="hot" href="../../donate/">Donate</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="p-hero tall" aria-labelledby="p-title">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Home</a></li><li><a href="../../#plugins">Plugins</a></li><li aria-current="page">SPOTLIGHT</li></ol></nav>
+      <div class="info">
+        <p class="label kind">Put the voice in the light</p>
+        <h1 id="p-title">SPOTLIGHT</h1>
+        
+        <p class="pitch">A finished vocal from one knob. SPOTLIGHT is a whole vocal chain in the order an engineer would build it: gate, tune, clean-up, compression, tone, de-essing, heat, width and space. Pick a preset for the kind of song, turn the lens up, and every stage comes in as far as that sound needs. The ring around the lens shows which stage is doing what.</p>
+        <div class="ctas">
+          <a class="btn primary" href="#" data-download="spotlight" data-os="win"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.6 6.6 1.8v5.5H1zM7.4 1.7 15 .6v6.7H7.4zM1 8.1h5.6v5.5L1 12.8zM7.4 8.1H15v6.8l-7.6-1.1z" fill="currentColor"/></svg> Spotlight for Windows</a>
+          <a class="btn mac" href="#" data-download="spotlight" data-os="mac"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M11.6 8.5c0-2 1.6-2.9 1.7-3-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7s-1.6-.7-2.6-.7C3.4 4 2.1 4.8 1.4 6c-1.5 2.6-.4 6.4 1.1 8.5.7 1 1.5 2.2 2.6 2.1 1-.1 1.4-.7 2.7-.7s1.6.7 2.7.6c1.1 0 1.8-1 2.5-2.1.8-1.2 1.1-2.3 1.1-2.4 0 0-2.5-.9-2.5-3.5zM9.6 2.5c.6-.7 1-1.6.9-2.5-.8 0-1.8.5-2.4 1.2-.5.6-1 1.6-.9 2.5.9.1 1.8-.5 2.4-1.2z" fill="currentColor"/></svg> Spotlight for <span class="kc">macOS</span></a>
+        </div>
+        <p class="dl-note" data-note="spotlight">Free · Windows: .zip with the VST3 and the app · macOS: installer with AU, VST3 and the app, for Apple Silicon and Intel</p>
+        <a class="manual-link" href="../../manuals/SPOTLIGHT-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> User manual (PDF)</a>
+        <a class="suite-link" href="../../#suite">Want them all? Get the full suite of 18 <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="shot"><img src="../../img/spotlight.webp" alt="SPOTLIGHT: a black interface with one large lens in the middle, glowing warm white, at 100 percent. Around it a ring with eight segments named GATE, TUNE, COMP, TONE, DE-ESS, HEAT, WIDTH and SPACE, each lit as far as its stage is working. Above: the preset MODERN POP AIR with arrows, A / B and a help button. Below: IN and OUT meters and the LIVE, LEVEL MATCH and ADVANCED buttons" width="1040" height="1360" fetchpriority="high"></figure>
+    </div>
+  </section>
+
+  <nav class="toc" aria-label="On this page">
+    <div class="wrap">
+      <a href="#listen">Listen</a>
+      <a href="#overview">Overview</a>
+      <a href="#screens">Screens</a>
+      <a href="#how">How it works</a>
+      <a href="#start">Quick start</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#controls">Controls</a>
+      <a href="#presets">Presets</a>
+      <a href="#tips">Tips</a>
+      <a href="#install">Install</a>
+      <a href="#help">Help</a>
+    </div>
+  </nav>
+
+
+  <section class="sec listen" id="listen" aria-labelledby="ls-title">
+    <div class="wrap">
+      <p class="label">Hear it, see it</p>
+      <h2 id="ls-title">Before and after</h2>
+      <p class="lead">The vocal went through SPOTLIGHT five times, at the marks under the slider, with the plugin&#x27;s window recorded on every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. Before and after play at the same loudness, so you hear the chain, not a volume jump.</p>
+      <div class="vd" data-side="before">
+        <div class="ab-tabs" role="tablist" aria-label="Sample"><button type="button" role="tab" aria-selected="true" data-clip="0">Pop</button><button type="button" role="tab" aria-selected="false" data-clip="1">R&amp;B</button><button type="button" role="tab" aria-selected="false" data-clip="2">Hard tune</button></div>
+        <div class="vd-screen" style="aspect-ratio:520/680">
+          <img class="vd-poster" src="../../video/demos/spotlight/pop/poster.jpg" alt="SPOTLIGHT playing the pop clip" width="520" height="680" loading="lazy">
+          <span class="vd-badge">Before · plugin off</span>
+          <button class="vd-big" type="button" aria-label="Play"><svg class="i-play" width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="currentColor"/></svg><svg class="i-pause" width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg></button>
+          <span class="vd-loading" hidden>Loading…</span>
+        </div>
+        <div class="vd-bar">
+          <button class="ab-play" type="button" aria-label="Play"><svg class="i-play" width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="currentColor"/></svg><svg class="i-pause" width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg></button>
+          <div class="vd-amount">
+            <div class="vd-top"><span class="vd-name"></span><b class="vd-val"></b></div>
+            <input class="vd-range" type="range" min="0" max="1000" step="1" value="1000">
+            <div class="vd-ticks" aria-hidden="true"></div>
+          </div>
+          <div class="ab-switch" role="group" aria-label="Before or after">
+            <button type="button" data-side="before" aria-pressed="true">Before</button>
+            <button type="button" data-side="after" aria-pressed="false">After</button>
+          </div>
+        </div>
+        <div class="ab-foot">
+          <span class="ab-setting">Preset: MODERN POP AIR</span>
+          <span class="ab-level"></span>
+          
+          <span class="ab-hint">Press <kbd>B</kbd> to flip</span>
+        </div>
+        <script type="application/json" class="vd-data">{"base":"../../video/demos/spotlight/","keepLevel":false,"name":"SPOTLIGHT","clips":[{"id":"pop","label":"Pop","setting":"Preset: MODERN POP AIR","w":520,"h":680,"dur":11.676,"beforeLufs":-18.5,"passes":[{"v":0,"lufs":-18.5},{"v":25,"lufs":-18.5},{"v":50,"lufs":-18.5},{"v":75,"lufs":-18.5},{"v":100,"lufs":-18.5}],"control":{"name":"AMOUNT","start":50,"dec":0,"suffix":"","prefix":"","mark":null,"markLabel":""}},{"id":"soul","label":"R&B","setting":"Preset: SILK PLATE + DOUBLE","w":520,"h":680,"dur":41.143,"beforeLufs":-17.61,"passes":[{"v":0,"lufs":-17.61},{"v":25,"lufs":-17.61},{"v":50,"lufs":-17.61},{"v":75,"lufs":-17.61},{"v":100,"lufs":-17.61}],"control":{"name":"AMOUNT","start":50,"dec":0,"suffix":"","prefix":"","mark":null,"markLabel":""}},{"id":"tune","label":"Hard tune","setting":"Preset: HARD TUNE MELODIC","w":520,"h":680,"dur":11.676,"beforeLufs":-18.5,"passes":[{"v":0,"lufs":-18.5},{"v":25,"lufs":-18.5},{"v":50,"lufs":-18.5},{"v":75,"lufs":-18.5},{"v":100,"lufs":-18.5}],"control":{"name":"AMOUNT","start":75,"dec":0,"suffix":"","prefix":"","mark":null,"markLabel":""}}],"matchOn":false}</script>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="overview" aria-labelledby="ov-title">
+    <div class="wrap">
+      <p class="label">Overview</p>
+      <h2 id="ov-title">What it does</h2>
+      <div class="two">
+        <div class="prose">
+            <p>SPOTLIGHT does what a vocal chain of eight or nine plugins does, and sets them all from one knob. Each of its 44 presets is a character (modern pop, upfront rap, hard tune, vintage soul, broadcast voice) that stores how far every stage goes at 50 and at 100. At 0 you hear the untouched voice.</p>
+            <p>It adapts to the voice in front of it. The level is brought to a working level first, so thresholds follow the singer and not the recording level. The de-esser learns how bright this voice and microphone are and judges an S against that. A resonance suppressor finds ringing notes of the room or the microphone and cuts them only while they sound. <b>LEVEL MATCH</b> keeps the result as loud as the dry voice, so you compare the sound and not the volume.</p>
+        </div>
+        <div style="display:grid;gap:28px;align-content:start">
+          <ul class="features">
+            <li><span><b>One knob</b> from the dry voice to a finished vocal, with the whole chain moving together</span></li>
+            <li><span><b>44 presets</b> by genre and job: pop, rap, trap, R&amp;B, rock, indie, roots, backing vocals, spoken word and utility</span></li>
+            <li><span><b>TUNE</b>: pitch correction with AUTO key detection, from natural to hard</span></li>
+            <li><span><b>A de-esser that learns the singer</b>, and cuts only the sibilance band so the air stays</span></li>
+            <li><span><b>Clean-up</b>: de-plosive, dynamic cuts for mud and harshness, and a resonance suppressor</span></li>
+            <li><span><b>SPACE</b>: plate, room and hall, a tempo delay, and six studio rooms from AZIMOTH, all ducked by the voice</span></li>
+            <li><span><b>LIVE</b> for zero latency, LEVEL MATCH, a trim per stage, HEAR WHAT IS REMOVED, A / B and hover help</span></li>
+          </ul>
+          <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Lead vocals</span><span class="chip">Backing vocals, doubles and ad-libs</span><span class="chip">Rap and trap vocals</span><span class="chip">Podcasts, voiceover and streams</span><span class="chip">Demos that need a finished vocal fast</span><span class="chip">Tracking with no latency (LIVE)</span></div></div>
+        </div>
+      </div>
+      <dl class="specs">
+        <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
+        <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
+        <div><dt>Latency</dt><dd>16 ms, reported to your DAW. LIVE: zero</dd></div>
+        <div><dt>Version · Price</dt><dd>1.0.0 · Free</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec" id="screens" aria-labelledby="gl-title">
+    <div class="wrap">
+      <p class="label">Screens</p>
+      <h2 id="gl-title">Every mode, every view</h2>
+      <p class="lead">What SPOTLIGHT looks like as you switch it around. Use the arrows to flip through, click a picture to see it full size.</p>
+      <div class="flip" aria-roledescription="carousel" aria-label="SPOTLIGHT screens">
+        <div class="flip-stage">
+          <figure class="gal-item on"><a href="../../img/gallery/spotlight-main.webp" aria-label="The lens: full size"><img src="../../img/gallery/spotlight-main.webp" alt="SPOTLIGHT: The lens. One knob for the whole chain. The eight segments of the ring light up as far as each stage is working on the voice right now." width="1600" height="1040" loading="eager" decoding="async"></a>
+            <figcaption><h3>The lens</h3><p>One knob for the whole chain. The eight segments of the ring light up as far as each stage is working on the voice right now.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/spotlight-tune.webp" aria-label="A preset is a character: full size"><img src="../../img/gallery/spotlight-tune.webp" alt="SPOTLIGHT: A preset is a character. HARD TUNE MELODIC at 80: a preset decides how far every stage goes at 50 and at 100, so the same knob gives a different chain." width="1600" height="1040" loading="lazy" decoding="async"></a>
+            <figcaption><h3>A preset is a character</h3><p>HARD TUNE MELODIC at 80: a preset decides how far every stage goes at 50 and at 100, so the same knob gives a different chain.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/spotlight-live.webp" aria-label="LIVE: full size"><img src="../../img/gallery/spotlight-live.webp" alt="SPOTLIGHT: LIVE. No latency, for tracking and streaming: TUNE and the limiter&#x27;s look-ahead are switched off, everything else stays." width="1600" height="1040" loading="lazy" decoding="async"></a>
+            <figcaption><h3>LIVE</h3><p>No latency, for tracking and streaming: TUNE and the limiter's look-ahead are switched off, everything else stays.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/spotlight-advanced.webp" aria-label="ADVANCED: full size"><img src="../../img/gallery/spotlight-advanced.webp" alt="SPOTLIGHT: ADVANCED. A trim for each stage, the key and speed of TUNE, the delay time, the SPACE (three reverbs and six studios), and HEAR WHAT IS REMOVED." width="1600" height="1040" loading="lazy" decoding="async"></a>
+            <figcaption><h3>ADVANCED</h3><p>A trim for each stage, the key and speed of TUNE, the delay time, the SPACE (three reverbs and six studios), and HEAR WHAT IS REMOVED.</p></figcaption></figure>
+        </div>
+        <div class="flip-ui">
+          <button type="button" class="flip-prev" aria-label="Previous screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <span class="flip-count" aria-live="polite"><b>1</b> / 4</span>
+          <button type="button" class="flip-next" aria-label="Next screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+          <span class="flip-dots"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <p class="label">Under the hood</p>
+      <h2 id="how-title">How it works</h2>
+      <p class="lead">What happens to the voice, in this order.</p>
+      <ol class="chain">
+        <li><h3>Level</h3><p>The voice is brought to a working level, so every threshold follows the singer.</p></li>
+        <li><h3>GATE</h3><p>Silence between phrases, and quieter breaths.</p></li>
+        <li><h3>TUNE</h3><p>Pitch correction.</p></li>
+        <li><h3>Clean-up</h3><p>High-pass, de-plosive, dynamic cuts for mud and harshness, resonance suppressor.</p></li>
+        <li><h3>COMP</h3><p>Level riding, two compressors in series, parallel compression.</p></li>
+        <li><h3>TONE</h3><p>Body, mud, presence and air.</p></li>
+        <li><h3>DE-ESS</h3><p>The sibilance band only.</p></li>
+        <li><h3>HEAT</h3><p>Saturation.</p></li>
+        <li><h3>WIDTH and SPACE</h3><p>The doubler, the reverb or studio, and the delay, ducked by the voice.</p></li>
+        <li><h3>Level match and limiter</h3><p>Back to the dry voice&#x27;s loudness, then a safety limiter at −1 dBFS.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="start" aria-labelledby="qs-title">
+    <div class="wrap">
+      <p class="label">Quick start</p>
+      <h2 id="qs-title">Up and running</h2>
+      <ol class="steps">
+          <li><span>Put SPOTLIGHT on the vocal track, first in the chain.</span></li>
+          <li><span>Click the preset name and pick the kind of song. The default is <b>MODERN TAPE + REAL ROOM</b>.</span></li>
+          <li><span>Drag the lens up. Around <b>35 to 60</b> is a mixed vocal; 100 is everything the preset has.</span></li>
+          <li><span>Watch the ring: a stage that lights up a lot is working hard. Open <b>ADVANCED</b> to trim one stage down or up.</span></li>
+          <li><span><b>LEVEL MATCH</b> is on, so the voice stays as loud as it was. Compare with the knob at 0.</span></li>
+          <li><span>Recording through it? Switch on <b>LIVE</b> for no latency.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="workflow" aria-labelledby="wf-title">
+    <div class="wrap">
+      <p class="label">Workflow</p>
+      <h2 id="wf-title">A vocal in two minutes</h2>
+      <p class="lead">From a raw take to a vocal that sits in the mix.</p>
+      <ol class="steps">
+          <li><span><b>Pick the character</b>: a preset from the group that fits the song. They are sorted POP, RAP, TRAP, R&amp;B, ROCK, INDIE, ROOTS, STUDIO ROOMS, BACKING, SPOKEN and UTILITY.</span></li>
+          <li><span><b>Let it listen</b>: play the vocal. After about half a second of singing it has found the level, and after a few S sounds the de-esser knows this singer.</span></li>
+          <li><span><b>Set the amount</b>: turn the lens up until the voice sits in front of the music. If it sounds processed, go back a little.</span></li>
+          <li><span><b>Fix one thing</b>: in ADVANCED, drag a stage's trim. Too much reverb: SPACE down. Not bright enough: TONE up. A trim at −100 switches the stage off; a positive trim also brings in a stage the preset leaves out.</span></li>
+          <li><span><b>Set the key</b> if TUNE picks wrong notes: KEY is on Auto and listens to the voice; choose the song's key and scale to be sure. SPEED sets how fast a note is pulled in.</span></li>
+          <li><span><b>Check what it takes away</b>: HEAR WHAT IS REMOVED plays only the S sounds or only the resonances that are being cut.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="controls" aria-labelledby="ct-title">
+    <div class="wrap">
+      <p class="label">Reference</p>
+      <h2 id="ct-title">Every control</h2>
+      <div class="ctls">
+          <div class="ctl-group"><h3>Main</h3>
+            <div class="ctl"><span class="n">The lens (AMOUNT)</span><span class="r">0 – 100 · default 35</span><p class="d">How far the whole chain goes. At 0 it is the dry voice; at 50 and at 100 every stage is where the preset put it. Drag up or down, hold Shift for fine steps, use the wheel, double-click for the default. Double-click the number to type.</p></div>
+            <div class="ctl"><span class="n">Presets</span><span class="r">44, in 12 groups</span><p class="d">A preset is a character: which stages work, how far, and with which reverb or room. Loading one resets the trims; the knob stays where it is.</p></div>
+            <div class="ctl"><span class="n">LIVE</span><span class="r">On / Off · default Off</span><p class="d">No latency, for recording and streaming through SPOTLIGHT. TUNE and the limiter's look-ahead are switched off; the de-esser works without look-ahead.</p></div>
+            <div class="ctl"><span class="n">LEVEL MATCH</span><span class="r">On / Off · default On</span><p class="d">Keeps the processed voice as loud as the dry one, measured the way the ear hears loudness, averaged over a few seconds.</p></div>
+            <div class="ctl"><span class="n">A | B</span><span class="r"></span><p class="d">Two snapshots of all settings.</p></div>
+            <div class="ctl"><span class="n">?</span><span class="r"></span><p class="d">Hover help. Remembered for every SPOTLIGHT on the computer.</p></div>
+          </div>
+          <div class="ctl-group"><h3>The stages (the ring)</h3>
+            <div class="ctl"><span class="n">GATE</span><span class="r"></span><p class="d">Closes between phrases and turns breaths down.</p></div>
+            <div class="ctl"><span class="n">TUNE</span><span class="r"></span><p class="d">Pitch correction to the KEY, at the SPEED set in ADVANCED.</p></div>
+            <div class="ctl"><span class="n">COMP</span><span class="r"></span><p class="d">Level riding first (a slow fader move of up to 5 dB each way), then two compressors in series: a fast one for peaks and a slow one that rides. On the pop, rap, rock and broadcast presets a hard-squeezed copy is tucked under the voice for density.</p></div>
+            <div class="ctl"><span class="n">TONE</span><span class="r"></span><p class="d">Clean-up first: a high-pass, a de-plosive for P and B thumps, dynamic cuts for mud and harshness, and the resonance suppressor. Then the shape: body, mud, presence and air.</p></div>
+            <div class="ctl"><span class="n">DE-ESS</span><span class="r"></span><p class="d">Turns down S sounds. It learns how bright this voice and microphone are, cuts only the sibilance band (around 5 to 9.5 kHz), and leaves soft S sounds alone.</p></div>
+            <div class="ctl"><span class="n">HEAT</span><span class="r"></span><p class="d">Saturation, from a little warmth to grit on the rock presets.</p></div>
+            <div class="ctl"><span class="n">WIDTH</span><span class="r"></span><p class="d">A doubler: two short, detuned copies to the sides.</p></div>
+            <div class="ctl"><span class="n">SPACE</span><span class="r"></span><p class="d">Reverb and delay, kept out of the voice's low end and ducked while the voice sings, so they bloom in the gaps.</p></div>
+          </div>
+          <div class="ctl-group"><h3>ADVANCED</h3>
+            <div class="ctl"><span class="n">Trims</span><span class="r">−100 – +100 · default 0</span><p class="d">One per stage. −100 switches the stage off, +100 is twice the preset's amount, and a positive trim brings in a stage the preset leaves out. Drag sideways, double-click for 0.</p></div>
+            <div class="ctl"><span class="n">HEAR WHAT IS REMOVED</span><span class="r">OFF · S SOUNDS · RESONANCES</span><p class="d">Plays only what the de-esser or the resonance suppressor takes away, 12 dB louder. Never saved: closing the drawer or the window switches it off.</p></div>
+            <div class="ctl"><span class="n">KEY</span><span class="r">Auto, or a key with Major, Minor or Chromatic</span><p class="d">The notes TUNE corrects to. Auto listens to the voice and shows the key it found.</p></div>
+            <div class="ctl"><span class="n">SPEED</span><span class="r">0 – 200 ms · default 25 ms</span><p class="d">How fast a note is pulled to pitch. 0 is the hard, stepped sound; 50 ms and more is natural.</p></div>
+            <div class="ctl"><span class="n">DELAY</span><span class="r">Slap · 1/16 · 1/8 · 1/8 dot · 1/4</span><p class="d">The delay's time.</p></div>
+            <div class="ctl"><span class="n">SPACE</span><span class="r">Plate · Room · Hall · six studios</span><p class="d">The reverb. The studios are real rooms from AZIMOTH, heard through their microphones with the singer standing where a vocalist would: Small Live Room, Rock Room, Wood Room, Echo Chamber, Stone Chapel and London Scoring Room.</p></div>
+          </div>
+      </div>
+      <p class="note">Every plugin window scales from 60% to 200%: drag the bottom-right corner. Double-click a knob to return it to its default.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="presets" aria-labelledby="pr-title">
+    <div class="wrap">
+      <p class="label">Presets</p>
+      <h2 id="pr-title">12 factory presets</h2>
+      <ul class="presets">
+        <li><span class="n">NOISE DIVISION</span><span class="d">MODERN TAPE + REAL ROOM: the house sound, loaded by default</span></li>
+        <li><span class="n">POP</span><span class="d">6: modern pop air, radio polish + tune, intimate ballad, wide chorus stack, tight dance topline, afro + dancehall tune</span></li>
+        <li><span class="n">RAP</span><span class="d">4: upfront rap, hard and dry, warm boom bap, dark close drill</span></li>
+        <li><span class="n">TRAP</span><span class="d">3: hard tune melodic, cloud and haze, ad-lib throw</span></li>
+        <li><span class="n">R&amp;B</span><span class="d">3: silk plate + double, vintage soul, glass top line</span></li>
+        <li><span class="n">ROCK</span><span class="d">4: fast FET &gt; slow opto, garage scream, slap and plate, metal cut through</span></li>
+        <li><span class="n">INDIE</span><span class="d">3: dream wash, close folk, lo-fi warm and small</span></li>
+        <li><span class="n">ROOTS</span><span class="d">3: clear forward country, big open gospel lead, natural close jazz</span></li>
+        <li><span class="n">STUDIO ROOMS</span><span class="d">3: scoring stage ballad, chamber echo vintage pop, live in the room</span></li>
+        <li><span class="n">BACKING</span><span class="d">5: tucked backing stack, harmony bed, thin wide double, far-back ad-lib, gang shout</span></li>
+        <li><span class="n">SPOKEN</span><span class="d">5: broadcast voice, natural podcast, warm audiobook, loud clear stream voice, up-front voiceover</span></li>
+        <li><span class="n">UTILITY</span><span class="d">Clean-up only, tracking, and tune only (natural or hard)</span></li>
+      </ul>
+      <p class="note">44 presets. Loading one changes the character and resets the trims; the knob stays where it is.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="tips" aria-labelledby="tp-title">
+    <div class="wrap">
+      <p class="label">Tips</p>
+      <h2 id="tp-title">Getting the most out of it</h2>
+      <ul class="tips">
+        <li>Put SPOTLIGHT first on the vocal, before anything else that changes the level. It finds its own working level.</li>
+        <li>35 to 60 is where most vocals sit. Past 75 the presets are meant to be heard as an effect.</li>
+        <li>Use the BACKING presets on doubles and harmonies: they are darker, wider and further back, so the lead stays in front.</li>
+        <li>For a whole stack on a bus, CLEAN-UP ONLY at a low amount keeps it tidy without tuning it twice.</li>
+        <li>TUNE moves the whole sound with the pitch. It is at its best for corrections of a semitone or less; for larger jumps, tune the take first.</li>
+        <li>The limiter at the end is a safety net at −1 dBFS, not a loudness tool. Leave the loudness to the master.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="install" aria-labelledby="in-title">
+    <div class="wrap">
+      <p class="label">Install</p>
+      <h2 id="in-title">Up and running in a minute</h2>
+      <div class="os-cols">
+        <div class="os-col">
+          <h3 class="os-title">Windows</h3>
+          <ol class="steps">
+            <li><h3>Unzip</h3><p>Open the downloaded <code>.zip</code>. Inside is the plugin (<code>.vst3</code>) and a standalone app.</p></li>
+            <li><h3>Copy the .vst3</h3><p>Move the <code>.vst3</code> to <code>C:\Program Files\Common Files\VST3</code>. Every Windows DAW looks there.</p></li>
+            <li><h3>Rescan</h3><p>Let your DAW scan for new plugins. The plugin shows up under <b>Noise Division</b>.</p></li>
+          </ol>
+          <p class="reqs">Windows 10 or 11, 64-bit. VST3 host or the standalone app.</p>
+        </div>
+        <div class="os-col">
+          <h3 class="os-title"><span class="kc">macOS</span></h3>
+          <ol class="steps">
+            <li><h3>Open the installer</h3><p>Double-click the <code>.pkg</code>. It installs the Audio Unit, the VST3 and the standalone app.</p></li>
+            <li><h3>If macOS blocks it</h3><p>Open System Settings, Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. This shows once, because the installers aren't from the App Store.</p></li>
+            <li><h3>Open your DAW</h3><p>Logic and GarageBand find the AU on their next start. Ableton Live, FL Studio, Reaper, Bitwig and Studio One use the VST3.</p></li>
+          </ol>
+          <p class="reqs">macOS 10.13 or newer, Apple Silicon or Intel. AU or VST3 host, or the standalone app.</p>
+        </div>
+      </div>
+      <div class="manual-box">
+        <div class="ico" aria-hidden="true">PDF</div>
+        <div><h3>SPOTLIGHT user manual</h3><p>Installation, every control, presets, tips and troubleshooting in one PDF to keep next to your DAW.</p></div>
+        <a class="btn ghost" href="../../manuals/SPOTLIGHT-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> Download PDF</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="help" aria-labelledby="hp-title">
+    <div class="wrap">
+      <p class="label">Help</p>
+      <h2 id="hp-title">Troubleshooting</h2>
+      <div class="faq">
+      <details><summary>The voice is late while recording</summary><p>Switch on LIVE: it removes the 16 ms of latency (TUNE is off in LIVE).</p></details>
+      <details><summary>TUNE picks wrong notes</summary><p>Set KEY to the song's key and scale instead of Auto. For a melody that leaves the scale, choose Chromatic.</p></details>
+      <details><summary>It sounds lispy or dull on S sounds</summary><p>Trim DE-ESS down in ADVANCED. HEAR WHAT IS REMOVED > S SOUNDS shows what it is taking.</p></details>
+      <details><summary>The first word after pressing play is louder</summary><p>SPOTLIGHT needs about half a second of singing to find the level.</p></details>
+      <details><summary>Too much reverb</summary><p>Trim SPACE down, or pick a drier preset: HARD AND DRY, CLOSE FOLK, NATURAL PODCAST.</p></details>
+      <details><summary>The plugin doesn't show up</summary><p>Check the <code>.vst3</code> is in <code>C:\Program Files\Common Files\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW.</p></details>
+      <details><summary>No name, maker or category in FL Studio</summary><p>Rescan with <b>Verify plugins</b> ticked in the plugin manager.</p></details>
+      <details><summary>macOS says the installer can't be opened</summary><p>System Settings, Privacy &amp; Security, <b>Open Anyway</b>. The installers aren't signed with an Apple developer certificate yet.</p></details>
+      <details><summary>Windows SmartScreen warns about the app</summary><p>Click <b>More info</b>, then <b>Run anyway</b>. This only concerns the standalone app.</p></details>
+      <details><summary>The window is too big or too small</summary><p>Drag the bottom-right corner. Every plugin scales from 60% to 200% and remembers the size.</p></details>
+      <details><summary>Something else is wrong</summary><p>E-mail <a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a> with the plugin name, version, your DAW and your operating system.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec others" aria-labelledby="ot-title">
+    <div class="wrap">
+      <p class="label">More from Noise Division</p>
+      <h2 id="ot-title">The rest of the arsenal</h2>
+      <div class="cards">
+        <article class="card" style="--c:#62c4a4">
+          <div class="stage"><img src="../../img/tarnish.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Give it a past</p>
+            <h3><a href="../../plugins/tarnish/">TARNISH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffc56b">
+          <div class="stage"><img src="../../img/azimoth.webp" alt="" width="2200" height="1409" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Every track in one room</p>
+            <h3><a href="../../plugins/azimoth/">AZIMOTH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#c8ff1f">
+          <div class="stage"><img src="../../img/merge.webp" alt="" width="2200" height="1513" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Layer fusion lab</p>
+            <h3><a href="../../plugins/merge/">MERGE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#fff200">
+          <div class="stage"><img src="../../img/hazmat.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Handle your drums with care</p>
+            <h3><a href="../../plugins/hazmat/">HAZMAT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff6a1a">
+          <div class="stage"><img src="../../img/flashover.webp" alt="" width="1840" height="1240" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Harmonic loudness</p>
+            <h3><a href="../../plugins/flashover/">FLASHOVER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#4aa8ff">
+          <div class="stage"><img src="../../img/shear.webp" alt="" width="2000" height="1433" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Split distortion</p>
+            <h3><a href="../../plugins/shear/">SHEAR</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff9a3c">
+          <div class="stage"><img src="../../img/alloy.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Old iron, new tricks</p>
+            <h3><a href="../../plugins/alloy/">ALLOY</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e65a48">
+          <div class="stage"><img src="../../img/solid.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The glue, made smarter</p>
+            <h3><a href="../../plugins/solid/">SOLID</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#3d9bff">
+          <div class="stage"><img src="../../img/bassyncer.webp" alt="" width="2560" height="1600" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Basses as one</p>
+            <h3><a href="../../plugins/bassyncer/">BASSYNCER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2fd0ff">
+          <div class="stage"><img src="../../img/chainr.webp" alt="" width="2200" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Precision sidechain</p>
+            <h3><a href="../../plugins/chainr/">CHAINR</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#f64438">
+          <div class="stage"><img src="../../img/sauce.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Mix balancer</p>
+            <h3><a href="../../plugins/sauce/">SAUCE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e6dcc8">
+          <div class="stage"><img src="../../img/spectrakill.webp" alt="" width="2080" height="1400" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Spectral compressor</p>
+            <h3><a href="../../plugins/spectrakill/">SPECTRAKILL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3038">
+          <div class="stage"><img src="../../img/peakslayer.webp" alt="" width="2000" height="1320" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clipper</p>
+            <h3><a href="../../plugins/peakslayer/">PEAKSLAYER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2ee6d6">
+          <div class="stage"><img src="../../img/transplant.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Section-aware match EQ</p>
+            <h3><a href="../../plugins/transplant/">TRANSPLANT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffa648">
+          <div class="stage"><img src="../../img/masterfuse.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">One-knob mastering</p>
+            <h3><a href="../../plugins/masterfuse/">MASTERFUSE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#46f08f">
+          <div class="stage"><img src="../../img/snapline.webp" alt="" width="2780" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clean loudness</p>
+            <h3><a href="../../plugins/snapline/">SNAPLINE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3d8b">
+          <div class="stage"><img src="../../img/vitals.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The vital signs of your mix</p>
+            <h3><a href="../../plugins/vitals/">VITALS</a></h3>
+            
+            
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="donate slim" aria-labelledby="do-title">
+    <div class="wrap">
+      <div class="txt">
+        <p class="label" style="color:var(--orange)">Support</p>
+        <h2 id="do-title">Keep the plugins free</h2>
+        <p>Everything here is free and stays free. If a plugin made it into your tracks and you want to say thanks, a donation pays for the time that goes into new plugins and updates.</p>
+      </div>
+      <div>
+        <div class="donate-options">
+          <a class="donate-option beer" href="#" data-donate="bmc"><span><strong>Buy me a beer <span class="emoji" aria-hidden="true">🍺</span></strong><span>On Buy Me a Coffee: one beer, a round, or monthly</span></span><span class="go">Cheers →</span></a>
+          <a class="donate-option paypal" href="#" data-donate="paypal"><span><strong>PayPal</strong><span>Send any amount directly</span></span><span class="go">Donate →</span></a>
+        </div>
+        <p class="donate-msg" id="donate-msg" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="about">
+      <a class="brand" href="../../">NOISE <b>DIVISION</b></a>
+      <p>Free VST3 and AU plugins for Windows and macOS. Free to use in commercial and personal music.</p>
+      <p>© 2026 Noise Division</p>
+    </div>
+    <div>
+      <h2>Plugins</h2>
+      <ul>
+        <li><a href="../../plugins/spotlight/">SPOTLIGHT</a></li>
+        <li><a href="../../plugins/tarnish/">TARNISH</a></li>
+        <li><a href="../../plugins/azimoth/">AZIMOTH</a></li>
+        <li><a href="../../plugins/merge/">MERGE</a></li>
+        <li><a href="../../plugins/hazmat/">HAZMAT</a></li>
+        <li><a href="../../plugins/flashover/">FLASHOVER</a></li>
+        <li><a href="../../plugins/shear/">SHEAR</a></li>
+        <li><a href="../../plugins/alloy/">ALLOY</a></li>
+        <li><a href="../../plugins/solid/">SOLID</a></li>
+        <li><a href="../../plugins/bassyncer/">BASSYNCER</a></li>
+        <li><a href="../../plugins/chainr/">CHAINR</a></li>
+        <li><a href="../../plugins/sauce/">SAUCE</a></li>
+        <li><a href="../../plugins/spectrakill/">SPECTRAKILL</a></li>
+        <li><a href="../../plugins/peakslayer/">PEAKSLAYER</a></li>
+        <li><a href="../../plugins/transplant/">TRANSPLANT</a></li>
+        <li><a href="../../plugins/masterfuse/">MASTERFUSE</a></li>
+        <li><a href="../../plugins/snapline/">SNAPLINE</a></li>
+        <li><a href="../../plugins/vitals/">VITALS</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Noise Division</h2>
+      <ul>
+        <li><a href="../../contact/">Contact</a></li>
+        <li><a href="../../donate/">Donate</a></li>
+        <li><a href="../../legacy/">Legacy plugins</a></li>
+        <li><a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+<script src="../../assets/site.js?v=08cc4ccb" defer></script>
+</body>
+</html>

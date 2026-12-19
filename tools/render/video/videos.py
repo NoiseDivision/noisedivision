@@ -42,6 +42,7 @@ def ctl(name, values, start, dec=0, suffix="", to_param=None, mark=None, mark_la
 
 
 PCT = dict(dec=0, suffix=" %")
+PCT_PLAIN = dict(dec=0)                    # a knob that reads 0 to 100, with no unit
 MIX = lambda start=100: ctl("MIX", [0, 25, 50, 75, 100], start, **PCT)
 
 # plugin: (tool, keep the level change?, lead text, [demos])
@@ -67,6 +68,30 @@ DEMOS = {
         "on every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. "
         "Before and after play at the same loudness, so you hear the character, not a volume jump.", [
         ("drums", "Drums", "drums", "BUS · SMASH ROOM", [], "mix", MIX(), "Preset: BUS · SMASH ROOM"),
+    ]),
+    "spotlight": ("spotlight", False,
+        "The vocal went through SPOTLIGHT five times, at the marks under the slider, with the plugin's window recorded on "
+        "every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. "
+        "Before and after play at the same loudness, so you hear the chain, not a volume jump.", [
+        ("pop", "Pop", "vocal", "MODERN POP AIR", [], "amount",
+         ctl("AMOUNT", [0, 25, 50, 75, 100], 50, **PCT_PLAIN), "Preset: MODERN POP AIR"),
+        ("soul", "R&B", "AZIMOTH_VOCAL.flac", "SILK PLATE + DOUBLE", [], "amount",
+         ctl("AMOUNT", [0, 25, 50, 75, 100], 50, **PCT_PLAIN), "Preset: SILK PLATE + DOUBLE"),
+        ("tune", "Hard tune", "vocal", "HARD TUNE MELODIC", [], "amount",
+         ctl("AMOUNT", [0, 25, 50, 75, 100], 75, **PCT_PLAIN), "Preset: HARD TUNE MELODIC"),
+    ]),
+    "tarnish": ("tarnish", False,
+        "Every clip went through TARNISH five times, at the marks under the slider, with the plugin's window recorded on "
+        "every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. "
+        "Before and after play at the same loudness, so you hear the medium, not a volume jump.", [
+        ("mix", "Cassette", "mix", "WORN CASSETTE DEMO", [], "amount",
+         ctl("TARNISH", [0, 25, 50, 75, 100], 50, **PCT_PLAIN), "CASSETTE \u00b7 Preset: WORN CASSETTE DEMO"),
+        ("keys", "Vinyl", "ALLOY_PIANO.flac", "DUSTY 45", [], "amount",
+         ctl("TARNISH", [0, 25, 50, 75, 100], 50, **PCT_PLAIN), "VINYL \u00b7 Preset: DUSTY 45"),
+        ("drums", "Sampler", "drums", "12-BIT DRUM BREAK", [], "amount",
+         ctl("TARNISH", [0, 25, 50, 75, 100], 75, **PCT_PLAIN), "SAMPLER \u00b7 Preset: 12-BIT DRUM BREAK"),
+        ("vocal", "Phone", "vocal", "PHONE VOCAL", [], "amount",
+         ctl("TARNISH", [0, 25, 50, 75, 100], 75, **PCT_PLAIN), "PHONE \u00b7 Preset: PHONE VOCAL"),
     ]),
     "azimoth": ("azimoth", False,
         "Put on headphones: AZIMOTH places each track around your head. Every clip went through AZIMOTH five times, at the "
