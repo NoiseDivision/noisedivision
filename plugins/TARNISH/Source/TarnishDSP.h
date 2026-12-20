@@ -3,7 +3,7 @@
 // the medium, so every repeat is recorded and played back again.
 // The stages are not separate effects: one transport drives them. The speed error that bends the pitch also moves the two channels
 // against each other; the hiss is on the tape, so it wobbles with the music; a dropout dulls the sound as it dips; the record's
-// rumble thumps once per turn, in step with its wow.
+// rumble thumps once per turn, in step with its wow. The noise is only there while the track is: a silent track gives silence.
 // Everything random is a function of (take, position in the song): play the same bar twice, or bounce it, and it comes out the same.
 // The signal is brought to a nominal level first (kNominalDb RMS), so the medium behaves the same at any track level.
 #pragma once
@@ -218,7 +218,7 @@ struct Engine
     {
         for (auto& r : wob) r.clear(); for (auto& r : ech) r.clear(); over.reset(); matcher.reset(); if (room) room->clear();
         for (auto* f : { &pre, &de, &dc, &hpF, &bumpF, &midF, &lp1, &lp2, &sideHp, &hissHp, &hissLp, &popBp, &rumLp, &buzzBp, &eHp, &eLp }) f->reset();
-        ref = nominal * nominal; seen = 0; g = gT = 1; eSum = 0; for (auto& s : st) s = 0; w = 0; mg = 1; clock = 0; first = true;
+        ref = nominal * nominal; seen = 0; quiet = (int64_t) 1 << 40; gate = 0; gateUp = 1 - std::exp (-1 / (0.004 * sr)); gateDn = 1 - std::exp (-1 / (0.3 * sr)); gateDnFast = 1 - std::exp (-1 / (0.05 * sr)); g = gT = 1; eSum = 0; for (auto& s : st) s = 0; w = 0; mg = 1; clock = 0; first = true;
         held[0] = held[1] = 0; phase = 1; eRet[0] = eRet[1] = 0; gw[0] = gw[1] = gwT[0] = gwT[1] = 1; dCur[0] = dCur[1] = dT[0] = dT[1] = 4; dPrev = 4; envIn = envOut = envFast = envEcho = 0; tEcho = tEchoT = 0.11 * sr;
         dc.hp (sr, 8); popBp.bp (sr, 2600, 1.1); rumLp.lp (sr, 28, 0.6); buzzBp.bp (sr, 2100, 0.8); eHp.hp (sr, 160); eLp.lp (sr, 6000); hissHp.hp (sr, 2200, 0.6); hissLp.lp (sr, 900, 0.6);
     }
@@ -244,12 +244,21 @@ struct Engine
             double x[2] = { inL * g, inR * g }, m[2];
             envFast += (std::abs (x[0]) > envFast ? 0.02 : 0.0006) * (std::abs (x[0]) - envFast);
 
+            // the medium's own noise is only there while the track is: nothing may reach the host from a silent track
+            {
+                const double pk = std::max (std::abs (inL), std::abs (inR));
+                if (pk > kGateAbs && pk * g > nominal * kGateRel) quiet = 0; else if (quiet < (int64_t) 1 << 40) ++quiet;
+                const bool open = (double) quiet < (ctl.hasPos ? 2.5 : 0.15) * sr;       // (the song is running: short gaps keep their hiss)
+                gate += (open ? gateUp : (ctl.hasPos ? gateDn : gateDnFast)) * ((open ? 1.0 : 0.0) - gate);
+                if (! open && gate < 1.0e-4) gate = 0;
+            }
+
             double rl = 0, rr = 0;
             if (roomOn) { room->run ((float) (0.5 * (x[0] + x[1])), rl, rr); rl *= kRoom; rr *= kRoom; }
 
             // the noise the medium adds (written here, so it goes through the rest of the medium with the music)
             double nz[2] = { 0, 0 };
-            if (noiseOn)
+            if (noiseOn && gate > 0)
             {
                 const double w0 = white (sd + 1, clock), w1 = white (sd + 2, clock);
                 if (hissA > 0)
@@ -268,6 +277,7 @@ struct Engine
                 if (humA > 0) { const double ph = 2 * kPi * humHz * ((double) clock / sr); const double h = humA * (std::sin (ph) + 0.35 * std::sin (2 * ph) + 0.5 * std::sin (3 * ph)); nz[0] += h; nz[1] += h; }
                 if (buzzA > 0) { double fr = 59.94 * ((double) clock / sr); fr -= std::floor (fr); const double b = buzzBp.run (0, fr < 0.015 ? 1.0 : 0.0) * buzzA; nz[0] += b; nz[1] += b; }
                 if (statA > 0) { const double e = std::max (0.0, vnoise (sd + 6, (double) clock / sr * 35)); nz[0] += statA * e * e * e * w0; nz[1] += statA * e * e * e * w1; }
+                nz[0] *= gate; nz[1] *= gate;
             }
 
             for (int c = 0; c < 2; ++c)
@@ -494,6 +504,8 @@ private:
         meters.level = (float) lvl; meters.speed = (float) (speedNow * 100); meters.drop = (float) dropN; meters.satDb = (float) lin2db (std::max (1.0e-6, envOut) / std::max (1.0e-6, envIn));
     }
 
+    static constexpr double kGateAbs = 3.2e-4, kGateRel = 0.003;   // "the track is playing": above -70 dBFS, and within 50 dB of its working level
+    int64_t quiet = 0; double gate = 0, gateUp = 0, gateDn = 0, gateDnFast = 0;
     static constexpr double kShape = 1.25;                     // where the nominal level sits on the saturation curve
     const double nominal = db2lin (kNominalDb);
     double sr = 48000, ref = 0.0158, seen = 0, g = 1, gT = 1, eSum = 0, st[kStages] = {}, w = 0, mg = 1; int64_t clock = 0; bool first = true;

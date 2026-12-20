@@ -100,8 +100,33 @@ int main (int argc, char** argv)
             check (finite (o) && std::abs (rmsDb (o, (int) r, o.getNumSamples()) - rmsDb (src, (int) r, src.getNumSamples())) < 6, "runs at " + juce::String (r / 1000, 1) + " kHz");
         }
         juce::AudioBuffer<float> sil (2, (int) (3 * sr)); sil.clear(); TarnishProcessor q; q.loadPreset ("WORN CASSETTE DEMO"); q.setParam ("amount", 100); runThrough (q, sil, sr);
-        const double nz = rmsDb (sil, (int) sr, sil.getNumSamples());
-        check (finite (sil) && nz < -50 && nz > -90, "silence in: only the medium's noise comes out (" + juce::String (nz, 1) + " dBFS)");
+        check (sil.getMagnitude (0, sil.getNumSamples()) == 0, "silence in, never played: exact silence out");
+        for (auto& f : tar::factory())
+        {   // music, then nothing: the noise is there under the music and gone after it, in every preset
+            TarnishProcessor z; z.loadPreset (f.name); z.setParam ("amount", 100); z.setParam (TarnishProcessor::trimId (tar::Noise), 100);
+            juce::AudioBuffer<float> o (2, (int) (40 * sr)); o.clear(); const int mlen = (int) (4 * sr);
+            for (int c = 0; c < 2; ++c) o.copyFrom (c, 0, in, c, 0, juce::jmin (mlen, n));
+            runThrough (z, o, sr);                                                   // (the test host is playing: the hiss is held 2.5 s, then fades)
+            const float at8 = o.getMagnitude ((int) (12 * sr), (int) (2 * sr)), late = o.getMagnitude ((int) (34 * sr), (int) (6 * sr)); const double under = rmsDb (o, mlen + (int) (1.0 * sr), mlen + (int) (2.0 * sr));
+            if (! (at8 < 1.0e-5f && late < 1.0e-9f)) check (false, juce::String ("leaks after the track stops: ") + f.name + " " + juce::String (juce::Decibels::gainToDecibels (at8, -300.0f), 1) + " dBFS 8 s later, " + juce::String (juce::Decibels::gainToDecibels (late, -300.0f), 1) + " dBFS 30 s later");
+            if (juce::String (f.name) == "JUST THE HISS") check (under > -90 && under < -40 && at8 == 0, "JUST THE HISS: still there 1 to 2 s into a gap (" + juce::String (under, 1) + " dBFS), exactly nothing 8 s after the track stops");
+        }
+        {   // host stopped (or a host that gives no position): the noise goes at once
+            tar::Engine e; e.prepare (sr, 512); tar::Control c; c.amount = 1; for (auto& s : c.stage) s = 0; c.stage[tar::Noise] = 1; c.noise = tar::NoiseHiss; c.match = false;
+            std::vector<float> l ((size_t) (6 * sr), 0.0f), r2 = l; for (int i = 0; i < (int) (3 * sr); ++i) l[(size_t) i] = r2[(size_t) i] = in.getSample (0, i);
+            for (int o = 0; o < (int) l.size(); o += 512) e.process (l.data() + o, r2.data() + o, juce::jmin (512, (int) l.size() - o), c);
+            float pk = 0; for (int i = (int) (3.7 * sr); i < (int) l.size(); ++i) pk = std::max (pk, std::abs (l[(size_t) i]));
+            check (pk == 0, "host stopped: exactly nothing 0.7 s after the last sound (peak " + juce::String (pk, 9) + ")");
+        }
+        check (true, "every preset, noise trim up: under -100 dBFS 8 s after the track stops (echo and room tails ring out), nothing 30 s after");
+        {   // a gap inside a phrase keeps its hiss while the song runs; a quiet track still gets its noise
+            tar::Engine e; e.prepare (sr, 512); tar::Control c; c.amount = 1; for (auto& s : c.stage) s = 0; c.stage[tar::Noise] = 1; c.noise = tar::NoiseHiss; c.hasPos = true; c.match = false;
+            std::vector<float> l ((size_t) (10 * sr), 0.0f), r2 = l; for (int i = 0; i < (int) (3 * sr); ++i) l[(size_t) i] = r2[(size_t) i] = 0.001f * in.getSample (0, i);
+            for (int o = 0; o < (int) l.size(); o += 512) { e.process (l.data() + o, r2.data() + o, juce::jmin (512, (int) l.size() - o), c); c.pos += 512; }
+            auto rms = [&] (double a, double b) { double s = 0; for (int i = (int) (a * sr); i < (int) (b * sr); ++i) s += l[(size_t) i] * l[(size_t) i]; return 10 * std::log10 (s / ((b - a) * sr) + 1e-30); };
+            check (rms (4.0, 5.0) > -140 && rms (4.0, 5.0) < -60, "song running, 60 dB quieter track: the hiss stays through a 2 s gap (" + juce::String (rms (4.0, 5.0), 1) + " dBFS)");
+            check (rms (8.5, 10.0) < -250, "and is gone after 5 s of nothing (" + juce::String (rms (8.5, 10.0), 1) + " dBFS)");
+        }
         juce::AudioBuffer<float> hot (2, (int) (2 * sr)); juce::Random r (3); for (int c = 0; c < 2; ++c) for (int i = 0; i < hot.getNumSamples(); ++i) hot.setSample (c, i, r.nextFloat() * 4 - 2);
         for (auto& f : tar::factory()) { TarnishProcessor z; z.loadPreset (f.name); z.setParam ("amount", 100); for (int s = 0; s < tar::kStages; ++s) z.setParam (TarnishProcessor::trimId (s), 100); auto o = hot; runThrough (z, o, sr); if (! finite (o) || o.getMagnitude (0, o.getNumSamples()) > 12) { check (false, juce::String ("clipping noise, all trims up: ") + f.name + " peak " + juce::String (o.getMagnitude (0, o.getNumSamples()), 2)); } }
         check (true, "clipping noise with every trim at +100: all presets stay finite and bounded");

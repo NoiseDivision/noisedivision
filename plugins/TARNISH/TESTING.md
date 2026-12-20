@@ -36,7 +36,7 @@ suite's tools/stress); it was then listened to in FL Studio before release.
 
 - tests/EngineTest.cpp: the knob at 0 is bit-exact; no latency; the host's bypass leaves the sound untouched;
   30 dB quieter in gives 30 dB quieter out; the same bar played twice is identical and NEW TAKE differs; blocks of
-  512, 64 and 333 give the same output; mono tracks; silence in gives only the medium's noise; every preset stays
+  512, 64 and 333 give the same output; mono tracks; silence in gives exact silence; in every preset the noise is gone after the track stops (1.0.1); every preset stays
   finite on clipping noise with every trim up; HEAR ONLY WHAT TARNISH ADDS on a hiss-only preset is only the hiss.
 - tools/stress (with a memory checker): random settings, blocks of 1, 333 and larger than announced, 22 to 192 kHz,
   a mono track, bad samples from upstream, saved and damaged state data, odd transport, audio on its own thread
@@ -54,3 +54,13 @@ suite's tools/stress); it was then listened to in FL Studio before release.
 `cmake -DTARNISH_TESTS=ON`, then `TarTest` (engine checks; `TarTest file.wav` runs them on your audio, `TarTest x bench`
 gives CPU per preset), `TarRender in.wav out.wav preset=NAME amount=60` (renders a file; `listen=1` = only what is
 added), `TarShot outDir audio.wav` (window pictures; add `bench` for paint cost).
+
+## 1.0.1
+- The medium's noise (hiss, crackle, rumble, hum, buzz, static) is now only there while the track plays. Before, it ran
+  all the time, also on a silent track and with the song stopped.
+- "Playing" means the input is above -70 dBFS and within 50 dB of the track's working level.
+- Song running: the noise stays through gaps of up to 2.5 s, then fades (0.3 s time constant) to exactly nothing.
+  Song stopped, or a host that gives no position: it goes 0.15 s after the last sound.
+- Comes back within a few milliseconds when the track starts again. Echo and room tails are not cut.
+- Measured, not listened to: silence in gives digital silence; every preset with the noise trim up is under -100 dBFS
+  8 s after the track stops and at nothing 30 s after; a track 60 dB quieter still gets its hiss.

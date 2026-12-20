@@ -49,7 +49,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (The sound of a medium)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.0.0",
+   "softwareVersion": "1.0.1",
    "image": "https://noisedivision.net/img/tarnish.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -218,7 +218,7 @@
             <li><span><b>Six media</b>: cassette, reel tape, vinyl, VHS, an early sampler and a phone line</span></li>
             <li><span><b>One knob</b> from untouched (bit for bit) to worn out, with <b>zero latency</b></span></li>
             <li><span><b>Eight stages on one transport</b>: DRIVE, DRIFT, BAND, CRUSH, WEAR, NOISE, ECHO and ROOM</span></li>
-            <li><span><b>Generated noise</b>, never a loop: hiss, crackle, rumble, hum and static that follow the music</span></li>
+            <li><span><b>Generated noise</b>, never a loop: hiss, crackle, rumble, hum and static that follow the music, and stop when the track does</span></li>
             <li><span><b>Repeatable</b>: the same bar sounds the same every time, a bounce matches playback, and NEW TAKE gives another variation</span></li>
             <li><span><b>ROOM</b>: six real rooms from AZIMOTH that the sound is played in before it reaches the medium</span></li>
             <li><span><b>LEVEL MATCH</b>, a trim per stage, HEAR ONLY WHAT TARNISH ADDS, A / B, hover help and 34 presets</span></li>
@@ -230,7 +230,7 @@
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>Zero</dd></div>
-        <div><dt>Version · Price</dt><dd>1.0.0 · Free</dd></div>
+        <div><dt>Version · Price</dt><dd>1.0.1 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -335,7 +335,7 @@
             <div class="ctl"><span class="n">BAND</span><span class="r"></span><p class="d">What the medium can carry: its top and bottom, tape's bass bump, a record's mono bass, a phone's narrow middle.</p></div>
             <div class="ctl"><span class="n">CRUSH</span><span class="r"></span><p class="d">A low sample rate and few bits. On PHONE, the telephone's 8-bit companding.</p></div>
             <div class="ctl"><span class="n">WEAR</span><span class="r"></span><p class="d">Dropouts that also dull the sound, a level that wanders, channels that drift apart.</p></div>
-            <div class="ctl"><span class="n">NOISE</span><span class="r"></span><p class="d">Hiss, crackle, rumble, hum or static. Generated, never a loop, and written before the drift, so it moves with the music.</p></div>
+            <div class="ctl"><span class="n">NOISE</span><span class="r"></span><p class="d">Hiss, crackle, rumble, hum or static. Generated, never a loop, and written before the drift, so it moves with the music. It is only there while the track plays: a silent track gives silence.</p></div>
             <div class="ctl"><span class="n">ECHO</span><span class="r"></span><p class="d">A delay inside the medium: every repeat is recorded and played back again, so repeats get darker and more worn.</p></div>
             <div class="ctl"><span class="n">ROOM</span><span class="r"></span><p class="d">A real room that the sound is played in before it is recorded.</p></div>
           </div>
@@ -441,7 +441,7 @@
       <div class="faq">
       <details><summary>The same bar sounds different each time</summary><p>The DAW is stopped. While it plays, everything random is tied to the song position; stopped, it just runs.</p></details>
       <details><summary>The bounce differs from what I heard</summary><p>Check that the bounce starts at the same song position as playback did, and that NEW TAKE wasn't pressed in between.</p></details>
-      <details><summary>It hisses when nothing plays</summary><p>That is the medium's noise. Trim NOISE down in ADVANCED, or automate the knob.</p></details>
+      <details><summary>The hiss stops in a long gap</summary><p>The noise is only there while the track plays, so nothing reaches the mix from a silent track. While the song runs it stays through gaps of up to 2.5 seconds and then fades; with the song stopped it goes at once. Echo and room tails ring out as before.</p></details>
       <details><summary>The track sounds a hair late with DRIFT</summary><p>DRIFT moves the sound by about 0.1 ms while it works: that is how the pitch bends. It is not reported as latency.</p></details>
       <details><summary>The plugin doesn't show up</summary><p>Check the <code>.vst3</code> is in <code>C:\Program Files\Common Files\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW.</p></details>
       <details><summary>No name, maker or category in FL Studio</summary><p>Rescan with <b>Verify plugins</b> ticked in the plugin manager.</p></details>

@@ -3010,7 +3010,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "tarnish", "name": "TARNISH", "title": "Tarnish", "kind": "The sound of a medium", "tagline": "Give it a past",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "badge": "New plugin",
     "accent": "#62c4a4",
     "img": "tarnish.webp", "w": 1040, "h": 1360, "shape": "tall",
@@ -3036,7 +3036,7 @@ PLUGINS = [
         "<b>Six media</b>: cassette, reel tape, vinyl, VHS, an early sampler and a phone line",
         "<b>One knob</b> from untouched (bit for bit) to worn out, with <b>zero latency</b>",
         "<b>Eight stages on one transport</b>: DRIVE, DRIFT, BAND, CRUSH, WEAR, NOISE, ECHO and ROOM",
-        "<b>Generated noise</b>, never a loop: hiss, crackle, rumble, hum and static that follow the music",
+        "<b>Generated noise</b>, never a loop: hiss, crackle, rumble, hum and static that follow the music, and stop when the track does",
         "<b>Repeatable</b>: the same bar sounds the same every time, a bounce matches playback, and NEW TAKE gives another variation",
         "<b>ROOM</b>: six real rooms from AZIMOTH that the sound is played in before it reaches the medium",
         "<b>LEVEL MATCH</b>, a trim per stage, HEAR ONLY WHAT TARNISH ADDS, A / B, hover help and 34 presets",
@@ -3095,7 +3095,7 @@ PLUGINS = [
             ("BAND", "", "What the medium can carry: its top and bottom, tape's bass bump, a record's mono bass, a phone's narrow middle."),
             ("CRUSH", "", "A low sample rate and few bits. On PHONE, the telephone's 8-bit companding."),
             ("WEAR", "", "Dropouts that also dull the sound, a level that wanders, channels that drift apart."),
-            ("NOISE", "", "Hiss, crackle, rumble, hum or static. Generated, never a loop, and written before the drift, so it moves with the music."),
+            ("NOISE", "", "Hiss, crackle, rumble, hum or static. Generated, never a loop, and written before the drift, so it moves with the music. It is only there while the track plays: a silent track gives silence."),
             ("ECHO", "", "A delay inside the medium: every repeat is recorded and played back again, so repeats get darker and more worn."),
             ("ROOM", "", "A real room that the sound is played in before it is recorded."),
         ]),
@@ -3154,7 +3154,7 @@ PLUGINS = [
     "trouble": [
         ("The same bar sounds different each time", "The DAW is stopped. While it plays, everything random is tied to the song position; stopped, it just runs."),
         ("The bounce differs from what I heard", "Check that the bounce starts at the same song position as playback did, and that NEW TAKE wasn't pressed in between."),
-        ("It hisses when nothing plays", "That is the medium's noise. Trim NOISE down in ADVANCED, or automate the knob."),
+        ("The hiss stops in a long gap", "The noise is only there while the track plays, so nothing reaches the mix from a silent track. While the song runs it stays through gaps of up to 2.5 seconds and then fades; with the song stopped it goes at once. Echo and room tails ring out as before."),
         ("The track sounds a hair late with DRIFT", "DRIFT moves the sound by about 0.1 ms while it works: that is how the pitch bends. It is not reported as latency."),
     ],
 },
