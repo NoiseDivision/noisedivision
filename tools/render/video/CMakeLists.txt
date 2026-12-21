@@ -79,3 +79,5 @@ nd_vshot(transplant  TRANSPLANT  TransplantProcessor  "" "PROP_SET=[&] { if (key
 nd_vshot(bassyncer   BASSYNCER   BassyncerProcessor   "(p.loadPreset (name), true)")
 nd_vshot(spotlight   SPOTLIGHT   SpotlightProcessor   "p.loadPreset (name)" "PROP_SET=p.apvts.state.setProperty (juce::Identifier (key), value == \"true\", nullptr)")
 nd_vshot(tarnish     TARNISH     TarnishProcessor     "p.loadPreset (name)" "PROP_SET=p.apvts.state.setProperty (juce::Identifier (key), value == \"true\", nullptr)")
+nd_vshot(quench      QUENCH      QuenchProcessor      "p.loadPreset (name)")
+nd_vshot(brunt       BRUNT       BruntProcessor       "p.loadPreset (name)")

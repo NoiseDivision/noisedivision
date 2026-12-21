@@ -93,6 +93,30 @@ DEMOS = {
         ("vocal", "Phone", "vocal", "PHONE VOCAL", [], "amount",
          ctl("TARNISH", [0, 25, 50, 75, 100], 75, **PCT_PLAIN), "PHONE \u00b7 Preset: PHONE VOCAL"),
     ]),
+    "quench": ("quench", False,
+        "Every clip went through QUENCH five times, at the marks under AMOUNT, with the plugin's window recorded on "
+        "every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. "
+        "Before and after play at the same loudness, so you hear the compression, not a volume jump.", [
+        ("drums", "Drums", "drums", "DRUM BUS, GLUED", [], "amount",
+         ctl("AMOUNT", [0, 25, 50, 75, 100], 50, **PCT_PLAIN), "GLUE \u00b7 WARM \u00b7 Preset: DRUM BUS, GLUED"),
+        ("crush", "Crushed", "drums", "ROOM MICS, CRUSHED", [], "amount",
+         ctl("AMOUNT", [0, 25, 50, 75, 100], 100, **PCT_PLAIN), "UP FRONT \u00b7 GRIT \u00b7 Preset: ROOM MICS, CRUSHED"),
+        ("vocal", "Vocal", "vocal", "LEAD VOCAL, STEADY AND CLOSE", [], "amount",
+         ctl("AMOUNT", [0, 25, 50, 75, 100], 75, **PCT_PLAIN), "LEVEL \u00b7 CLEAN \u00b7 Preset: LEAD VOCAL, STEADY AND CLOSE"),
+        ("bass", "Bass", "bass", "BASS, EVERY NOTE THE SAME", [], "amount",
+         ctl("AMOUNT", [0, 25, 50, 75, 100], 75, **PCT_PLAIN), "LEVEL \u00b7 WARM \u00b7 Preset: BASS, EVERY NOTE THE SAME"),
+        ("mix", "Mix", "mix", "MIX BUS, GENTLE", [], "amount",
+         ctl("AMOUNT", [0, 25, 50, 75, 100], 50, **PCT_PLAIN), "GLUE \u00b7 CLEAN \u00b7 Preset: MIX BUS, GENTLE"),
+    ]),
+    "brunt": ("brunt", False,
+        "One drum loop, four shapes. The loop went through BRUNT five times for each, at the marks under MIX, with the "
+        "plugin's window recorded on every pass. Between two marks you hear a blend of the two nearest passes and see the "
+        "nearest one. Before and after play at the same loudness, so you hear the shape of the hits, not a volume jump.", [
+        ("punch", "Punchier", "drums", "DRUM LOOP, PUNCHIER", [], "mix", MIX(), "Preset: DRUM LOOP, PUNCHIER"),
+        ("room", "Less room", "drums", "DRUM LOOP, LESS ROOM", [], "mix", MIX(), "Preset: DRUM LOOP, LESS ROOM"),
+        ("soft", "Softer", "drums", "DRUM LOOP, SOFTER, FURTHER BACK", [], "mix", MIX(), "Preset: DRUM LOOP, SOFTER, FURTHER BACK"),
+        ("tail", "Tail cut", "drums", "CUT THE TAIL OFF", [], "mix", MIX(), "Preset: CUT THE TAIL OFF"),
+    ]),
     "azimoth": ("azimoth", False,
         "Put on headphones: AZIMOTH places each track around your head. Every clip went through AZIMOTH five times, at the "
         "marks under the slider, with the plugin's window recorded on every pass. Between two marks you hear a blend of the "

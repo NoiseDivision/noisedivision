@@ -154,6 +154,7 @@
 
   <nav class="toc" aria-label="On this page">
     <div class="wrap">
+      <a href="#listen">Listen</a>
       <a href="#overview">Overview</a>
       <a href="#screens">Screens</a>
       <a href="#how">How it works</a>
@@ -168,6 +169,42 @@
     </div>
   </nav>
 
+
+  <section class="sec listen" id="listen" aria-labelledby="ls-title">
+    <div class="wrap">
+      <p class="label">Hear it, see it</p>
+      <h2 id="ls-title">Before and after</h2>
+      <p class="lead">Every clip went through QUENCH five times, at the marks under AMOUNT, with the plugin&#x27;s window recorded on every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. Before and after play at the same loudness, so you hear the compression, not a volume jump.</p>
+      <div class="vd" data-side="before">
+        <div class="ab-tabs" role="tablist" aria-label="Sample"><button type="button" role="tab" aria-selected="true" data-clip="0">Drums</button><button type="button" role="tab" aria-selected="false" data-clip="1">Crushed</button><button type="button" role="tab" aria-selected="false" data-clip="2">Vocal</button><button type="button" role="tab" aria-selected="false" data-clip="3">Bass</button><button type="button" role="tab" aria-selected="false" data-clip="4">Mix</button></div>
+        <div class="vd-screen" style="aspect-ratio:1000/440">
+          <img class="vd-poster" src="../../video/demos/quench/drums/poster.jpg" alt="QUENCH playing the drums clip" width="1000" height="440" loading="lazy">
+          <span class="vd-badge">Before · plugin off</span>
+          <button class="vd-big" type="button" aria-label="Play"><svg class="i-play" width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="currentColor"/></svg><svg class="i-pause" width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg></button>
+          <span class="vd-loading" hidden>Loading…</span>
+        </div>
+        <div class="vd-bar">
+          <button class="ab-play" type="button" aria-label="Play"><svg class="i-play" width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="currentColor"/></svg><svg class="i-pause" width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg></button>
+          <div class="vd-amount">
+            <div class="vd-top"><span class="vd-name"></span><b class="vd-val"></b></div>
+            <input class="vd-range" type="range" min="0" max="1000" step="1" value="1000">
+            <div class="vd-ticks" aria-hidden="true"></div>
+          </div>
+          <div class="ab-switch" role="group" aria-label="Before or after">
+            <button type="button" data-side="before" aria-pressed="true">Before</button>
+            <button type="button" data-side="after" aria-pressed="false">After</button>
+          </div>
+        </div>
+        <div class="ab-foot">
+          <span class="ab-setting">GLUE · WARM · Preset: DRUM BUS, GLUED</span>
+          <span class="ab-level"></span>
+          
+          <span class="ab-hint">Press <kbd>B</kbd> to flip</span>
+        </div>
+        <script type="application/json" class="vd-data">{"base":"../../video/demos/quench/","keepLevel":false,"name":"QUENCH","clips":[{"id":"drums","label":"Drums","setting":"GLUE · WARM · Preset: DRUM BUS, GLUED","w":1000,"h":440,"dur":13.241,"beforeLufs":-18.5,"passes":[{"v":0,"lufs":-18.5},{"v":25,"lufs":-18.5},{"v":50,"lufs":-18.5},{"v":75,"lufs":-18.5},{"v":100,"lufs":-18.5}],"control":{"name":"AMOUNT","start":50,"dec":0,"suffix":"","prefix":"","mark":null,"markLabel":""}},{"id":"crush","label":"Crushed","setting":"UP FRONT · GRIT · Preset: ROOM MICS, CRUSHED","w":1000,"h":440,"dur":13.241,"beforeLufs":-22.75,"passes":[{"v":0,"lufs":-22.75},{"v":25,"lufs":-22.75},{"v":50,"lufs":-22.75},{"v":75,"lufs":-22.75},{"v":100,"lufs":-22.75}],"control":{"name":"AMOUNT","start":100,"dec":0,"suffix":"","prefix":"","mark":null,"markLabel":""}},{"id":"vocal","label":"Vocal","setting":"LEVEL · CLEAN · Preset: LEAD VOCAL, STEADY AND CLOSE","w":1000,"h":440,"dur":11.676,"beforeLufs":-18.5,"passes":[{"v":0,"lufs":-18.5},{"v":25,"lufs":-18.5},{"v":50,"lufs":-18.5},{"v":75,"lufs":-18.5},{"v":100,"lufs":-18.5}],"control":{"name":"AMOUNT","start":75,"dec":0,"suffix":"","prefix":"","mark":null,"markLabel":""}},{"id":"bass","label":"Bass","setting":"LEVEL · WARM · Preset: BASS, EVERY NOTE THE SAME","w":1000,"h":440,"dur":13.714,"beforeLufs":-18.5,"passes":[{"v":0,"lufs":-18.5},{"v":25,"lufs":-18.5},{"v":50,"lufs":-18.5},{"v":75,"lufs":-18.5},{"v":100,"lufs":-18.5}],"control":{"name":"AMOUNT","start":75,"dec":0,"suffix":"","prefix":"","mark":null,"markLabel":""}},{"id":"mix","label":"Mix","setting":"GLUE · CLEAN · Preset: MIX BUS, GENTLE","w":1000,"h":440,"dur":22.069,"beforeLufs":-18.5,"passes":[{"v":0,"lufs":-18.5},{"v":25,"lufs":-18.5},{"v":50,"lufs":-18.5},{"v":75,"lufs":-18.5},{"v":100,"lufs":-18.5}],"control":{"name":"AMOUNT","start":50,"dec":0,"suffix":"","prefix":"","mark":null,"markLabel":""}}],"matchOn":false}</script>
+      </div>
+    </div>
+  </section>
 
   <section class="sec" id="overview" aria-labelledby="ov-title">
     <div class="wrap">

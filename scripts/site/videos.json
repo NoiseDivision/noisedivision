@@ -1720,5 +1720,379 @@
    }
   ],
   "matchOn": false
+ },
+ "quench": {
+  "keepLevel": false,
+  "lead": "Every clip went through QUENCH five times, at the marks under AMOUNT, with the plugin's window recorded on every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. Before and after play at the same loudness, so you hear the compression, not a volume jump.",
+  "clips": [
+   {
+    "id": "drums",
+    "label": "Drums",
+    "setting": "GLUE · WARM · Preset: DRUM BUS, GLUED",
+    "w": 1000,
+    "h": 440,
+    "dur": 13.241,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 75,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "AMOUNT",
+     "start": 50,
+     "dec": 0,
+     "suffix": "",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "crush",
+    "label": "Crushed",
+    "setting": "UP FRONT · GRIT · Preset: ROOM MICS, CRUSHED",
+    "w": 1000,
+    "h": 440,
+    "dur": 13.241,
+    "beforeLufs": -22.75,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -22.75
+     },
+     {
+      "v": 25,
+      "lufs": -22.75
+     },
+     {
+      "v": 50,
+      "lufs": -22.75
+     },
+     {
+      "v": 75,
+      "lufs": -22.75
+     },
+     {
+      "v": 100,
+      "lufs": -22.75
+     }
+    ],
+    "control": {
+     "name": "AMOUNT",
+     "start": 100,
+     "dec": 0,
+     "suffix": "",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "vocal",
+    "label": "Vocal",
+    "setting": "LEVEL · CLEAN · Preset: LEAD VOCAL, STEADY AND CLOSE",
+    "w": 1000,
+    "h": 440,
+    "dur": 11.676,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 75,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "AMOUNT",
+     "start": 75,
+     "dec": 0,
+     "suffix": "",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "bass",
+    "label": "Bass",
+    "setting": "LEVEL · WARM · Preset: BASS, EVERY NOTE THE SAME",
+    "w": 1000,
+    "h": 440,
+    "dur": 13.714,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 75,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "AMOUNT",
+     "start": 75,
+     "dec": 0,
+     "suffix": "",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "mix",
+    "label": "Mix",
+    "setting": "GLUE · CLEAN · Preset: MIX BUS, GENTLE",
+    "w": 1000,
+    "h": 440,
+    "dur": 22.069,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 75,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "AMOUNT",
+     "start": 50,
+     "dec": 0,
+     "suffix": "",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   }
+  ],
+  "matchOn": false
+ },
+ "brunt": {
+  "keepLevel": false,
+  "lead": "One drum loop, four shapes. The loop went through BRUNT five times for each, at the marks under MIX, with the plugin's window recorded on every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. Before and after play at the same loudness, so you hear the shape of the hits, not a volume jump.",
+  "clips": [
+   {
+    "id": "punch",
+    "label": "Punchier",
+    "setting": "Preset: DRUM LOOP, PUNCHIER",
+    "w": 880,
+    "h": 440,
+    "dur": 13.241,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 75,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "MIX",
+     "start": 100,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "room",
+    "label": "Less room",
+    "setting": "Preset: DRUM LOOP, LESS ROOM",
+    "w": 880,
+    "h": 440,
+    "dur": 13.241,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 75,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "MIX",
+     "start": 100,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "soft",
+    "label": "Softer",
+    "setting": "Preset: DRUM LOOP, SOFTER, FURTHER BACK",
+    "w": 880,
+    "h": 440,
+    "dur": 13.241,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 75,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "MIX",
+     "start": 100,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "tail",
+    "label": "Tail cut",
+    "setting": "Preset: CUT THE TAIL OFF",
+    "w": 880,
+    "h": 440,
+    "dur": 13.241,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 75,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "MIX",
+     "start": 100,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   }
+  ],
+  "matchOn": false
  }
 }
