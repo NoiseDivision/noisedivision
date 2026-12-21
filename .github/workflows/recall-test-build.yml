@@ -1,0 +1,61 @@
+# RECALL test build: builds the plugin on Windows and macOS and hands you the files. Nothing is released and the
+# website isn't touched.
+#
+#   Put this file in .github/workflows/ and RECALL's source in plugins/RECALL/ (or change "source" when you run it).
+#   Run it: Actions tab -> "RECALL test build" -> Run workflow.
+#   When it's done (about 15-25 minutes), the run's page has, under "Artifacts":
+#     RECALL-Windows   RECALL.vst3: unzip and copy it to C:\Program Files\Common Files\VST3, then rescan in FL Studio
+#     RECALL-macOS     RECALL.vst3 and RECALL.component (not signed: for testing on your own Mac)
+name: RECALL test build
+
+on:
+  push:
+    branches: [recall-test-build]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: RECALL (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+          - name: macOS
+            os: macos-14
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="plugins/RECALL"
+          cmake -S "$src" -B build -DCMAKE_BUILD_TYPE=Release -DRECALL_TESTS=ON
+          targets="RECALL_VST3 PluginTest"; [ "$RUNNER_OS" = "macOS" ] && targets="$targets RECALL_AU"
+          cmake --build build --config Release --target $targets --parallel 4
+
+      - name: Engine checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          exe=build/PluginTest_artefacts/Release/PluginTest; [ "$RUNNER_OS" = "Windows" ] && exe="$exe.exe"
+          "$exe"
+
+      - name: Collect
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp -R build/RECALL_artefacts/Release/VST3/RECALL.vst3 out/
+          if [ "$RUNNER_OS" = "macOS" ]; then cp -R build/RECALL_artefacts/Release/AU/RECALL.component out/; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RECALL-${{ matrix.name }}
+          path: out
