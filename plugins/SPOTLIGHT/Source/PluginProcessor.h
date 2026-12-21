@@ -57,7 +57,7 @@ private:
 
     spot::Engine engine;
     std::atomic<float>* pAmount = nullptr; std::atomic<float>* pTrim[spot::kStages] = {};
-    std::atomic<float>* pKey = nullptr; std::atomic<float>* pScale = nullptr; std::atomic<float>* pSpeed = nullptr; std::atomic<float>* pDly = nullptr; std::atomic<float>* pSpace = nullptr;
+    std::atomic<float>* pKey = nullptr; std::atomic<float>* pScale = nullptr; std::atomic<float>* pSpeed = nullptr; std::atomic<float>* pDly = nullptr; std::atomic<float>* pDlyStyle = nullptr; std::atomic<float>* pDlyLevel = nullptr; std::atomic<float>* pSpace = nullptr;
     std::atomic<float>* pMatch = nullptr; std::atomic<float>* pLive = nullptr;
     std::atomic<int> preset { 0 }, pendingVoice { 0 }; int voiceLoaded = -1; bool liveNow = false;
     juce::ValueTree ab[2]; int slot = 0;

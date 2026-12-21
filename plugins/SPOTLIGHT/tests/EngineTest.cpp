@@ -152,6 +152,52 @@ int main (int argc, char** argv)
         juce::MemoryBlock mb; p.getStateInformation (mb); SpotlightProcessor r; r.setStateInformation (mb.getData(), (int) mb.getSize());
         check (lat == q.getLatencySamples() && r.listen.load() == 0 && rmsDb (o1, (int) (4 * sr), n) < rmsDb (o2, (int) (4 * sr), n) - 6, "hear what is removed: quieter than the voice (" + juce::String (rmsDb (o1, (int) (4 * sr), n) - rmsDb (o2, (int) (4 * sr), n), 1) + " dB with its 12 dB boost), same latency, not saved");
     }
+    {   // the delay is made of RECALL's passes: every style runs, sounds different, costs no latency, and leaves nothing behind when the voice has gone
+        static const char* nm[] = { "Clean", "Studio", "Loop", "Bucket", "Ensemble", "Rack", "Dust", "Diffuse" };
+        juce::AudioBuffer<float> x (2, (int) (30 * sr)); x.clear(); for (int c = 0; c < 2; ++c) x.copyFrom (c, 0, in, c, 0, juce::jmin (n, (int) (7 * sr)));   // 7 s of singing, then 23 s of nothing
+        juce::AudioBuffer<float> first; int lat0 = -1; juce::String leak, same, lats; double worstTail = -200, least = 0;
+        for (int st = 0; st < 8; ++st)
+        {
+            SpotlightProcessor p; p.loadPreset ("FAR-BACK AD-LIB"); p.setParam ("amount", 100); p.setParam ("dstyle", (float) st); auto o = run (p, x, sr);
+            if (st == 0) { first.makeCopyOf (o); lat0 = p.getLatencySamples(); } else if (p.getLatencySamples() != lat0) lats << nm[st] << " ";
+            bool finite = true; for (int i = 0; i < o.getNumSamples(); ++i) finite = finite && std::isfinite (o.getSample (0, i)) && std::isfinite (o.getSample (1, i));
+            const double tail = juce::jmax (rmsDb (o, (int) (27 * sr), (int) (30 * sr)), -200.0); worstTail = juce::jmax (worstTail, tail); if (! finite || tail > -100) leak << nm[st] << " " << juce::String (tail, 0) << "  ";
+            if (st > 0) { double e = 0, r = 0; for (int i = (int) (7.2 * sr); i < (int) (9 * sr); ++i) { const double d = o.getSample (0, i) - first.getSample (0, i); e += d * d; r += first.getSample (0, i) * first.getSample (0, i); }
+                          const double rel = 10 * std::log10 (e / (r + 1e-20) + 1e-20); if (st == 1 || rel < least) least = rel; if (rel < -20) same << nm[st] << " " << juce::String (rel, 0) << "  "; }
+        }
+        check (leak.isEmpty(), "delay, all eight styles: silent 20 s after the voice has gone (loudest " + juce::String (worstTail, 0) + " dBFS) " + leak);
+        check (same.isEmpty() && lats.isEmpty(), "delay styles: each one's echoes differ from CLEAN's (the closest is " + juce::String (least, 0) + " dB apart), and none changes the latency " + same + lats);
+        SpotlightProcessor q; q.loadPreset ("CLOUD AND HAZE"); const bool a = (int) q.param ("dstyle") == 7; q.loadPreset ("GLASS TOP LINE"); const bool b = (int) q.param ("dstyle") == 0;
+        juce::MemoryBlock mb; q.setParam ("dstyle", 3); q.getStateInformation (mb); SpotlightProcessor r; r.setStateInformation (mb.getData(), (int) mb.getSize());
+        check (a && b && (int) r.param ("dstyle") == 3, "a preset sets its delay style, and the style is saved with the project");
+    }
+    {   // a fresh plugin and playback that starts in the middle of a note: no click. (1.0.0 turned the first milliseconds up by
+        // up to 50 dB while it was still finding the level: a burst at full scale, then half a second held down.)
+        juce::AudioBuffer<float> x (2, (int) (3 * sr)); for (int c = 0; c < 2; ++c) x.copyFrom (c, 0, in, c, (int) (0.65 * sr), x.getNumSamples());   // (the test voice is mid-note at 0.65 s, with no S sound in the next 0.4 s)
+        juce::String bad; double worst = 0, w1 = 0;
+        for (auto* name : { "MODERN TAPE + REAL ROOM", "MODERN POP AIR", "UPFRONT RAP", "HARD TUNE MELODIC", "GARAGE SCREAM", "BROADCAST VOICE" })
+        {
+            SpotlightProcessor p; p.loadPreset (name); p.setParam ("amount", 60); p.prepareToPlay (sr, 512); juce::MidiBuffer m; double jump[2] = {}, lvl[2] = {};
+            for (int pass = 0; pass < 2; ++pass)
+            {
+                juce::AudioBuffer<float> b; b.makeCopyOf (x); for (int s = 0; s < b.getNumSamples(); s += 512) { juce::AudioBuffer<float> blk (b.getArrayOfWritePointers(), 2, s, juce::jmin (512, b.getNumSamples() - s)); p.processBlock (blk, m); }
+                float prev = 0; for (int i = 0; i < (int) (0.3 * sr); ++i) { const float v = b.getSample (0, i); jump[pass] = juce::jmax (jump[pass], (double) std::abs (v - prev)); prev = v; }
+                lvl[pass] = rmsDb (b, (int) (0.05 * sr), (int) (0.3 * sr));
+                if (pass == 0) { juce::AudioBuffer<float> z (2, 512); for (int s = 0; s < (int) (3 * sr); s += 512) { z.clear(); p.processBlock (z, m); } }
+            }
+            if (jump[0] > worst) { worst = jump[0]; w1 = jump[1]; }
+            if (jump[0] > 1.6 * jump[1] + 0.005 || std::abs (lvl[0] - lvl[1]) > 4.0) bad << name << " " << juce::String (jump[0], 3) << " / " << juce::String (jump[1], 3) << ", " << juce::String (lvl[0] - lvl[1], 1) << " dB  ";
+        }
+        check (bad.isEmpty(), "first play of a fresh plugin, starting mid-note: no click (largest step " + juce::String (worst, 3) + ", " + juce::String (w1, 3) + " on the second play), and the first 0.3 s within 4 dB of the second play " + bad);
+    }
+    {   // DELAY LEVEL: the echoes on their own. Off = none; it brings a delay in on a preset without one; a preset sets its own
+        juce::AudioBuffer<float> x (2, (int) (12 * sr)); x.clear(); for (int c = 0; c < 2; ++c) x.copyFrom (c, 0, in, c, 0, juce::jmin (n, (int) (7 * sr)));
+        auto tail = [&] (const char* preset, float level, int style) { SpotlightProcessor p; p.loadPreset (preset); p.setParam ("amount", 100); if (level >= 0) p.setParam ("dlevel", level); if (style >= 0) { p.setParam ("dstyle", (float) style); p.setParam ("dtime", 4); } auto o = run (p, x, sr); return rmsDb (o, (int) (7.45 * sr), (int) (7.9 * sr)); };
+        SpotlightProcessor q; q.loadPreset ("FAR-BACK AD-LIB"); const bool set = std::abs (q.param ("dlevel") - 80) < 0.5f; q.loadPreset ("HARD AND DRY"); const bool none = q.param ("dlevel") < 0.5f;
+        const double dry = tail ("HARD AND DRY", -1, -1), with = tail ("HARD AND DRY", 100, 0), a80 = tail ("FAR-BACK AD-LIB", -1, -1), a0 = tail ("FAR-BACK AD-LIB", 0, -1), a150 = tail ("FAR-BACK AD-LIB", 150, -1);
+        check (set && none && with > dry + 10 && a0 < a80 - 3 && a150 > a80 + 1.5,
+               "DELAY LEVEL: a preset sets it (80 % / off); on HARD AND DRY it brings echoes in (" + juce::String (dry, 0) + " to " + juce::String (with, 0) + " dBFS after the last word); on FAR-BACK AD-LIB off / 80 / 150 % give " + juce::String (a0, 0) + " / " + juce::String (a80, 0) + " / " + juce::String (a150, 0) + " dBFS");
+    }
     {   // 7. CPU
         SpotlightProcessor p; p.loadPreset (1); p.setParam ("amount", 100); const auto t0 = juce::Time::getMillisecondCounterHiRes(); run (p, in, sr);
         const double ms = juce::Time::getMillisecondCounterHiRes() - t0; std::printf ("cpu: %.1f %% of one core (all stages on, 48 kHz)\n", 100 * ms / (1000.0 * n / sr));

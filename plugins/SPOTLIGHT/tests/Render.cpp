@@ -1,4 +1,4 @@
-// SpotRender in.wav out.wav [preset=NAME] [id=value ...]   one file through SPOTLIGHT (for listening)
+// SpotRender in.wav out.wav [preset=NAME] [bpm=150] [id=value ...]   one file through SPOTLIGHT (for listening)
 #include "PluginProcessor.h"
 #include <juce_audio_formats/juce_audio_formats.h>
 int main (int argc, char** argv)
@@ -12,11 +12,12 @@ int main (int argc, char** argv)
     juce::AudioBuffer<float> buf (2, n); buf.clear();
     juce::AudioBuffer<float> in ((int) r->numChannels, len); r->read (&in, 0, len, 0, true, true);
     for (int c = 0; c < 2; ++c) buf.copyFrom (c, 0, in, juce::jmin (c, in.getNumChannels() - 1), 0, len);
-    SpotlightProcessor p;
+    struct Head : juce::AudioPlayHead { double bpm = 120; juce::Optional<PositionInfo> getPosition() const override { PositionInfo i; i.setBpm (bpm); i.setIsPlaying (true); return i; } } head;
+    SpotlightProcessor p; p.setPlayHead (&head);
     for (int i = 3; i < argc; ++i)
     {
         const auto a = juce::String::fromUTF8 (argv[i]); const auto k = a.upToFirstOccurrenceOf ("=", false, false), v = a.fromFirstOccurrenceOf ("=", false, false);
-        if (k == "listen") p.listen = v.getIntValue(); else if (k == "preset") { if (! p.loadPreset (v)) { std::printf ("no preset %s\n", v.toRawUTF8()); return 3; } } else p.setParam (k, v.getFloatValue());
+        if (k == "bpm") head.bpm = v.getDoubleValue(); else if (k == "listen") p.listen = v.getIntValue(); else if (k == "preset") { if (! p.loadPreset (v)) { std::printf ("no preset %s\n", v.toRawUTF8()); return 3; } } else p.setParam (k, v.getFloatValue());
     }
     p.prepareToPlay (sr, 512); juce::MidiBuffer m;
     std::vector<float> g1, g2, lim, ess, plo, ride, res; const bool stats = juce::SystemStats::getEnvironmentVariable ("SPOT_STATS", "").isNotEmpty();

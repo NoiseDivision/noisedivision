@@ -25,6 +25,11 @@ target_compile_definitions(ndjuce INTERFACE $<TARGET_PROPERTY:ndjuce,COMPILE_DEF
 function(nd_vshot name dir cls loader)
   # the plugin's own binary data (logos, fonts, presets), as its CMakeLists lists it
   file(READ ${P}/${dir}/CMakeLists.txt pcm)
+  string(REGEX MATCH "project\\([A-Za-z0-9_]+ VERSION ([0-9.]+)" _v "${pcm}")     # the version the window shows: the plugin's own
+  set(pver "${CMAKE_MATCH_1}")
+  if(pver STREQUAL "")
+    set(pver "1.0.0")
+  endif()
   string(REGEX MATCH "juce_add_binary_data\\([A-Za-z0-9_]+ SOURCES([^)]*)\\)" _m "${pcm}")
   set(list "${CMAKE_MATCH_1}")
   string(REGEX REPLACE "#[^\n]*" "" list "${list}")
@@ -42,7 +47,7 @@ function(nd_vshot name dir cls loader)
   add_executable(${name}_vshot vshot.cpp ${extra})
   target_include_directories(${name}_vshot PRIVATE ${P}/${dir}/Source)
   target_compile_definitions(${name}_vshot PRIVATE PROC_HEADER="PluginProcessor.h" PROC_CLASS=${cls}
-      JucePlugin_Name="${dir}" JucePlugin_VersionString="1.0.0" JucePlugin_Manufacturer="Noise Division" JUCE_DISPLAY_SPLASH_SCREEN=0)
+      JucePlugin_Name="${dir}" JucePlugin_VersionString="${pver}" JucePlugin_Manufacturer="Noise Division" JUCE_DISPLAY_SPLASH_SCREEN=0)
   if(loader)
     target_compile_definitions(${name}_vshot PRIVATE "PRESET_LOAD=${loader}")
   endif()

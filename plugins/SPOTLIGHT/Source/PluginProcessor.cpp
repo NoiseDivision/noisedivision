@@ -27,6 +27,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout SpotlightProcessor::layout()
     l.add (std::make_unique<C> (juce::ParameterID { "stype", 1 }, "Space", juce::StringArray { "Plate", "Room", "Hall", "Small Live Room", "Rock Room", "Wood Room", "Echo Chamber", "Stone Chapel", "London Scoring Room" }, 0));
     l.add (std::make_unique<B> (juce::ParameterID { "match", 1 }, "Level match", true));
     l.add (std::make_unique<B> (juce::ParameterID { "live", 1 }, "Live (no latency)", false));
+    l.add (std::make_unique<F> (juce::ParameterID { "dlevel", 1 }, "Delay level", juce::NormalisableRange<float> (0, 150, 1), 30.0f,
+                               juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v)) + " %"; })));
+    l.add (std::make_unique<C> (juce::ParameterID { "dstyle", 1 }, "Delay style", juce::StringArray { "Clean", "Studio", "Loop", "Bucket", "Ensemble", "Rack", "Dust", "Diffuse" }, 1));
     return l;
 }
 
@@ -37,11 +40,11 @@ SpotlightProcessor::SpotlightProcessor()
     pAmount = apvts.getRawParameterValue ("amount");
     for (int s = 0; s < kStages; ++s) pTrim[s] = apvts.getRawParameterValue (kTrimIds[s]);
     pKey = apvts.getRawParameterValue ("key"); pScale = apvts.getRawParameterValue ("scale"); pSpeed = apvts.getRawParameterValue ("speed");
-    pDly = apvts.getRawParameterValue ("dtime"); pSpace = apvts.getRawParameterValue ("stype"); pMatch = apvts.getRawParameterValue ("match"); pLive = apvts.getRawParameterValue ("live");
+    pDly = apvts.getRawParameterValue ("dtime"); pDlyStyle = apvts.getRawParameterValue ("dstyle"); pDlyLevel = apvts.getRawParameterValue ("dlevel"); pSpace = apvts.getRawParameterValue ("stype"); pMatch = apvts.getRawParameterValue ("match"); pLive = apvts.getRawParameterValue ("live");
     apvts.addParameterListener ("live", this); apvts.addParameterListener ("stype", this);
     apvts.state.setProperty ("preset", 0, nullptr);
     const auto& v = factory()[0].v;
-    setParam ("speed", v.tuneSpeed); setParam ("dtime", (float) v.dlyTime); setParam ("stype", (float) v.space);
+    setParam ("speed", v.tuneSpeed); setParam ("dtime", (float) v.dlyTime); setParam ("dstyle", (float) v.dlyStyle); setParam ("dlevel", std::round (v.dlySend * 100.0f)); setParam ("stype", (float) v.space);
 }
 SpotlightProcessor::~SpotlightProcessor() { apvts.removeParameterListener ("live", this); apvts.removeParameterListener ("stype", this); cancelPendingUpdate(); }
 
@@ -138,7 +141,7 @@ void SpotlightProcessor::run (juce::AudioBuffer<float>& buf, bool bypassed)
     if (scale == 2) c.keyMask = 0xfff;
     else if (key == 0) c.keyMask = 0;
     else { static const int maj[7] = { 0, 2, 4, 5, 7, 9, 11 }, mn[7] = { 0, 2, 3, 5, 7, 8, 10 }; int m = 0; for (int i = 0; i < 7; ++i) m |= 1 << ((key - 1 + (scale == 1 ? mn[i] : maj[i])) % 12); c.keyMask = m; }
-    c.speedMs = pSpeed->load(); c.dlyTime = (int) pDly->load(); c.space = (int) pSpace->load(); c.match = pMatch->load() > 0.5f; c.live = pLive->load() > 0.5f; c.listen = bypassed ? 0 : listen.load();
+    c.speedMs = pSpeed->load(); c.dlyTime = (int) pDly->load(); c.dlyStyle = (int) pDlyStyle->load(); c.dlyLevel = pDlyLevel->load() * 0.01; c.space = (int) pSpace->load(); c.match = pMatch->load() > 0.5f; c.live = pLive->load() > 0.5f; c.listen = bypassed ? 0 : listen.load();
     if (auto* ph = getPlayHead()) if (auto pos = ph->getPosition()) if (auto bpm = pos->getBpm()) c.bpm = *bpm;
 
     float* L = buf.getWritePointer (0); float* R = buf.getNumChannels() > 1 ? buf.getWritePointer (1) : nullptr;
@@ -167,7 +170,7 @@ void SpotlightProcessor::loadPreset (int index)
     const auto& v = factory()[(size_t) index].v;
     preset = index; apvts.state.setProperty ("preset", index, nullptr);
     for (int s = 0; s < kStages; ++s) setParam (kTrimIds[s], 0);
-    setParam ("speed", v.tuneSpeed); setParam ("dtime", (float) v.dlyTime); setParam ("stype", (float) v.space);
+    setParam ("speed", v.tuneSpeed); setParam ("dtime", (float) v.dlyTime); setParam ("dstyle", (float) v.dlyStyle); setParam ("dlevel", std::round (v.dlySend * 100.0f)); setParam ("stype", (float) v.space);
 }
 bool SpotlightProcessor::loadPreset (const juce::String& name)
 {

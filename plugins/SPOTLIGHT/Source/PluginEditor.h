@@ -286,7 +286,7 @@ public:
     juce::Component& helpButton() { return help; }
     juce::Component& matchButton() { return match; }
     std::function<void()> onDrawer;
-    static constexpr int kW = 520, kH = 680, kDrawer = 160;
+    static constexpr int kW = 520, kH = 680, kDrawer = 204;
 private:
     void presetMenu(); void keyMenu(); void choiceMenu (const char* id, sui::Choice&); void refreshTexts();
     void paintBackground (juce::Graphics&);
@@ -294,8 +294,8 @@ private:
     sui::Look look; std::unique_ptr<juce::TooltipWindow> tips; std::unique_ptr<juce::PropertiesFile> settings; sui::Pill help { "?" }, hearOff { "OFF" }, hearEss { "S SOUNDS" }, hearRes { "RESONANCES" };
     sui::Lens lens; sui::Pill prev, next, presetBtn, ab { "A | B" }, live { "LIVE" }, match { "LEVEL MATCH" }, adv { "ADVANCED" };
     sui::Meters meters; juce::Label readout;
-    std::unique_ptr<sui::Trim> trims[spot::kStages]; sui::Choice key { "KEY" }, speed { "SPEED" }, dly { "DELAY" }, space { "SPACE" };
-    juce::ParameterAttachment matchAtt, liveAtt, speedAtt; float speedVal = 25, speedFrom = 25; bool drawer = false; int shownPreset = -1;
+    std::unique_ptr<sui::Trim> trims[spot::kStages]; sui::Choice key { "KEY" }, speed { "SPEED" }, dly { "DELAY" }, dstyle { "DELAY STYLE" }, dlevel { "DELAY LEVEL" }, space { "SPACE" };
+    juce::ParameterAttachment matchAtt, liveAtt, speedAtt, dlevelAtt; float speedVal = 25, speedFrom = 25, dlevelVal = 0, dlevelFrom = 0; bool drawer = false; int shownPreset = -1;
 };
 
 class SpotlightEditor : public juce::AudioProcessorEditor, private juce::Timer

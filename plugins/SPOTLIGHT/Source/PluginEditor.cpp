@@ -5,11 +5,12 @@ SpotlightUI::SpotlightUI (SpotlightProcessor& p)
     : proc (p), lens (p),
       matchAtt (*p.apvts.getParameter ("match"), [this] (float v) { match.on = v > 0.5f; match.repaint(); }),
       liveAtt (*p.apvts.getParameter ("live"), [this] (float v) { live.on = v > 0.5f; live.repaint(); }),
-      speedAtt (*p.apvts.getParameter ("speed"), [this] (float v) { speedVal = v; speed.set (juce::String (juce::roundToInt (v)) + " ms"); })
+      speedAtt (*p.apvts.getParameter ("speed"), [this] (float v) { speedVal = v; speed.set (juce::String (juce::roundToInt (v)) + " ms"); }),
+      dlevelAtt (*p.apvts.getParameter ("dlevel"), [this] (float v) { dlevelVal = v; dlevel.set (v < 0.5f ? juce::String ("Off") : juce::String (juce::roundToInt (v)) + " %"); })
 {
     logo = juce::ImageCache::getFromMemory (BinaryData::spotlightlogo_png, BinaryData::spotlightlogo_pngSize);
     prev.glyph = 1; next.glyph = 2; adv.arrow = true; presetBtn.flat = true;
-    for (auto* c : std::initializer_list<juce::Component*> { &lens, &prev, &next, &presetBtn, &ab, &help, &live, &match, &adv, &meters, &readout, &key, &speed, &dly, &space, &hearOff, &hearEss, &hearRes }) addAndMakeVisible (c);
+    for (auto* c : std::initializer_list<juce::Component*> { &lens, &prev, &next, &presetBtn, &ab, &help, &live, &match, &adv, &meters, &readout, &key, &speed, &dly, &dstyle, &dlevel, &space, &hearOff, &hearEss, &hearRes }) addAndMakeVisible (c);
     setOpaque (true); setLookAndFeel (&look);
     for (int s = 0; s < spot::kStages; ++s) { trims[s] = std::make_unique<Trim> (p, kOrder[s]); addAndMakeVisible (*trims[s]); }
     prev.onClick = [this] { proc.stepPreset (-1); refreshTexts(); }; next.onClick = [this] { proc.stepPreset (1); refreshTexts(); };
@@ -18,16 +19,19 @@ SpotlightUI::SpotlightUI (SpotlightProcessor& p)
     match.onClick = [this] { matchAtt.setValueAsCompleteGesture (match.on ? 0.0f : 1.0f); };
     live.onClick = [this] { liveAtt.setValueAsCompleteGesture (live.on ? 0.0f : 1.0f); };
     adv.onClick = [this] { setDrawer (! drawer); if (onDrawer) onDrawer(); };
-    key.onClick = [this] { keyMenu(); }; dly.onClick = [this] { choiceMenu ("dtime", dly); }; space.onClick = [this] { choiceMenu ("stype", space); };
+    key.onClick = [this] { keyMenu(); }; dly.onClick = [this] { choiceMenu ("dtime", dly); }; dstyle.onClick = [this] { choiceMenu ("dstyle", dstyle); }; space.onClick = [this] { choiceMenu ("stype", space); };
     speed.onDrag = [this] (float d) { if (std::abs (d) < 1.5f) speedFrom = speedVal; speedAtt.setValueAsCompleteGesture (juce::jlimit (0.0f, 200.0f, std::round (speedFrom + d * 0.5f))); };
     speed.onDouble = [this] { speedAtt.setValueAsCompleteGesture (proc.apvts.getParameter ("speed")->convertFrom0to1 (proc.apvts.getParameter ("speed")->getDefaultValue())); };
     speed.setMouseCursor (juce::MouseCursor::UpDownResizeCursor);
+    dlevel.onDrag = [this] (float d) { if (std::abs (d) < 1.5f) dlevelFrom = dlevelVal; dlevelAtt.setValueAsCompleteGesture (juce::jlimit (0.0f, 150.0f, std::round (dlevelFrom + d * 0.5f))); };
+    dlevel.onDouble = [this] { dlevelAtt.setValueAsCompleteGesture (std::round (spot::factory()[(size_t) juce::jlimit (0, (int) spot::factory().size() - 1, proc.presetIndex())].v.dlySend * 100.0f)); };
+    dlevel.setMouseCursor (juce::MouseCursor::UpDownResizeCursor);
 
     readout.setJustificationType (juce::Justification::centred); readout.setFont (font (38.0f, false, 0.0f)); readout.setColour (juce::Label::textColourId, juce::Colours::white);
     readout.setColour (juce::Label::backgroundWhenEditingColourId, box); readout.setColour (juce::Label::textWhenEditingColourId, juce::Colours::white); readout.setColour (juce::Label::outlineWhenEditingColourId, accent);
     readout.setEditable (false, true, false);                                                     // double-click to type
     readout.onTextChange = [this] { proc.setParam ("amount", juce::jlimit (0.0f, 100.0f, readout.getText().retainCharacters ("0123456789.").getFloatValue())); };
-    matchAtt.sendInitialUpdate(); liveAtt.sendInitialUpdate(); speedAtt.sendInitialUpdate();
+    matchAtt.sendInitialUpdate(); liveAtt.sendInitialUpdate(); speedAtt.sendInitialUpdate(); dlevelAtt.sendInitialUpdate();
     // the "?" button: hover help for everything. Its state is remembered for all SPOTLIGHTs on this computer.
     prev.setTooltip ("Previous preset."); next.setTooltip ("Next preset.");
     presetBtn.setTooltip ("The preset: the character of every stage, and how far the knob takes each one. Click for the list. Loading one resets the trims; the knob stays where it is.");
@@ -40,6 +44,8 @@ SpotlightUI::SpotlightUI (SpotlightProcessor& p)
     readout.setTooltip ("The knob's value. Double-click to type a number.");
     key.setTooltip ("KEY for TUNE. Auto listens to the voice and finds the key after a few phrases; choose the key and Major / Minor yourself if it guesses wrong. Chromatic = nearest semitone.");
     speed.setTooltip ("SPEED: how fast TUNE pulls a note to pitch. Under 10 ms is the hard, robotic sound; 20 to 50 ms is natural. Drag up or down, double-click = the preset's default.");
+    dlevel.setTooltip ("DELAY LEVEL: how loud the echoes are, on their own. The SPACE trim moves the reverb and the delay together; this moves only the delay, and can bring one in on a preset that has none. Off to 150 %. Drag up or down, double-click = the preset's level.");
+    dstyle.setTooltip ("DELAY STYLE: the machine the echo comes from. Clean; Studio (a fast tape, best for slap); Loop (a dark, wobbly tape loop); Bucket (dark analogue chips); Ensemble (bright chips with chorus); Rack and Dust (early digital); Diffuse (each repeat smears further). Every repeat goes through the machine again.");
     dly.setTooltip ("DELAY time: Slap is one short repeat in the middle; the note values follow the song's tempo and bounce left and right.");
     space.setTooltip ("SPACE: the reverb. Plate is smooth and bright, Room is short, Hall is long. The STUDIOS are rooms from AZIMOTH, heard through a pair of mics with the singer standing where a singer would: quieter than a reverb, more like the room the voice was recorded in.");
     for (int s = 0; s < spot::kStages; ++s) trims[s]->setTooltip (juce::String (SpotlightProcessor::stageName (kOrder[s])) + " trim: more or less of this stage than the preset gives. -100 = off, +100 = twice as much (and it brings in a stage the preset leaves out). Drag sideways, double-click = 0, double-click the number to type.");
@@ -84,8 +90,9 @@ void SpotlightUI::resized()
     meters.setBounds (50, 620, 116, 30); live.setBounds (178, 611, 56, 44); match.setBounds (244, 611, 116, 44); adv.setBounds (370, 611, 134, 44);
     const int w = (kW - 32 - 7 * 8) / 8;
     for (int s = 0; s < spot::kStages; ++s) { trims[s]->setBounds (16 + s * (w + 8), kH + 14, w, 58); trims[s]->setVisible (drawer); }
-    const int cw = (kW - 32 - 3 * 8) / 4; int i = 0;
-    for (auto* c : { &key, &speed, &dly, &space }) { c->setBounds (16 + i++ * (cw + 8), kH + 110, cw, 36); c->setVisible (drawer); }
+    const int c3 = (kW - 32 - 2 * 8) / 3; int i = 0;                   // tune and space on one row, the delay on the next
+    for (auto* c : { &key, &speed, &space }) { c->setBounds (16 + i++ * (c3 + 8), kH + 110, c3, 36); c->setVisible (drawer); }
+    i = 0; for (auto* c : { &dly, &dstyle, &dlevel }) { c->setBounds (16 + i++ * (c3 + 8), kH + 154, c3, 36); c->setVisible (drawer); }
     hearOff.setBounds (206, kH + 78, 52, 22); hearEss.setBounds (264, kH + 78, 100, 22); hearRes.setBounds (370, kH + 78, 134, 22);
     for (auto* c : { &hearOff, &hearEss, &hearRes }) c->setVisible (drawer);
 }
@@ -140,7 +147,8 @@ void SpotlightUI::tick()
     {
         key.set (proc.keyText());
         static const char* d[] = { "Slap", "1/16", "1/8", "1/8 dot", "1/4" }; static const char* sp[] = { "Plate", "Room", "Hall", "Live Rm", "Rock Rm", "Wood Rm", "Chamber", "Chapel", "Scoring" };
-        dly.set (d[juce::jlimit (0, 4, (int) proc.param ("dtime"))]); space.set (sp[juce::jlimit (0, 8, (int) proc.param ("stype"))]);
+        static const char* ds[] = { "Clean", "Studio", "Loop", "Bucket", "Ensemble", "Rack", "Dust", "Diffuse" };
+        dly.set (d[juce::jlimit (0, 4, (int) proc.param ("dtime"))]); dstyle.set (ds[juce::jlimit (0, 7, (int) proc.param ("dstyle"))]); space.set (sp[juce::jlimit (0, 8, (int) proc.param ("stype"))]);
     }
 }
 

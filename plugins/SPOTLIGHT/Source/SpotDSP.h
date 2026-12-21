@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <juce_dsp/juce_dsp.h>
 #include "LevelMatch.h"
+#include "RecallDSP.h"          // RECALL's engine, unchanged (the same file as plugins/RECALL/Source/RecallDSP.h): the delay is made of its passes
 
 namespace spot
 {
@@ -43,6 +44,7 @@ struct Voice
     int heat = Tube; float heatDrive = 1;
     float dblMs = 16, dblCents = 8;
     int space = PlateSp; float revSize = 1, revPre = 30, revSend = 1, dlySend = 0, dlyFb = 0.25f; int dlyTime = Slap;
+    int dlyStyle = 1; float dlyAge = 1;    // the delay's machine (RECALL's styles: 0 CLEAN, 1 STUDIO, 2 LOOP, 3 BUCKET, 4 ENSEMBLE, 5 RACK, 6 DUST, 7 DIFFUSE) and how worn it is (0..2)
     float tuneSpeed = 25;
     float ride = 0.7f;                     // level riding before the compressors (0..1)
     float reso = 0.6f;                     // resonance suppressor (0..1)
@@ -474,7 +476,8 @@ struct Control                                   // what the processor hands the
     double amount = 0;                           // 0..1
     double stage[kStages] = {};                  // each stage's amount (the preset's curve and the trim already in)
     int keyMask = 0;                             // 0 = find the key
-    double speedMs = 25; int dlyTime = Slap, space = PlateSp; double bpm = 120;
+    double speedMs = 25; int dlyTime = Slap, dlyStyle = 1, space = PlateSp; double bpm = 120;
+    double dlyLevel = 0;                         // the delay's level, 0..1.5 (a preset sets it; DELAY LEVEL in ADVANCED changes it without touching the reverb)
     bool match = true, live = false;
     int listen = 0;                              // 1: only what the de-esser removes; 2: only what the resonance suppressor removes
 };
@@ -488,7 +491,7 @@ public:
     {
         sr = rate; tuner.prepare (sr); la = (int) std::round (0.002 * sr);
         dryL.init ((int) (0.05 * sr)); dryR.init ((int) (0.05 * sr)); limL.init (la + 8); limR.init (la + 8);
-        dblL.init ((int) (0.08 * sr)); dblR.init ((int) (0.08 * sr)); dlyL.init ((int) (2.1 * sr)); dlyR.init ((int) (2.1 * sr)); pre.init ((int) (0.12 * sr));
+        dblL.init ((int) (0.08 * sr)); dblR.init ((int) (0.08 * sr)); for (int c = 0; c < 2; ++c) dseg[c].prepare (sr, 2.1, (uint64_t) (11 + c)); pre.init ((int) (0.12 * sr));
         plate.init (sr); matcher.prepare (sr);
         tmpDry[0].assign ((size_t) maxBlock + 16, 0.0f); tmpDry[1] = tmpDry[0]; tmpMix = tmpDry[0];
         resos.prepare (sr);
@@ -501,10 +504,10 @@ public:
     }
     void reset()
     {
-        tuner.reset(); for (auto* r : { &dryL, &dryR, &limL, &limR, &dblL, &dblR, &dlyL, &dlyR, &pre }) r->clear(); plate.clear(); matcher.reset();
-        for (auto* b : { &hpf, &hpf2, &dcHp, &ploLp, &sibBp, &vowBp, &zcHp, &dynMudBp, &dynHarshBp, &dynMud, &dynHarsh, &essDet, &essB1, &essB2, &body, &mud, &pres, &air, &airAtt, &tapeLo, &tapeHi, &dblHp, &sendHp, &dlyLp, &dlyHp, &revLp }) b->reset();
+        tuner.reset(); for (auto* r : { &dryL, &dryR, &limL, &limR, &dblL, &dblR, &pre }) r->clear(); for (auto& d : dseg) d.reset(); dlyA = dlyB = 0; plate.clear(); matcher.reset();
+        for (auto* b : { &hpf, &hpf2, &dcHp, &ploLp, &sibBp, &vowBp, &zcHp, &dynMudBp, &dynHarshBp, &dynMud, &dynHarsh, &essDet, &essB1, &essB2, &body, &mud, &pres, &air, &airAtt, &tapeLo, &tapeHi, &dblHp, &sendHp, &revLp }) b->reset();
         over.reset(); c1.prepare (sr, voice.c1); c2.prepare (sr, voice.c2); cp.prepare (sr, Fet); ploLoE = ploAllE = ploGr = ploSlow = 0; rideMs = 0; rideDb = 0;
-        envMs = 0; refDb = -90; refSeen = 0; norm = 1; settle = 0.4 * sr; gateG = 1; gateHold = 0; breathG = 1; essFull = essHi = 0; essGr = 0; sibE = vowE = zc = zPrev = 0; sungDb = kNominalDb; scoreRing.clear(); vowelTone = -11; vowelSeen = 0; sibFc = 7000; sibRel = -8; sibSeen = 0; mudE = harshE = fullE = 0; mudGr = harshGr = 0;
+        envMs = 0; refDb = -90; refSeen = 0; norm = 1; startPk = 0; startDb = -90; settle = 0.4 * sr; gateG = 1; gateHold = 0; breathG = 1; essFull = essHi = 0; essGr = 0; sibE = vowE = zc = zPrev = 0; sungDb = kNominalDb; scoreRing.clear(); vowelTone = -11; vowelSeen = 0; sibFc = 7000; sibRel = -8; sibSeen = 0; mudE = harshE = fullE = 0; mudGr = harshGr = 0;
         heatE = 0; duckE = 0; lastSig = -1; limG = 1; matchG = 1; mixG = 0; lfo1 = lfo2 = 0; inPk = outPk = 0; for (auto& s : sm) s = 0; for (auto& a : actS) a = 0; first = true;
     }
     void setVoice (const Voice& v) { voice = v; c1.prepare (sr, v.c1); c2.prepare (sr, v.c2); }
@@ -561,9 +564,9 @@ private:
         // stage amounts move smoothly; a stage at exactly 0 is skipped (the chain at 0 is the dry voice)
         for (int s = 0; s < kStages; ++s) { const double t = ctl.stage[s]; sm[s] = first ? t : t + 0.9 * (sm[s] - t); if (t == 0 && sm[s] < 1.0e-4) sm[s] = 0; }
         first = false;
-        double sig = ctl.space * 7.0 + ctl.dlyTime * 13.0 + ctl.bpm + ctl.speedMs * 0.001 + (ctl.live ? 0.5 : 0.0) + mudGr * 3.1 + harshGr * 5.3; for (int s = 0; s < kStages; ++s) sig = sig * 1.37 + sm[s]; sig += std::round (sibFc / 100.0) * 0.731;
+        double sig = ctl.space * 7.0 + ctl.dlyTime * 13.0 + ctl.dlyStyle * 17.0 + ctl.dlyLevel * 23.0 + voice.dlyAge * 0.37 + voice.dlyFb * 0.11 + ctl.bpm + ctl.speedMs * 0.001 + (ctl.live ? 0.5 : 0.0) + mudGr * 3.1 + harshGr * 5.3; for (int s = 0; s < kStages; ++s) sig = sig * 1.37 + sm[s]; sig += std::round (sibFc / 100.0) * 0.731;
         keyMask = ctl.keyMask; mixG = clamp01 (ctl.amount / 0.02);
-        if (sig == lastSig && std::abs (dlySamples - dlyTarget) < 1) return;                       // nothing moved: the filters stay as they are
+        if (sig == lastSig) return;                       // nothing moved: the filters stay as they are
         lastSig = sig;
         limAtt = coef (ctl.live ? 0.00005 : 0.0006, sr); limRel = coef (0.080, sr); pkRel = coef (0.30, sr);
         const double sT = sm[Tone];
@@ -578,7 +581,7 @@ private:
         if (sm[DeEss] > 0) { essDet.bp (sr, sibFc, 1.0); essB1.bp (sr, sibFc, 1.4); }   // the sibilance band, centred where this singer's S is (7 kHz until it is known)
         if (sm[Heat] > 0) { tapeLo.shelf (sr, 110, 1.2 * std::min (1.0, sm[Heat]), false); tapeHi.shelf (sr, 11000, -1.0 * std::min (1.0, sm[Heat]), true); }
         dcHp.hp (sr, 22); dblHp.hp (sr, 180); ploLp.lp (sr, 150); sibBp.bp (sr, 7000, 0.9); vowBp.bp (sr, 1500, 0.6); zcHp.hp (sr, 300);
-        sendHp.hp (sr, 420);                       // the reverb and delay never get the voice's low end (the old studio trick: they stay clear of the body) dlyLp.lp (sr, 4800); dlyHp.hp (sr, 300); revLp.lp (sr, 9000);
+        sendHp.hp (sr, 420);                       // the reverb and delay never get the voice's low end (the old studio trick: they stay clear of the body)
         static const double t60[3] = { 1.7, 0.55, 2.9 }, damp[3] = { 6000, 5000, 4200 }, bw[3] = { 9500, 8000, 8000 };
         space = ctl.space; const int sp = std::max (0, std::min (2, ctl.space));
         plate.tune (t60[sp] * voice.revSize, bw[sp], damp[sp]);
@@ -586,8 +589,22 @@ private:
         const double beat = 60.0 / std::max (40.0, std::min (300.0, ctl.bpm));
         static const double beats[5] = { 0, 0.25, 0.5, 0.75, 1.0 };
         const double sec = ctl.dlyTime == Slap ? 0.110 : beat * beats[std::max (0, std::min (4, ctl.dlyTime))];
-        dlyTarget = std::min (2.0, sec) * sr; dlySamples += 0.25 * (dlyTarget - dlySamples); if (std::abs (dlySamples - dlyTarget) < 2) dlySamples = dlyTarget;
         dlyFb = ctl.dlyTime == Slap ? 0.0 : voice.dlyFb;
+        { const double lv = std::max (0.0, std::min (1.5, ctl.dlyLevel)); if (lv <= 0 && dlyLevel > 0) { for (auto& d : dseg) d.reset(); dlyA = dlyB = 0; }   // switched off: what it held must not come back later
+          dlyLevel = lv; }
+        // The delay: one pass of RECALL's machine a side, in the ping-pong loop, so every repeat goes through the machine again
+        // and ages the way it does there. What comes back is kept clear of the voice: nothing under 250 Hz, and a top that
+        // suits the machine (the dark ones bring their own).
+        {
+            static const double top[recall::kStyles] = { 6500, 9000, 20000, 20000, 9000, 10000, 20000, 20000 };
+            const int st = std::max (0, std::min (recall::kStyles - 1, ctl.dlyStyle));
+            for (auto& d : dseg)
+            {
+                if (d.style != st) d.setStyle (st);
+                d.setAge (voice.dlyAge); d.setFeedbackFilters (250.0, top[st]); d.setLoopGain (std::sqrt (std::max (0.0, dlyFb)));   // the loop passes both sides once a round
+                d.setTarget (std::min (2.0, sec) * sr);
+            }
+        }
         speedCoef = coef (std::max (0.001, ctl.speedMs / 1000.0), sr);
         // (gentle: at the working level the peaks only lean into the curve; it is warmth first, grit only where a preset pushes it)
         heatDrive = 1 + 2.2 * sm[Heat] * voice.heatDrive; heatPre = heatDrive * 0.85; heatPost = 1.0 / (0.85 * std::pow (heatDrive, 0.80)); heatBias = 0.08 * std::min (1.0, sm[Heat]); heatB0 = std::tanh (heatBias);
@@ -605,15 +622,25 @@ private:
         const double p0 = 0.5 * (l * l + r * r);                               // (the power of both channels, not of their sum: a voice that is out of phase between left and right is still a voice)
         envMs = p0 + envA * (envMs - p0);
         const double envDb = 10 * std::log10 (envMs + 1.0e-12);
+        // The first sound after a fresh start. The smoothed level above needs some 30 ms to rise. While it was still low the
+        // voice was taken for a very quiet one and turned up by up to 50 dB (the gain had even crept all the way up during
+        // the silence before the first note): the first milliseconds hit the compressors and the limiter at full scale, a
+        // click, and they then held the voice down for the next half second. Now the first 50 ms of sound run at the gain
+        // of a normally recorded voice, only turned down if the peaks already say it is a loud one; then the level is
+        // known and the gain goes there over a few milliseconds.
+        const double warm = 0.05 * sr;
+        if (refSeen < settle) startPk = std::max (key0, startPk);
         if (envDb > -65)
         {
             refSeen += 1;
-            if (refSeen < settle) refDb = std::max (refDb, envDb);                     // the first notes: straight to their level
+            if (refSeen < warm) startDb = std::max (startDb, envDb);                    // listening: the level so far
+            else if (refSeen < settle) { refDb = std::max (refDb, std::max (envDb, startDb)); }   // the first notes: straight to their level
             else if (envDb > refDb) refDb += (1 - refUp) * (envDb - refDb);
             else if (envDb > refDb - 25) refDb += (1 - refDn) * (envDb - refDb);
         }
         const double wantNorm = db2lin (std::max (-30.0, std::min (50.0, kNominalDb - (refDb - 3.0))));
-        norm += (refSeen < settle ? 0.02 : 0.0005) * (wantNorm - norm);
+        if (refSeen < warm) norm = std::min (1.0, db2lin (kNominalDb - (20 * std::log10 (startPk + 1.0e-9) - 12.0 - 3.0)));   // (a voice's level is about 12 dB under its peaks)
+        else norm += (refSeen < settle ? 0.004 : 0.0005) * (wantNorm - norm);
         l *= norm; r *= norm;
         const double mono = 0.5 * (l + r), lvlDb = envDb + lin2db (norm);
         const double v = clamp01 ((lvlDb + 46) / 26); meters.voice.store ((float) v);
@@ -799,12 +826,11 @@ private:
             const double s = sm[Space], x = sendHp.run (0, dryM);
             const double duckDb = std::min (9.0, std::max (0.0, (lin2db (duckE) + 34) * 0.42)), duck = db2lin (-duckDb);
             double sl = 0, sr2 = 0;
-            if (voice.dlySend > 0)
+            if (dlyLevel > 0)
             {
-                const double a = dlyL.at (dlySamples), b = dlyR.at (dlySamples);
+                const double a = dseg[0].tick (x + dlyFb * dlyB), b = dlyFb > 0 ? dseg[1].tick (dlyA) : 0.0; dlyA = a; dlyB = b;
                 // synced: ping-pong (left repeat first, then right). Slap: one repeat in the centre.
-                dlyL.push (dlyHp.run (0, dlyLp.run (0, x + dlyFb * b))); dlyR.push (dlyFb > 0 ? dlyHp.run (1, dlyLp.run (1, a)) : 0.0);
-                const double g = 0.55 * voice.dlySend * std::min (1.3, s);
+                const double g = 0.55 * dlyLevel * std::min (1.3, s);
                 if (dlyFb > 0) { sl += g * a; sr2 += g * b; } else { sl += g * a * 0.8; sr2 += g * a * 0.8; }
             }
             if (voice.revSend > 0 && space >= LiveRoomSp)
@@ -834,14 +860,15 @@ private:
     void act (int s, double v) { actS[s] = v > actS[s] ? v + 0.9 * (actS[s] - v) : v + aRel * (actS[s] - v); }
 
     double sr = 48000; Voice voice; Tuner tuner; Compressor c1, c2, cp; Resonances resos; double remEssL = 0, remEssR = 0, remResL = 0, remResR = 0; int listen = 0; Ring scoreRing; int essAhead = 144; double vowelTone = -11, vowelSeen = 0, vowelA = 0, sibFc = 7000, sibFcA = 0, sibRel = -8, sibSeen = 0, sibRelA = 0; double sibE = 0, vowE = 0, zc = 0, zPrev = 0, sibA = 0, zcA = 0, sungDb = -20, sungA = 0, sungS = 0; double ploLoE = 0, ploAllE = 0, ploGr = 0, ploSlow = 0, pSlow = 0, pA = 0, pAtt = 0, pRel = 0, rideMs = 0, rideDb = 0, rideA = 0, rideS = 0; Over2 over; Plate plate; LevelMatcher matcher;
-    Ring dryL, dryR, limL, limR, dblL, dblR, dlyL, dlyR, pre; int la = 96;
-    Biquad hpf, hpf2, dcHp, ploLp, sibBp, vowBp, zcHp, dynMudBp, dynHarshBp, dynMud, dynHarsh, essDet, essB1, essB2, body, mud, pres, air, airAtt, tapeLo, tapeHi, dblHp, sendHp, dlyLp, dlyHp, revLp;
+    recall::Segment dseg[2]; double dlyA = 0, dlyB = 0, dlyLevel = 0;
+    Ring dryL, dryR, limL, limR, dblL, dblR, pre; int la = 96;
+    Biquad hpf, hpf2, dcHp, ploLp, sibBp, vowBp, zcHp, dynMudBp, dynHarshBp, dynMud, dynHarsh, essDet, essB1, essB2, body, mud, pres, air, airAtt, tapeLo, tapeHi, dblHp, sendHp, revLp;
     std::vector<float> tmpDry[2], tmpMix; double heatDrive = 1, heatPre = 1, heatPost = 1, heatBias = 0, heatB0 = 0;
-    double envMs = 0, envA = 0, refDb = -90, refSeen = 0, settle = 19200, refUp = 0, refDn = 0, norm = 1;
+    double envMs = 0, envA = 0, startPk = 0, startDb = -90, refDb = -90, refSeen = 0, settle = 19200, refUp = 0, refDn = 0, norm = 1;
     double gateG = 1, breathG = 1; int gateHold = 0; double essFull = 0, essHi = 0, essGr = 0, mudE = 0, harshE = 0, fullE = 0, mudGr = 0, harshGr = 0, heatE = 0, duckE = 0;
     double limMin = 1, limG = 1, limAtt = 0, limRel = 0, matchG = 1, mixG = 0, lfo1 = 0, lfo2 = 0, inPk = 0, outPk = 0, pkRel = 0, grNow = 0;
     double sm[kStages] = {}, actS[kStages] = {}; bool first = true;
-    int space = 0; double preSamples = 0, dlySamples = 4800, dlyTarget = 4800, dlyFb = 0, speedCoef = 0, lastSig = -1; int keyMask = 0;
+    int space = 0; double preSamples = 0, dlyFb = 0, speedCoef = 0, lastSig = -1; int keyMask = 0;
     double gA = 0, gR = 0, bA = 0, dA = 0, dS = 0, eA = 0, eAtt = 0, eRel = 0, hA = 0, duA = 0, duR = 0, aRel = 0;
 };
 }

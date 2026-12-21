@@ -121,7 +121,9 @@ def body_html(p):
     help_line = " Turn on the <b>?</b> button to get a pop-up explanation when you hover any control." if p["slug"] in ("krush", "spectrakill", "shrapnel", "chainr", "flashover", "snapline", "fever", "alloy", "solid", "sauce", "peakslayer", "bassyncer") else " Hover a control to see a short explanation."
     if p.get("overview"):
         ov_img, ov_items = p["overview"]
-        shot = f"<figure class='annot'><img src='{MANUAL_IMG}/{ov_img}'></figure>{key_list(ov_items)}"
+        _w, _h = Image.open(DOCS / "img" / "manual" / ov_img).size       # a tall window at full width is taller than the page: it was cut in two
+        tall = " class='annot tall'" if _h > 1.25 * _w else " class='annot'"
+        shot = f"<figure{tall}><img src='{MANUAL_IMG}/{ov_img}'></figure>{key_list(ov_items)}"
     else:
         shot = f"<figure><img src=\"{IMG}/{jpg(p)}\" class=\"ui {p['shape']}\"></figure>"
     secs.append(("The interface", f"""{shot}
@@ -251,6 +253,7 @@ ul.tips li {{ border-left: .8mm solid {acc}; padding: 1mm 0 1mm 4mm; margin-bott
 figure {{ margin: 0 0 5mm; text-align: center; }}
 figure.annot {{ margin: 0 0 3mm; }}
 figure.annot img {{ width: 100%; border-radius: 1.5mm; display: block; }}
+figure.annot.tall img {{ width: auto; max-width: 100%; max-height: 222mm; margin: 0 auto; }}
 div.facts3 {{ display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5mm; font-size: 8pt; line-height: 1.45; }}
 div.facts3 p {{ margin: 1mm 0 0; }}
 p.cap {{ font-size: 8pt; color: #6a6d74; margin: -1mm 0 4mm; line-height: 1.45; }}
