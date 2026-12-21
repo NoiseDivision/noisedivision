@@ -60,7 +60,8 @@ class EnvView : public juce::Component, public juce::SettableTooltipClient
 {
 public:
     explicit EnvView (MergeLookAndFeel& l) : lnf (l) {}
-    void set (mg::Env* e, float restValue, int kindOf, bool live) { env = e; rest = restValue; kind = kindOf; active = live; grab = -1; repaint(); }
+    // (a dot that is being dragged stays held while the same line is shown again, which happens after every change)
+    void set (mg::Env* e, float restValue, int kindOf, bool live) { if (e != env || kindOf != kind || ! live) grab = -1; env = e; rest = restValue; kind = kindOf; active = live; repaint(); }
     void setShape (const std::vector<float>& s, float ms) { shape = s; span = juce::jlimit (60.0f, 4000.0f, ms); repaint(); }
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override;

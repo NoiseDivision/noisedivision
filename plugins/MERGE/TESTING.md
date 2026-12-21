@@ -69,4 +69,4 @@ has not been looked into.
   duplicates.
 - The lines in EDIT are straight between points. Four filter types and four drive types.
 - There is no solo while a layer is being edited: mute the others with M.
-- The edit panel's mouse handling (adding, dragging and removing points) was not exercised by a test, only its drawing.
+- Of the edit panel's mouse handling, dragging a point is exercised by a simulated drag in `MgShot` (it prints "drag: ... (ok)"). Adding and removing points by double-click are not.

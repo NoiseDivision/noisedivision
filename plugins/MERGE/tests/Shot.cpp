@@ -59,6 +59,23 @@ int main (int argc, char** argv)
         std::vector<juce::TextButton*> tabs; std::function<void (juce::Component*)> walk2 = [&] (juce::Component* c) { if (auto* b = dynamic_cast<juce::TextButton*> (c)) if (b->getButtonText().startsWith ("PITCH") && b->getParentComponent()->isVisible()) tabs.push_back (b); for (auto* k : c->getChildren()) walk2 (k); };
         walk2 (ed.get()); if (! tabs.empty() && tabs[0]->onClick) tabs[0]->onClick();
         shot ("layer-edit-pitch");
+        {   // dragging a dot: press on the PITCH line's second point (25 ms, the middle) and move the mouse in 20 steps
+            EnvView* ev = nullptr; std::function<void (juce::Component*)> find = [&] (juce::Component* c) { if (auto* e = dynamic_cast<EnvView*> (c)) ev = e; for (auto* k : c->getChildren()) find (k); }; find (ed.get());
+            if (ev != nullptr)
+            {
+                const auto pl = ev->getLocalBounds().toFloat().reduced (8, 8); const float span = juce::jlimit (60.0f, 4000.0f, p.latest()->layers[1].shapeMs);
+                const juce::Point<float> from (pl.getX() + pl.getWidth() * std::sqrt (25.0f / span), pl.getBottom() - pl.getHeight() * 0.5f), to (from.x + 150.0f, from.y - 60.0f);
+                auto at = [&] (juce::Point<float> q, bool drag) { return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), q, juce::ModifierKeys::leftButtonModifier, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, ev, ev, juce::Time::getCurrentTime(), from, juce::Time::getCurrentTime(), 1, drag); };
+                ev->mouseDown (at (from, false));
+                for (int i = 1; i <= 20; ++i) { ev->mouseDrag (at (from + (to - from) * (i / 20.0f), true)); if (i % 5 == 0) { p.renderNow(); juce::MessageManager::getInstance()->runDispatchLoopUntil (60); } }
+                ev->mouseUp (at (to, true));
+                const auto e2 = p.layerEdit (1); const float wantV = 0.5f + 60.0f / pl.getHeight();
+                const bool ok = e2.pitch.size() == 2 && std::abs (e2.pitch[1].v - wantV) < 0.02f && e2.pitch[1].ms > 60.0f;
+                std::printf ("drag: the dot went from 25 ms, 0.50 to %.0f ms, %.2f (wanted about %.2f) (%s)\n", e2.pitch.size() == 2 ? e2.pitch[1].ms : -1.0f, e2.pitch.size() == 2 ? e2.pitch[1].v : -1.0f, wantV, ok ? "ok" : "FAIL");
+            }
+            else std::printf ("drag: no envelope view found (FAIL)\n");
+            shot ("layer-edit-dragged");
+        }
     }
     for (int i = 0; i < 4; ++i) p.addLayer (sig::wav (sig::Top, "extra " + juce::String (i)));
     ed->resized(); shot ("eight-layers");
