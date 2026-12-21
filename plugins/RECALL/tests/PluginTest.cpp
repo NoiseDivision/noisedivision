@@ -27,7 +27,11 @@ int main()
     }
     {   // your own presets and A/B
         const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("recall-preset-test"); dir.deleteRecursively();
+       #if JUCE_WINDOWS
+        _putenv_s ("RECALL_PRESET_DIR", dir.getFullPathName().toRawUTF8());
+       #else
         setenv ("RECALL_PRESET_DIR", dir.getFullPathName().toRawUTF8(), 1);
+       #endif
         RecallProcessor a; a.applyPreset (20); a.setParam ("age", 137.0f); a.setParam ("send", 1.0f); const bool saved = a.saveUserPreset ("my test");
         RecallProcessor b; const bool loaded = b.loadUserPreset ("MY TEST"); bool same = true;
         for (auto* prm : a.getParameters()) { auto* q = b.getParameters()[prm->getParameterIndex()]; const auto id = dynamic_cast<juce::AudioProcessorParameterWithID*> (prm)->paramID; if (id != "send" && std::abs (prm->getValue() - q->getValue()) > 1.0e-4f) same = false; }
