@@ -30,6 +30,10 @@ const FILES = {
   hazmat:      { win: "HAZMAT-Windows.zip",      mac: "HAZMAT-macOS.pkg" },
   bassyncer:   { win: "BASSYNCER-Windows.zip",   mac: "BASSYNCER-macOS.pkg" },
   azimoth:     { win: "AZIMOTH-Windows.zip",     mac: "AZIMOTH-macOS.pkg" },
+  spotlight:   { win: "SPOTLIGHT-Windows.zip",   mac: "SPOTLIGHT-macOS.pkg" },
+  tarnish:     { win: "TARNISH-Windows.zip",     mac: "TARNISH-macOS.pkg" },
+  quench:      { win: "QUENCH-Windows.zip",      mac: "QUENCH-macOS.pkg" },
+  brunt:       { win: "BRUNT-Windows.zip",       mac: "BRUNT-macOS.pkg" },
   // every plugin in one download
   suite:       { win: "NoiseDivision-Suite-Windows.zip", mac: "NoiseDivision-Suite-macOS.pkg" },
 };

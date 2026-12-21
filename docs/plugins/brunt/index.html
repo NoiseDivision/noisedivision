@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BRUNT: Free Transient shaper you draw VST3 &amp; AU Plugin | Noise Division</title>
+<meta name="description" content="BRUNT, a free transient shaper (VST3, AU and standalone) for Windows and macOS that you draw: it shows one hit, before and after, and a line of dots sets how many dB louder or quieter the sound is at each moment after the hit starts. One line for the whole sound or two for the low end and the top, PUNCH and AIR from HAZMAT, loud or quiet hits only, a clip-safe ceiling and 26 presets.">
+<link rel="canonical" href="https://noisedivision.net/plugins/brunt/">
+<meta name="theme-color" content="#0c0d0f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Noise Division">
+<meta property="og:title" content="BRUNT: Free Transient shaper you draw VST3 &amp; AU Plugin | Noise Division">
+<meta property="og:description" content="BRUNT, a free transient shaper (VST3, AU and standalone) for Windows and macOS that you draw: it shows one hit, before and after, and a line of dots sets how many dB louder or quieter the sound is at each moment after the hit starts. One line for the whole sound or two for the low end and the top, PUNCH and AIR from HAZMAT, loud or quiet hits only, a clip-safe ceiling and 26 presets.">
+<meta property="og:url" content="https://noisedivision.net/plugins/brunt/">
+<meta property="og:image" content="https://noisedivision.net/img/og/brunt.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="BRUNT: Free Transient shaper you draw VST3 &amp; AU Plugin | Noise Division">
+<meta name="twitter:description" content="BRUNT, a free transient shaper (VST3, AU and standalone) for Windows and macOS that you draw: it shows one hit, before and after, and a line of dots sets how many dB louder or quieter the sound is at each moment after the hit starts. One line for the whole sound or two for the low end and the top, PUNCH and AIR from HAZMAT, loud or quiet hits only, a clip-safe ceiling and 26 presets.">
+<meta name="twitter:image" content="https://noisedivision.net/img/og/brunt.jpg">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#111214">
+<link rel="preload" href="../../assets/fonts/chakra-petch-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=56a94483">
+<style>:root { --accent: #ffd23f; --on-accent: #0c0d0f; }</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://noisedivision.net/#org",
+   "name": "Noise Division",
+   "url": "https://noisedivision.net/",
+   "email": "noisedivision@proton.me",
+   "logo": "https://noisedivision.net/img/share.jpg"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "name": "BRUNT",
+   "url": "https://noisedivision.net/plugins/brunt/",
+   "description": "BRUNT, a free transient shaper (VST3, AU and standalone) for Windows and macOS that you draw: it shows one hit, before and after, and a line of dots sets how many dB louder or quieter the sound is at each moment after the hit starts. One line for the whole sound or two for the low end and the top, PUNCH and AIR from HAZMAT, loud or quiet hits only, a clip-safe ceiling and 26 presets.",
+   "applicationCategory": "MultimediaApplication",
+   "applicationSubCategory": "Audio plugin (Transient shaper you draw)",
+   "operatingSystem": "Windows, macOS",
+   "softwareVersion": "1.0.0",
+   "image": "https://noisedivision.net/img/brunt.webp",
+   "author": {
+    "@id": "https://noisedivision.net/#org"
+   },
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+   },
+   "@id": "https://noisedivision.net/plugins/brunt/#app",
+   "downloadUrl": "https://noisedivision.net/plugins/brunt/",
+   "softwareHelp": {
+    "@type": "CreativeWork",
+    "url": "https://noisedivision.net/manuals/BRUNT-User-Manual.pdf"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Noise Division",
+     "item": "https://noisedivision.net/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Plugins",
+     "item": "https://noisedivision.net/#plugins"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "BRUNT",
+     "item": "https://noisedivision.net/plugins/brunt/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body data-page="brunt">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Noise Division home"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><line x1="0" y1="7" x2="9" y2="7" stroke="#777a82" stroke-width="1.6"/><rect x="9" y="1.5" width="16" height="11" fill="none" stroke="#c6c8cc" stroke-width="1.6"/><line x1="9" y1="7" x2="25" y2="7" stroke="#ff3038" stroke-width="1.8"/><line x1="25" y1="7" x2="34" y2="7" stroke="#777a82" stroke-width="1.6"/></svg> NOISE <b>DIVISION</b></a>
+    <nav class="links" aria-label="Main">
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-controls="dd-plugins" data-current>Plugins <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1.5 5 5.5l4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="dd-panel" id="dd-plugins">
+          <a href="../../plugins/spotlight/" style="--c:#ffd9a8"><span class="n">SPOTLIGHT</span><span class="k">One-knob vocal chain</span></a>
+          <a href="../../plugins/tarnish/" style="--c:#62c4a4"><span class="n">TARNISH</span><span class="k">The sound of a medium</span></a>
+          <a href="../../plugins/azimoth/" style="--c:#ffc56b"><span class="n">AZIMOTH</span><span class="k">Spatial reverb</span></a>
+          <a href="../../plugins/merge/" style="--c:#c8ff1f"><span class="n">MERGE</span><span class="k">Drum layering instrument</span></a>
+          <a href="../../plugins/brunt/" style="--c:#ffd23f" aria-current="page"><span class="n">BRUNT</span><span class="k">Transient shaper you draw</span></a>
+          <a href="../../plugins/hazmat/" style="--c:#fff200"><span class="n">HAZMAT</span><span class="k">Drum bus enhancer</span></a>
+          <a href="../../plugins/flashover/" style="--c:#ff6a1a"><span class="n">FLASHOVER</span><span class="k">Harmonic loudness for leads</span></a>
+          <a href="../../plugins/shear/" style="--c:#4aa8ff"><span class="n">SHEAR</span><span class="k">Split distortion</span></a>
+          <a href="../../plugins/alloy/" style="--c:#ff9a3c"><span class="n">ALLOY</span><span class="k">Analog-digital EQ</span></a>
+          <a href="../../plugins/quench/" style="--c:#ff9a3c"><span class="n">QUENCH</span><span class="k">Track compressor that sets itself</span></a>
+          <a href="../../plugins/solid/" style="--c:#e65a48"><span class="n">SOLID</span><span class="k">Bus compressor</span></a>
+          <a href="../../plugins/bassyncer/" style="--c:#3d9bff"><span class="n">BASSYNCER</span><span class="k">Bass layering</span></a>
+          <a href="../../plugins/chainr/" style="--c:#2fd0ff"><span class="n">CHAINR</span><span class="k">Sidechain ducking</span></a>
+          <a href="../../plugins/sauce/" style="--c:#f64438"><span class="n">SAUCE</span><span class="k">Mix balancer</span></a>
+          <a href="../../plugins/spectrakill/" style="--c:#e6dcc8"><span class="n">SPECTRAKILL</span><span class="k">Spectral compressor</span></a>
+          <a href="../../plugins/peakslayer/" style="--c:#ff3038"><span class="n">PEAKSLAYER</span><span class="k">Clipper</span></a>
+          <a href="../../plugins/transplant/" style="--c:#2ee6d6"><span class="n">TRANSPLANT</span><span class="k">Match EQ</span></a>
+          <a href="../../plugins/masterfuse/" style="--c:#ffa648"><span class="n">MASTERFUSE</span><span class="k">One-knob mastering</span></a>
+          <a href="../../plugins/snapline/" style="--c:#46f08f"><span class="n">SNAPLINE</span><span class="k">Loudness limiter</span></a>
+          <a href="../../plugins/vitals/" style="--c:#ff3d8b"><span class="n">VITALS</span><span class="k">Metering suite</span></a>
+          <a class="all" href="../../#plugins">All plugins <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="../../contact/">Contact</a>
+      <a class="hot" href="../../donate/">Donate</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="p-hero xwide" aria-labelledby="p-title">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Home</a></li><li><a href="../../#plugins">Plugins</a></li><li aria-current="page">BRUNT</li></ol></nav>
+      <div class="info">
+        <p class="label kind">Draw the hit you want</p>
+        <h1 id="p-title">BRUNT</h1>
+        
+        <p class="pitch">A transient shaper usually gives you two knobs and asks you to trust them. BRUNT shows you the hit. One drum hit, 300 ms long, sits on the screen, grey before and yellow after, and you draw a line over it: up where it should be louder, down where it should be quieter. More click, less ring, a body that lasts longer. What you draw is what every hit gets.</p>
+        <div class="ctas">
+          <a class="btn primary" href="#" data-download="brunt" data-os="win"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.6 6.6 1.8v5.5H1zM7.4 1.7 15 .6v6.7H7.4zM1 8.1h5.6v5.5L1 12.8zM7.4 8.1H15v6.8l-7.6-1.1z" fill="currentColor"/></svg> Brunt for Windows</a>
+          <a class="btn mac" href="#" data-download="brunt" data-os="mac"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M11.6 8.5c0-2 1.6-2.9 1.7-3-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7s-1.6-.7-2.6-.7C3.4 4 2.1 4.8 1.4 6c-1.5 2.6-.4 6.4 1.1 8.5.7 1 1.5 2.2 2.6 2.1 1-.1 1.4-.7 2.7-.7s1.6.7 2.7.6c1.1 0 1.8-1 2.5-2.1.8-1.2 1.1-2.3 1.1-2.4 0 0-2.5-.9-2.5-3.5zM9.6 2.5c.6-.7 1-1.6.9-2.5-.8 0-1.8.5-2.4 1.2-.5.6-1 1.6-.9 2.5.9.1 1.8-.5 2.4-1.2z" fill="currentColor"/></svg> Brunt for <span class="kc">macOS</span></a>
+        </div>
+        <p class="dl-note" data-note="brunt">Free · Windows: .zip with the VST3 and the app · macOS: installer with AU, VST3 and the app, for Apple Silicon and Intel</p>
+        <a class="manual-link" href="../../manuals/BRUNT-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> User manual (PDF)</a>
+        <a class="suite-link" href="../../#suite">Want them all? Get the full suite of 20 <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="shot"><img src="../../img/brunt.webp" alt="BRUNT: a flat, light interface with black buttons and a yellow accent. A black screen shows one kick drum hit, 300 ms long, in grey before and yellow after, with two lines of dots drawn over it: an amber line for the low end and a blue line for the top. Above it FROZEN and LIVE, arrows through the kept hits, AVERAGE and RELEARN, the views FULL, LOW and HIGH and the SPLIT button. On the right the PUNCH and AIR knobs. Below: HITS all, loud or quiet, CLIP-SAFE off, soft or hard, the starting shapes SNAP, SOFTEN and LONGER, and MORE" width="1760" height="880" fetchpriority="high"></figure>
+    </div>
+  </section>
+
+  <nav class="toc" aria-label="On this page">
+    <div class="wrap">
+      <a href="#overview">Overview</a>
+      <a href="#screens">Screens</a>
+      <a href="#how">How it works</a>
+      <a href="#start">Quick start</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#controls">Controls</a>
+      <a href="#modes">Styles</a>
+      <a href="#presets">Presets</a>
+      <a href="#tips">Tips</a>
+      <a href="#install">Install</a>
+      <a href="#help">Help</a>
+    </div>
+  </nav>
+
+
+  <section class="sec" id="overview" aria-labelledby="ov-title">
+    <div class="wrap">
+      <p class="label">Overview</p>
+      <h2 id="ov-title">What it does</h2>
+      <div class="two">
+        <div class="prose">
+            <p>BRUNT finds the hits in a track and keeps the last 48. One of them, or their average, is shown on the screen, 300 ms from the moment it starts. Over it lies a line of dots. The line says how many dB louder or quieter the sound is at each moment after a hit begins: drag a dot up and that part of every hit gets louder, down and it gets quieter. Double-click the line to add a dot, a dot to remove it. The picture is redrawn through your line as you move it, so you see the result before you hear it.</p>
+            <p>It starts with <b>one line</b> for the whole sound, which is plain transient shaping with nothing else in the path. Press <b>SPLIT</b> and there are <b>two</b>: one for the low end and one for the top, so a kick's click and its thump can go different ways. The sound is never cut into bands for this. The two lines are the gains of a low shelf and a high shelf that move with what you drew, like an equaliser that follows the hit, so with nothing drawn the output is the input, exactly.</p>
+        </div>
+        <div style="display:grid;gap:28px;align-content:start">
+          <ul class="features">
+            <li><span><b>Draw the shape</b>: a line of up to 8 dots over 300 ms, ±16 dB, on a picture of your own hit, before and after</span></li>
+            <li><span><b>One line or two</b>: the whole sound, or the low end and the top on their own lines, meeting anywhere from 60 Hz to 1 kHz</span></li>
+            <li><span><b>No crossover</b>: two lines are moving shelves, so nothing drawn means nothing changed, sample for sample</span></li>
+            <li><span><b>FROZEN or LIVE</b>: work on one hit, step through the last 48, or see their AVERAGE</span></li>
+            <li><span><b>ALL, LOUD or QUIET</b>: shape every hit, only the main hits, or only the ghost notes</span></li>
+            <li><span><b>PUNCH and AIR</b> from HAZMAT: a fatter, longer low end and a top-end lift that favours dull hits</span></li>
+            <li><span><b>CLIP-SAFE</b>: SOFT or HARD holds the peaks under the CEILING, so added attack doesn't raise the peak level</span></li>
+            <li><span><b>Hits found in</b> the whole sound, the lows, the highs or a sidechain; MATCH, DELTA, A / B, undo, light and dark, 26 presets</span></li>
+          </ul>
+          <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Kicks that need more click or more thump</span><span class="chip">Snares with too much ring</span><span class="chip">Drum loops that should hit harder or sit further back</span><span class="chip">Ghost notes that get lost</span><span class="chip">Bass and plucks that need a tighter front</span><span class="chip">Acoustic guitar with too much pick</span></div></div>
+        </div>
+      </div>
+      <dl class="specs">
+        <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
+        <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
+        <div><dt>Latency</dt><dd>2 ms with AHEAD on (the default), reported to your DAW. Zero with AHEAD off</dd></div>
+        <div><dt>Version · Price</dt><dd>1.0.0 · Free</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec" id="screens" aria-labelledby="gl-title">
+    <div class="wrap">
+      <p class="label">Screens</p>
+      <h2 id="gl-title">Every view</h2>
+      <p class="lead">What BRUNT looks like as you switch it around. Use the arrows to flip through, click a picture to see it full size.</p>
+      <div class="flip" aria-roledescription="carousel" aria-label="BRUNT screens">
+        <div class="flip-stage">
+          <figure class="gal-item on"><a href="../../img/gallery/brunt-one-line.webp" aria-label="SPLIT OFF: full size"><img src="../../img/gallery/brunt-one-line.webp" alt="BRUNT: SPLIT OFF. One white line shapes the whole sound. This is how BRUNT starts." width="1600" height="800" loading="eager" decoding="async"></a>
+            <figcaption><h3>SPLIT OFF</h3><p>One white line shapes the whole sound. This is how BRUNT starts.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/brunt-two-lines.webp" aria-label="SPLIT on: full size"><img src="../../img/gallery/brunt-two-lines.webp" alt="BRUNT: SPLIT on. Two lines: amber for the low end, blue for the top. Here the click is raised and the body held up longer." width="1600" height="800" loading="lazy" decoding="async"></a>
+            <figcaption><h3>SPLIT on</h3><p>Two lines: amber for the low end, blue for the top. Here the click is raised and the body held up longer.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/brunt-low.webp" aria-label="LOW: full size"><img src="../../img/gallery/brunt-low.webp" alt="BRUNT: LOW. Only the low end of the hit, before and after, with its line in white." width="1600" height="800" loading="lazy" decoding="async"></a>
+            <figcaption><h3>LOW</h3><p>Only the low end of the hit, before and after, with its line in white.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/brunt-high.webp" aria-label="HIGH: full size"><img src="../../img/gallery/brunt-high.webp" alt="BRUNT: HIGH. Only the top of the hit, with its line in white." width="1600" height="800" loading="lazy" decoding="async"></a>
+            <figcaption><h3>HIGH</h3><p>Only the top of the hit, with its line in white.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/brunt-more.webp" aria-label="MORE: full size"><img src="../../img/gallery/brunt-more.webp" alt="BRUNT: MORE. How easily a hit is found and where, the split frequency, mix, output and ceiling, and four ways to listen in. Here with AVERAGE, the average of the kept hits." width="1600" height="1073" loading="lazy" decoding="async"></a>
+            <figcaption><h3>MORE</h3><p>How easily a hit is found and where, the split frequency, mix, output and ceiling, and four ways to listen in. Here with AVERAGE, the average of the kept hits.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/brunt-dark.webp" aria-label="Dark: full size"><img src="../../img/gallery/brunt-dark.webp" alt="BRUNT: Dark. The same window in the dark look. The switch is in the top row." width="1600" height="1073" loading="lazy" decoding="async"></a>
+            <figcaption><h3>Dark</h3><p>The same window in the dark look. The switch is in the top row.</p></figcaption></figure>
+        </div>
+        <div class="flip-ui">
+          <button type="button" class="flip-prev" aria-label="Previous screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <span class="flip-count" aria-live="polite"><b>1</b> / 6</span>
+          <button type="button" class="flip-next" aria-label="Next screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+          <span class="flip-dots"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <p class="label">Under the hood</p>
+      <h2 id="how-title">How it works</h2>
+      <p class="lead">What happens to the sound, in this order.</p>
+      <ol class="chain">
+        <li><h3>Find the hits</h3><p>A rise in level counts as a hit, by SENSE, in the whole sound, one band or the sidechain. HITS decides which of them are shaped.</p></li>
+        <li><h3>Look ahead</h3><p>With AHEAD on, the sound is delayed 2 ms so the line is in place when the hit arrives.</p></li>
+        <li><h3>Shape</h3><p>From the moment a hit starts, the line sets the gain. One line: a gain on everything. Two lines: a low shelf and a high shelf whose gains follow the lines.</p></li>
+        <li><h3>PUNCH and AIR</h3><p>PUNCH holds the low end up and saturates it; AIR lifts the top of dull hits and tails.</p></li>
+        <li><h3>Out</h3><p>MIX, OUTPUT and MATCH, then CLIP-SAFE holds the peaks under the CEILING.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="start" aria-labelledby="qs-title">
+    <div class="wrap">
+      <p class="label">Quick start</p>
+      <h2 id="qs-title">Up and running</h2>
+      <ol class="steps">
+          <li><span>Put BRUNT on a drum track or a loop and play it. The screen fills with a hit.</span></li>
+          <li><span>Press <b>SNAP</b>, <b>SOFTEN</b> or <b>LONGER</b> for a starting shape, or pick a preset.</span></li>
+          <li><span>Drag the dots. Up is louder, down is quieter, left to right is time after the hit starts. Double-click the line for a new dot.</span></li>
+          <li><span>Want the click and the body to go different ways? Press <b>SPLIT</b> for two lines.</span></li>
+          <li><span>Add <b>PUNCH</b> for a fatter low end and <b>AIR</b> for top. Press <b>DELTA</b> to hear only what BRUNT changes.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="workflow" aria-labelledby="wf-title">
+    <div class="wrap">
+      <p class="label">Workflow</p>
+      <h2 id="wf-title">From a starting shape to your own</h2>
+      <p class="lead">Five things people do with it.</p>
+      <ol class="steps">
+          <li><span><b>More attack</b>: SNAP, then raise the first dots for more and move the third to the right for a longer front.</span></li>
+          <li><span><b>Less ring on a snare</b>: leave the front alone and pull the line down from about 70 ms on. The preset SNARE, LESS RING does this with two lines.</span></li>
+          <li><span><b>A kick with more click and a longer body</b>: SPLIT on, the blue line up for the first 10 ms, the amber line up from 30 ms. Then PUNCH.</span></li>
+          <li><span><b>Only the ghost notes</b>: set HITS to QUIET and raise the line. The main hits are left alone.</span></li>
+          <li><span><b>Check what counts as a hit</b>: open MORE and press THE HITS. You hear only the first 40 ms of each hit BRUNT found. Turn SENSE until it is the hits you mean.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="controls" aria-labelledby="ct-title">
+    <div class="wrap">
+      <p class="label">Reference</p>
+      <h2 id="ct-title">Every control</h2>
+      <div class="ctls">
+          <div class="ctl-group"><h3>The hit</h3>
+            <div class="ctl"><span class="n">The line</span><span class="r">up to 8 dots · −16 – +16 dB · 0 – 300 ms</span><p class="d">How many dB louder or quieter the sound is at each moment after a hit starts. Drag a dot; double-click the line to add one, a dot to remove it. With SPLIT on there are two: amber for the low end, blue for the top (white in the LOW and HIGH views).</p></div>
+            <div class="ctl"><span class="n">FROZEN · LIVE</span><span class="r"></span><p class="d">FROZEN holds one hit so you can work on it; it is redrawn through the lines and knobs whenever you change them. LIVE shows each new hit as it is played.</p></div>
+            <div class="ctl"><span class="n">< · > · AVERAGE · RELEARN</span><span class="r">the last 48 hits</span><p class="d">Step through the kept hits, show their average, or forget them and collect again.</p></div>
+            <div class="ctl"><span class="n">FULL · LOW · HIGH</span><span class="r"></span><p class="d">FULL: the whole sound with both lines. LOW and HIGH: one band's picture with its own line. The sound itself is not split; these views take one band out of it for the picture.</p></div>
+            <div class="ctl"><span class="n">SPLIT</span><span class="r">Off / On · default Off</span><p class="d">One line, or two. See the table above.</p></div>
+            <div class="ctl"><span class="n">PUNCH</span><span class="r">0 – 100% · default 0%</span><p class="d">From HAZMAT: holds the low end of each hit up and saturates it, for a fatter, longer thump. With SPLIT off it works on the whole sound. Double-click for 0.</p></div>
+            <div class="ctl"><span class="n">AIR</span><span class="r">0 – 100% · default 0%</span><p class="d">From HAZMAT: a top-end lift that gives the most to dull hits and quiet tails and the least to peaks that are already bright. Double-click for 0.</p></div>
+          </div>
+          <div class="ctl-group"><h3>The strip</h3>
+            <div class="ctl"><span class="n">HITS</span><span class="r">ALL · LOUD · QUIET · default ALL</span><p class="d">ALL: every hit is shaped. LOUD: only hits within 8 dB of the loudest of the last seconds; ghost notes are left alone. QUIET: only the quiet hits.</p></div>
+            <div class="ctl"><span class="n">CLIP-SAFE</span><span class="r">OFF · SOFT · HARD · default SOFT</span><p class="d">OFF: nothing guards the peaks, so added attack can go over 0 dBFS. SOFT: peaks are rounded off under the CEILING. HARD: peaks are cut flat at the CEILING.</p></div>
+            <div class="ctl"><span class="n">SNAP · SOFTEN · LONGER</span><span class="r"></span><p class="d">Starting shapes: a sharper front, a softer front further back, or more body after the front. Then drag the dots.</p></div>
+            <div class="ctl"><span class="n">DELTA</span><span class="r"></span><p class="d">Hear only what BRUNT adds or takes away. Never saved.</p></div>
+          </div>
+          <div class="ctl-group"><h3>MORE</h3>
+            <div class="ctl"><span class="n">SENSE</span><span class="r">0 – 100% · default 60%</span><p class="d">How easily a rise in level counts as a hit. Higher finds softer hits; too high and it triggers on sustain. Check it with THE HITS.</p></div>
+            <div class="ctl"><span class="n">IN</span><span class="r">ALL · LOW · HIGH · SIDECHAIN · default ALL</span><p class="d">Where BRUNT looks for hits: the whole sound, the low band only (kicks, not hats), the high band only, or the sidechain input, so another track's hits shape this one.</p></div>
+            <div class="ctl"><span class="n">AHEAD</span><span class="r">On / Off · default On</span><p class="d">On: BRUNT looks 2 ms ahead so the line is in place when the hit arrives, and the track is 2 ms late. Off: no latency, for playing live; the very front of each hit is then shaped a moment late.</p></div>
+            <div class="ctl"><span class="n">AT</span><span class="r">60 Hz – 1 kHz · default 180 Hz</span><p class="d">Where the low line and the high line meet. Only used with SPLIT on.</p></div>
+            <div class="ctl"><span class="n">MIX</span><span class="r">0 – 100% · default 100%</span><p class="d">Blends the unshaped sound back in.</p></div>
+            <div class="ctl"><span class="n">OUTPUT</span><span class="r">−12 – +12 dB · default 0 dB</span><p class="d">Level after shaping, before CLIP-SAFE.</p></div>
+            <div class="ctl"><span class="n">CEILING</span><span class="r">−12 – 0 dB · default −0.3 dB</span><p class="d">The level CLIP-SAFE holds the peaks under.</p></div>
+            <div class="ctl"><span class="n">MATCH</span><span class="r">On / Off · default Off</span><p class="d">Keeps the result as loud as the unshaped sound, so you judge the shape and not the volume. It needs a few seconds of sound to settle.</p></div>
+            <div class="ctl"><span class="n">HEAR ONLY</span><span class="r">THE HITS · THE TAILS · LOW BAND · HIGH BAND</span><p class="d">THE HITS: the first 40 ms of each hit. THE TAILS: what comes after. LOW BAND and HIGH BAND: one band, shaped. Never saved.</p></div>
+          </div>
+      </div>
+      <p class="note">Every plugin window scales from 60% to 200%: drag the bottom-right corner. Double-click a knob to return it to its default.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="modes" aria-labelledby="md-title">
+    <div class="wrap">
+      <p class="label">Styles</p>
+      <h2 id="md-title">One line or two</h2>
+      <p class="lead">SPLIT is the button at the top right. Both ways leave the sound exactly as it came in when nothing is drawn.</p>
+      <div class="modes">
+        <article class="mode"><h3>OFF (the default)</h3><p class=s>Good for: Plain transient shaping: more or less attack, more or less tail</p><p>One line for the whole sound, as a gain on everything. Nothing else is in the path. The click and the thump of a hit cannot go different ways, and PUNCH works on the whole sound, so it thickens the top as well and is a much stronger effect.</p></article>
+        <article class="mode"><h3>On</h3><p class=s>Good for: Kicks, snares and loops where the front and the body need different treatment</p><p>Two lines: the low end and the top. They are the gains of a low shelf and a high shelf at the AT frequency, and they blend into each other over about an octave either side of it. Equal lines are a plain level change. A high line at +12 dB brings about 0.1 dB at 60 Hz with AT at 180 Hz.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="presets" aria-labelledby="pr-title">
+    <div class="wrap">
+      <p class="label">Presets</p>
+      <h2 id="pr-title">5 factory presets</h2>
+      <ul class="presets">
+        <li><span class="n">ONE LINE</span><span class="d">MORE ATTACK · A LOT MORE ATTACK · SOFTER ATTACK · PUSHED FURTHER BACK · LONGER BODY · SHORTER AND TIGHTER · MORE ATTACK, LESS TAIL · ROUNDER: LESS ATTACK, MORE BODY · MORE ROOM · CUT THE TAIL OFF · GHOST NOTES UP, MAIN HITS LEFT ALONE · LOUD HITS ONLY, MORE SNAP · BRIGHTER HITS (ATTACK AND AIR)</span></li>
+        <li><span class="n">KICK</span><span class="d">KICK, MORE CLICK, LONGER BODY · KICK, SHORT AND TIGHT · KICK, ALL THUMP</span></li>
+        <li><span class="n">SNARE</span><span class="d">SNARE, MORE CRACK · SNARE, LESS RING · GHOST NOTES UP</span></li>
+        <li><span class="n">LOOPS</span><span class="d">DRUM LOOP, PUNCHIER · DRUM LOOP, LESS ROOM · DRUM LOOP, SOFTER, FURTHER BACK</span></li>
+        <li><span class="n">OTHER</span><span class="d">BASS, TIGHTER NOTES · ACOUSTIC GUITAR, LESS PICK · PLUCK, SNAPPIER</span></li>
+      </ul>
+      <p class="note">26 presets: 14 with one line (SPLIT off) and 12 with two. Loading one sets SPLIT for you. Your own presets appear under YOURS.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="tips" aria-labelledby="tp-title">
+    <div class="wrap">
+      <p class="label">Tips</p>
+      <h2 id="tp-title">Getting the most out of it</h2>
+      <ul class="tips">
+        <li>FROZEN with AVERAGE shows what the line does to a typical hit, not to one odd one.</li>
+        <li>Added attack raises peaks. Leave CLIP-SAFE on SOFT, or turn MATCH on to compare at the same loudness.</li>
+        <li>On a full loop, set IN to LOW so only the kick triggers, or to HIGH for the snare and hats.</li>
+        <li>With SPLIT off, PUNCH is a strong effect on the whole sound. For a fatter low end only, switch SPLIT on.</li>
+        <li>Playing live through it? Turn AHEAD off for zero latency.</li>
+        <li>The frozen picture shows one hit on its own. In the track, PUNCH also remembers the hits before it, so trust your ears for PUNCH.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="install" aria-labelledby="in-title">
+    <div class="wrap">
+      <p class="label">Install</p>
+      <h2 id="in-title">Up and running in a minute</h2>
+      <div class="os-cols">
+        <div class="os-col">
+          <h3 class="os-title">Windows</h3>
+          <ol class="steps">
+            <li><h3>Unzip</h3><p>Open the downloaded <code>.zip</code>. Inside is the plugin (<code>.vst3</code>) and a standalone app.</p></li>
+            <li><h3>Copy the .vst3</h3><p>Move the <code>.vst3</code> to <code>C:\Program Files\Common Files\VST3</code>. Every Windows DAW looks there.</p></li>
+            <li><h3>Rescan</h3><p>Let your DAW scan for new plugins. The plugin shows up under <b>Noise Division</b>.</p></li>
+          </ol>
+          <p class="reqs">Windows 10 or 11, 64-bit. VST3 host or the standalone app.</p>
+        </div>
+        <div class="os-col">
+          <h3 class="os-title"><span class="kc">macOS</span></h3>
+          <ol class="steps">
+            <li><h3>Open the installer</h3><p>Double-click the <code>.pkg</code>. It installs the Audio Unit, the VST3 and the standalone app.</p></li>
+            <li><h3>If macOS blocks it</h3><p>Open System Settings, Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. This shows once, because the installers aren't from the App Store.</p></li>
+            <li><h3>Open your DAW</h3><p>Logic and GarageBand find the AU on their next start. Ableton Live, FL Studio, Reaper, Bitwig and Studio One use the VST3.</p></li>
+          </ol>
+          <p class="reqs">macOS 10.13 or newer, Apple Silicon or Intel. AU or VST3 host, or the standalone app.</p>
+        </div>
+      </div>
+      <div class="manual-box">
+        <div class="ico" aria-hidden="true">PDF</div>
+        <div><h3>BRUNT user manual</h3><p>Installation, every control, modes, presets, tips and troubleshooting in one PDF to keep next to your DAW.</p></div>
+        <a class="btn ghost" href="../../manuals/BRUNT-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> Download PDF</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="help" aria-labelledby="hp-title">
+    <div class="wrap">
+      <p class="label">Help</p>
+      <h2 id="hp-title">Troubleshooting</h2>
+      <div class="faq">
+      <details><summary>The screen stays empty</summary><p>No hit has been found yet. Play the track, and raise SENSE under MORE if the hits are soft.</p></details>
+      <details><summary>It triggers on sustained notes</summary><p>SENSE is too high. Lower it and check with THE HITS.</p></details>
+      <details><summary>Only some hits change</summary><p>HITS is on LOUD or QUIET. Set it to ALL.</p></details>
+      <details><summary>The picture doesn't move when I play</summary><p>FROZEN is on: it holds one hit to work on. Press LIVE.</p></details>
+      <details><summary>LOW and HIGH do nothing</summary><p>They are views of the two lines. Press SPLIT first.</p></details>
+      <details><summary>The plugin doesn't show up</summary><p>Check the <code>.vst3</code> is in <code>C:\Program Files\Common Files\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW.</p></details>
+      <details><summary>No name, maker or category in FL Studio</summary><p>Rescan with <b>Verify plugins</b> ticked in the plugin manager.</p></details>
+      <details><summary>macOS says the installer can't be opened</summary><p>System Settings, Privacy &amp; Security, <b>Open Anyway</b>. The installers aren't signed with an Apple developer certificate yet.</p></details>
+      <details><summary>Windows SmartScreen warns about the app</summary><p>Click <b>More info</b>, then <b>Run anyway</b>. This only concerns the standalone app.</p></details>
+      <details><summary>The window is too big or too small</summary><p>Drag the bottom-right corner. Every plugin scales from 60% to 200% and remembers the size.</p></details>
+      <details><summary>Something else is wrong</summary><p>E-mail <a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a> with the plugin name, version, your DAW and your operating system.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec others" aria-labelledby="ot-title">
+    <div class="wrap">
+      <p class="label">More from Noise Division</p>
+      <h2 id="ot-title">The rest of the arsenal</h2>
+      <div class="cards">
+        <article class="card" style="--c:#ffd9a8">
+          <div class="stage"><img src="../../img/spotlight.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Put the voice in the light</p>
+            <h3><a href="../../plugins/spotlight/">SPOTLIGHT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#62c4a4">
+          <div class="stage"><img src="../../img/tarnish.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Give it a past</p>
+            <h3><a href="../../plugins/tarnish/">TARNISH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffc56b">
+          <div class="stage"><img src="../../img/azimoth.webp" alt="" width="2200" height="1409" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Every track in one room</p>
+            <h3><a href="../../plugins/azimoth/">AZIMOTH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#c8ff1f">
+          <div class="stage"><img src="../../img/merge.webp" alt="" width="2200" height="1513" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Layer fusion lab</p>
+            <h3><a href="../../plugins/merge/">MERGE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#fff200">
+          <div class="stage"><img src="../../img/hazmat.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Handle your drums with care</p>
+            <h3><a href="../../plugins/hazmat/">HAZMAT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff6a1a">
+          <div class="stage"><img src="../../img/flashover.webp" alt="" width="1840" height="1240" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Harmonic loudness</p>
+            <h3><a href="../../plugins/flashover/">FLASHOVER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#4aa8ff">
+          <div class="stage"><img src="../../img/shear.webp" alt="" width="2000" height="1433" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Split distortion</p>
+            <h3><a href="../../plugins/shear/">SHEAR</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff9a3c">
+          <div class="stage"><img src="../../img/alloy.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Old iron, new tricks</p>
+            <h3><a href="../../plugins/alloy/">ALLOY</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff9a3c">
+          <div class="stage"><img src="../../img/quench.webp" alt="" width="2000" height="880" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Pick the job, turn one knob</p>
+            <h3><a href="../../plugins/quench/">QUENCH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e65a48">
+          <div class="stage"><img src="../../img/solid.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The glue, made smarter</p>
+            <h3><a href="../../plugins/solid/">SOLID</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#3d9bff">
+          <div class="stage"><img src="../../img/bassyncer.webp" alt="" width="2560" height="1600" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Basses as one</p>
+            <h3><a href="../../plugins/bassyncer/">BASSYNCER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2fd0ff">
+          <div class="stage"><img src="../../img/chainr.webp" alt="" width="2200" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Precision sidechain</p>
+            <h3><a href="../../plugins/chainr/">CHAINR</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#f64438">
+          <div class="stage"><img src="../../img/sauce.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Mix balancer</p>
+            <h3><a href="../../plugins/sauce/">SAUCE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e6dcc8">
+          <div class="stage"><img src="../../img/spectrakill.webp" alt="" width="2080" height="1400" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Spectral compressor</p>
+            <h3><a href="../../plugins/spectrakill/">SPECTRAKILL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3038">
+          <div class="stage"><img src="../../img/peakslayer.webp" alt="" width="2000" height="1320" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clipper</p>
+            <h3><a href="../../plugins/peakslayer/">PEAKSLAYER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2ee6d6">
+          <div class="stage"><img src="../../img/transplant.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Section-aware match EQ</p>
+            <h3><a href="../../plugins/transplant/">TRANSPLANT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffa648">
+          <div class="stage"><img src="../../img/masterfuse.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">One-knob mastering</p>
+            <h3><a href="../../plugins/masterfuse/">MASTERFUSE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#46f08f">
+          <div class="stage"><img src="../../img/snapline.webp" alt="" width="2780" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clean loudness</p>
+            <h3><a href="../../plugins/snapline/">SNAPLINE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3d8b">
+          <div class="stage"><img src="../../img/vitals.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The vital signs of your mix</p>
+            <h3><a href="../../plugins/vitals/">VITALS</a></h3>
+            
+            
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="donate slim" aria-labelledby="do-title">
+    <div class="wrap">
+      <div class="txt">
+        <p class="label" style="color:var(--orange)">Support</p>
+        <h2 id="do-title">Keep the plugins free</h2>
+        <p>Everything here is free and stays free. If a plugin made it into your tracks and you want to say thanks, a donation pays for the time that goes into new plugins and updates.</p>
+      </div>
+      <div>
+        <div class="donate-options">
+          <a class="donate-option beer" href="#" data-donate="bmc"><span><strong>Buy me a beer <span class="emoji" aria-hidden="true">🍺</span></strong><span>On Buy Me a Coffee: one beer, a round, or monthly</span></span><span class="go">Cheers →</span></a>
+          <a class="donate-option paypal" href="#" data-donate="paypal"><span><strong>PayPal</strong><span>Send any amount directly</span></span><span class="go">Donate →</span></a>
+        </div>
+        <p class="donate-msg" id="donate-msg" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="about">
+      <a class="brand" href="../../">NOISE <b>DIVISION</b></a>
+      <p>Free VST3 and AU plugins for Windows and macOS. Free to use in commercial and personal music.</p>
+      <p>© 2026 Noise Division</p>
+    </div>
+    <div>
+      <h2>Plugins</h2>
+      <ul>
+        <li><a href="../../plugins/spotlight/">SPOTLIGHT</a></li>
+        <li><a href="../../plugins/tarnish/">TARNISH</a></li>
+        <li><a href="../../plugins/azimoth/">AZIMOTH</a></li>
+        <li><a href="../../plugins/merge/">MERGE</a></li>
+        <li><a href="../../plugins/brunt/">BRUNT</a></li>
+        <li><a href="../../plugins/hazmat/">HAZMAT</a></li>
+        <li><a href="../../plugins/flashover/">FLASHOVER</a></li>
+        <li><a href="../../plugins/shear/">SHEAR</a></li>
+        <li><a href="../../plugins/alloy/">ALLOY</a></li>
+        <li><a href="../../plugins/quench/">QUENCH</a></li>
+        <li><a href="../../plugins/solid/">SOLID</a></li>
+        <li><a href="../../plugins/bassyncer/">BASSYNCER</a></li>
+        <li><a href="../../plugins/chainr/">CHAINR</a></li>
+        <li><a href="../../plugins/sauce/">SAUCE</a></li>
+        <li><a href="../../plugins/spectrakill/">SPECTRAKILL</a></li>
+        <li><a href="../../plugins/peakslayer/">PEAKSLAYER</a></li>
+        <li><a href="../../plugins/transplant/">TRANSPLANT</a></li>
+        <li><a href="../../plugins/masterfuse/">MASTERFUSE</a></li>
+        <li><a href="../../plugins/snapline/">SNAPLINE</a></li>
+        <li><a href="../../plugins/vitals/">VITALS</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Noise Division</h2>
+      <ul>
+        <li><a href="../../contact/">Contact</a></li>
+        <li><a href="../../donate/">Donate</a></li>
+        <li><a href="../../legacy/">Legacy plugins</a></li>
+        <li><a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+<script src="../../assets/site.js?v=dc0385a4" defer></script>
+</body>
+</html>

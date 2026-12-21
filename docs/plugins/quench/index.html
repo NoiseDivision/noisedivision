@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QUENCH: Free Track compressor that sets itself VST3 &amp; AU Plugin | Noise Division</title>
+<meta name="description" content="QUENCH, a free track compressor (VST3, AU and standalone) for Windows and macOS that sets itself: five jobs (LEVEL, PUNCH, TAME, UP FRONT, GLUE), one AMOUNT knob and three characters, with the threshold, ratio, attack, release and make-up worked out from your track. Under MORE: every setting by hand, look-ahead, range, hold, a sidechain filter, external sidechain, oversampling and a beat trigger.">
+<link rel="canonical" href="https://noisedivision.net/plugins/quench/">
+<meta name="theme-color" content="#0c0d0f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Noise Division">
+<meta property="og:title" content="QUENCH: Free Track compressor that sets itself VST3 &amp; AU Plugin | Noise Division">
+<meta property="og:description" content="QUENCH, a free track compressor (VST3, AU and standalone) for Windows and macOS that sets itself: five jobs (LEVEL, PUNCH, TAME, UP FRONT, GLUE), one AMOUNT knob and three characters, with the threshold, ratio, attack, release and make-up worked out from your track. Under MORE: every setting by hand, look-ahead, range, hold, a sidechain filter, external sidechain, oversampling and a beat trigger.">
+<meta property="og:url" content="https://noisedivision.net/plugins/quench/">
+<meta property="og:image" content="https://noisedivision.net/img/og/quench.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="QUENCH: Free Track compressor that sets itself VST3 &amp; AU Plugin | Noise Division">
+<meta name="twitter:description" content="QUENCH, a free track compressor (VST3, AU and standalone) for Windows and macOS that sets itself: five jobs (LEVEL, PUNCH, TAME, UP FRONT, GLUE), one AMOUNT knob and three characters, with the threshold, ratio, attack, release and make-up worked out from your track. Under MORE: every setting by hand, look-ahead, range, hold, a sidechain filter, external sidechain, oversampling and a beat trigger.">
+<meta name="twitter:image" content="https://noisedivision.net/img/og/quench.jpg">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#111214">
+<link rel="preload" href="../../assets/fonts/chakra-petch-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=56a94483">
+<style>:root { --accent: #ff9a3c; --on-accent: #0c0d0f; }</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://noisedivision.net/#org",
+   "name": "Noise Division",
+   "url": "https://noisedivision.net/",
+   "email": "noisedivision@proton.me",
+   "logo": "https://noisedivision.net/img/share.jpg"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "name": "QUENCH",
+   "url": "https://noisedivision.net/plugins/quench/",
+   "description": "QUENCH, a free track compressor (VST3, AU and standalone) for Windows and macOS that sets itself: five jobs (LEVEL, PUNCH, TAME, UP FRONT, GLUE), one AMOUNT knob and three characters, with the threshold, ratio, attack, release and make-up worked out from your track. Under MORE: every setting by hand, look-ahead, range, hold, a sidechain filter, external sidechain, oversampling and a beat trigger.",
+   "applicationCategory": "MultimediaApplication",
+   "applicationSubCategory": "Audio plugin (Track compressor that sets itself)",
+   "operatingSystem": "Windows, macOS",
+   "softwareVersion": "1.0.0",
+   "image": "https://noisedivision.net/img/quench.webp",
+   "author": {
+    "@id": "https://noisedivision.net/#org"
+   },
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+   },
+   "@id": "https://noisedivision.net/plugins/quench/#app",
+   "downloadUrl": "https://noisedivision.net/plugins/quench/",
+   "softwareHelp": {
+    "@type": "CreativeWork",
+    "url": "https://noisedivision.net/manuals/QUENCH-User-Manual.pdf"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Noise Division",
+     "item": "https://noisedivision.net/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Plugins",
+     "item": "https://noisedivision.net/#plugins"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "QUENCH",
+     "item": "https://noisedivision.net/plugins/quench/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body data-page="quench">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Noise Division home"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><line x1="0" y1="7" x2="9" y2="7" stroke="#777a82" stroke-width="1.6"/><rect x="9" y="1.5" width="16" height="11" fill="none" stroke="#c6c8cc" stroke-width="1.6"/><line x1="9" y1="7" x2="25" y2="7" stroke="#ff3038" stroke-width="1.8"/><line x1="25" y1="7" x2="34" y2="7" stroke="#777a82" stroke-width="1.6"/></svg> NOISE <b>DIVISION</b></a>
+    <nav class="links" aria-label="Main">
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-controls="dd-plugins" data-current>Plugins <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1.5 5 5.5l4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="dd-panel" id="dd-plugins">
+          <a href="../../plugins/spotlight/" style="--c:#ffd9a8"><span class="n">SPOTLIGHT</span><span class="k">One-knob vocal chain</span></a>
+          <a href="../../plugins/tarnish/" style="--c:#62c4a4"><span class="n">TARNISH</span><span class="k">The sound of a medium</span></a>
+          <a href="../../plugins/azimoth/" style="--c:#ffc56b"><span class="n">AZIMOTH</span><span class="k">Spatial reverb</span></a>
+          <a href="../../plugins/merge/" style="--c:#c8ff1f"><span class="n">MERGE</span><span class="k">Drum layering instrument</span></a>
+          <a href="../../plugins/brunt/" style="--c:#ffd23f"><span class="n">BRUNT</span><span class="k">Transient shaper you draw</span></a>
+          <a href="../../plugins/hazmat/" style="--c:#fff200"><span class="n">HAZMAT</span><span class="k">Drum bus enhancer</span></a>
+          <a href="../../plugins/flashover/" style="--c:#ff6a1a"><span class="n">FLASHOVER</span><span class="k">Harmonic loudness for leads</span></a>
+          <a href="../../plugins/shear/" style="--c:#4aa8ff"><span class="n">SHEAR</span><span class="k">Split distortion</span></a>
+          <a href="../../plugins/alloy/" style="--c:#ff9a3c"><span class="n">ALLOY</span><span class="k">Analog-digital EQ</span></a>
+          <a href="../../plugins/quench/" style="--c:#ff9a3c" aria-current="page"><span class="n">QUENCH</span><span class="k">Track compressor that sets itself</span></a>
+          <a href="../../plugins/solid/" style="--c:#e65a48"><span class="n">SOLID</span><span class="k">Bus compressor</span></a>
+          <a href="../../plugins/bassyncer/" style="--c:#3d9bff"><span class="n">BASSYNCER</span><span class="k">Bass layering</span></a>
+          <a href="../../plugins/chainr/" style="--c:#2fd0ff"><span class="n">CHAINR</span><span class="k">Sidechain ducking</span></a>
+          <a href="../../plugins/sauce/" style="--c:#f64438"><span class="n">SAUCE</span><span class="k">Mix balancer</span></a>
+          <a href="../../plugins/spectrakill/" style="--c:#e6dcc8"><span class="n">SPECTRAKILL</span><span class="k">Spectral compressor</span></a>
+          <a href="../../plugins/peakslayer/" style="--c:#ff3038"><span class="n">PEAKSLAYER</span><span class="k">Clipper</span></a>
+          <a href="../../plugins/transplant/" style="--c:#2ee6d6"><span class="n">TRANSPLANT</span><span class="k">Match EQ</span></a>
+          <a href="../../plugins/masterfuse/" style="--c:#ffa648"><span class="n">MASTERFUSE</span><span class="k">One-knob mastering</span></a>
+          <a href="../../plugins/snapline/" style="--c:#46f08f"><span class="n">SNAPLINE</span><span class="k">Loudness limiter</span></a>
+          <a href="../../plugins/vitals/" style="--c:#ff3d8b"><span class="n">VITALS</span><span class="k">Metering suite</span></a>
+          <a class="all" href="../../#plugins">All plugins <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="../../contact/">Contact</a>
+      <a class="hot" href="../../donate/">Donate</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="p-hero xwide" aria-labelledby="p-title">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Home</a></li><li><a href="../../#plugins">Plugins</a></li><li aria-current="page">QUENCH</li></ol></nav>
+      <div class="info">
+        <p class="label kind">Pick the job, turn one knob</p>
+        <h1 id="p-title">QUENCH</h1>
+        
+        <p class="pitch">Say what you want done and how much. QUENCH listens to the track, how loud it is, how fast its hits rise and how far apart they come, and sets the threshold, ratio, attack, release and make-up for the job you picked. One knob turns it up. When you want to drive, MORE opens the compressor itself, already set to what QUENCH chose.</p>
+        <div class="ctas">
+          <a class="btn primary" href="#" data-download="quench" data-os="win"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.6 6.6 1.8v5.5H1zM7.4 1.7 15 .6v6.7H7.4zM1 8.1h5.6v5.5L1 12.8zM7.4 8.1H15v6.8l-7.6-1.1z" fill="currentColor"/></svg> Quench for Windows</a>
+          <a class="btn mac" href="#" data-download="quench" data-os="mac"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M11.6 8.5c0-2 1.6-2.9 1.7-3-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7s-1.6-.7-2.6-.7C3.4 4 2.1 4.8 1.4 6c-1.5 2.6-.4 6.4 1.1 8.5.7 1 1.5 2.2 2.6 2.1 1-.1 1.4-.7 2.7-.7s1.6.7 2.7.6c1.1 0 1.8-1 2.5-2.1.8-1.2 1.1-2.3 1.1-2.4 0 0-2.5-.9-2.5-3.5zM9.6 2.5c.6-.7 1-1.6.9-2.5-.8 0-1.8.5-2.4 1.2-.5.6-1 1.6-.9 2.5.9.1 1.8-.5 2.4-1.2z" fill="currentColor"/></svg> Quench for <span class="kc">macOS</span></a>
+        </div>
+        <p class="dl-note" data-note="quench">Free · Windows: .zip with the VST3 and the app · macOS: installer with AU, VST3 and the app, for Apple Silicon and Intel</p>
+        <a class="manual-link" href="../../manuals/QUENCH-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> User manual (PDF)</a>
+        <a class="suite-link" href="../../#suite">Want them all? Get the full suite of 20 <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="shot"><img src="../../img/quench.webp" alt="QUENCH: a dark cast-iron interface with a molten orange accent. Along the top the preset SNARE, MORE CRACK with arrows, SAVE, A / b, QUALITY, UNDO, DELTA and help. Five job buttons, LEVEL, PUNCH, TAME, UP FRONT and GLUE, sit above a display that shows a drum loop&#x27;s level over four seconds: dark coming in, glowing orange going out, blue from the top where it is held back, with a dashed threshold line. On the right a large crucible of molten metal is the AMOUNT knob, at 85. Below: CLEAN, WARM and GRIT, the ratio, attack, release and make-up QUENCH chose, and LOCK, SAFE and MORE" width="2000" height="880" fetchpriority="high"></figure>
+    </div>
+  </section>
+
+  <nav class="toc" aria-label="On this page">
+    <div class="wrap">
+      <a href="#overview">Overview</a>
+      <a href="#screens">Screens</a>
+      <a href="#how">How it works</a>
+      <a href="#start">Quick start</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#controls">Controls</a>
+      <a href="#modes">Styles</a>
+      <a href="#presets">Presets</a>
+      <a href="#tips">Tips</a>
+      <a href="#install">Install</a>
+      <a href="#help">Help</a>
+    </div>
+  </nav>
+
+
+  <section class="sec" id="overview" aria-labelledby="ov-title">
+    <div class="wrap">
+      <p class="label">Overview</p>
+      <h2 id="ov-title">What it does</h2>
+      <div class="two">
+        <div class="prose">
+            <p>Most compressors start with five knobs and a question: what are the right values for this track? QUENCH starts from the other end. You pick the job, <b>LEVEL, PUNCH, TAME, UP FRONT</b> or <b>GLUE</b>, and turn <b>AMOUNT</b>. QUENCH measures the track while it plays: its level, how quickly its hits rise, how far apart they are. From that and the job it sets the threshold, ratio, attack, release, knee and make-up, and keeps them up to date as the track changes.</p>
+            <p>Nothing is hidden. The row under the display shows the values it chose, and <b>MORE</b> opens all of them as knobs. Move one and it is yours: it stays where you put it while QUENCH keeps setting the rest. <b>LOCK</b> stops the learning altogether, so a quiet verse and a loud chorus are treated by the same settings.</p>
+        </div>
+        <div style="display:grid;gap:28px;align-content:start">
+          <ul class="features">
+            <li><span><b>Five jobs</b>: LEVEL evens out a performance, PUNCH makes hits hit harder, TAME catches peaks, UP FRONT makes it dense and close, GLUE holds a group together</span></li>
+            <li><span><b>One knob</b>: AMOUNT, from untouched at 0 to as far as the job goes</span></li>
+            <li><span><b>Sets itself</b>: threshold, ratio, attack, release, knee and make-up from the track's own level and timing, and <b>LOCK</b> to freeze them</span></li>
+            <li><span><b>Three characters</b>: CLEAN (no colour), WARM (smooth, gentle harmonics) and GRIT (fast, a harder edge)</span></li>
+            <li><span><b>The whole compressor under MORE</b>: ten settings with AUTO | YOURS on each, look-ahead to 20 ms, RANGE, HOLD, MIX for parallel compression</span></li>
+            <li><span><b>What it listens to</b>: a low cut, a bell and a high cut on the detector, EXT IN for an external sidechain, LISTEN to hear it, stereo LINK</span></li>
+            <li><span><b>BEAT</b>: the song's tempo ducks the track on every bar, 1/2, 1/4, 1/8 or 1/16, with no kick to route</span></li>
+            <li><span><b>QUALITY</b> 2x, 4x and 8x oversampling, <b>SAFE</b> ceiling, DELTA, A / B, undo, hover help and 17 presets</span></li>
+          </ul>
+          <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Lead and backing vocals</span><span class="chip">Kick, snare and a drum bus</span><span class="chip">Bass and 808s</span><span class="chip">Guitars, piano and plucks</span><span class="chip">A gentle hold on the mix bus</span><span class="chip">Pumping without a sidechain</span></div></div>
+        </div>
+      </div>
+      <dl class="specs">
+        <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
+        <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
+        <div><dt>Latency</dt><dd>Zero in LEVEL, PUNCH, UP FRONT and GLUE. TAME looks 1 ms ahead; AHEAD (up to 20 ms) and QUALITY (31 to 41 samples at 48 kHz) add theirs. All of it is reported to your DAW</dd></div>
+        <div><dt>Version · Price</dt><dd>1.0.0 · Free</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec" id="screens" aria-labelledby="gl-title">
+    <div class="wrap">
+      <p class="label">Screens</p>
+      <h2 id="gl-title">Three views</h2>
+      <p class="lead">What QUENCH looks like as you switch it around. Use the arrows to flip through, click a picture to see it full size.</p>
+      <div class="flip" aria-roledescription="carousel" aria-label="QUENCH screens">
+        <div class="flip-stage">
+          <figure class="gal-item on"><a href="../../img/gallery/quench-punch.webp" aria-label="PUNCH on drums: full size"><img src="../../img/gallery/quench-punch.webp" alt="QUENCH: PUNCH on drums. The front of each hit goes through and what follows is squeezed. Blue from the top shows how much is held back, hit by hit." width="1600" height="704" loading="eager" decoding="async"></a>
+            <figcaption><h3>PUNCH on drums</h3><p>The front of each hit goes through and what follows is squeezed. Blue from the top shows how much is held back, hit by hit.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/quench-level.webp" aria-label="LEVEL on a vocal: full size"><img src="../../img/gallery/quench-level.webp" alt="QUENCH: LEVEL on a vocal. The loud phrases come down and it recovers between them. The row under the display shows the ratio, attack, release and make-up QUENCH worked out." width="1600" height="704" loading="lazy" decoding="async"></a>
+            <figcaption><h3>LEVEL on a vocal</h3><p>The loud phrases come down and it recovers between them. The row under the display shows the ratio, attack, release and make-up QUENCH worked out.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/quench-more.webp" aria-label="MORE: full size"><img src="../../img/gallery/quench-more.webp" alt="QUENCH: MORE. The compressor itself: ten settings, each on AUTO until you move it, and what the detector listens to." width="1600" height="960" loading="lazy" decoding="async"></a>
+            <figcaption><h3>MORE</h3><p>The compressor itself: ten settings, each on AUTO until you move it, and what the detector listens to.</p></figcaption></figure>
+        </div>
+        <div class="flip-ui">
+          <button type="button" class="flip-prev" aria-label="Previous screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <span class="flip-count" aria-live="polite"><b>1</b> / 3</span>
+          <button type="button" class="flip-next" aria-label="Next screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+          <span class="flip-dots"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <p class="label">Under the hood</p>
+      <h2 id="how-title">How it works</h2>
+      <p class="lead">What happens, in this order.</p>
+      <ol class="chain">
+        <li><h3>Listen</h3><p>The detector hears the track (or the sidechain, with EXT IN) through its low cut, bell and high cut.</p></li>
+        <li><h3>Learn</h3><p>QUENCH measures how loud the track is, how fast its hits rise and how far apart they come. LOCK stops this.</p></li>
+        <li><h3>Decide</h3><p>From the job, AMOUNT and what it learned: threshold, ratio, attack, release, knee and make-up. A value you set by hand is used as you set it.</p></li>
+        <li><h3>Compress</h3><p>The gain is worked out, with HOLD, RANGE and look-ahead, at the QUALITY you chose. BEAT replaces the detector with the song&#x27;s beat.</p></li>
+        <li><h3>Colour</h3><p>WARM and GRIT add their harmonics. CLEAN adds none.</p></li>
+        <li><h3>Blend</h3><p>MIX brings the untouched sound back, MAKE-UP sets the level, SAFE holds the peaks under −0.1 dBFS.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="start" aria-labelledby="qs-title">
+    <div class="wrap">
+      <p class="label">Quick start</p>
+      <h2 id="qs-title">Up and running</h2>
+      <ol class="steps">
+          <li><span>Put QUENCH on a track and play it for a few seconds, so it can learn the track.</span></li>
+          <li><span>Pick the job: <b>LEVEL</b> for something played unevenly, <b>PUNCH</b> for drums and plucks, <b>TAME</b> for peaks that jump out, <b>UP FRONT</b> for dense and close, <b>GLUE</b> for a group.</span></li>
+          <li><span>Drag the crucible up. It starts at <b>50</b>. The display shows blue from the top where the sound is held back.</span></li>
+          <li><span>Try <b>WARM</b> or <b>GRIT</b> if it should have a colour.</span></li>
+          <li><span>Press <b>DELTA</b> to hear only what is being held back, and <b>MORE</b> if you want to set something yourself.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="workflow" aria-labelledby="wf-title">
+    <div class="wrap">
+      <p class="label">Workflow</p>
+      <h2 id="wf-title">From one knob to the whole compressor</h2>
+      <p class="lead">Three ways to use it.</p>
+      <ol class="steps">
+          <li><span><b>Just the knob</b>: pick a preset such as LEAD VOCAL, STEADY AND CLOSE or DRUM BUS, GLUED. It chooses the job, the amount and the character; everything else comes from your track.</span></li>
+          <li><span><b>Your threshold</b>: drag the dashed line in the display. The threshold is now yours and QUENCH sets the rest around it. Double-click the line to hand it back.</span></li>
+          <li><span><b>Your settings</b>: open MORE and move any knob. Its tag turns to YOURS. Click the tag, or double-click the knob, to give it back to AUTO. Picking a job gives everything back.</span></li>
+          <li><span><b>The same treatment all the way through</b>: once it sounds right in the loudest part, press LOCK. QUENCH stops learning, so a quiet section is not compressed harder to match.</span></li>
+          <li><span><b>Pumping</b>: set BEAT to 1/4 and turn AMOUNT up. The track ducks on every beat while the song plays.</span></li>
+          <li><span><b>Another track decides</b>: route a kick to QUENCH's sidechain in your DAW and press EXT IN.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="controls" aria-labelledby="ct-title">
+    <div class="wrap">
+      <p class="label">Reference</p>
+      <h2 id="ct-title">Every control</h2>
+      <div class="ctls">
+          <div class="ctl-group"><h3>Main</h3>
+            <div class="ctl"><span class="n">LEVEL · PUNCH · TAME · UP FRONT · GLUE</span><span class="r">default LEVEL</span><p class="d">The job. See the table above. Picking a job hands every setting back to AUTO and unlocks LOCK.</p></div>
+            <div class="ctl"><span class="n">AMOUNT (the crucible)</span><span class="r">0 – 100 · default 50</span><p class="d">How much compression. At 0 the sound is untouched. Drag up or down, hold Shift for fine steps, double-click for 50. Double-click the number to type.</p></div>
+            <div class="ctl"><span class="n">CLEAN · WARM · GRIT</span><span class="r">default CLEAN</span><p class="d">CLEAN reacts to peaks and adds no colour. WARM reacts to the average level, holds deep reduction a little longer and adds gentle harmonics. GRIT is quicker and adds a harder edge of harmonics.</p></div>
+            <div class="ctl"><span class="n">The display</span><span class="r"></span><p class="d">The track over the last four seconds. Dark: the level coming in. Glowing: the level going out. Blue from the top: how much is held back. Drag the dashed line to set the threshold yourself; double-click it to hand it back.</p></div>
+            <div class="ctl"><span class="n">LOCK</span><span class="r">On / Off · default Off</span><p class="d">QUENCH stops learning. The threshold, attack and release it worked out stay as they are. Picking a job unlocks it.</p></div>
+            <div class="ctl"><span class="n">SAFE</span><span class="r">On / Off · default Off</span><p class="d">A soft ceiling at −0.1 dBFS on the way out, so make-up can never push the track into clipping.</p></div>
+            <div class="ctl"><span class="n">QUALITY</span><span class="r">1x · 2x · 4x · 8x · default 1x</span><p class="d">Runs the compressor at a higher sample rate. Fast attacks and the WARM and GRIT colours come out cleaner in the top end. It costs CPU and adds 31 to 41 samples of delay at 48 kHz.</p></div>
+            <div class="ctl"><span class="n">DELTA</span><span class="r"></span><p class="d">Hear only what QUENCH is holding back. Never saved.</p></div>
+          </div>
+          <div class="ctl-group"><h3>MORE: the compressor</h3>
+            <div class="ctl"><span class="n">AUTO | YOURS</span><span class="r">on every knob</span><p class="d">AUTO: QUENCH sets the value from the track and the job. Drag the knob or click the tag to make it YOURS; it then stays until you click the tag again, double-click the knob or pick a job.</p></div>
+            <div class="ctl"><span class="n">THRESH</span><span class="r">−60 – 0 dB</span><p class="d">The level above which the sound is held back.</p></div>
+            <div class="ctl"><span class="n">RATIO</span><span class="r">1 : 1 – 100 : 1</span><p class="d">How firmly. 2 : 1 is gentle, 10 : 1 is close to a limiter.</p></div>
+            <div class="ctl"><span class="n">ATTACK</span><span class="r">0.005 – 250 ms</span><p class="d">How quickly it grabs. Short catches the front of a hit, long lets it through.</p></div>
+            <div class="ctl"><span class="n">RELEASE</span><span class="r">10 – 2000 ms</span><p class="d">How quickly it lets go again.</p></div>
+            <div class="ctl"><span class="n">KNEE</span><span class="r">0 – 36 dB</span><p class="d">How gradually it starts around the threshold.</p></div>
+            <div class="ctl"><span class="n">HOLD</span><span class="r">0 – 500 ms</span><p class="d">How long it waits at full reduction before it starts to let go. Stops the level fluttering between close hits.</p></div>
+            <div class="ctl"><span class="n">RANGE</span><span class="r">1 – 40 dB (no limit)</span><p class="d">The most it may ever hold back. Turn it down to keep heavy compression from flattening the loudest moments.</p></div>
+            <div class="ctl"><span class="n">AHEAD</span><span class="r">0 – 20 ms</span><p class="d">Look-ahead. It starts holding back this long before the sound arrives, and the track is delayed by as much.</p></div>
+            <div class="ctl"><span class="n">MIX</span><span class="r">0 – 100%</span><p class="d">Blends the untouched sound back in, for parallel compression.</p></div>
+            <div class="ctl"><span class="n">MAKE-UP</span><span class="r">−12 – +24 dB</span><p class="d">Gain after the compressor. On AUTO it makes the result as loud as the untouched sound, without letting the peaks rise more than 3 dB.</p></div>
+          </div>
+          <div class="ctl-group"><h3>MORE: what it listens to</h3>
+            <div class="ctl"><span class="n">The curve</span><span class="r">three dots</span><p class="d">Left dot: a low cut, so bass doesn't drive the compression. Middle dot: a bell, to make it more or less sensitive around one frequency. Right dot: a high cut, so cymbals and hiss don't drive it (double-click to switch it off). This filters only the listening, never the sound.</p></div>
+            <div class="ctl"><span class="n">EXT IN</span><span class="r">On / Off · default Off</span><p class="d">Listen to the sidechain input instead of the track. Route a track to QUENCH's sidechain in your DAW first.</p></div>
+            <div class="ctl"><span class="n">LISTEN</span><span class="r"></span><p class="d">Hear what the detector hears. Never saved.</p></div>
+            <div class="ctl"><span class="n">LINK</span><span class="r">On / Off · default On</span><p class="d">On: left and right are held back by the same amount, so the image stays put. Off: each side on its own.</p></div>
+            <div class="ctl"><span class="n">BEAT</span><span class="r">Off · 1 bar · 1/2 · 1/4 · 1/8 · 1/16</span><p class="d">The song's beat drives the compressor instead of a sound, while the song plays. AMOUNT sets how deep.</p></div>
+          </div>
+      </div>
+      <p class="note">Every plugin window scales from 60% to 200%: drag the bottom-right corner. Double-click a knob to return it to its default.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="modes" aria-labelledby="md-title">
+    <div class="wrap">
+      <p class="label">Styles</p>
+      <h2 id="md-title">The jobs</h2>
+      <p class="lead">The job decides how the settings are worked out from the track.</p>
+      <div class="modes">
+        <article class="mode"><h3>LEVEL</h3><p class=s>Good for: Vocals, bass, anything played unevenly</p><p>Evens out a performance. The loud parts come down, with a medium ratio and a soft knee, and it recovers between phrases.</p></article>
+        <article class="mode"><h3>PUNCH</h3><p class=s>Good for: Drums and plucks</p><p>Lets the front of each hit through and squeezes what follows, so hits land harder.</p></article>
+        <article class="mode"><h3>TAME</h3><p class=s>Good for: Spiky hits, notes that jump out</p><p>Catches only the peaks, fast, and looks 1 ms ahead to do it.</p></article>
+        <article class="mode"><h3>UP FRONT</h3><p class=s>Good for: Rap vocals, room mics, anything that should sit close</p><p>Dense and close. It works deep under the loud parts with a low ratio, and the make-up brings the quiet detail up.</p></article>
+        <article class="mode"><h3>GLUE</h3><p class=s>Good for: A drum bus, a group, a whole mix</p><p>Slow and gentle. Holds a group together without changing its shape.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="presets" aria-labelledby="pr-title">
+    <div class="wrap">
+      <p class="label">Presets</p>
+      <h2 id="pr-title">5 factory presets</h2>
+      <ul class="presets">
+        <li><span class="n">VOCALS</span><span class="d">LEAD VOCAL, STEADY AND CLOSE · BACKING VOCALS, TUCKED IN · RAP VOCAL, RIGHT UP FRONT · SPOKEN WORD, EVEN</span></li>
+        <li><span class="n">DRUMS</span><span class="d">KICK, MORE THUMP · SNARE, MORE CRACK · OVERHEADS, PEAKS TAMED · ROOM MICS, CRUSHED · DRUM BUS, GLUED</span></li>
+        <li><span class="n">BASS</span><span class="d">BASS, EVERY NOTE THE SAME · 808, HELD DOWN</span></li>
+        <li><span class="n">PLAYED</span><span class="d">ACOUSTIC GUITAR, EVEN STRUM · ELECTRIC GUITAR, THICK · PIANO, ONLY THE PEAKS · SYNTH PLUCK, PUNCHY</span></li>
+        <li><span class="n">MIX</span><span class="d">MIX BUS, GENTLE</span></li>
+      </ul>
+      <p class="note">17 presets. A preset is a job, an amount and a character: everything else is worked out from your track. Your own presets appear under YOURS.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="tips" aria-labelledby="tp-title">
+    <div class="wrap">
+      <p class="label">Tips</p>
+      <h2 id="tp-title">Getting the most out of it</h2>
+      <ul class="tips">
+        <li>Let it hear the loudest part of the song before you judge it: the settings follow the track.</li>
+        <li>If a quiet verse gets squeezed too much, find the setting you like in the chorus and press LOCK.</li>
+        <li>DELTA tells you quickly whether it is grabbing the hits or the tails.</li>
+        <li>For parallel compression pick UP FRONT, turn AMOUNT high and bring MIX down under MORE.</li>
+        <li>A bass that pumps the whole track: raise the low cut in WHAT IT LISTENS TO.</li>
+        <li>GRIT and very fast attacks sound cleaner at QUALITY 4x.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="install" aria-labelledby="in-title">
+    <div class="wrap">
+      <p class="label">Install</p>
+      <h2 id="in-title">Up and running in a minute</h2>
+      <div class="os-cols">
+        <div class="os-col">
+          <h3 class="os-title">Windows</h3>
+          <ol class="steps">
+            <li><h3>Unzip</h3><p>Open the downloaded <code>.zip</code>. Inside is the plugin (<code>.vst3</code>) and a standalone app.</p></li>
+            <li><h3>Copy the .vst3</h3><p>Move the <code>.vst3</code> to <code>C:\Program Files\Common Files\VST3</code>. Every Windows DAW looks there.</p></li>
+            <li><h3>Rescan</h3><p>Let your DAW scan for new plugins. The plugin shows up under <b>Noise Division</b>.</p></li>
+          </ol>
+          <p class="reqs">Windows 10 or 11, 64-bit. VST3 host or the standalone app.</p>
+        </div>
+        <div class="os-col">
+          <h3 class="os-title"><span class="kc">macOS</span></h3>
+          <ol class="steps">
+            <li><h3>Open the installer</h3><p>Double-click the <code>.pkg</code>. It installs the Audio Unit, the VST3 and the standalone app.</p></li>
+            <li><h3>If macOS blocks it</h3><p>Open System Settings, Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. This shows once, because the installers aren't from the App Store.</p></li>
+            <li><h3>Open your DAW</h3><p>Logic and GarageBand find the AU on their next start. Ableton Live, FL Studio, Reaper, Bitwig and Studio One use the VST3.</p></li>
+          </ol>
+          <p class="reqs">macOS 10.13 or newer, Apple Silicon or Intel. AU or VST3 host, or the standalone app.</p>
+        </div>
+      </div>
+      <div class="manual-box">
+        <div class="ico" aria-hidden="true">PDF</div>
+        <div><h3>QUENCH user manual</h3><p>Installation, every control, modes, presets, tips and troubleshooting in one PDF to keep next to your DAW.</p></div>
+        <a class="btn ghost" href="../../manuals/QUENCH-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> Download PDF</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="help" aria-labelledby="hp-title">
+    <div class="wrap">
+      <p class="label">Help</p>
+      <h2 id="hp-title">Troubleshooting</h2>
+      <div class="faq">
+      <details><summary>Nothing seems to happen</summary><p>AMOUNT is at 0, or the track has not played yet: QUENCH needs a few seconds of sound to learn it.</p></details>
+      <details><summary>The settings keep moving</summary><p>That is the learning. Press LOCK to hold them, or set the ones you care about by hand under MORE.</p></details>
+      <details><summary>EXT IN does nothing</summary><p>Route a track to QUENCH's sidechain input in your DAW (FL Studio: “Sidechain to this track”, then pick the input in the wrapper's Processing tab).</p></details>
+      <details><summary>BEAT does nothing</summary><p>It only runs while the song plays, and AMOUNT sets how deep it ducks.</p></details>
+      <details><summary>A knob won't follow the job</summary><p>Its tag says YOURS. Click the tag to give it back to AUTO.</p></details>
+      <details><summary>The plugin doesn't show up</summary><p>Check the <code>.vst3</code> is in <code>C:\Program Files\Common Files\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW.</p></details>
+      <details><summary>No name, maker or category in FL Studio</summary><p>Rescan with <b>Verify plugins</b> ticked in the plugin manager.</p></details>
+      <details><summary>macOS says the installer can't be opened</summary><p>System Settings, Privacy &amp; Security, <b>Open Anyway</b>. The installers aren't signed with an Apple developer certificate yet.</p></details>
+      <details><summary>Windows SmartScreen warns about the app</summary><p>Click <b>More info</b>, then <b>Run anyway</b>. This only concerns the standalone app.</p></details>
+      <details><summary>The window is too big or too small</summary><p>Drag the bottom-right corner. Every plugin scales from 60% to 200% and remembers the size.</p></details>
+      <details><summary>Something else is wrong</summary><p>E-mail <a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a> with the plugin name, version, your DAW and your operating system.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec others" aria-labelledby="ot-title">
+    <div class="wrap">
+      <p class="label">More from Noise Division</p>
+      <h2 id="ot-title">The rest of the arsenal</h2>
+      <div class="cards">
+        <article class="card" style="--c:#ffd9a8">
+          <div class="stage"><img src="../../img/spotlight.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Put the voice in the light</p>
+            <h3><a href="../../plugins/spotlight/">SPOTLIGHT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#62c4a4">
+          <div class="stage"><img src="../../img/tarnish.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Give it a past</p>
+            <h3><a href="../../plugins/tarnish/">TARNISH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffc56b">
+          <div class="stage"><img src="../../img/azimoth.webp" alt="" width="2200" height="1409" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Every track in one room</p>
+            <h3><a href="../../plugins/azimoth/">AZIMOTH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#c8ff1f">
+          <div class="stage"><img src="../../img/merge.webp" alt="" width="2200" height="1513" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Layer fusion lab</p>
+            <h3><a href="../../plugins/merge/">MERGE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffd23f">
+          <div class="stage"><img src="../../img/brunt.webp" alt="" width="1760" height="880" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Draw the hit you want</p>
+            <h3><a href="../../plugins/brunt/">BRUNT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#fff200">
+          <div class="stage"><img src="../../img/hazmat.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Handle your drums with care</p>
+            <h3><a href="../../plugins/hazmat/">HAZMAT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff6a1a">
+          <div class="stage"><img src="../../img/flashover.webp" alt="" width="1840" height="1240" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Harmonic loudness</p>
+            <h3><a href="../../plugins/flashover/">FLASHOVER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#4aa8ff">
+          <div class="stage"><img src="../../img/shear.webp" alt="" width="2000" height="1433" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Split distortion</p>
+            <h3><a href="../../plugins/shear/">SHEAR</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff9a3c">
+          <div class="stage"><img src="../../img/alloy.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Old iron, new tricks</p>
+            <h3><a href="../../plugins/alloy/">ALLOY</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e65a48">
+          <div class="stage"><img src="../../img/solid.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The glue, made smarter</p>
+            <h3><a href="../../plugins/solid/">SOLID</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#3d9bff">
+          <div class="stage"><img src="../../img/bassyncer.webp" alt="" width="2560" height="1600" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Basses as one</p>
+            <h3><a href="../../plugins/bassyncer/">BASSYNCER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2fd0ff">
+          <div class="stage"><img src="../../img/chainr.webp" alt="" width="2200" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Precision sidechain</p>
+            <h3><a href="../../plugins/chainr/">CHAINR</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#f64438">
+          <div class="stage"><img src="../../img/sauce.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Mix balancer</p>
+            <h3><a href="../../plugins/sauce/">SAUCE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e6dcc8">
+          <div class="stage"><img src="../../img/spectrakill.webp" alt="" width="2080" height="1400" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Spectral compressor</p>
+            <h3><a href="../../plugins/spectrakill/">SPECTRAKILL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3038">
+          <div class="stage"><img src="../../img/peakslayer.webp" alt="" width="2000" height="1320" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clipper</p>
+            <h3><a href="../../plugins/peakslayer/">PEAKSLAYER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2ee6d6">
+          <div class="stage"><img src="../../img/transplant.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Section-aware match EQ</p>
+            <h3><a href="../../plugins/transplant/">TRANSPLANT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffa648">
+          <div class="stage"><img src="../../img/masterfuse.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">One-knob mastering</p>
+            <h3><a href="../../plugins/masterfuse/">MASTERFUSE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#46f08f">
+          <div class="stage"><img src="../../img/snapline.webp" alt="" width="2780" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clean loudness</p>
+            <h3><a href="../../plugins/snapline/">SNAPLINE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3d8b">
+          <div class="stage"><img src="../../img/vitals.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The vital signs of your mix</p>
+            <h3><a href="../../plugins/vitals/">VITALS</a></h3>
+            
+            
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="donate slim" aria-labelledby="do-title">
+    <div class="wrap">
+      <div class="txt">
+        <p class="label" style="color:var(--orange)">Support</p>
+        <h2 id="do-title">Keep the plugins free</h2>
+        <p>Everything here is free and stays free. If a plugin made it into your tracks and you want to say thanks, a donation pays for the time that goes into new plugins and updates.</p>
+      </div>
+      <div>
+        <div class="donate-options">
+          <a class="donate-option beer" href="#" data-donate="bmc"><span><strong>Buy me a beer <span class="emoji" aria-hidden="true">🍺</span></strong><span>On Buy Me a Coffee: one beer, a round, or monthly</span></span><span class="go">Cheers →</span></a>
+          <a class="donate-option paypal" href="#" data-donate="paypal"><span><strong>PayPal</strong><span>Send any amount directly</span></span><span class="go">Donate →</span></a>
+        </div>
+        <p class="donate-msg" id="donate-msg" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="about">
+      <a class="brand" href="../../">NOISE <b>DIVISION</b></a>
+      <p>Free VST3 and AU plugins for Windows and macOS. Free to use in commercial and personal music.</p>
+      <p>© 2026 Noise Division</p>
+    </div>
+    <div>
+      <h2>Plugins</h2>
+      <ul>
+        <li><a href="../../plugins/spotlight/">SPOTLIGHT</a></li>
+        <li><a href="../../plugins/tarnish/">TARNISH</a></li>
+        <li><a href="../../plugins/azimoth/">AZIMOTH</a></li>
+        <li><a href="../../plugins/merge/">MERGE</a></li>
+        <li><a href="../../plugins/brunt/">BRUNT</a></li>
+        <li><a href="../../plugins/hazmat/">HAZMAT</a></li>
+        <li><a href="../../plugins/flashover/">FLASHOVER</a></li>
+        <li><a href="../../plugins/shear/">SHEAR</a></li>
+        <li><a href="../../plugins/alloy/">ALLOY</a></li>
+        <li><a href="../../plugins/quench/">QUENCH</a></li>
+        <li><a href="../../plugins/solid/">SOLID</a></li>
+        <li><a href="../../plugins/bassyncer/">BASSYNCER</a></li>
+        <li><a href="../../plugins/chainr/">CHAINR</a></li>
+        <li><a href="../../plugins/sauce/">SAUCE</a></li>
+        <li><a href="../../plugins/spectrakill/">SPECTRAKILL</a></li>
+        <li><a href="../../plugins/peakslayer/">PEAKSLAYER</a></li>
+        <li><a href="../../plugins/transplant/">TRANSPLANT</a></li>
+        <li><a href="../../plugins/masterfuse/">MASTERFUSE</a></li>
+        <li><a href="../../plugins/snapline/">SNAPLINE</a></li>
+        <li><a href="../../plugins/vitals/">VITALS</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Noise Division</h2>
+      <ul>
+        <li><a href="../../contact/">Contact</a></li>
+        <li><a href="../../donate/">Donate</a></li>
+        <li><a href="../../legacy/">Legacy plugins</a></li>
+        <li><a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+<script src="../../assets/site.js?v=dc0385a4" defer></script>
+</body>
+</html>
