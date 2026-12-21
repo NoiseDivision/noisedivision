@@ -682,7 +682,7 @@ def build_plugin(p):
 
     body = f"""
 <main id="main">
-  <section class="p-hero {p['shape']}" aria-labelledby="p-title">
+  <section class="p-hero {p['shape']}{' top' if p.get('hero_top') else ''}" aria-labelledby="p-title">
     <div class="wrap">
       <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="{R}">Home</a></li><li><a href="{R}#plugins">Plugins</a></li><li aria-current="page">{p['name']}</li></ol></nav>
       <div class="info">

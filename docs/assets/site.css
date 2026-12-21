@@ -163,6 +163,8 @@ nav.links > a.hot:hover { color: var(--amber); }
 /* landscape interfaces: a wider hero, mostly picture */
 .p-hero.xwide .wrap { grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.6fr); gap: 44px; }
 .p-hero.xwide .shot { margin-right: calc(-1 * clamp(0px, (100vw - 1180px) / 2 - 24px, 200px)); }   /* reaches into the right margin; the text stays in line */
+/* a low, wide window (QUENCH, BRUNT) would float half-way down a long text: it starts level with the title instead */
+@media (min-width: 1121px) { .p-hero.top .shot { align-self: start; margin-top: 44px; } }
 .crumbs { grid-column: 1 / -1; font-size: var(--step--1); color: var(--steel); }
 .crumbs ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .crumbs li + li::before { content: "/"; margin-right: 8px; color: var(--line-2); }
@@ -631,6 +633,8 @@ html:not(.m) .ch .ch-stage img ~ img { display: none; }
   background: rgba(8, 9, 11, .8); border: 1px solid var(--line-2); padding: 5px 8px; border-radius: 3px; opacity: .8; transition: opacity .2s, border-color .2s; }
 .flip .gal-item a:hover::after, .flip .gal-item a:focus-visible::after { opacity: 1; border-color: var(--accent); }
 .flip .gal-item figcaption { max-width: 70ch; }
+/* on a computer a picture is never taller than about two thirds of the window, so it and its caption fit a laptop screen */
+@media (min-width: 761px) { .flip .gal-item a { width: fit-content; max-width: 100%; } .flip .gal-item img { width: auto; height: auto; max-width: 100%; max-height: min(62vh, 640px); } }
 .flip-ui { display: none; align-items: center; gap: 18px; margin-top: 18px; }
 .flip.js .flip-ui { display: flex; }
 /* the arrows sit on the picture's left and right edges, halfway down it (site.js sets --ih to its height) */
