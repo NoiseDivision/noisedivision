@@ -33,12 +33,17 @@ public:
     void setStateInformation (const void*, int) override;
 
     // ---- layers (message thread)
-    struct LayerView { bool used = false, missing = false, mute = false, flipInvert = false; juce::String path, name, sym; float gainDb = 0, nudgeMs = 0, tune = 0, lengthMs = 0; };
+    struct LayerView { bool used = false, missing = false, mute = false, flipInvert = false, generated = false; int part = 0; juce::String path, name, sym; float gainDb = 0, nudgeMs = 0, tune = 0, lengthMs = 0; };
     int addLayer (const juce::File&);                     // the slot, or -1 (full, or not audio)
+    mg::Edit layerEdit (int slot) const;                  // a layer's own shaping (EDIT)
+    void setLayerEdit (int slot, const mg::Edit&);
+    bool layerEdited (int slot) const;
+    int addSub();                                         // a generated sub layer (one at most): the slot, or -1
+    bool hasSub() const;
     void removeLayer (int slot);
     LayerView layer (int slot) const;
     int numLayers() const;
-    enum Field { Gain, Nudge, Tune, Flip, Mute };
+    enum Field { Gain, Nudge, Tune, Flip, Mute, Part };
     void setLayer (int slot, Field, float value);
     void setLead (int slot);
     static juce::String symbolFor (const juce::String& fileName);
@@ -83,6 +88,7 @@ private:
     Sample::Ptr playing, pending;
     juce::ReferenceCountedArray<Sample> keep;            // every published compound, freed by the renderer once nothing plays it
     struct Voice { Sample::Ptr s; double pos = 0, step = 1; float gain = 0; bool on = false; int age = 0; };
+    std::atomic<float>* pVel = nullptr;
     std::array<Voice, 16> voices;
     int ageCounter = 0;
     std::atomic<float> auditionVel { -1.0f };

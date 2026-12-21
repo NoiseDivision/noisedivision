@@ -54,20 +54,69 @@ public:
 
 class MergeUI;
 
+// one of a layer's envelopes, drawn over the layer's own loudness: a line through points you add (double-click), drag,
+// and remove (double-click). Time runs on a square-root scale, so the first milliseconds get room.
+class EnvView : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    explicit EnvView (MergeLookAndFeel& l) : lnf (l) {}
+    void set (mg::Env* e, float restValue, int kindOf, bool live) { env = e; rest = restValue; kind = kindOf; active = live; grab = -1; repaint(); }
+    void setShape (const std::vector<float>& s, float ms) { shape = s; span = juce::jlimit (60.0f, 4000.0f, ms); repaint(); }
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override { grab = -1; repaint(); }
+    void mouseDoubleClick (const juce::MouseEvent&) override;
+    void mouseMove (const juce::MouseEvent& e) override { const int h = pointAt (e.position); if (h != hover) { hover = h; repaint(); } }
+    void mouseExit (const juce::MouseEvent&) override { hover = -1; repaint(); }
+    std::function<void()> onChange;
+    juce::String valueText (float v) const;
+    juce::String hint() const;
+private:
+    juce::Rectangle<float> plot() const { return getLocalBounds().toFloat().reduced (8, 8); }
+    float xOf (float ms) const { const auto p = plot(); return p.getX() + p.getWidth() * std::sqrt (juce::jlimit (0.0f, 1.0f, ms / span)); }
+    float yOf (float v) const { const auto p = plot(); return p.getBottom() - p.getHeight() * juce::jlimit (0.0f, 1.0f, v); }
+    float msOf (float x) const { const auto p = plot(); const float u = juce::jlimit (0.0f, 1.0f, (x - p.getX()) / p.getWidth()); return u * u * span; }
+    float vOf (float y) const { const auto p = plot(); return juce::jlimit (0.0f, 1.0f, (p.getBottom() - y) / p.getHeight()); }
+    int pointAt (juce::Point<float>) const;
+    MergeLookAndFeel& lnf; mg::Env* env = nullptr; float rest = 1.0f, span = 600.0f; int kind = 0, grab = -1, hover = -1; bool active = true;
+    std::vector<float> shape;
+};
+
+// EDIT: one layer's own shaping, in place of the lower panels while it is open
+class LayerEditor : public juce::Component
+{
+public:
+    LayerEditor (MergeProcessor&, MergeLookAndFeel&);
+    void open (int slot);
+    int slot() const { return layer; }
+    void refresh (const mg::Result*);
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    std::function<void()> onClose;
+private:
+    void load(); void push(); void showTab (int);
+    MergeProcessor& proc; MergeLookAndFeel& lnf; int layer = -1, tab = 0; mg::Edit e; MergeProcessor::LayerView view;
+    EnvView env;
+    juce::TextButton tabs[4], filtType, distType, clearEnv { "CLEAR LINE" }, resetAll { "RESET" }, done { "DONE" };
+    std::unique_ptr<DragValue> pan, cutoff, reso, drive, eqLow, eqMid, eqHigh, atk, pump, sus, speed;
+};
+
 // one specimen (a layer) in the list on the left
 class SpecimenRow : public juce::Component, public juce::SettableTooltipClient
 {
 public:
     SpecimenRow (MergeProcessor&, MergeLookAndFeel&, int slot);
     void refresh (const MergeProcessor::LayerView&, const mg::Result*, bool isLead, bool react);
+    std::function<void (int)> onEdit; bool editing = false;
     void paint (juce::Graphics&) override;
     void resized() override;
     void mouseUp (const juce::MouseEvent&) override;
 private:
     MergeProcessor& proc; MergeLookAndFeel& lnf; const int slot;
     MergeProcessor::LayerView view; bool lead = false, react = true;
-    std::vector<float> wave; float offsetMs = 0; bool flipped = false;
-    juce::TextButton flip { juce::String::fromUTF8 ("\xc3\x98") }, mute { "M" }, remove { "x" };
+    std::vector<float> wave; float offsetMs = 0, matched = 0; bool flipped = false;
+    juce::TextButton flip { juce::String::fromUTF8 ("\xc3\x98") }, mute { "M" }, remove { "x" }, part { "ALL" }, edit { "EDIT" };
     DragValue gain, tune, nudge;
     juce::Rectangle<int> tileArea () const;
 };
@@ -113,8 +162,13 @@ private:
     std::unique_ptr<juce::FileChooser> chooser;
 
     juce::OwnedArray<SpecimenRow> rows;
+    LayerEditor layerEd { proc, lnf }; juce::String editPath;
+    void editLayer (int slot);
     juce::TextButton addBtn { "+ ADD SPECIMEN \xc2\xb7 DROP A SAMPLE" }, react { "REACT" }, exportBtn { "EXPORT WAV" }, dragBtn { "DRAG TO DAW" },
-                     testBtn { "TEST HIT" }, helpBtn { "?" }, keyBtn { "KEY" }, assayReset { "RESET" }, shaperReset { "RESET" };
+                     testBtn { "TEST HIT" }, helpBtn { "?" }, keyBtn { "KEY" }, assayReset { "RESET" }, shaperReset { "RESET" }, subBtn { "+ SUB" }, matchBtn { "TUNE TO LEAD" };
+    std::unique_ptr<juce::ButtonParameterAttachment> matchA;
+    std::unique_ptr<DragValue> hand, vel;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> handA, velA;
     std::unique_ptr<juce::ButtonParameterAttachment> reactA;
     struct Knob { FineSlider s; DoubleClickSpot valueSpot; std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> a; juce::String name; };
     Knob catalyst, focus, tail, output, mAtk, mPump, mSus, mSpeed;

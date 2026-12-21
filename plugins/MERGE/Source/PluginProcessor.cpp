@@ -72,6 +72,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout MergeProcessor::createLayout
                                                          juce::StringArray { "Off", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" }, 0));
     l.add (std::make_unique<Float> (juce::ParameterID { "clipCeil", 1 }, "Clip ceiling", juce::NormalisableRange<float> (-18, 0, 0.1f), -0.3f, Attr().withStringFromValueFunction (db)));
     l.add (std::make_unique<Float> (juce::ParameterID { "clipSoft", 1 }, "Clip softness", juce::NormalisableRange<float> (0, 100, 0.1f), 30, Attr().withStringFromValueFunction (pct)));
+    // (added later; their defaults leave an older project sounding as it did)
+    l.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "match", 1 }, "Tune to lead", false));
+    l.add (std::make_unique<Float> (juce::ParameterID { "hand", 1 }, "Front to body handover", juce::NormalisableRange<float> (3, 80, 0.1f), 20,
+        Attr().withStringFromValueFunction ([] (float v, int) { return juce::String (v, 1) + " ms"; })));
+    l.add (std::make_unique<Float> (juce::ParameterID { "vel", 1 }, "Velocity", juce::NormalisableRange<float> (0, 100, 0.1f), 100, Attr().withStringFromValueFunction (pct)));
     return l;
 }
 
@@ -79,6 +84,7 @@ MergeProcessor::MergeProcessor()
     : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "MERGE", createLayout())
 {
+    pVel = apvts.getRawParameterValue ("vel");
     formats.registerBasicFormats();
     for (auto* p : getParameters())
         if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p)) apvts.addParameterListener (rp->paramID, this);
@@ -148,6 +154,61 @@ int MergeProcessor::addLayer (const juce::File& f)
     return slot;
 }
 
+mg::Edit MergeProcessor::layerEdit (int slot) const
+{
+    const juce::ScopedLock sl (layerLock);
+    return (slot >= 0 && slot < mg::kMaxLayers && slots[(size_t) slot] != nullptr) ? slots[(size_t) slot]->edit : mg::Edit();
+}
+bool MergeProcessor::layerEdited (int slot) const
+{
+    const juce::ScopedLock sl (layerLock);
+    return slot >= 0 && slot < mg::kMaxLayers && slots[(size_t) slot] != nullptr && ! slots[(size_t) slot]->edit.flat();
+}
+void MergeProcessor::setLayerEdit (int slot, const mg::Edit& e)
+{
+    {
+        const juce::ScopedLock sl (layerLock);
+        if (slot < 0 || slot >= mg::kMaxLayers || slots[(size_t) slot] == nullptr) return;
+        auto c = e;
+        c.pan = juce::jlimit (-1.0f, 1.0f, c.pan); c.cutoff = juce::jlimit (20.0f, 20000.0f, c.cutoff); c.reso = juce::jlimit (0.0f, 100.0f, c.reso);
+        c.filtType = juce::jlimit (0, mg::filtTypes - 1, c.filtType); c.distType = juce::jlimit (0, mg::distTypes - 1, c.distType); c.driveDb = juce::jlimit (0.0f, 36.0f, c.driveDb);
+        for (auto* v : { &c.eqLow, &c.eqMid, &c.eqHigh, &c.atk, &c.pump, &c.sus }) *v = juce::jlimit (-12.0f, 12.0f, *v);
+        c.speed = juce::jlimit (0.0f, 100.0f, c.speed);
+        for (auto* en : { &c.gain, &c.pitch, &c.filt, &c.drive })
+        {
+            if (en->size() > 16) en->resize (16);
+            for (auto& pt : *en) { pt.ms = juce::jlimit (0.0f, 4000.0f, pt.ms); pt.v = juce::jlimit (0.0f, 1.0f, pt.v); }
+            std::stable_sort (en->begin(), en->end(), [] (const mg::EnvPt& a, const mg::EnvPt& b) { return a.ms < b.ms; });
+        }
+        slots[(size_t) slot]->edit = c;
+    }
+    requestRender();
+}
+// (an envelope in a project: "ms:value ms:value")
+static juce::String envText (const mg::Env& e) { juce::StringArray a; for (auto& p : e) a.add (juce::String (p.ms, 2) + ":" + juce::String (p.v, 4)); return a.joinIntoString (" "); }
+static mg::Env envFrom (const juce::String& t)
+{
+    mg::Env e; for (auto& tok : juce::StringArray::fromTokens (t, " ", "")) if (tok.containsChar (':') && e.size() < 16)
+        e.push_back ({ juce::jlimit (0.0f, 4000.0f, tok.upToFirstOccurrenceOf (":", false, false).getFloatValue()), juce::jlimit (0.0f, 1.0f, tok.fromFirstOccurrenceOf (":", false, false).getFloatValue()) });
+    std::stable_sort (e.begin(), e.end(), [] (const mg::EnvPt& a, const mg::EnvPt& b) { return a.ms < b.ms; });
+    return e;
+}
+// a SUB: a layer with no sample. The engine makes it from the lead (its low note, and how its low end swells and dies).
+int MergeProcessor::addSub()
+{
+    auto l = std::make_unique<mg::Layer>(); l->generated = true; l->sym = "Sb"; l->path = "generated sub"; l->audio.setSize (2, 0); l->gainDb = -6.0f;
+    int slot = -1;
+    {
+        const juce::ScopedLock sl (layerLock);
+        for (auto& s : slots) if (s != nullptr && s->generated) return -1;
+        for (int i = 0; i < mg::kMaxLayers; ++i) if (slots[(size_t) i] == nullptr) { slot = i; break; }
+        if (slot < 0) return -1;
+        slots[(size_t) slot] = std::move (l);
+    }
+    requestRender();
+    return slot;
+}
+bool MergeProcessor::hasSub() const { const juce::ScopedLock sl (layerLock); for (auto& s : slots) if (s != nullptr && s->generated) return true; return false; }
 void MergeProcessor::removeLayer (int slot)
 {
     if (slot < 0 || slot >= mg::kMaxLayers) return;
@@ -178,7 +239,8 @@ MergeProcessor::LayerView MergeProcessor::layer (int slot) const
     const auto& l = *slots[(size_t) slot];
     v.used = true; v.missing = l.audio.getNumSamples() == 0; v.mute = l.mute; v.flipInvert = l.flipInvert;
     v.path = l.path; v.name = juce::File (l.path).getFileName(); v.sym = l.sym;
-    v.gainDb = l.gainDb; v.nudgeMs = l.nudgeMs; v.tune = l.tune;
+    v.gainDb = l.gainDb; v.nudgeMs = l.nudgeMs; v.tune = l.tune; v.part = l.part; v.generated = l.generated;
+    if (l.generated) { v.missing = false; v.name = "generated from the lead"; }
     v.lengthMs = l.audio.getNumSamples() > 0 ? (float) (l.audio.getNumSamples() * 1000.0 / l.rate) : 0.0f;
     return v;
 }
@@ -203,6 +265,7 @@ void MergeProcessor::setLayer (int slot, Field f, float value)
             case Tune:  l.tune = juce::jlimit (-12.0f, 12.0f, value); break;
             case Flip:  l.flipInvert = value > 0.5f; break;
             case Mute:  l.mute = value > 0.5f; break;
+            case Part:  l.part = juce::jlimit (0, 2, juce::roundToInt (value)); break;
         }
     }
     requestRender();
@@ -234,6 +297,7 @@ mg::Settings MergeProcessor::settings() const
     s.mAttack = v ("mAtk"); s.mPump = v ("mPump"); s.mSustain = v ("mSus"); s.mSpeed = v ("mSpeed");
     s.key = juce::roundToInt (v ("key")) - 1;
     s.clip = v ("clip") > 0.5f; s.clipDb = v ("clipCeil"); s.clipSoft = v ("clipSoft") * 0.01f;
+    s.match = v ("match") > 0.5f; s.handMs = v ("hand");
     return s;
 }
 
@@ -303,7 +367,8 @@ void MergeProcessor::startVoice (int note, float vel)
     if (v == nullptr) { v = &voices[0]; for (auto& x : voices) if (x.age < v->age) v = &x; }
     v->s = playing; v->pos = 0; v->on = true; v->age = ++ageCounter;
     v->step = playing->rate / getSampleRate() * std::pow (2.0, (note - 60) / 12.0);
-    v->gain = std::pow (juce::jlimit (0.0f, 1.0f, vel), 1.5f);
+    // VELOCITY: at 100 % a soft key is a quiet hit (as it always was); at 0 % every hit plays at full level
+    v->gain = std::pow (juce::jlimit (0.0f, 1.0f, vel), 1.5f * juce::jlimit (0.0f, 1.0f, (pVel != nullptr ? pVel->load() : 100.0f) * 0.01f));
 }
 
 void MergeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
@@ -365,6 +430,18 @@ void MergeProcessor::getStateInformation (juce::MemoryBlock& dest)
                 juce::ValueTree t ("LAYER");
                 t.setProperty ("path", s->path, nullptr); t.setProperty ("gain", s->gainDb, nullptr); t.setProperty ("nudge", s->nudgeMs, nullptr);
                 t.setProperty ("tune", s->tune, nullptr); t.setProperty ("flip", s->flipInvert, nullptr); t.setProperty ("mute", s->mute, nullptr);
+                t.setProperty ("part", s->part, nullptr); t.setProperty ("sub", s->generated, nullptr);
+                if (! s->edit.flat() || ! s->edit.filt.empty() || ! s->edit.drive.empty())
+                {
+                    const auto& e = s->edit; juce::ValueTree ed ("EDIT");
+                    ed.setProperty ("pan", e.pan, nullptr); ed.setProperty ("filt", e.filtType, nullptr); ed.setProperty ("cutoff", e.cutoff, nullptr); ed.setProperty ("reso", e.reso, nullptr);
+                    ed.setProperty ("dist", e.distType, nullptr); ed.setProperty ("drive", e.driveDb, nullptr);
+                    ed.setProperty ("eqLow", e.eqLow, nullptr); ed.setProperty ("eqMid", e.eqMid, nullptr); ed.setProperty ("eqHigh", e.eqHigh, nullptr);
+                    ed.setProperty ("atk", e.atk, nullptr); ed.setProperty ("pump", e.pump, nullptr); ed.setProperty ("sus", e.sus, nullptr); ed.setProperty ("speed", e.speed, nullptr);
+                    ed.setProperty ("envGain", envText (e.gain), nullptr); ed.setProperty ("envPitch", envText (e.pitch), nullptr);
+                    ed.setProperty ("envFilt", envText (e.filt), nullptr); ed.setProperty ("envDrive", envText (e.drive), nullptr);
+                    t.appendChild (ed, nullptr);
+                }
                 ls.appendChild (t, nullptr);
             }
     }
@@ -386,7 +463,19 @@ void MergeProcessor::setStateInformation (const void* data, int size)
     {
         if (i >= mg::kMaxLayers) break;
         auto l = std::make_unique<mg::Layer>();
-        loadInto (*l, juce::File (t.getProperty ("path").toString()));       // a missing file stays as an empty slot, marked MISSING
+        if ((bool) t.getProperty ("sub", false)) { l->generated = true; l->sym = "Sb"; l->path = "generated sub"; l->audio.setSize (2, 0); }
+        else loadInto (*l, juce::File (t.getProperty ("path").toString()));       // a missing file stays as an empty slot, marked MISSING
+        l->part = juce::jlimit (0, 2, (int) t.getProperty ("part", 0));
+        if (const auto ed = t.getChildWithName ("EDIT"); ed.isValid())
+        {
+            auto& e = l->edit; auto f = [&] (const char* id, float d, float lo, float hi) { return juce::jlimit (lo, hi, (float) ed.getProperty (id, d)); };
+            e.pan = f ("pan", 0, -1, 1); e.filtType = juce::jlimit (0, mg::filtTypes - 1, (int) ed.getProperty ("filt", 0)); e.cutoff = f ("cutoff", 1000, 20, 20000); e.reso = f ("reso", 0, 0, 100);
+            e.distType = juce::jlimit (0, mg::distTypes - 1, (int) ed.getProperty ("dist", 0)); e.driveDb = f ("drive", 12, 0, 36);
+            e.eqLow = f ("eqLow", 0, -12, 12); e.eqMid = f ("eqMid", 0, -12, 12); e.eqHigh = f ("eqHigh", 0, -12, 12);
+            e.atk = f ("atk", 0, -12, 12); e.pump = f ("pump", 0, -12, 12); e.sus = f ("sus", 0, -12, 12); e.speed = f ("speed", 50, 0, 100);
+            e.gain = envFrom (ed.getProperty ("envGain").toString()); e.pitch = envFrom (ed.getProperty ("envPitch").toString());
+            e.filt = envFrom (ed.getProperty ("envFilt").toString()); e.drive = envFrom (ed.getProperty ("envDrive").toString());
+        }
         l->gainDb = t.getProperty ("gain", 0.0f); l->nudgeMs = t.getProperty ("nudge", 0.0f); l->tune = t.getProperty ("tune", 0.0f);
         l->flipInvert = t.getProperty ("flip", false); l->mute = t.getProperty ("mute", false);
         fresh[(size_t) i++] = std::move (l);

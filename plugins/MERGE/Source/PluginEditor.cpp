@@ -123,6 +123,14 @@ SpecimenRow::SpecimenRow (MergeProcessor& p, MergeLookAndFeel& l, int s)
     tune.onValueChange = [this] { proc.setLayer (slot, MergeProcessor::Tune, (float) tune.getValue()); };
     nudge.onValueChange = [this] { proc.setLayer (slot, MergeProcessor::Nudge, (float) nudge.getValue()); };
     for (auto* d : { &gain, &tune, &nudge }) addAndMakeVisible (*d);
+    part.getProperties().set ("kind", "mini");
+    part.setTooltip ("ALL / FRONT / BODY: how much of this layer is used. FRONT: only its first moments (its click). BODY: only what comes after them. A FRONT from one sample and a BODY from another make one hit with the first one's attack and the second one's weight. HANDOVER sets where they change over.");
+    part.onClick = [this] { proc.setLayer (slot, MergeProcessor::Part, (float) ((view.part + 1) % 3)); };
+    addAndMakeVisible (part);
+    edit.getProperties().set ("kind", "mini");
+    edit.setTooltip ("EDIT: opens this layer's own controls in the lower half: envelopes you draw for its level, pitch, filter and drive, a filter, an EQ, drive, pan, and its own transient shaper. Lit: the layer has been shaped.");
+    edit.onClick = [this] { if (onEdit) onEdit (slot); };
+    addAndMakeVisible (edit);
     setTooltip ("A specimen: one layer. Click its tile to make it the LEAD, the layer the others are aligned to.");
 }
 
@@ -135,9 +143,13 @@ void SpecimenRow::refresh (const MergeProcessor::LayerView& v, const mg::Result*
     nudge.setEnabled (rx);
     flip.setToggleState (v.flipInvert, juce::dontSendNotification);
     mute.setToggleState (v.mute, juce::dontSendNotification);
+    edit.setToggleState (editing || proc.layerEdited (slot), juce::dontSendNotification); edit.setButtonText (editing ? "CLOSE" : "EDIT");
+    part.setButtonText (v.part == 1 ? "FRONT" : (v.part == 2 ? "BODY" : "ALL")); part.setToggleState (v.part != 0 && rx, juce::dontSendNotification); part.setEnabled (rx);
+    tune.setTooltip (v.generated ? "TUNE: moves the sub away from the note MERGE found for it, in semitones. -12 puts it an octave lower."
+                                 : "TUNE: this layer's pitch, in semitones. Tune layers to each other so they don't beat.");
     if (r != nullptr && slot < (int) r->layers.size() && r->layers[(size_t) slot].active)
-    { wave = r->layers[(size_t) slot].wave; offsetMs = r->layers[(size_t) slot].offsetMs; flipped = r->layers[(size_t) slot].flipped; }
-    else { wave.clear(); offsetMs = 0; flipped = false; }
+    { wave = r->layers[(size_t) slot].wave; offsetMs = r->layers[(size_t) slot].offsetMs; flipped = r->layers[(size_t) slot].flipped; matched = r->layers[(size_t) slot].matchedSemis; }
+    else { wave.clear(); offsetMs = 0; flipped = false; matched = 0; }
     repaint();
 }
 
@@ -147,6 +159,8 @@ void SpecimenRow::resized()
 {
     const int h = getHeight(), x = 62, right = getWidth() - 26;
     remove.setBounds (getWidth() - 22, 5, 16, 16);
+    part.setBounds (getWidth() - 22 - 6 - 46, 5, 46, 16);
+    edit.setBounds (getWidth() - 22 - 6 - 46 - 4 - 42, 5, 42, 16);
     const int cy = h - 24;
     flip.setBounds (x, cy, 22, 18);
     mute.setBounds (x + 26, cy, 22, 18);
@@ -179,13 +193,14 @@ void SpecimenRow::paint (juce::Graphics& g)
     // name, status, file
     const int x = 62, w = getWidth() - x - 30;
     g.setFont (lnf.head (13.0f)); g.setColour (view.mute ? faint : text);
-    g.drawText (lead ? "LEAD" : roleOf (view.sym), x, 5, w, 16, juce::Justification::centredLeft);
+    g.drawText (lead ? "LEAD" : (view.generated ? juce::String ("SUB") : roleOf (view.sym)), x, 5, w, 16, juce::Justification::centredLeft);
     juce::String st = view.missing ? "MISSING" : (view.mute ? "MUTED" : (lead ? (react ? "REFERENCE" : "RAW") : (react ? ms (offsetMs) : "RAW")));
+    if (react && ! view.missing && ! view.mute && std::abs (matched) > 0.005f) st << "  " << (matched > 0 ? "+" : "") << juce::String (matched, 2) << " st";
     if (flipped && ! view.missing && ! view.mute) st << "  " << u8 ("\xc3\x98");
     g.setFont (lnf.lab (10.0f)); g.setColour (view.missing ? juce::Colour (0xffff6b5e) : (lead ? acid : dim));
-    g.drawText (st, x, 5, w, 16, juce::Justification::centredRight);
+    g.drawText (st, x, 5, w - 98, 16, juce::Justification::centredRight);
     g.setColour (dim); g.setFont (lnf.lab (10.0f));
-    g.drawText (view.name, x, 20, w, 13, juce::Justification::centredLeft, true);
+    if (getHeight() >= 58) g.drawText (view.name, x, 20, w, 13, juce::Justification::centredLeft, true);      // (with 7 or 8 layers the rows are too low for the file name)
     // the waveform, as placed
     const int wy = 34, wh = getHeight() - 24 - wy - 3;
     if (wh >= 8 && ! wave.empty())
@@ -212,6 +227,257 @@ void SpecimenRow::paint (juce::Graphics& g)
 }
 
 //==============================================================================
+// EDIT: a layer's own shaping
+namespace { const char* kTabNames[] = { "LEVEL", "PITCH", "FILTER", "DRIVE" };
+            const char* kFiltNames[] = { "OFF", "LOW PASS", "HIGH PASS", "BAND PASS", "NOTCH" };
+            const char* kDistNames[] = { "OFF", "SOFT", "HARD", "FOLD", "CRUSH" }; }
+
+juce::String EnvView::valueText (float v) const
+{
+    if (kind == 0) return v <= 0.001f ? juce::String ("silent") : juce::String (juce::Decibels::gainToDecibels (mg::envGain (v)), 1) + " dB";
+    if (kind == 1) { const float st = mg::envSemis (v); return (st > 0 ? "+" : "") + juce::String (st, 1) + " st"; }
+    if (kind == 2) { const float o = mg::envOctaves (v); return (o > 0 ? "+" : "") + juce::String (o, 2) + " oct"; }
+    return juce::String (juce::roundToInt (v * 100)) + " %";
+}
+
+juce::String EnvView::hint() const
+{
+    if (! active) return kind == 2 ? "THE FILTER IS OFF: CHOOSE A TYPE" : "DRIVE IS OFF: CHOOSE A TYPE";
+    return (env == nullptr || env->empty()) ? u8 ("FLAT \xc2\xb7 DOUBLE-CLICK TO ADD A POINT") : u8 ("DOUBLE-CLICK: ADD / REMOVE \xc2\xb7 DRAG: MOVE");
+}
+
+int EnvView::pointAt (juce::Point<float> p) const
+{
+    if (env == nullptr) return -1;
+    int best = -1; float bd = 9.0f;
+    for (size_t i = 0; i < env->size(); ++i) { const float d = p.getDistanceFrom ({ xOf ((*env)[i].ms), yOf ((*env)[i].v) }); if (d < bd) { bd = d; best = (int) i; } }
+    return best;
+}
+
+void EnvView::mouseDown (const juce::MouseEvent& ev) { grab = active ? pointAt (ev.position) : -1; repaint(); }
+
+void EnvView::mouseDrag (const juce::MouseEvent& ev)
+{
+    if (env == nullptr || grab < 0 || grab >= (int) env->size()) return;
+    auto& e = *env;
+    const float lo = grab > 0 ? e[(size_t) grab - 1].ms : 0.0f, hi = grab + 1 < (int) e.size() ? e[(size_t) grab + 1].ms : span;
+    e[(size_t) grab].ms = juce::jlimit (lo, hi, msOf (ev.position.x));
+    float v = vOf (ev.position.y);
+    if ((kind == 1 || kind == 2) && std::abs (v - 0.5f) < 0.02f && ! ev.mods.isShiftDown()) v = 0.5f;       // (the middle catches: no change)
+    e[(size_t) grab].v = v;
+    repaint(); if (onChange) onChange();
+}
+
+void EnvView::mouseDoubleClick (const juce::MouseEvent& ev)
+{
+    if (env == nullptr || ! active) return;
+    auto& e = *env; const int hit = pointAt (ev.position);
+    if (hit >= 0) e.erase (e.begin() + hit);
+    else if (e.size() < 16)
+    {
+        // the first point brings the two ends with it, so the line can be bent away from where it rested
+        if (e.empty()) { e.push_back ({ 0.0f, rest }); e.push_back ({ span, rest }); }
+        const float ms = msOf (ev.position.x); size_t at = 0; while (at < e.size() && e[at].ms < ms) ++at;
+        e.insert (e.begin() + (long) at, { ms, vOf (ev.position.y) });
+    }
+    grab = -1; repaint(); if (onChange) onChange();
+}
+
+void EnvView::paint (juce::Graphics& g)
+{
+    using namespace mgc;
+    const auto box = getLocalBounds().toFloat(); const auto p = plot();
+    g.setColour (deep); g.fillRoundedRectangle (box, 4.0f);
+    g.setColour (line); g.drawRoundedRectangle (box.reduced (0.5f), 4.0f, 1.0f);
+    // the layer's loudness after its EDIT, behind the line
+    if (shape.size() > 1)
+    {
+        juce::Path f; f.startNewSubPath (p.getX(), p.getBottom());
+        for (size_t i = 0; i < shape.size(); ++i) f.lineTo (p.getX() + p.getWidth() * (float) i / (float) (shape.size() - 1), p.getBottom() - p.getHeight() * 0.92f * shape[i]);
+        f.lineTo (p.getRight(), p.getBottom()); f.closeSubPath();
+        g.setColour (juce::Colour (0xff1c1c1c)); g.fillPath (f);
+    }
+    // time marks
+    g.setFont (lnf.lab (8.5f));
+    for (float ms : { 10.0f, 50.0f, 100.0f, 250.0f, 500.0f, 1000.0f, 2000.0f })
+        if (ms < span * 0.97f) { const float x = xOf (ms); g.setColour (line.withAlpha (0.7f)); g.drawVerticalLine ((int) x, p.getY(), p.getBottom()); g.setColour (faint); g.drawText (juce::String ((int) ms) + " ms", (int) x + 3, (int) p.getBottom() - 11, 50, 10, juce::Justification::centredLeft); }
+    if (kind == 1 || kind == 2) { g.setColour (line2); g.drawHorizontalLine ((int) yOf (0.5f), p.getX(), p.getRight()); }
+    g.setColour (faint);
+    const char* topTxt[] = { "FULL LEVEL", "+24 ST", "+4 OCT", "ALL OF DRIVE" }; const char* botTxt[] = { "SILENT", "-24 ST", "-4 OCT", "NONE" };
+    g.drawText (topTxt[kind], p.withHeight (10).translated (0, 1), juce::Justification::topRight);
+    g.drawText (botTxt[kind], p.withTop (p.getBottom() - 22).withHeight (10), juce::Justification::topRight);
+    // the line
+    const juce::Colour col = active ? acid : faint;
+    juce::Path l;
+    if (env == nullptr || env->empty()) { l.startNewSubPath (p.getX(), yOf (rest)); l.lineTo (p.getRight(), yOf (rest)); }
+    else
+    {
+        l.startNewSubPath (p.getX(), yOf (env->front().v));
+        for (auto& pt : *env) l.lineTo (xOf (pt.ms), yOf (pt.v));
+        l.lineTo (p.getRight(), yOf (env->back().v));
+    }
+    g.setColour (col.withAlpha (env != nullptr && ! env->empty() ? 1.0f : 0.45f)); g.strokePath (l, juce::PathStrokeType (1.6f));
+    if (env != nullptr)
+        for (size_t i = 0; i < env->size(); ++i)
+        {
+            const juce::Point<float> c (xOf ((*env)[i].ms), yOf ((*env)[i].v)); const bool hot = (int) i == grab || (int) i == hover;
+            g.setColour (deep); g.fillEllipse (juce::Rectangle<float> (9, 9).withCentre (c));
+            g.setColour (col); g.drawEllipse (juce::Rectangle<float> (hot ? 10.0f : 8.0f, hot ? 10.0f : 8.0f).withCentre (c), 1.5f);
+            if (hot) { g.setFont (lnf.labSemi (10.0f)); g.setColour (text);
+                       const auto t = valueText ((*env)[i].v) + "  " + juce::String ((*env)[i].ms, (*env)[i].ms < 20 ? 1 : 0) + " ms";
+                       g.drawText (t, juce::Rectangle<float> (130, 12).withCentre ({ juce::jlimit (p.getX() + 65, p.getRight() - 65, c.x), c.y < p.getY() + 22 ? c.y + 14 : c.y - 13 }), juce::Justification::centred); }
+        }
+}
+
+LayerEditor::LayerEditor (MergeProcessor& p, MergeLookAndFeel& l) : proc (p), lnf (l), env (l)
+{
+    addAndMakeVisible (env);
+    env.onChange = [this] { push(); };
+    env.setTooltip ("The line for LEVEL, PITCH, FILTER or DRIVE over the layer's length (the grey shape is the layer). Double-click to add a point, drag it, double-click it to remove it. Shift lets PITCH and FILTER points leave the middle freely.");
+    const char* tabTips[] = { "LEVEL: the layer's loudness over time. Shorten its tail, fade it in, or cut a gap.",
+                              "PITCH: the layer's pitch over time, 24 semitones up or down. A fast fall at the start gives a kick its knock.",
+                              "FILTER: moves the filter's cutoff over time, 4 octaves either side of CUTOFF. Needs a filter type.",
+                              "DRIVE: how much of DRIVE is applied over time: all of it on the attack and none on the tail, say. Needs a drive type." };
+    for (int i = 0; i < 4; ++i)
+    {
+        tabs[i].setButtonText (kTabNames[i]); tabs[i].getProperties().set ("kind", "mini"); tabs[i].setTooltip (tabTips[i]);
+        tabs[i].onClick = [this, i] { showTab (i); }; addAndMakeVisible (tabs[i]);
+    }
+    for (auto* b : { &filtType, &distType, &clearEnv, &resetAll, &done }) { b->getProperties().set ("kind", "mini"); addAndMakeVisible (*b); }
+    filtType.setTooltip ("FILTER type: off, low pass (cuts the top), high pass (cuts the bottom), band pass (keeps a band) or notch (removes one). 12 dB per octave.");
+    distType.setTooltip ("DRIVE type: off, SOFT (rounded, warm), HARD (clipped flat, bright), FOLD (the peaks bend back: metallic) or CRUSH (fewer bits: gritty).");
+    clearEnv.setTooltip ("Removes the points of the line that is showing: it rests flat again.");
+    resetAll.setTooltip ("Puts all of this layer's EDIT back: it sounds as loaded.");
+    done.setTooltip ("Closes the layer's EDIT. What you set stays.");
+    filtType.onClick = [this] { e.filtType = (e.filtType + 1) % mg::filtTypes; push(); load(); };
+    distType.onClick = [this] { e.distType = (e.distType + 1) % mg::distTypes; push(); load(); };
+    clearEnv.onClick = [this] { (tab == 0 ? e.gain : tab == 1 ? e.pitch : tab == 2 ? e.filt : e.drive).clear(); push(); load(); };
+    resetAll.onClick = [this] { e = mg::Edit(); push(); load(); };
+    done.onClick = [this] { if (onClose) onClose(); };
+    auto dbf = [] (double v) { return (v > 0.049 ? "+" : "") + juce::String (v, 1); };
+    auto mk = [this] (std::unique_ptr<DragValue>& d, const char* name, double lo, double hi, double step, double def, std::function<juce::String (double)> f, float* target, const char* tip)
+    {
+        d = std::make_unique<DragValue> (name, lo, hi, step, def, std::move (f)); d->setTooltip (tip);
+        d->onValueChange = [this, target, p = d.get()] { *target = (float) p->getValue(); push(); repaint(); };
+        addAndMakeVisible (*d);
+    };
+    mk (pan, "PAN", -100, 100, 1, 0, [] (double v) { const int i = juce::roundToInt (v); return i == 0 ? juce::String ("C") : (i < 0 ? "L" + juce::String (-i) : "R" + juce::String (i)); }, nullptr, "PAN: where this layer sits between left and right.");
+    pan->onValueChange = [this] { e.pan = (float) pan->getValue() * 0.01f; push(); };
+    mk (cutoff, "CUTOFF", 20, 20000, 1, 1000, [] (double v) { return v >= 1000 ? juce::String (v / 1000.0, 2) + "k" : juce::String (juce::roundToInt (v)); }, &e.cutoff, "CUTOFF: where the filter works, in Hz. The FILTER line moves it from here.");
+    cutoff->setSkewFactorFromMidPoint (1000.0);
+    mk (reso, "RESO", 0, 100, 1, 0, [] (double v) { return juce::String (juce::roundToInt (v)) + "%"; }, &e.reso, "RESO: a peak at the cutoff. 0 %: none.");
+    mk (drive, "AMOUNT", 0, 36, 0.1, 12, [] (double v) { return juce::String (v, 1); }, &e.driveDb, "AMOUNT: how hard the layer is pushed into the curve, in dB. Its level is kept roughly where it was.");
+    mk (eqLow, "LOW", -12, 12, 0.1, 0, dbf, &e.eqLow, "LOW: the layer's low end (a shelf at 120 Hz), in dB.");
+    mk (eqMid, "MID", -12, 12, 0.1, 0, dbf, &e.eqMid, "MID: the layer's middle (a wide bell at 1 kHz), in dB.");
+    mk (eqHigh, "HIGH", -12, 12, 0.1, 0, dbf, &e.eqHigh, "HIGH: the layer's top (a shelf at 6 kHz), in dB.");
+    mk (atk, "ATTACK", -12, 12, 0.1, 0, dbf, &e.atk, "ATTACK: more or less of this layer's front, in dB.");
+    mk (pump, "PUMP", -12, 12, 0.1, 0, dbf, &e.pump, "PUMP: more or less of this layer's body right after the front, in dB.");
+    mk (sus, "SUSTAIN", -12, 12, 0.1, 0, dbf, &e.sus, "SUSTAIN: more or less of what rings after this layer's hit, in dB.");
+    mk (speed, "SPEED", 0, 100, 1, 50, [] (double v) { return juce::String (juce::roundToInt (v)) + "%"; }, &e.speed, "SPEED: how quickly this layer's shaper follows the hit. Faster: a shorter front and body.");
+}
+
+void LayerEditor::open (int s) { layer = s; tab = 0; load(); }
+
+void LayerEditor::load()
+{
+    e = proc.layerEdit (layer); view = proc.layer (layer);
+    auto set = [] (DragValue& d, double v) { d.setValue (v, juce::dontSendNotification); };
+    set (*pan, e.pan * 100.0); set (*cutoff, e.cutoff); set (*reso, e.reso); set (*drive, e.driveDb);
+    set (*eqLow, e.eqLow); set (*eqMid, e.eqMid); set (*eqHigh, e.eqHigh); set (*atk, e.atk); set (*pump, e.pump); set (*sus, e.sus); set (*speed, e.speed);
+    filtType.setButtonText (kFiltNames[e.filtType]); filtType.setToggleState (e.filtType != mg::filtOff, juce::dontSendNotification);
+    distType.setButtonText (kDistNames[e.distType]); distType.setToggleState (e.distType != mg::distOff, juce::dontSendNotification);
+    cutoff->setEnabled (e.filtType != mg::filtOff); reso->setEnabled (e.filtType != mg::filtOff); drive->setEnabled (e.distType != mg::distOff);
+    showTab (tab);
+}
+
+void LayerEditor::showTab (int t)
+{
+    tab = t;
+    mg::Env* envs[] = { &e.gain, &e.pitch, &e.filt, &e.drive }; const float rests[] = { 1.0f, 0.5f, 0.5f, 1.0f };
+    env.set (envs[t], rests[t], t, t == 2 ? e.filtType != mg::filtOff : (t == 3 ? e.distType != mg::distOff : true));
+    for (int i = 0; i < 4; ++i) { tabs[i].setToggleState (i == t, juce::dontSendNotification); tabs[i].setButtonText (juce::String (kTabNames[i]) + (envs[i]->empty() ? "" : u8 (" \xe2\x80\xa2"))); }
+    clearEnv.setEnabled (! envs[t]->empty());
+    repaint();
+}
+
+void LayerEditor::push() { proc.setLayerEdit (layer, e); showTab (tab); }
+
+void LayerEditor::refresh (const mg::Result* r)
+{
+    view = proc.layer (layer);
+    if (r != nullptr && layer >= 0 && layer < (int) r->layers.size() && r->layers[(size_t) layer].active) env.setShape (r->layers[(size_t) layer].shape, r->layers[(size_t) layer].shapeMs);
+    repaint();
+}
+
+void LayerEditor::resized()
+{
+    const int w = getWidth(), h = getHeight();
+    done.setBounds (w - 16 - 56, 9, 56, 18); resetAll.setBounds (w - 16 - 56 - 6 - 56, 9, 56, 18);
+    for (int i = 0; i < 4; ++i) tabs[i].setBounds (16 + i * 76, 38, 72, 20);
+    clearEnv.setBounds (640 - 84, 38, 84, 20);
+    env.setBounds (16, 64, 624, h - 64 - 14);
+    // the middle: pan, filter, drive, EQ, a row each
+    const int mx = 664, lw = 62, rw = 250, y0 = 64, rh = 24, gap = 28;
+    auto row = [&] (int i) { return y0 + i * (rh + gap); };
+    pan->setBounds (mx + lw, row (0), 96, rh);
+    filtType.setBounds (mx + lw, row (1), 84, rh); cutoff->setBounds (mx + lw + 88, row (1), 88, rh); reso->setBounds (mx + lw + 180, row (1), rw - 180, rh);
+    distType.setBounds (mx + lw, row (2), 84, rh); drive->setBounds (mx + lw + 88, row (2), 88, rh);
+    const int ew = (rw - 8) / 3;
+    eqLow->setBounds (mx + lw, row (3), ew, rh); eqMid->setBounds (mx + lw + ew + 4, row (3), ew, rh); eqHigh->setBounds (mx + lw + 2 * (ew + 4), row (3), ew, rh);
+    // the right: the layer's transient shaper
+    const int sx = 1000, sw = w - 16 - sx, dw = (sw - 6) / 2;
+    atk->setBounds (sx, h - 14 - 24 - 28, dw, 24); pump->setBounds (sx + dw + 6, h - 14 - 24 - 28, dw, 24);
+    sus->setBounds (sx, h - 14 - 24, dw, 24); speed->setBounds (sx + dw + 6, h - 14 - 24, dw, 24);
+}
+
+void LayerEditor::paint (juce::Graphics& g)
+{
+    using namespace mgc;
+    const auto r = getLocalBounds().toFloat();
+    g.setColour (bg); g.fillRect (r);
+    g.setColour (panel2); g.fillRoundedRectangle (r, 10.0f);
+    g.setColour (acid.withAlpha (0.55f)); g.drawRoundedRectangle (r.reduced (0.5f), 10.0f, 1.0f);
+    g.setFont (lnf.lab (11.0f)); g.setColour (acid);
+    g.drawText (u8 ("EDIT \xc2\xb7 LAYER ") + juce::String (layer + 1).paddedLeft ('0', 2), 16, 10, 120, 16, juce::Justification::centredLeft);
+    g.setColour (dim);
+    g.drawText (view.name + u8 ("  \xc2\xb7  ONLY THIS LAYER IS CHANGED, BEFORE IT JOINS THE OTHERS"), 132, 10, getWidth() - 132 - 150, 16, juce::Justification::centredLeft, true);
+    g.setFont (lnf.lab (9.0f)); g.setColour (faint); g.drawText (env.hint(), 324, 38, 224, 20, juce::Justification::centredRight);
+    const int mx = 664, y0 = 64, rh = 24, gap = 28;
+    const char* names[] = { "STEREO", "FILTER", "DRIVE", "EQ" };
+    for (int i = 0; i < 4; ++i)
+    {
+        const int y = y0 + i * (rh + gap);
+        g.setFont (lnf.lab (10.0f)); g.setColour (dim); g.drawText (names[i], mx, y, 60, rh, juce::Justification::centredLeft);
+        if (i > 0) { g.setColour (line); g.drawHorizontalLine (y - gap / 2, (float) mx, (float) mx + 312); }
+    }
+    g.setColour (line); g.drawVerticalLine (652, 40.0f, (float) getHeight() - 14); g.drawVerticalLine (988, 40.0f, (float) getHeight() - 14);
+    // the shaper's picture: a plain hit before (grey) and after (lime)
+    const int sx = 1000, sw = getWidth() - 16 - sx;
+    g.setFont (lnf.lab (10.0f)); g.setColour (dim); g.drawText (u8 ("TRANSIENT SHAPER \xc2\xb7 THIS LAYER"), sx, 40, sw, 16, juce::Justification::centredLeft);
+    const auto box = juce::Rectangle<float> ((float) sx, 64.0f, (float) sw, (float) getHeight() - 64 - 14 - 24 - 28 - 10);
+    g.setColour (deep); g.fillRoundedRectangle (box, 4.0f); g.setColour (line); g.drawRoundedRectangle (box.reduced (0.5f), 4.0f, 1.0f);
+    const auto pv = mg::masterPreview (e.atk, e.pump, e.sus, e.speed); const int n = (int) pv.dry.size();
+    if (n > 1)
+    {
+        float top = 1.0f; for (auto v : pv.wet) top = std::max (top, v);
+        const auto pl = box.reduced (6, 6);
+        auto px = [&] (int i) { return pl.getX() + pl.getWidth() * std::sqrt ((float) i / (float) (n - 1)); };
+        auto py = [&] (float v) { return pl.getBottom() - pl.getHeight() * v / (top * 1.04f); };
+        juce::Path dry, wet; for (int i = 0; i < n; ++i) { if (i == 0) { dry.startNewSubPath (px (i), py (pv.dry[(size_t) i])); wet.startNewSubPath (px (i), py (pv.wet[(size_t) i])); } else { dry.lineTo (px (i), py (pv.dry[(size_t) i])); wet.lineTo (px (i), py (pv.wet[(size_t) i])); } }
+        const bool on = std::abs (e.atk) > 0.05f || std::abs (e.pump) > 0.05f || std::abs (e.sus) > 0.05f;
+        g.setColour (faint); g.strokePath (dry, juce::PathStrokeType (1.0f));
+        if (on) { g.setColour (acid); g.strokePath (wet, juce::PathStrokeType (1.6f)); }
+    }
+}
+
+void MergeUI::editLayer (int slot)
+{
+    if (slot < 0 || (layerEd.isVisible() && layerEd.slot() == slot) || ! proc.layer (slot).used) { layerEd.setVisible (false); editPath.clear(); }
+    else { editPath = proc.layer (slot).path; layerEd.open (slot); layerEd.refresh (res.get()); layerEd.setVisible (true); layerEd.toFront (false); }
+    timerCallback(); repaint();
+}
+
+//==============================================================================
 MergeUI::MergeUI (MergeProcessor& p) : proc (p)
 {
     setLookAndFeel (&lnf);
@@ -219,11 +485,26 @@ MergeUI::MergeUI (MergeProcessor& p) : proc (p)
     juce::PropertiesFile::Options o; o.applicationName = "Settings"; o.filenameSuffix = ".xml"; o.folderName = "Noise Division/MERGE"; o.osxLibrarySubFolder = "Application Support";
     settingsFile = std::make_unique<juce::PropertiesFile> (o);
 
-    for (int i = 0; i < mg::kMaxLayers; ++i) { rows.add (new SpecimenRow (proc, lnf, i)); addChildComponent (rows.getLast()); }
+    for (int i = 0; i < mg::kMaxLayers; ++i) { rows.add (new SpecimenRow (proc, lnf, i)); addChildComponent (rows.getLast()); rows.getLast()->onEdit = [this] (int s) { editLayer (s); }; }
     addBtn.setButtonText (u8 ("+ ADD SPECIMEN \xc2\xb7 DROP A SAMPLE"));
     addBtn.getProperties().set ("kind", "dashed");
     addBtn.setTooltip ("Add drum samples (WAV, AIFF, FLAC, MP3), up to 8. Or drop them anywhere on MERGE.");
     addBtn.onClick = [this] { addFiles(); };
+    subBtn.getProperties().set ("kind", "dashed");
+    subBtn.setTooltip ("SUB: adds a layer MERGE makes itself: a pure low tone at the lead's own note, as loud at each moment as the lead's low end, starting in phase with it. For weight under a hit that has none. Its GAIN, TUNE and the rest work as on any layer.");
+    subBtn.onClick = [this] { proc.addSub(); layoutRows(); repaint(); };
+    addAndMakeVisible (subBtn);
+    matchBtn.getProperties().set ("kind", "mini"); matchBtn.setClickingTogglesState (true);
+    matchBtn.setTooltip ("TUNE TO LEAD: a layer whose low note is nearly the lead's (within 2 semitones, in any octave) is retuned onto it, so the two don't beat and thin each other out in the tail. A layer further off is left alone. Its row shows how far it was moved.");
+    matchA = std::make_unique<juce::ButtonParameterAttachment> (*proc.apvts.getParameter ("match"), matchBtn);
+    addAndMakeVisible (matchBtn);
+    hand = std::make_unique<DragValue> ("HAND", 3, 80, 0.1, 20, [] (double v) { return juce::String (v, 0) + "ms"; });
+    vel = std::make_unique<DragValue> ("VEL", 0, 100, 1, 100, [] (double v) { return juce::String (juce::roundToInt (v)) + "%"; });
+    hand->setTooltip ("HANDOVER: how long after the attack a FRONT layer gives way to a BODY layer, in ms. Short: only the click of the FRONT. Long: its whole punch.");
+    vel->setTooltip ("VELOCITY: how much a softer MIDI note lowers the hit. 100 %: soft notes are quiet. 0 %: every note plays at full level.");
+    addAndMakeVisible (*hand); addAndMakeVisible (*vel);
+    handA = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (proc.apvts, "hand", *hand);
+    velA = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (proc.apvts, "vel", *vel);
     react.getProperties().set ("kind", "primary"); react.setClickingTogglesState (true);
     react.setTooltip ("REACT: on, the layers are aligned, phase-matched, focused and shaped into one hit. Off, they're just stacked, as a DAW would: click to compare.");
     reactA = std::make_unique<juce::ButtonParameterAttachment> (*proc.apvts.getParameter ("react"), react);
@@ -312,6 +593,8 @@ MergeUI::MergeUI (MergeProcessor& p) : proc (p)
             }
     }
 
+    addChildComponent (layerEd);          // (last: it lies over the lower panels while a layer is being edited)
+    layerEd.onClose = [this] { editLayer (-1); };
     setHelp (settingsFile->getBoolValue ("help", false));
     setSize (kW, kH);
     timerCallback();
@@ -350,8 +633,11 @@ void MergeUI::layoutRows()
         rows[i]->setVisible (used);
         if (used) { rows[i]->setBounds (kList.getX(), y, kList.getWidth(), h); y += h + gap; }
     }
-    addBtn.setVisible (n < mg::kMaxLayers);
-    addBtn.setBounds (kList.getX(), n == 0 ? kList.getY() + 24 : juce::jmin (y, kList.getBottom() - 40), kList.getWidth(), n == 0 ? kList.getHeight() - 24 : 40);
+    const bool sub = n > 0 && n < mg::kMaxLayers && ! proc.hasSub();
+    addBtn.setVisible (n < mg::kMaxLayers); subBtn.setVisible (sub);
+    const int ay = n == 0 ? kList.getY() + 24 : juce::jmin (y, kList.getBottom() - 40), ah = n == 0 ? kList.getHeight() - 24 : 40;
+    addBtn.setBounds (kList.getX(), ay, kList.getWidth() - (sub ? 86 : 0), ah);
+    subBtn.setBounds (kList.getRight() - 80, ay, 80, ah);
 }
 
 void MergeUI::resized()
@@ -375,6 +661,10 @@ void MergeUI::resized()
     { const auto b = k->s.getBounds(); k->valueSpot.setBounds (b.getX() - 10, b.getBottom() + 17, b.getWidth() + 20, 16); }
     for (auto* k : { &mAtk, &mPump, &mSus, &mSpeed })
     { const auto b = k->s.getBounds(); k->valueSpot.setBounds (b.getX() - 8, b.getBottom() + 14, b.getWidth() + 16, 15); }
+    matchBtn.setBounds (kKnobs.getX() + 16, kKnobs.getBottom() - 52, kKnobs.getWidth() - 32, 20);
+    hand->setBounds (kKnobs.getX() + 16, kKnobs.getBottom() - 28, (kKnobs.getWidth() - 32) / 2 - 3, 20);
+    vel->setBounds (kKnobs.getX() + 16 + (kKnobs.getWidth() - 32) / 2 + 3, kKnobs.getBottom() - 28, (kKnobs.getWidth() - 32) / 2 - 3, 20);
+    layerEd.setBounds (kAssay.getX(), kAssay.getY(), kKnobs.getRight() - kAssay.getX(), kAssay.getHeight());
     clipBtn.setBounds (kEnv.getX(), kShaper.getBottom() - 70, 56, 24);
     clipCeil->setBounds (kEnv.getX() + 62, kShaper.getBottom() - 70, 106, 24);
     clipSoft->setBounds (kEnv.getX() + 174, kShaper.getBottom() - 70, kEnv.getWidth() - 174, 24);
@@ -390,7 +680,13 @@ void MergeUI::timerCallback()
     if (n != shown) layoutRows();
     const int lead = res != nullptr ? res->lead : -1;
     const bool rx = proc.apvts.getRawParameterValue ("react")->load() > 0.5f;
-    for (int i = 0; i < mg::kMaxLayers; ++i) if (rows[i]->isVisible()) rows[i]->refresh (proc.layer (i), res.get(), i == lead, rx);
+    if (layerEd.isVisible())
+    {
+        const auto v = proc.layer (layerEd.slot());
+        if (! v.used || v.path != editPath) editLayer (-1);         // (the layer went away, or another took its place)
+        else if (changed) layerEd.refresh (res.get());
+    }
+    for (int i = 0; i < mg::kMaxLayers; ++i) if (rows[i]->isVisible()) { rows[i]->editing = layerEd.isVisible() && layerEd.slot() == i; rows[i]->refresh (proc.layer (i), res.get(), i == lead, rx); }
     // the bands' transient controls sit under their part of the band bar
     std::array<float, 3> xo; for (int i = 0; i < 3; ++i) xo[(size_t) i] = proc.apvts.getRawParameterValue ("x" + juce::String (i + 1))->load();
     std::sort (xo.begin(), xo.end());
@@ -494,10 +790,6 @@ void MergeUI::paint (juce::Graphics& g)
         g.setFont (lnf.lab (10.5f)); g.setColour (dim);
         g.drawText (k->s.getTextFromValue (k->s.getValue()), b.getX() - 20, b.getBottom() + 18, b.getWidth() + 40, 14, juce::Justification::centred);
     }
-    g.setColour (line); g.drawHorizontalLine (kKnobs.getBottom() - 46, (float) kKnobs.getX() + 16, (float) kKnobs.getRight() - 16);
-    g.setFont (lnf.lab (9.5f)); g.setColour (faint);
-    g.drawFittedText (u8 ("DRAG \xc2\xb7 SHIFT FINER \xc2\xb7 DOUBLE-CLICK\nRESETS \xc2\xb7 DOUBLE-CLICK A VALUE TO TYPE"),
-                      kKnobs.getX() + 12, kKnobs.getBottom() - 42, kKnobs.getWidth() - 24, 30, juce::Justification::centred, 2, 1.0f);
     paintShaper (g);
 
     if (dropping)

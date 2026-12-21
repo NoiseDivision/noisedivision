@@ -9,7 +9,8 @@
 //               No delay is added, so the attack stays sharp.
 //   3. FOCUS    each band (BODY, PUNCH, CRACK, AIR) can be owned by one layer; the others are
 //               turned down there, so they stop masking each other. Zero-phase crossovers.
-//   4. SHAPE    per band ATTACK and SUSTAIN (a transient shaper on the merged hit).
+//   4. SHAPE    per band ATTACK and SUSTAIN (a transient shaper on the merged hit). The bands are only listened to;
+//               the gain they ask for is applied with shelves that move, so nothing can appear ahead of the attack.
 //   5. MASTER   ATTACK / PUMP / SUSTAIN / SPEED on the whole sound (a transient shaper; with REACT off too).
 //   6. TAIL, OUTPUT, then CLIP (a 4x oversampled soft or hard clipper at a ceiling).
 // With REACT off, the layers are simply stacked from their starts (what a DAW would do): for comparing.
@@ -27,6 +28,40 @@ namespace mg
 constexpr int kMaxLayers = 8, kBands = 4;
 inline const char* bandName (int b) { static const char* n[] = { "BODY", "PUNCH", "CRACK", "AIR" }; return n[juce::jlimit (0, 3, b)]; }
 
+// LAYER EDIT: what can be done to one layer before it joins the others. Each envelope is a line through points
+// (ms after the layer's attack, value 0..1); with no points it is flat at its resting value and does nothing.
+struct EnvPt { float ms = 0.0f, v = 0.0f; };
+using Env = std::vector<EnvPt>;
+inline float envAt (const Env& e, double ms, float rest)
+{
+    if (e.empty()) return rest;
+    if (ms <= e.front().ms) return e.front().v;
+    if (ms >= e.back().ms) return e.back().v;
+    for (size_t i = 1; i < e.size(); ++i)
+        if (ms <= e[i].ms) { const float d = e[i].ms - e[i - 1].ms; return d > 1e-6f ? e[i - 1].v + (e[i].v - e[i - 1].v) * (float) ((ms - e[i - 1].ms) / d) : e[i].v; }
+    return e.back().v;
+}
+enum { filtOff, filtLow, filtHigh, filtBand, filtNotch, filtTypes };
+enum { distOff, distSoft, distHard, distFold, distCrush, distTypes };
+struct Edit
+{
+    float pan = 0.0f;                                   // -1 left .. +1 right
+    Env gain, pitch, filt, drive;                       // rest: gain 1 (full level), pitch 0.5 (0 st of +-24), filt 0.5 (the cutoff, of +-4 octaves), drive 1 (all of it)
+    int filtType = filtOff; float cutoff = 1000.0f, reso = 0.0f;      // Hz, 0..100
+    int distType = distOff; float driveDb = 12.0f;                    // 0..36
+    float eqLow = 0.0f, eqMid = 0.0f, eqHigh = 0.0f;                  // dB: shelf at 120 Hz, bell at 1 kHz, shelf at 6 kHz
+    float atk = 0.0f, pump = 0.0f, sus = 0.0f, speed = 50.0f;         // this layer's transient shaper (as the master's)
+    bool flat() const
+    {
+        return std::abs (pan) < 1e-4f && gain.empty() && pitch.empty() && filtType == filtOff && distType == distOff
+            && std::abs (eqLow) < 0.05f && std::abs (eqMid) < 0.05f && std::abs (eqHigh) < 0.05f
+            && std::abs (atk) < 0.05f && std::abs (pump) < 0.05f && std::abs (sus) < 0.05f;
+    }
+};
+inline float envGain (float v) { v = juce::jlimit (0.0f, 1.0f, v); return v * v; }                       // (so half-way down is -12 dB)
+inline float envSemis (float v) { return (juce::jlimit (0.0f, 1.0f, v) - 0.5f) * 48.0f; }
+inline float envOctaves (float v) { return (juce::jlimit (0.0f, 1.0f, v) - 0.5f) * 8.0f; }
+
 struct Layer
 {
     juce::String path, sym;
@@ -34,7 +69,11 @@ struct Layer
     double rate = 48000.0;
     float gainDb = 0.0f, nudgeMs = 0.0f, tune = 0.0f;
     bool flipInvert = false, mute = false;
+    int part = 0;              // which stretch of the layer is used: 0 all of it, 1 its FRONT only, 2 its BODY only (see Settings::handMs)
+    Edit edit;                 // its own shaping (EDIT)
+    bool generated = false;    // a SUB: no sample; a sine made from the lead (its low note, and how its low end swells and dies)
 };
+enum Part { partWhole, partFront, partBody };
 
 struct Settings
 {
@@ -48,17 +87,23 @@ struct Settings
     bool clip = false; float clipDb = 0.0f, clipSoft = 0.3f; // the clipper, after OUTPUT
     int key = -1;                                           // tune the compound to this note (0 C .. 11 B), -1: as it is
     int lead = 0;
+    bool match = false;          // TUNE TO LEAD: a layer whose low note is close to the lead's (within 2 semitones, octaves apart or not) is retuned onto it
+    float handMs = 20.0f;        // where a FRONT layer hands over to a BODY layer, after the attack
 };
 
 struct LayerInfo
 {
     float offsetMs = 0.0f;      // where the layer was moved, relative to its raw position
+    float pitchHz = 0.0f;       // its own low note (0: none clear)
+    float matchedSemis = 0.0f;  // how far TUNE TO LEAD moved it
     bool flipped = false, active = false;
     std::vector<float> wave;    // the processed layer in the view window (kWavePoints)
+    std::vector<float> shape;   // how loud the layer is from its attack to its end, after its EDIT (kShapePoints, peak 1)
+    float shapeMs = 0.0f;       // how long that is
     std::vector<float> spectrum;// dB, kSpecPoints from 20 Hz to 20 kHz
 };
 
-constexpr int kWavePoints = 420, kSpecPoints = 160;
+constexpr int kWavePoints = 420, kSpecPoints = 160, kShapePoints = 240;
 
 struct Result
 {
@@ -206,6 +251,31 @@ inline std::vector<float> displayWave (const float* d, int n, int start, int len
     return w;
 }
 
+// A low shelf whose gain can move every sample (SHAPE): fourth order (two sections of a Butterworth shelf), so it gets
+// from one band's gain to the next within about an octave. At 0 dB its two halves are identical: the sound passes untouched.
+struct MovingShelf
+{
+    struct Section { double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0; };
+    Section sec[2]; double K = 0.01, forDb = 1.0e9;
+    void setFreq (double rate, double hz) { K = std::tan (juce::MathConstants<double>::pi * std::min (hz, rate * 0.45) / rate); forDb = 1.0e9; }
+    inline double run (double x, double db)
+    {
+        if (! (db == forDb || (db != 0.0 && std::abs (db - forDb) < 0.002)))
+        {
+            forDb = db; const double G = std::exp (db * 0.11512925464970229 * 0.25), rootG = std::sqrt (G), kd = K / rootG, kn = K * rootG;   // (poles below the crossover, zeros above it, by the same factor)
+            static const double c[2] = { 0.38268343236508977, 0.92387953251128674 };
+            for (int m = 0; m < 2; ++m)
+            {
+                const double d0 = 1 + 2 * c[m] * kd + kd * kd, inv = 1.0 / d0; auto& q = sec[m];
+                q.b0 = (1 + 2 * c[m] * kn + kn * kn) * inv; q.b1 = (2 * kn * kn - 2) * inv; q.b2 = (1 - 2 * c[m] * kn + kn * kn) * inv;
+                q.a1 = (2 * kd * kd - 2) * inv; q.a2 = (1 - 2 * c[m] * kd + kd * kd) * inv;
+            }
+        }
+        for (auto& q : sec) { const double y = q.b0 * x + q.z1; q.z1 = q.b1 * x - q.a1 * y + q.z2; q.z2 = q.b2 * x - q.a2 * y; x = y; }
+        return x;
+    }
+};
+
 // ---- the render
 // the pitch of a drum hit: the strongest partial from 40 Hz to 1 kHz in the 170 ms after its attack
 // (Hann window, peak interpolated). 0 when nothing stands out clearly (noise, hats).
@@ -349,11 +419,111 @@ inline void clipper (juce::AudioBuffer<float>& a, float ceilDb, float soft)
     }
 }
 
+// the layer's EDIT, on its prepared sample: pitch envelope, filter, EQ, drive, transient shaper, gain envelope, pan.
+// Time counts from the layer's attack (onset, in samples); before it the layer is left as it is.
+inline void applyEdit (juce::AudioBuffer<float>& b, double rate, double onset, const Edit& e, double maxSeconds)
+{
+    if (e.flat() || b.getNumSamples() < 2) return;
+    const double pi = juce::MathConstants<double>::pi;
+    auto msAt = [&] (int i) { return (i - onset) * 1000.0 / rate; };
+    // PITCH: the sample is read faster or slower as the line says (a windowed sinc, as for TUNE)
+    if (! e.pitch.empty())
+    {
+        const int inN = b.getNumSamples(), cap = (int) (maxSeconds * rate);
+        std::vector<double> at; at.reserve ((size_t) inN);
+        for (double pos = 0; pos < inN - 1 && (int) at.size() < cap;) { at.push_back (pos); const double ms = msAt ((int) at.size() - 1); pos += ms < 0 ? 1.0 : std::pow (2.0, envSemis (envAt (e.pitch, ms, 0.5f)) / 12.0); }
+        juce::AudioBuffer<float> out (2, juce::jmax (1, (int) at.size())); out.clear();
+        for (int c = 0; c < 2; ++c)
+        {
+            const float* src = b.getReadPointer (c); float* dst = out.getWritePointer (c);
+            for (size_t i = 0; i < at.size(); ++i)
+            {
+                const double pos = at[i], step = i + 1 < at.size() ? at[i + 1] - pos : 1.0; const int base = (int) pos; const double frac = pos - base;
+                if (frac < 1e-9 && std::abs (step - 1.0) < 1e-9) { dst[i] = src[base]; continue; }
+                const double cut = juce::jmin (1.0, 1.0 / step); const int taps = (int) std::ceil (8.0 / cut);
+                double acc = 0, wsum = 0;
+                for (int k = -taps + 1; k <= taps; ++k)
+                {
+                    const int idx = base + k; if (idx < 0 || idx >= inN) continue;
+                    const double x = (k - frac) * cut, sv = std::abs (x) < 1e-9 ? 1.0 : std::sin (pi * x) / (pi * x), w = 0.5 + 0.5 * std::cos (pi * (k - frac) / taps);
+                    acc += src[idx] * sv * w; wsum += sv * w;
+                }
+                dst[i] = (float) (wsum > 1e-9 ? acc / wsum : 0.0);
+            }
+        }
+        b = std::move (out);
+    }
+    const int n = b.getNumSamples();
+    // FILTER: 12 dB per octave, its cutoff moved by the line (+-4 octaves around CUTOFF)
+    if (e.filtType != filtOff)
+    {
+        // (its Q runs from 0.71, no peak, to 10)
+        const double damp = juce::jlimit (0.05, 2.0, 1.0 / (0.7071 + 9.3 * std::pow (juce::jlimit (0.0f, 100.0f, e.reso) * 0.01, 2.0)));
+        for (int c = 0; c < 2; ++c)
+        {
+            float* d = b.getWritePointer (c); double s1 = 0, s2 = 0;
+            for (int i = 0; i < n; ++i)
+            {
+                const double ms = msAt (i), hz = juce::jlimit (20.0, 0.45 * rate, (double) e.cutoff * std::pow (2.0, envOctaves (envAt (e.filt, juce::jmax (0.0, ms), 0.5f))));
+                const double g = std::tan (pi * hz / rate), a1 = 1.0 / (1.0 + g * (g + damp)), x = d[i];
+                const double hp = (x - (g + damp) * s1 - s2) * a1, bp = g * hp + s1, lp = g * bp + s2;
+                s1 = g * hp + bp; s2 = g * bp + lp;
+                d[i] = (float) (e.filtType == filtLow ? lp : e.filtType == filtHigh ? hp : e.filtType == filtBand ? damp * bp : x - damp * bp);
+            }
+        }
+    }
+    // EQ: a low shelf, a bell, a high shelf
+    {
+        struct Bq { double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0; };
+        auto shelf = [&] (double hz, double db, bool high) { Bq q; const double A = std::pow (10.0, db / 40.0), w = 2 * pi * hz / rate, cs = std::cos (w), al = std::sin (w) * 0.70710678, sq = 2 * std::sqrt (A) * al, sg = high ? -1.0 : 1.0;
+            const double a0 = (A + 1) + sg * (A - 1) * cs + sq; q.b0 = A * ((A + 1) - sg * (A - 1) * cs + sq) / a0; q.b1 = sg * 2 * A * ((A - 1) - sg * (A + 1) * cs) / a0; q.b2 = A * ((A + 1) - sg * (A - 1) * cs - sq) / a0;
+            q.a1 = -sg * 2 * ((A - 1) + sg * (A + 1) * cs) / a0; q.a2 = ((A + 1) + sg * (A - 1) * cs - sq) / a0; return q; };
+        auto bell = [&] (double hz, double db) { Bq q; const double A = std::pow (10.0, db / 40.0), w = 2 * pi * hz / rate, al = std::sin (w) / (2 * 0.8), a0 = 1 + al / A;
+            q.b0 = (1 + al * A) / a0; q.b1 = -2 * std::cos (w) / a0; q.b2 = (1 - al * A) / a0; q.a1 = q.b1; q.a2 = (1 - al / A) / a0; return q; };
+        std::vector<Bq> qs;
+        if (std::abs (e.eqLow) >= 0.05f) qs.push_back (shelf (120.0, e.eqLow, false));
+        if (std::abs (e.eqMid) >= 0.05f) qs.push_back (bell (1000.0, e.eqMid));
+        if (std::abs (e.eqHigh) >= 0.05f) qs.push_back (shelf (juce::jmin (6000.0, 0.4 * rate), e.eqHigh, true));
+        for (auto& q : qs)
+            for (int c = 0; c < 2; ++c)
+            { float* d = b.getWritePointer (c); double z1 = 0, z2 = 0; for (int i = 0; i < n; ++i) { const double x = d[i], y = q.b0 * x + z1; z1 = q.b1 * x - q.a1 * y + z2; z2 = q.b2 * x - q.a2 * y; d[i] = (float) y; } }
+    }
+    // DRIVE: the layer pushed into a curve, by as much of DRIVE as the line says. SOFT, HARD and FOLD are computed
+    // from the curve's integral between samples (so the edges they add do not fold back as false tones); CRUSH is steps.
+    if (e.distType != distOff)
+    {
+        float pk = 1e-9f; for (int c = 0; c < 2; ++c) pk = std::max (pk, b.getMagnitude (c, 0, n));
+        auto F0 = [&] (double u) { switch (e.distType) { case distSoft: return std::tanh (u); case distHard: return juce::jlimit (-1.0, 1.0, u); default: return std::sin (0.5 * pi * u); } };
+        auto F1 = [&] (double u) { switch (e.distType) { case distSoft: { const double a = std::abs (u); return a + std::log1p (std::exp (-2.0 * a)) - 0.6931471805599453; }
+                                                         case distHard: return std::abs (u) <= 1.0 ? 0.5 * u * u : std::abs (u) - 0.5;
+                                                         default: return -std::cos (0.5 * pi * u) / (0.5 * pi); } };
+        for (int c = 0; c < 2; ++c)
+        {
+            float* d = b.getWritePointer (c); double u1 = 0;
+            for (int i = 0; i < n; ++i)
+            {
+                const double amt = juce::jlimit (0.0f, 1.0f, envAt (e.drive, juce::jmax (0.0, msAt (i)), 1.0f)), db = amt * juce::jlimit (0.0f, 36.0f, e.driveDb), g = std::pow (10.0, db / 20.0);
+                const double u = d[i] / pk * g; double y;
+                if (e.distType == distCrush) { const double steps = std::pow (2.0, juce::jmax (1.5, 8.0 - db / 6.0)) * 0.5; y = std::round (d[i] / pk * steps) / steps; }      // 8 bits down to 2
+                else { y = std::abs (u - u1) > 1e-6 ? (F1 (u) - F1 (u1)) / (u - u1) : F0 (0.5 * (u + u1)); if (e.distType == distSoft) y /= std::tanh (g); }       // (the peak stays where it was: more DRIVE is denser, not louder)
+                u1 = u; d[i] = (float) (y * pk);
+            }
+        }
+    }
+    masterShape (b, rate, e.atk, e.pump, e.sus, e.speed);
+    if (! e.gain.empty() || std::abs (e.pan) >= 1e-4f)
+    {
+        const float pl = e.pan > 0 ? 1.0f - juce::jmin (1.0f, e.pan) : 1.0f, pr = e.pan < 0 ? 1.0f + juce::jmax (-1.0f, e.pan) : 1.0f;
+        float* l = b.getWritePointer (0); float* r = b.getWritePointer (1);
+        for (int i = 0; i < n; ++i) { const float g = e.gain.empty() ? 1.0f : envGain (envAt (e.gain, juce::jmax (0.0, msAt (i)), 1.0f)); l[i] *= g * pl; r[i] *= g * pr; }
+    }
+}
+
 inline Result render (const std::vector<const Layer*>& layers, const Settings& s, double rate)
 {
     Result r; r.rate = rate; r.layers.resize (layers.size());
     std::vector<int> act;
-    for (int k = 0; k < (int) layers.size(); ++k) if (layers[(size_t) k] != nullptr && ! layers[(size_t) k]->mute && layers[(size_t) k]->audio.getNumSamples() > 0) act.push_back (k);
+    for (int k = 0; k < (int) layers.size(); ++k) if (layers[(size_t) k] != nullptr && ! layers[(size_t) k]->mute && (layers[(size_t) k]->audio.getNumSamples() > 0 || layers[(size_t) k]->generated)) act.push_back (k);
     r.active = (int) act.size();
     if (act.empty()) { r.audio.setSize (2, 1); r.audio.clear(); return r; }
     const int lead = std::find (act.begin(), act.end(), s.lead) != act.end() ? s.lead : act.front();
@@ -364,12 +534,75 @@ inline Result render (const std::vector<const Layer*>& layers, const Settings& s
     std::vector<juce::AudioBuffer<float>> buf (layers.size());
     std::vector<std::vector<float>> mono (layers.size());
     std::vector<double> onset (layers.size(), 0.0);
-    for (int k : act)
+    std::vector<float> pitchOf (layers.size(), 0.0f);
+    auto ready = [&] (int k)
+    {
+        mono[(size_t) k] = monoOf (buf[(size_t) k]); onset[(size_t) k] = onsetOf (mono[(size_t) k], rate);
+        pitchOf[(size_t) k] = detectPitch (buf[(size_t) k], rate, (int) (onset[(size_t) k] + 0.004 * rate));
+    };
+    // (a layer's own EDIT is part of the layer: it is done here, before anything is measured or aligned)
+    auto shapeLayer = [&] (int k)
+    {
+        const auto& e = layers[(size_t) k]->edit; if (e.flat()) return;
+        applyEdit (buf[(size_t) k], rate, onsetOf (monoOf (buf[(size_t) k]), rate), e, maxSec);
+    };
+    for (int k : act) if (! layers[(size_t) k]->generated)
     {
         buf[(size_t) k] = prepare (*layers[(size_t) k], rate, maxSec);
         buf[(size_t) k].applyGain (juce::Decibels::decibelsToGain (layers[(size_t) k]->gainDb));
-        mono[(size_t) k] = monoOf (buf[(size_t) k]);
-        onset[(size_t) k] = onsetOf (mono[(size_t) k], rate);
+        shapeLayer (k);
+        ready (k);
+    }
+    // the sample the others are measured against: the lead, or (if the lead is a SUB) the first real sample
+    int refK = -1; if (! layers[(size_t) lead]->generated) refK = lead; else for (int k : act) if (! layers[(size_t) k]->generated) { refK = k; break; }
+    // TUNE TO LEAD: two low notes that are almost the same beat against each other and drift apart in the tail, whatever
+    // the alignment. A layer within 2 semitones of the lead's note (in any octave) is retuned onto it; further off is taken
+    // as meant.
+    if (s.react && s.match && refK >= 0 && pitchOf[(size_t) refK] > 0)
+        for (int k : act)
+        {
+            if (k == refK || layers[(size_t) k]->generated || pitchOf[(size_t) k] <= 0) continue;
+            double semis = 12.0 * std::log2 (pitchOf[(size_t) refK] / pitchOf[(size_t) k]); semis -= 12.0 * std::round (semis / 12.0);
+            if (std::abs (semis) < 0.03 || std::abs (semis) > 2.0) continue;
+            Layer moved = *layers[(size_t) k]; moved.tune += (float) semis;
+            buf[(size_t) k] = prepare (moved, rate, maxSec); buf[(size_t) k].applyGain (juce::Decibels::decibelsToGain (moved.gainDb));
+            shapeLayer (k); ready (k); r.layers[(size_t) k].matchedSemis = (float) semis;
+        }
+    // SUB: a sine at the reference's low note (an octave down if that is above 90 Hz), as loud at each moment as the
+    // reference's own low end, starting on its attack from zero. With no reference: 55 Hz dying away over 300 ms.
+    for (int k : act) if (layers[(size_t) k]->generated)
+    {
+        const auto& L = *layers[(size_t) k]; std::vector<float> env; double at = 0.02 * rate; float f0 = 55.0f; int n = (int) (0.6 * rate);
+        if (refK >= 0)
+        {
+            const auto& m = mono[(size_t) refK]; n = (int) m.size(); at = onset[(size_t) refK]; if (pitchOf[(size_t) refK] > 0) f0 = pitchOf[(size_t) refK];
+            while (f0 > 90.0f) f0 *= 0.5f;
+            // how loud the reference's low end (below 180 Hz) is at each moment: its square, smoothed forwards and backwards
+            // over one cycle of the note (so it neither lags nor wobbles), as the amplitude of a sine
+            env.resize ((size_t) n); const float lp = (float) std::exp (-juce::MathConstants<double>::twoPi * 180.0 / rate), sm = (float) std::exp (-(double) f0 / rate);
+            float z1 = 0, z2 = 0, e = 0; for (int i = 0; i < n; ++i) { z1 = m[(size_t) i] + lp * (z1 - m[(size_t) i]); z2 = z1 + lp * (z2 - z1); const float q = 2.0f * z2 * z2; e = q + sm * (e - q); env[(size_t) i] = e; }
+            e = 0; for (int i = n - 1; i >= 0; --i) { e = env[(size_t) i] + sm * (e - env[(size_t) i]); env[(size_t) i] = std::sqrt (e); }
+        }
+        f0 *= (float) std::pow (2.0, L.tune / 12.0);
+        buf[(size_t) k].setSize (2, juce::jmax (1, n)); buf[(size_t) k].clear(); const float g = juce::Decibels::decibelsToGain (L.gainDb);
+        for (int i = (int) std::ceil (at); i < n; ++i)
+        {
+            const double t = (i - at) / rate; const float a = env.empty() ? 0.7f * (float) std::exp (-t / 0.1) : env[(size_t) i];
+            const float v = g * a * (float) std::sin (juce::MathConstants<double>::twoPi * f0 * t) * (float) juce::jmin (1.0, t / 0.002);
+            buf[(size_t) k].setSample (0, i, v); buf[(size_t) k].setSample (1, i, v);
+        }
+        if (! L.edit.flat()) applyEdit (buf[(size_t) k], rate, at, L.edit, maxSec);
+        ready (k); if (L.edit.flat()) onset[(size_t) k] = at;
+    }
+    for (int k : act)
+    {
+        auto& li = r.layers[(size_t) k]; li.pitchHz = pitchOf[(size_t) k];
+        const auto& m = mono[(size_t) k]; const int from = juce::jlimit (0, (int) m.size(), (int) onset[(size_t) k]), len = (int) m.size() - from;
+        li.shape.assign ((size_t) kShapePoints, 0.0f); li.shapeMs = (float) (len * 1000.0 / rate); float top = 1e-9f;
+        // (time on a square-root scale, as the editor draws it: the first milliseconds get room)
+        for (int i = 0; i < len; ++i) { const int j = juce::jmin (kShapePoints - 1, (int) (std::sqrt ((double) i / juce::jmax (1, len)) * kShapePoints)); const float v = std::abs (m[(size_t) (from + i)]); li.shape[(size_t) j] = std::max (li.shape[(size_t) j], v); top = std::max (top, v); }
+        for (int j = 1; j < kShapePoints; ++j) if (li.shape[(size_t) j] == 0.0f && j < 12) li.shape[(size_t) j] = li.shape[(size_t) j - 1];     // (the first points cover less than a sample each)
+        for (auto& v : li.shape) v /= top;
     }
 
     // 2. ALIGN: shift (samples, fractional) and polarity for each layer
@@ -437,6 +670,22 @@ inline Result render (const std::vector<const Layer*>& layers, const Settings& s
     else
         for (int k : act) flip[(size_t) k] = layers[(size_t) k]->flipInvert;
 
+    // FRONT and BODY (after the layers are aligned, which is done on the whole samples): a layer can give only its first
+    // moments, or only what follows them. The two fades are each other's
+    // complement around handMs after the attack, so a FRONT and a BODY cut from one sample add back to that sample.
+    if (s.react)
+        for (int k : act)
+        {
+            const int part = layers[(size_t) k]->part; if (part != partFront && part != partBody) continue;
+            const double T = juce::jmax (1.0, (double) s.handMs) * 0.001 * rate, a0 = onset[(size_t) k] + 0.5 * T, a1 = onset[(size_t) k] + 1.5 * T;
+            auto& b = buf[(size_t) k];
+            for (int i = 0; i < b.getNumSamples(); ++i)
+            {
+                const double x = juce::jlimit (0.0, 1.0, (i - a0) / (a1 - a0)); const float body = (float) (0.5 - 0.5 * std::cos (juce::MathConstants<double>::pi * x));
+                const float g = part == partFront ? 1.0f - body : body; b.setSample (0, i, b.getSample (0, i) * g); b.setSample (1, i, b.getSample (1, i) * g);
+            }
+            mono[(size_t) k] = monoOf (b);                              // (its attack stays where the whole sample's was: that is what was aligned)
+        }
     // 3. the timeline: every layer at its shift; the compound starts 2 ms before the lead's attack
     double earliest = 0, latest = 0;
     for (int k : act) { earliest = std::min (earliest, shift[(size_t) k]); latest = std::max (latest, shift[(size_t) k] + buf[(size_t) k].getNumSamples()); }
@@ -508,7 +757,8 @@ inline Result render (const std::vector<const Layer*>& layers, const Settings& s
         for (int b = 0; b < kBands; ++b)
         {
             const juce::uint32 m = s.owner[(size_t) b] & activeMask;     // owners that aren't playing don't count
-            g += w[(size_t) b] * ((m == 0 || ((m >> k) & 1u) != 0) ? 1.0f : 1.0f - s.focus);
+            const bool own = m == 0 || ((m >> k) & 1u) != 0 || (b == 0 && layers[(size_t) k]->generated);     // (a SUB always keeps the lowest band: that is what it is for)
+            g += w[(size_t) b] * (own ? 1.0f : 1.0f - s.focus);
         }
         return g;
     };
@@ -556,14 +806,19 @@ inline Result render (const std::vector<const Layer*>& layers, const Settings& s
     r.cohRaw = coherence (false, r.bandRaw);
     if (s.react) r.cohReact = coherence (true, r.bandReact); else { r.cohReact = r.cohRaw; r.bandReact = r.bandRaw; }
 
-    // 5. the compound: each layer placed (fractional shift in the spectrum), flipped, rotated, focused, summed
-    std::array<std::vector<cpx>, 2> sum { std::vector<cpx> ((size_t) N), std::vector<cpx> ((size_t) N) };
+    // 5. the compound: each layer placed (fractional shift in the spectrum), flipped, rotated, focused, brought back to
+    // time and summed. Rotating a layer's phase, cutting it out of a band without phase shift, and moving it by a part of a
+    // sample all ring before the layer's attack as well as after it. A layer cannot sound before it starts, so up to
+    // just before its attack the layer is taken as it was (placed and flipped only), and what the processing put there is
+    // dropped.
+    std::array<std::vector<float>, 2> comp { std::vector<float> ((size_t) N, 0.0f), std::vector<float> ((size_t) N, 0.0f) };
     std::vector<cpx> X ((size_t) N);
     for (int k : act)
     {
         const auto& b = buf[(size_t) k];
         const double place = origin + shift[(size_t) k];
         const int ip = (int) std::floor (place); const double fp = place - ip;
+        const double on = place + onset[(size_t) k]; const int g1 = (int) std::floor (on - 0.0001 * rate), g0 = g1 - juce::jmax (2, (int) (0.0005 * rate));   // plain up to g0, processed from g1
         for (int c = 0; c < 2; ++c)
         {
             std::fill (X.begin(), X.end(), cpx());
@@ -574,11 +829,26 @@ inline Result render (const std::vector<const Layer*>& layers, const Settings& s
             {
                 const float f = (float) (i * rate / N);
                 cpx g = std::polar (1.0f, (float) (-juce::MathConstants<double>::twoPi * i * fp / N)) * rotationAt (k, f) * focusAt (k, f);
-                sum[(size_t) c][(size_t) i] += X[(size_t) i] * g;
-                if (i > 0 && i < N / 2) sum[(size_t) c][(size_t) (N - i)] += X[(size_t) (N - i)] * std::conj (g);
+                X[(size_t) i] *= g;
+                if (i > 0 && i < N / 2) X[(size_t) (N - i)] *= std::conj (g);
+            }
+            fft (X, true);
+            auto& out = comp[(size_t) c];
+            for (int i = 0; i < N; ++i)
+            {
+                float v = X[(size_t) i].real();
+                if (s.react && i < g1)
+                {
+                    const int j = i - ip; const float plain = (j >= 0 && j < b.getNumSamples()) ? sg * b.getSample (c, j) : 0.0f;
+                    const float w = i <= g0 ? 0.0f : 0.5f - 0.5f * std::cos (juce::MathConstants<float>::pi * (float) (i - g0) / (float) (g1 - g0));
+                    v = plain + w * (v - plain);
+                }
+                out[(size_t) i] += v;
             }
         }
     }
+    // (SHAPE listens to the compound's bands, so it needs the compound's spectrum)
+    std::array<std::vector<cpx>, 2> sum;
 
     // SHAPE: per band attack / sustain on the compound
     auto anyOn = [] (const std::array<float, kBands>& v) { return std::any_of (v.begin(), v.end(), [] (float x) { return std::abs (x) > 0.05f; }); };
@@ -589,11 +859,17 @@ inline Result render (const std::vector<const Layer*>& layers, const Settings& s
     {
         if (! shaping)
         {
-            auto t = sum[(size_t) c]; fft (t, true);
-            for (int i = 0; i < len; ++i) r.audio.setSample (c, i, t[(size_t) (start + i)].real());
+            for (int i = 0; i < len; ++i) r.audio.setSample (c, i, comp[(size_t) c][(size_t) (start + i)]);
             continue;
         }
-        std::vector<float> outC ((size_t) len, 0.0f);
+        sum[(size_t) c].resize ((size_t) N); for (int i = 0; i < N; ++i) sum[(size_t) c][(size_t) i] = cpx (comp[(size_t) c][(size_t) i], 0.0f);
+        fft (sum[(size_t) c], false);
+        // The four bands (zero-phase, so they line up with the sound) are only listened to: each gives the gain its
+        // ATTACK and SUSTAIN ask for at every moment. A band cut out this way rings before the attack as well as after
+        // it, so the bands themselves are not what is played. The gains are applied to the compound with three low
+        // shelves at the crossovers and one overall gain: what is below a crossover follows the band below it. A shelf
+        // has nothing to give before the attack, and with all four gains equal it is a plain level change.
+        std::array<std::vector<float>, kBands> gdbAt;
         for (int b = 0; b < kBands; ++b)
         {
             auto t = sum[(size_t) c];
@@ -603,20 +879,33 @@ inline Result render (const std::vector<const Layer*>& layers, const Settings& s
                 t[(size_t) i] *= w; if (i > 0 && i < N / 2) t[(size_t) (N - i)] *= w;
             }
             fft (t, true);
-                        // fast (0.5 ms up, 30 ms down) against slow (20 ms up, 300 ms down): fast above slow is the hit's front,
+            // fast (0.5 ms up, 30 ms down) against slow (20 ms up, 300 ms down): fast above slow is the hit's front,
             // fast below slow is what rings after it
             const auto k = [rate] (double sec) { return (float) std::exp (-1.0 / (sec * rate)); };
             const float fa = k (0.0005), fr = k (0.030), sa = k (0.020), sr = k (0.300), gs = k (0.002);
-            float ef = 0, es = 0, gsm = 0;
+            float ef = 0, es = 0, gsm = 0; auto& out = gdbAt[(size_t) b]; out.resize ((size_t) len);
+            // (a band rings before the attack too, so its gain starts to move early. A cut may: it only quietens what is there.
+            // A boost waits for the attack, coming in over the last half millisecond before it.)
+            const int at = leadOnsetT - start, ramp = juce::jmax (1, (int) (0.0005 * rate));
             for (int i = 0; i < len; ++i)
             {
-                const float v = t[(size_t) (start + i)].real(), a = std::abs (v);
+                const float a = std::abs (t[(size_t) (start + i)].real());
                 ef = a > ef ? a + fa * (ef - a) : a + fr * (ef - a);
                 es = a > es ? a + sa * (es - a) : a + sr * (es - a);
                 const float d = 20.0f * std::log10 ((ef + 1e-9f) / (es + 1e-9f));
                 const float gdb = s.attack[(size_t) b] * juce::jlimit (0.0f, 1.0f, d / 6.0f) + s.sustain[(size_t) b] * juce::jlimit (0.0f, 1.0f, -d / 6.0f);
-                gsm = gdb + gs * (gsm - gdb);
-                outC[(size_t) i] += v * juce::Decibels::decibelsToGain (gsm);
+                gsm = gdb + gs * (gsm - gdb); out[(size_t) i] = gsm > 0.0f ? gsm * juce::jlimit (0.0f, 1.0f, (float) (i - (at - ramp)) / (float) ramp) : gsm;
+            }
+        }
+        std::vector<float> outC ((size_t) len);
+        {
+            const auto& t = comp[(size_t) c];
+            MovingShelf shelf[3]; for (int j = 0; j < 3; ++j) shelf[j].setFreq (rate, s.xover[(size_t) j]);
+            for (int i = 0; i < len; ++i)
+            {
+                double v = t[(size_t) (start + i)] * std::exp (0.11512925464970229 * gdbAt[3][(size_t) i]);          // the top band's gain on everything...
+                for (int j = 2; j >= 0; --j) v = shelf[j].run (v, (double) gdbAt[(size_t) j][(size_t) i] - gdbAt[(size_t) j + 1][(size_t) i]);   // ...then each band below, against the one above it
+                outC[(size_t) i] = (float) v;
             }
         }
         for (int i = 0; i < len; ++i) r.audio.setSample (c, i, outC[(size_t) i]);

@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 # for macOS 10.13 and newer. (Ignored on Windows.) Must be set before project().
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Mac architectures")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Oldest macOS supported")
-project(MERGE VERSION 1.0.0)
+project(MERGE VERSION 1.1.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -65,3 +65,17 @@ target_link_libraries(MERGE
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags)
 
+# Local checks: cmake -DMERGE_TESTS=ON
+option(MERGE_TESTS "Build the tests" OFF)
+if(MERGE_TESTS)
+    juce_add_console_app(MgTest PRODUCT_NAME "MgTest")             # measured checks of the engine and the plugin
+    target_sources(MgTest PRIVATE tests/EngineTest.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+    target_include_directories(MgTest PRIVATE Source)
+    target_compile_definitions(MgTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JucePlugin_Name="MERGE" JucePlugin_Build_Standalone=0 JucePlugin_VersionString="${PROJECT_VERSION}")
+    target_link_libraries(MgTest PRIVATE MergeAssets juce::juce_audio_utils juce::juce_dsp juce::juce_audio_formats PUBLIC juce::juce_recommended_config_flags)
+    juce_add_console_app(MgShot PRODUCT_NAME "MgShot")             # renders the window to PNGs
+    target_sources(MgShot PRIVATE tests/Shot.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+    target_include_directories(MgShot PRIVATE Source)
+    target_compile_definitions(MgShot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JucePlugin_Name="MERGE" JucePlugin_Build_Standalone=0 JucePlugin_VersionString="${PROJECT_VERSION}")
+    target_link_libraries(MgShot PRIVATE MergeAssets juce::juce_audio_utils juce::juce_dsp juce::juce_audio_formats PUBLIC juce::juce_recommended_config_flags)
+endif()

@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MERGE: Free Drum layering instrument VST3 &amp; AU Plugin | Noise Division</title>
-<meta name="description" content="MERGE, a free drum layering instrument for Windows and macOS (VST3, AU and standalone). It merges up to 8 drum samples into one hit: attacks aligned to a fraction of a sample, polarity and phase matched, each band owned by the layers you pick, a transient shaper per band and for the whole hit, a clipper and KEY to tune it. Play it from MIDI or drag it into your DAW as a WAV.">
+<meta name="description" content="MERGE, a free drum layering instrument for Windows and macOS (VST3, AU and standalone). It merges up to 8 drum samples into one hit: attacks aligned to a fraction of a sample, polarity and phase matched, each band owned by the layers you pick, every layer shaped on its own (drawn envelopes for level, pitch, filter and drive, EQ, pan, a transient shaper), a generated sub, a transient shaper per band and for the whole hit, a clipper and KEY to tune it. Play it from MIDI or drag it into your DAW as a WAV.">
 <link rel="canonical" href="https://noisedivision.net/plugins/merge/">
 <meta name="theme-color" content="#0c0d0f">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Noise Division">
 <meta property="og:title" content="MERGE: Free Drum layering instrument VST3 &amp; AU Plugin | Noise Division">
-<meta property="og:description" content="MERGE, a free drum layering instrument for Windows and macOS (VST3, AU and standalone). It merges up to 8 drum samples into one hit: attacks aligned to a fraction of a sample, polarity and phase matched, each band owned by the layers you pick, a transient shaper per band and for the whole hit, a clipper and KEY to tune it. Play it from MIDI or drag it into your DAW as a WAV.">
+<meta property="og:description" content="MERGE, a free drum layering instrument for Windows and macOS (VST3, AU and standalone). It merges up to 8 drum samples into one hit: attacks aligned to a fraction of a sample, polarity and phase matched, each band owned by the layers you pick, every layer shaped on its own (drawn envelopes for level, pitch, filter and drive, EQ, pan, a transient shaper), a generated sub, a transient shaper per band and for the whole hit, a clipper and KEY to tune it. Play it from MIDI or drag it into your DAW as a WAV.">
 <meta property="og:url" content="https://noisedivision.net/plugins/merge/">
 <meta property="og:image" content="https://noisedivision.net/img/og/merge.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="MERGE: Free Drum layering instrument VST3 &amp; AU Plugin | Noise Division">
-<meta name="twitter:description" content="MERGE, a free drum layering instrument for Windows and macOS (VST3, AU and standalone). It merges up to 8 drum samples into one hit: attacks aligned to a fraction of a sample, polarity and phase matched, each band owned by the layers you pick, a transient shaper per band and for the whole hit, a clipper and KEY to tune it. Play it from MIDI or drag it into your DAW as a WAV.">
+<meta name="twitter:description" content="MERGE, a free drum layering instrument for Windows and macOS (VST3, AU and standalone). It merges up to 8 drum samples into one hit: attacks aligned to a fraction of a sample, polarity and phase matched, each band owned by the layers you pick, every layer shaped on its own (drawn envelopes for level, pitch, filter and drive, EQ, pan, a transient shaper), a generated sub, a transient shaper per band and for the whole hit, a clipper and KEY to tune it. Play it from MIDI or drag it into your DAW as a WAV.">
 <meta name="twitter:image" content="https://noisedivision.net/img/og/merge.jpg">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -45,11 +45,11 @@
    "@type": "SoftwareApplication",
    "name": "MERGE",
    "url": "https://noisedivision.net/plugins/merge/",
-   "description": "MERGE, a free drum layering instrument for Windows and macOS (VST3, AU and standalone). It merges up to 8 drum samples into one hit: attacks aligned to a fraction of a sample, polarity and phase matched, each band owned by the layers you pick, a transient shaper per band and for the whole hit, a clipper and KEY to tune it. Play it from MIDI or drag it into your DAW as a WAV.",
+   "description": "MERGE, a free drum layering instrument for Windows and macOS (VST3, AU and standalone). It merges up to 8 drum samples into one hit: attacks aligned to a fraction of a sample, polarity and phase matched, each band owned by the layers you pick, every layer shaped on its own (drawn envelopes for level, pitch, filter and drive, EQ, pan, a transient shaper), a generated sub, a transient shaper per band and for the whole hit, a clipper and KEY to tune it. Play it from MIDI or drag it into your DAW as a WAV.",
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Drum layering instrument)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.0.0",
+   "softwareVersion": "1.1.0",
    "image": "https://noisedivision.net/img/merge.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -146,13 +146,14 @@
         <a class="manual-link" href="../../manuals/MERGE-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> User manual (PDF)</a>
         <a class="suite-link" href="../../#suite">Want them all? Get the full suite of 18 <span aria-hidden="true">→</span></a>
       </div>
-      <figure class="shot"><img src="../../img/merge.webp" alt="MERGE: a black chemical-lab interface with a toxic lime accent. On the left four drum samples (two snares, a noise burst and a clap) as specimen tiles, in the middle a reaction chamber with the layers&#x27; waveforms in grey and the merged hit in lime, on the right the compound tile, a coherence bar from 33 to 55 percent and the REACT button. Along the bottom a spectral assay with four bands and their owners, attack and sustain per band, a master transient shaper with a clipper, and the CATALYST, FOCUS, TAIL and OUTPUT knobs" width="2200" height="1513" fetchpriority="high"></figure>
+      <figure class="shot"><img src="../../img/merge.webp" alt="MERGE: a black chemical-lab interface with a toxic lime accent. On the left four drum samples (two snares, a noise burst and a clap) as specimen tiles, each with EDIT and ALL / FRONT / BODY buttons, and a + SUB button under them; in the middle a reaction chamber with the layers&#x27; waveforms in grey and the merged hit in lime; on the right the compound tile, a coherence bar from 40 to 55 percent and the REACT button. Along the bottom a spectral assay with four bands and their owners, attack and sustain per band, a master transient shaper with a clipper, and the CATALYST, FOCUS, TAIL and OUTPUT knobs with TUNE TO LEAD, HAND and VEL under them" width="2200" height="1513" fetchpriority="high"></figure>
     </div>
   </section>
 
   <nav class="toc" aria-label="On this page">
     <div class="wrap">
       <a href="#overview">Overview</a>
+      <a href="#screens">Screens</a>
       <a href="#how">How it works</a>
       <a href="#start">Quick start</a>
       <a href="#workflow">Workflow</a>
@@ -172,6 +173,7 @@
         <div class="prose">
             <p>MERGE is a lab for layered drums. Drop in up to 8 samples (two snares and a clap, a kick and a sub, anything that should hit as one) and press REACT. Every layer's attack is lined up with the LEAD's to a fraction of a sample, and its polarity flipped where that keeps more weight. Where the layers overlap, CATALYST turns each one's phase toward the lead's, so the body adds up instead of cancelling.</p>
             <p>The spectral assay splits the hit into four bands (BODY, PUNCH, CRACK and AIR) and lets you choose who owns each one: one layer, several, or all. FOCUS turns the others down there, so they stop masking each other. Each band has its own ATTACK and SUSTAIN, the master shaper shapes the whole hit with ATTACK, PUMP and SUSTAIN, and a clipper at the end catches the peaks. KEY tunes the result to your song.</p>
+            <p>Each layer can be shaped before it joins the others. EDIT opens its own panel: lines you draw for its level, pitch, filter and drive, a filter, an EQ, drive, pan and its own transient shaper. A layer can give only its FRONT or only its BODY, so one sample's click sits on another's weight. + SUB adds a low tone made from the lead, and TUNE TO LEAD puts layers that are nearly in tune onto the same note.</p>
         </div>
         <div style="display:grid;gap:28px;align-content:start">
           <ul class="features">
@@ -179,10 +181,15 @@
             <li><span><b>ALIGN</b>: attacks lined up to a fraction of a sample, polarity picked for you (Ø turns it around)</span></li>
             <li><span><b>CATALYST</b>: each layer's phase matched to the lead's where they overlap, without smearing the attack</span></li>
             <li><span><b>Band owners</b>: BODY, PUNCH, CRACK and AIR, each from one layer, several or all, with FOCUS to set how far the others step back</span></li>
+            <li><span><b>EDIT every layer</b>: drawn envelopes for level, pitch, filter and drive, a filter (low pass, high pass, band pass, notch), drive (SOFT, HARD, FOLD, CRUSH), a three-band EQ, pan and a transient shaper, all on that layer alone</span></li>
+            <li><span><b>FRONT / BODY</b>: use only a layer's first moments or only what follows, with HAND setting where they change over</span></li>
+            <li><span><b>+ SUB</b>: a low tone made from the lead, at its note, as loud as its low end, starting in phase with it</span></li>
+            <li><span><b>TUNE TO LEAD</b>: layers within 2 semitones of the lead's note are put onto it, so their bodies don't beat</span></li>
+            <li><span><b>Nothing before the hit</b>: no layer sounds before its own attack, whatever CATALYST and FOCUS do to it</span></li>
             <li><span><b>Transient shaping</b> per band (ATTACK, SUSTAIN) and for the whole hit (ATTACK, PUMP, SUSTAIN, SPEED)</span></li>
             <li><span><b>CLIP</b> with a ceiling and a soft knee, 4x oversampled</span></li>
             <li><span><b>KEY</b>: finds the hit's pitch and tunes it to your song's key</span></li>
-            <li><span><b>Play it or drop it</b>: MIDI (C3 at its own pitch), TEST HIT, EXPORT WAV, or DRAG TO DAW</span></li>
+            <li><span><b>Play it or drop it</b>: MIDI (C3 at its own pitch, VEL sets how much velocity matters), TEST HIT, EXPORT WAV, or DRAG TO DAW</span></li>
           </ul>
           <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Snare and clap layers</span><span class="chip">Kick and sub</span><span class="chip">Toms and percussion</span><span class="chip">Making your own one-shots</span><span class="chip">Tuning drums to the key</span></div></div>
         </div>
@@ -191,8 +198,32 @@
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>None: the compound is made ahead of time and played like a sample</dd></div>
-        <div><dt>Version · Price</dt><dd>1.0.0 · Free</dd></div>
+        <div><dt>Version · Price</dt><dd>1.1.0 · Free</dd></div>
       </dl>
+    </div>
+  </section>
+
+  <section class="sec" id="screens" aria-labelledby="gl-title">
+    <div class="wrap">
+      <p class="label">Screens</p>
+      <h2 id="gl-title">Editing a layer</h2>
+      <p class="lead">Click EDIT on a layer and the lower half becomes that layer's own controls. Use the arrows to flip through, click a picture to see it full size.</p>
+      <div class="flip" aria-roledescription="carousel" aria-label="MERGE screens">
+        <div class="flip-stage">
+          <figure class="gal-item on"><a href="../../img/gallery/merge-edit-level.webp" aria-label="LEVEL: full size"><img src="../../img/gallery/merge-edit-level.webp" alt="MERGE: LEVEL. The layer&#x27;s loudness over time, drawn over a picture of the layer. Here the second snare&#x27;s tail is pulled down to nothing by 260 ms." width="1600" height="1100" loading="eager" decoding="async"></a>
+            <figcaption><h3>LEVEL</h3><p>The layer's loudness over time, drawn over a picture of the layer. Here the second snare's tail is pulled down to nothing by 260 ms.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/merge-edit-pitch.webp" aria-label="PITCH: full size"><img src="../../img/gallery/merge-edit-pitch.webp" alt="MERGE: PITCH. The layer&#x27;s pitch over time. A short fall at the start gives the hit a knock; the rest stays at its own pitch." width="1600" height="1100" loading="lazy" decoding="async"></a>
+            <figcaption><h3>PITCH</h3><p>The layer's pitch over time. A short fall at the start gives the hit a knock; the rest stays at its own pitch.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/merge-edit-drive.webp" aria-label="DRIVE: full size"><img src="../../img/gallery/merge-edit-drive.webp" alt="MERGE: DRIVE. How much of the drive is applied over time: all of it on the attack, a quarter on the tail. On the right, the layer&#x27;s filter, EQ, pan and its own transient shaper." width="1600" height="1100" loading="lazy" decoding="async"></a>
+            <figcaption><h3>DRIVE</h3><p>How much of the drive is applied over time: all of it on the attack, a quarter on the tail. On the right, the layer's filter, EQ, pan and its own transient shaper.</p></figcaption></figure>
+        </div>
+        <div class="flip-ui">
+          <button type="button" class="flip-prev" aria-label="Previous screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <span class="flip-count" aria-live="polite"><b>1</b> / 3</span>
+          <button type="button" class="flip-next" aria-label="Next screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+          <span class="flip-dots"></span>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -202,9 +233,11 @@
       <h2 id="how-title">How it works</h2>
       <p class="lead">What happens when you press REACT, in this order. It's done ahead of time, whenever something changes, and then played like a sample.</p>
       <ol class="chain">
-        <li><h3>Prepare</h3><p>Each layer is resampled to your project&#x27;s rate and its TUNE, and its GAIN applied.</p></li>
-        <li><h3>Align</h3><p>Each attack is found to a fraction of a sample. Then the low end around it is cross-correlated with the lead&#x27;s over a few milliseconds: that sets the fine offset and the polarity. NUDGE is added last.</p></li>
-        <li><h3>Catalyst</h3><p>In 1/6-octave steps, each layer&#x27;s phase is turned toward the lead&#x27;s, as far as CATALYST says and only where both have weight. Nothing is delayed, so the attack stays sharp.</p></li>
+        <li><h3>Prepare</h3><p>Each layer is resampled to your project&#x27;s rate and its TUNE, and its GAIN applied. A SUB is made from the lead here.</p></li>
+        <li><h3>Edit</h3><p>The layer&#x27;s own EDIT: pitch line, filter, EQ, drive, its transient shaper, level line, pan. Everything after this works on the edited layer.</p></li>
+        <li><h3>Tune to lead</h3><p>With TUNE TO LEAD on, each layer&#x27;s low note is compared with the lead&#x27;s and moved onto it if it is within 2 semitones.</p></li>
+        <li><h3>Align</h3><p>Each attack is found to a fraction of a sample. Then the low end around it is cross-correlated with the lead&#x27;s over a few milliseconds: that sets the fine offset and the polarity. NUDGE is added last. FRONT and BODY are cut after this, so they are placed by the whole sample&#x27;s attack.</p></li>
+        <li><h3>Catalyst</h3><p>In 1/6-octave steps, each layer&#x27;s phase is turned toward the lead&#x27;s, as far as CATALYST says and only where both have weight. Nothing is delayed, so the attack stays sharp. Whatever this and FOCUS would put before a layer&#x27;s own attack is dropped: no layer sounds before it starts.</p></li>
         <li><h3>Focus</h3><p>Four bands with zero-phase crossovers; in each, the layers that don&#x27;t own it are turned down by FOCUS.</p></li>
         <li><h3>Shape</h3><p>Per band: a fast envelope against a slow one. Where the fast one leads it&#x27;s the front (ATK), where it trails it&#x27;s the ring (SUS).</p></li>
         <li><h3>Master</h3><p>The same idea on the whole hit, with a third zone in between (PUMP) and SPEED scaling the times. Then TAIL&#x27;s fade.</p></li>
@@ -222,6 +255,7 @@
           <li><span>Drop 2 to 8 drum samples on it, or click <b>+ ADD SPECIMEN</b>. The first one is the <b>LEAD</b>; click another tile to make it the lead.</span></li>
           <li><span>Make sure <b>REACT</b> is on (lime) and press <b>TEST HIT</b>, or play <b>C3</b> on your keyboard. Click REACT off and on to compare with a plain stack.</span></li>
           <li><span>Click a band in the <b>SPECTRAL ASSAY</b> and tick the layers that should own it; raise <b>FOCUS</b> to let them have it.</span></li>
+          <li><span>Click <b>EDIT</b> on a layer to shape it on its own: draw its LEVEL line to shorten it, give it a filter, drive or its own transient shaping. <b>DONE</b> closes the panel.</span></li>
           <li><span>Shape the hit with the band <b>ATK</b> and <b>SUS</b> values and the <b>MASTER SHAPER</b>; turn <b>CLIP</b> on to catch the peaks.</span></li>
           <li><span>Use it: play it from MIDI, <b>EXPORT WAV</b>, or <b>DRAG TO DAW</b> straight onto a track.</span></li>
       </ol>
@@ -237,6 +271,7 @@
           <li><span><b>Pick the lead.</b> Drop the three samples on MERGE and click the tile of the snare that sounds most like what you want: the others are lined up to it. The status above each layer shows how far it was moved, and Ø where it was flipped.</span></li>
           <li><span><b>Compare.</b> Press TEST HIT, then click REACT off and on. The coherence bar shows how much weight the plain stack loses (RAW) and how much is kept (REACTED).</span></li>
           <li><span><b>Give out the bands.</b> Click BODY and tick the snare with the best body; click CRACK and tick the snare and the clap. Raise FOCUS: the others step back in those bands, so they stop masking.</span></li>
+          <li><span><b>Trim the layers.</b> Click EDIT on the clap: double-click its LEVEL line to add points and pull the tail down, and set a HIGH PASS so it leaves the body alone. Set the second snare to FRONT if you only want its crack.</span></li>
           <li><span><b>Shape it.</b> More crack on the front: CRACK ATK up. Shorter ring: BODY SUS down. Then the whole hit: ATTACK for snap, PUMP for body, SUSTAIN for the tail.</span></li>
           <li><span><b>Finish it.</b> Set TAIL if it rings too long, KEY if the body should sit on your song's key, OUTPUT and CLIP for the level. The header shows the peak, RMS, crest factor and pitch as you go.</span></li>
           <li><span><b>Take it with you.</b> Play it from MIDI, or DRAG TO DAW to drop it as a WAV onto a track or into your sampler.</span></li>
@@ -257,6 +292,25 @@
             <div class="ctl"><span class="n">NUDGE</span><span class="r">−5 – +5 ms · default 0</span><p class="d">Moves the layer by hand after MERGE has aligned it. Only with REACT on.</p></div>
             <div class="ctl"><span class="n">Ø</span><span class="r">On / Off</span><p class="d">Turns MERGE's polarity choice for this layer around.</p></div>
             <div class="ctl"><span class="n">M · ×</span><span class="r"></span><p class="d">Mute the layer (it stays loaded), or remove it.</p></div>
+            <div class="ctl"><span class="n">EDIT</span><span class="r">opens the layer&#x27;s panel</span><p class="d">The layer's own controls take the place of the lower panels; click CLOSE on the row or DONE on the panel to bring them back. The button is lit when the layer has been shaped. See Layer EDIT below.</p></div>
+            <div class="ctl"><span class="n">ALL · FRONT · BODY</span><span class="r">default ALL</span><p class="d">Which part of the layer is used. FRONT: only its first moments. BODY: only what comes after them. The two fades mirror each other, so a FRONT and a BODY cut from one sample add back to that sample. Only with REACT on.</p></div>
+            <div class="ctl"><span class="n">+ SUB</span><span class="r">one at most</span><p class="d">Adds a layer MERGE makes itself: a pure low tone at the lead's note (an octave or more down if that is above 90 Hz), as loud at each moment as the lead's low end, starting on its attack. It starts at −6 dB and keeps the BODY band whatever the owners are. GAIN, TUNE (−12 puts it an octave lower), Ø, M and EDIT work as on any layer.</p></div>
+          </div>
+          <div class="ctl-group"><h3>Layer EDIT</h3>
+            <div class="ctl"><span class="n">LEVEL · PITCH · FILTER · DRIVE</span><span class="r">four lines</span><p class="d">Each is a line over the layer's length, drawn on a picture of the layer. Double-click to add a point (up to 16), drag it, double-click it to remove it. A dot on the tab shows that the line has points. With no points a line rests flat and does nothing.</p></div>
+            <div class="ctl"><span class="n">LEVEL line</span><span class="r">full level – silent</span><p class="d">The layer's loudness over time. Half-way down is −12 dB.</p></div>
+            <div class="ctl"><span class="n">PITCH line</span><span class="r">−24 – +24 semitones</span><p class="d">The layer's pitch over time; the middle is its own pitch. Points snap to the middle; hold Shift to place them freely.</p></div>
+            <div class="ctl"><span class="n">FILTER line</span><span class="r">−4 – +4 octaves</span><p class="d">Moves the filter's cutoff over time, around CUTOFF. Needs a filter type.</p></div>
+            <div class="ctl"><span class="n">DRIVE line</span><span class="r">none – all of DRIVE</span><p class="d">How much of AMOUNT is applied over time. Needs a drive type.</p></div>
+            <div class="ctl"><span class="n">CLEAR LINE</span><span class="r"></span><p class="d">Removes the points of the line that is showing.</p></div>
+            <div class="ctl"><span class="n">PAN</span><span class="r">L100 – R100 · default C</span><p class="d">Where the layer sits between left and right.</p></div>
+            <div class="ctl"><span class="n">FILTER</span><span class="r">Off · LOW PASS · HIGH PASS · BAND PASS · NOTCH</span><p class="d">Click to step through the types. 12 dB per octave.</p></div>
+            <div class="ctl"><span class="n">CUTOFF · RESO</span><span class="r">20 Hz – 20 kHz · default 1 kHz; 0 – 100% · default 0%</span><p class="d">Where the filter works, and a peak at the cutoff.</p></div>
+            <div class="ctl"><span class="n">DRIVE</span><span class="r">Off · SOFT · HARD · FOLD · CRUSH</span><p class="d">SOFT is rounded and warm, HARD clips flat, FOLD bends the peaks back (metallic), CRUSH lowers the bit depth. The layer's peak stays where it was: more drive is denser, not louder.</p></div>
+            <div class="ctl"><span class="n">AMOUNT</span><span class="r">0 – 36 dB · default 12 dB</span><p class="d">How hard the layer is pushed into the curve.</p></div>
+            <div class="ctl"><span class="n">EQ LOW · MID · HIGH</span><span class="r">−12 – +12 dB · default 0 dB</span><p class="d">A shelf at 120 Hz, a wide bell at 1 kHz and a shelf at 6 kHz.</p></div>
+            <div class="ctl"><span class="n">ATTACK · PUMP · SUSTAIN · SPEED</span><span class="r">−12 – +12 dB · default 0 dB; 0 – 100% · default 50%</span><p class="d">The master shaper's controls, on this layer alone.</p></div>
+            <div class="ctl"><span class="n">RESET · DONE</span><span class="r"></span><p class="d">RESET puts the whole EDIT of this layer back. DONE closes the panel; what you set stays.</p></div>
           </div>
           <div class="ctl-group"><h3>The reaction</h3>
             <div class="ctl"><span class="n">REACT</span><span class="r">On / Off · default On</span><p class="d">On: the layers are aligned, phase-matched, focused and shaped into one hit. Off: they're stacked from their starts, as a DAW would, so you can hear the difference.</p></div>
@@ -264,6 +318,8 @@
             <div class="ctl"><span class="n">FOCUS</span><span class="r">0 – 100% · default 60%</span><p class="d">How far the layers that don't own a band are turned down in it. 0%: every layer everywhere; 100%: each band only from its owners.</p></div>
             <div class="ctl"><span class="n">TAIL</span><span class="r">30 ms – FULL · default FULL</span><p class="d">How long the compound lasts; it fades out over the last part. FULL keeps the longest layer.</p></div>
             <div class="ctl"><span class="n">OUTPUT</span><span class="r">−24 – +12 dB · default 0 dB</span><p class="d">The compound's level. With CLIP on it drives into the clipper.</p></div>
+            <div class="ctl"><span class="n">TUNE TO LEAD</span><span class="r">On / Off · default Off</span><p class="d">A layer whose low note is within 2 semitones of the lead's, in any octave, is retuned onto it. Its row shows how far it was moved. A layer further off is left alone, and so is one with no clear note.</p></div>
+            <div class="ctl"><span class="n">HAND</span><span class="r">3 – 80 ms · default 20 ms</span><p class="d">Where a FRONT layer hands over to a BODY layer, after the attack. Short: only the click of the FRONT. Long: its whole punch.</p></div>
             <div class="ctl"><span class="n">Coherence</span><span class="r"></span><p class="d">How much of the layers' weight survives when they're summed, in the first 80 ms: RAW (stacked) against REACTED.</p></div>
           </div>
           <div class="ctl-group"><h3>Spectral assay</h3>
@@ -283,7 +339,8 @@
             <div class="ctl"><span class="n">SOFT</span><span class="r">0 – 100% · default 30%</span><p class="d">0% is a hard clip; higher bends the peaks into the ceiling more gently, starting lower.</p></div>
           </div>
           <div class="ctl-group"><h3>Playing and exporting</h3>
-            <div class="ctl"><span class="n">MIDI</span><span class="r">C3 (note 60) at its own pitch</span><p class="d">Every note plays the compound, higher or lower like a sampler, 16 voices. Velocity sets the level.</p></div>
+            <div class="ctl"><span class="n">MIDI</span><span class="r">C3 (note 60) at its own pitch</span><p class="d">Every note plays the compound, higher or lower like a sampler, 16 voices. Velocity sets the level, as far as VEL says.</p></div>
+            <div class="ctl"><span class="n">VEL</span><span class="r">0 – 100% · default 100%</span><p class="d">How much a softer note lowers the hit. 100%: a note at a quarter velocity is 18 dB down. 0%: every note plays at full level.</p></div>
             <div class="ctl"><span class="n">TEST HIT</span><span class="r"></span><p class="d">Plays the compound.</p></div>
             <div class="ctl"><span class="n">KEY</span><span class="r">Off · C – B · default Off</span><p class="d">MERGE finds the hit's pitch (its strongest low partial) and tunes the compound to the nearest octave of the note you pick, at most 6 semitones away, by playing it faster or slower. TEST HIT, MIDI, EXPORT WAV and DRAG TO DAW all use it. Greyed out when the hit has no clear pitch.</p></div>
             <div class="ctl"><span class="n">EXPORT WAV</span><span class="r"></span><p class="d">Saves the compound as a 24-bit WAV, at your project's sample rate.</p></div>
@@ -291,7 +348,7 @@
           </div>
           <div class="ctl-group"><h3>Values and help</h3>
             <div class="ctl"><span class="n">Knobs</span><span class="r"></span><p class="d">Drag up or down (Shift: finer). Double-click a knob to reset it; double-click the value under it to type one.</p></div>
-            <div class="ctl"><span class="n">Value boxes</span><span class="r"></span><p class="d">GAIN, TUNE, NUDGE, ATK, SUS, CEIL and SOFT: drag up or down (Shift: finer), double-click to type, Alt-click (Option on a Mac) to reset. The mouse wheel nudges them too.</p></div>
+            <div class="ctl"><span class="n">Value boxes</span><span class="r"></span><p class="d">GAIN, TUNE, NUDGE, ATK, SUS, CEIL, SOFT, HAND, VEL and the values in a layer's EDIT: drag up or down (Shift: finer), double-click to type, Alt-click (Option on a Mac) to reset. The mouse wheel nudges them too.</p></div>
             <div class="ctl"><span class="n">?</span><span class="r">On / Off · default Off</span><p class="d">Pop-up explanations when you hover anything. Remembered for this computer.</p></div>
           </div>
       </div>
@@ -309,6 +366,10 @@
         <li>Kick and sub: give BODY to the sub and PUNCH and up to the kick, FOCUS around 80%.</li>
         <li>Snare and clap: give CRACK to both (tick both) and AIR to the clap; keep BODY with the snare.</li>
         <li>Layers beating against each other in the body? Tune them a few cents apart or onto the same note with TUNE, then let CATALYST do the rest.</li>
+        <li>A clap that clouds the snare's ring: EDIT, pull its LEVEL line down after 100 ms and give it a HIGH PASS around 800 Hz.</li>
+        <li>A kick with no knock: EDIT, PITCH line from +6 st at the start to the middle at 20 ms.</li>
+        <li>One sample's click on another's weight: set the first to FRONT and the second to BODY, and move HAND until the join disappears.</li>
+        <li>+ SUB under a kick whose pitch falls can beat against its tail. Move the sub's TUNE until it sits still, or shorten it with its LEVEL line.</li>
         <li>PUMP is the fastest way to a fatter snare: +3 dB on the master shaper, with SUSTAIN a little down to keep it tight.</li>
         <li>Need it louder without a limiter? OUTPUT up a few dB into CLIP with SOFT at about 30%. Watch SHAVED: 1 to 3 dB is usually clean.</li>
         <li>Drag the finished hit into your DAW and render a few variations with different TUNE or KEY settings for fills.</li>
@@ -357,6 +418,9 @@
       <details><summary>A layer says MISSING</summary><p>The sample has moved or been renamed since the project was saved. Remove it and add it again.</p></details>
       <details><summary>The layers don't line up</summary><p>Check which tile is the LEAD (lime): the others follow it. With very soft attacks, NUDGE a layer by hand.</p></details>
       <details><summary>The merged hit sounds thinner than one layer</summary><p>Try another LEAD, lower CATALYST, or turn the layer that fights the others down or give its bands to someone else.</p></details>
+      <details><summary>A layer sounds different from its sample</summary><p>Check its EDIT button: lit means the layer has been shaped. RESET in its panel puts it back.</p></details>
+      <details><summary>The FILTER or DRIVE line does nothing</summary><p>The line only works when the filter or the drive has a type: click the button next to FILTER or DRIVE.</p></details>
+      <details><summary>TUNE TO LEAD moves nothing</summary><p>It only moves layers within 2 semitones of the lead's note (in any octave), and only layers with a clear low note.</p></details>
       <details><summary>KEY is greyed out</summary><p>The hit has no clear pitch (noise, hats, some claps), so there is nothing to tune. Use TUNE on the layers instead.</p></details>
       <details><summary>The compound changed length</summary><p>KEY tunes by playing it faster or slower, like a sampler: up is shorter, down is longer.</p></details>
       <details><summary>DRAG TO DAW does nothing</summary><p>Drag from the button (press, move a little, then drop on a track). Some hosts only take drops in the arrangement, not on the mixer.</p></details>
