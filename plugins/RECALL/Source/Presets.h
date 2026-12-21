@@ -1,0 +1,75 @@
+#pragma once
+// Factory presets, by job. Each one lists only what it changes from the default; everything else returns to the default.
+namespace recall
+{
+struct PresetValue { const char* id; float value; };
+struct Preset { const char* name; PresetValue v[12]; };
+
+// style: 0 CLEAN 1 STUDIO 2 LOOP 3 BUCKET 4 ENSEMBLE 5 RACK 6 DUST 7 DIFFUSE
+// division: 0 1/32, 1 1/16T, 2 1/16, 3 1/8T, 4 1/16D, 5 1/8, 6 1/4T, 7 1/8D, 8 1/4, 9 1/2T, 10 1/4D, 11 1/2, 12 1/2D, 13 1/1
+// throw: 0 OFF 1 AUTO 2 HOLD
+static const Preset kPresets[] = {
+    { "DEFAULT",                 { } },
+    { "VOCAL: THROW THE LAST WORD", { { "style", 2 }, { "division", 8 }, { "feedback", 42 }, { "throw", 1 }, { "clear", 40 }, { "wet", 50 }, { "lowcut", 180 }, { "highcut", 5000 } } },
+    { "VOCAL: QUIET UNDER, THROW AT THE END", { { "style", 5 }, { "division", 8 }, { "feedback", 22 }, { "throw", 1 }, { "under", 30 }, { "level", 50 }, { "ring", 60 }, { "clear", 50 }, { "wet", 80 }, { "lowcut", 180 }, { "highcut", 6000 } } },
+    { "VOCAL: QUARTER, OUT OF THE WAY", { { "style", 5 }, { "division", 8 }, { "feedback", 30 }, { "clear", 80 }, { "wet", 44 }, { "lowcut", 200 }, { "highcut", 6000 } } },
+    { "VOCAL: SLAP",             { { "style", 1 }, { "sync", 0 }, { "time", 95 }, { "feedback", 0 }, { "wet", 32 } } },
+    { "VOCAL: WIDE EIGHTHS",     { { "style", 0 }, { "division", 5 }, { "feedback", 28 }, { "pingpong", 1 }, { "clear", 60 }, { "wet", 40 }, { "lowcut", 250 } } },
+    { "VOCAL: OLD ECHO",         { { "style", 2 }, { "division", 7 }, { "feedback", 48 }, { "clear", 50 }, { "wet", 52 }, { "drive", 4 } } },
+    { "VOCAL: DOUBLER",          { { "style", 4 }, { "sync", 0 }, { "time", 28 }, { "feedback", 0 }, { "wet", 60 }, { "width", 160 } } },
+    { "DUB: DOTTED AND DARK",    { { "style", 2 }, { "division", 7 }, { "feedback", 72 }, { "wet", 68 }, { "lowcut", 120 }, { "highcut", 3200 }, { "drive", 6 } } },
+    { "DUB: SIREN CATCH",        { { "style", 3 }, { "division", 7 }, { "feedback", 86 }, { "throw", 2 }, { "wet", 100 }, { "highcut", 2800 } } },
+    { "DUB: RUNAWAY",            { { "style", 2 }, { "division", 8 }, { "feedback", 102 }, { "throw", 2 }, { "wet", 100 }, { "lowcut", 150 } } },
+    { "GUITAR: CHIP SLAP",       { { "style", 3 }, { "sync", 0 }, { "time", 120 }, { "feedback", 18 }, { "wet", 56 } } },
+    { "GUITAR: DOTTED EIGHTH",   { { "style", 5 }, { "division", 7 }, { "feedback", 36 }, { "wet", 60 }, { "clear", 30 } } },
+    { "GUITAR: SHIMMERING CHIPS",{ { "style", 4 }, { "division", 8 }, { "feedback", 40 }, { "wet", 60 }, { "width", 150 } } },
+    { "LEAD: WIDE PING-PONG",    { { "style", 0 }, { "division", 7 }, { "feedback", 46 }, { "pingpong", 1 }, { "wet", 52 }, { "clear", 50 }, { "lowcut", 220 } } },
+    { "LEAD: RACK QUARTER",      { { "style", 5 }, { "division", 8 }, { "feedback", 40 }, { "wet", 48 }, { "clear", 40 } } },
+    { "LEAD: SWUNG SIXTEENTHS",  { { "style", 0 }, { "division", 2 }, { "feedback", 50 }, { "swing", 22 }, { "accent", 40 }, { "pingpong", 1 }, { "wet", 44 } } },
+    { "KEYS: TAPE HALO",         { { "style", 1 }, { "division", 8 }, { "feedback", 34 }, { "age", 80 }, { "wet", 44 }, { "clear", 40 } } },
+    { "KEYS: DUSTY ANSWER",      { { "style", 6 }, { "division", 7 }, { "feedback", 38 }, { "age", 125 }, { "wet", 52 }, { "lowcut", 180 } } },
+    { "DRUMS: SNARE THROW",      { { "style", 3 }, { "division", 7 }, { "feedback", 55 }, { "throw", 2 }, { "wet", 100 }, { "lowcut", 300 } } },
+    { "DRUMS: ROOM SLAP",        { { "style", 1 }, { "sync", 0 }, { "time", 62 }, { "feedback", 8 }, { "wet", 30 }, { "lowcut", 150 } } },
+    { "DRUMS: GALLOP",           { { "style", 5 }, { "division", 4 }, { "feedback", 44 }, { "accent", -50 }, { "wet", 36 }, { "lowcut", 350 } } },
+    { "DRUMS: BROKEN TOY",       { { "style", 6 }, { "division", 2 }, { "feedback", 60 }, { "swing", 16 }, { "age", 190 }, { "wet", 44 }, { "lowcut", 250 } } },
+    { "AMBIENT: WASH",           { { "style", 7 }, { "division", 8 }, { "feedback", 78 }, { "wet", 80 }, { "width", 150 }, { "clear", 50 } } },
+    { "AMBIENT: SLOW CLOUD",     { { "style", 7 }, { "division", 11 }, { "feedback", 84 }, { "pingpong", 1 }, { "wet", 84 }, { "highcut", 6000 } } },
+    { "AMBIENT: WORN LOOP",      { { "style", 2 }, { "division", 11 }, { "feedback", 80 }, { "wet", 76 }, { "highcut", 3500 }, { "drive", 5 } } },
+    { "FX: FREEZE BED",          { { "style", 7 }, { "division", 8 }, { "feedback", 95 }, { "wet", 100 }, { "highcut", 7000 } } },
+    { "FX: RUSHING",             { { "style", 0 }, { "division", 5 }, { "feedback", 60 }, { "feel", -6 }, { "wet", 48 } } },
+    { "FX: 8-BIT STAIRS",        { { "style", 6 }, { "division", 5 }, { "feedback", 70 }, { "pingpong", 1 }, { "wet", 60 }, { "age", 200 } } },
+    { "FX: BACKWARDS ANSWER",    { { "style", 0 }, { "division", 8 }, { "feedback", 30 }, { "reverse", 1 }, { "wet", 70 }, { "clear", 40 } } },
+    { "FX: BACKWARDS TAPE",      { { "style", 2 }, { "division", 11 }, { "feedback", 45 }, { "reverse", 1 }, { "wet", 60 } } },
+    { "VOCAL: EIGHTH LEFT, DOTTED RIGHT", { { "style", 5 }, { "division", 5 }, { "right", 5 }, { "feedback", 32 }, { "wet", 44 }, { "clear", 60 }, { "lowcut", 220 } } },
+    { "GUITAR: QUARTER AND THREE", { { "style", 1 }, { "division", 8 }, { "right", 3 }, { "feedback", 34 }, { "wet", 50 } } },
+    { "KEYS: NEARLY NEW TAPE",   { { "style", 2 }, { "division", 8 }, { "feedback", 40 }, { "age", 20 }, { "wet", 46 } } },
+    { "DRUMS: WORN OUT CHIPS",   { { "style", 3 }, { "division", 7 }, { "feedback", 50 }, { "age", 180 }, { "wet", 36 }, { "lowcut", 250 } } },
+    { "VOCAL: SHORT TAPE DOUBLE",  { { "style", 1 }, { "sync", 0 }, { "time", 42 }, { "feedback", 0 }, { "wet", 44 }, { "width", 140 } } },
+    { "VOCAL: HALF NOTE FAR AWAY", { { "style", 3 }, { "division", 11 }, { "feedback", 30 }, { "wet", 36 }, { "clear", 70 }, { "highcut", 3000 } } },
+    { "VOCAL: RAP ADLIB THROW",    { { "style", 5 }, { "division", 5 }, { "feedback", 35 }, { "throw", 1 }, { "ring", 40 }, { "wet", 90 }, { "lowcut", 250 } } },
+    { "VOCAL: BALLAD TAIL",        { { "style", 7 }, { "division", 8 }, { "feedback", 55 }, { "throw", 1 }, { "under", 20 }, { "ring", 70 }, { "clear", 60 }, { "wet", 80 } } },
+    { "VOCAL: SIXTEENTH SHIMMER",  { { "style", 4 }, { "division", 2 }, { "feedback", 40 }, { "pingpong", 1 }, { "clear", 70 }, { "wet", 36 }, { "lowcut", 300 } } },
+    { "VOCAL: CHOPPED BACKWARDS",  { { "style", 5 }, { "division", 5 }, { "feedback", 25 }, { "reverse", 1 }, { "clear", 50 }, { "wet", 60 } } },
+    { "DUB: SPRINGY CHIPS",        { { "style", 4 }, { "division", 7 }, { "feedback", 68 }, { "wet", 60 }, { "mod", 40 }, { "lowcut", 150 } } },
+    { "DUB: TRIPLET SKANK",        { { "style", 2 }, { "division", 6 }, { "feedback", 58 }, { "wet", 60 }, { "highcut", 4000 }, { "accent", 30 } } },
+    { "DUB: WORN OUT LOOP",        { { "style", 2 }, { "division", 8 }, { "feedback", 76 }, { "age", 190 }, { "wet", 64 }, { "drive", 6 } } },
+    { "GUITAR: ROCKABILLY",        { { "style", 1 }, { "sync", 0 }, { "time", 110 }, { "feedback", 12 }, { "wet", 50 }, { "drive", 3 } } },
+    { "GUITAR: AMBIENT SWELL",     { { "style", 7 }, { "division", 10 }, { "feedback", 70 }, { "wet", 70 }, { "mod", 30 }, { "width", 160 } } },
+    { "GUITAR: RACK WITH CHORUS",  { { "style", 5 }, { "division", 8 }, { "feedback", 38 }, { "mod", 45 }, { "wet", 50 } } },
+    { "GUITAR: CHIPS IN THE BACK", { { "style", 3 }, { "division", 8 }, { "feedback", 46 }, { "wet", 44 }, { "clear", 30 } } },
+    { "LEAD: DOTTED WIDE RACK",    { { "style", 5 }, { "division", 7 }, { "right", 2 }, { "feedback", 44 }, { "wet", 46 }, { "clear", 50 } } },
+    { "LEAD: TRANCE GATE ECHO",    { { "style", 0 }, { "division", 4 }, { "feedback", 62 }, { "pingpong", 1 }, { "wet", 44 }, { "lowcut", 300 }, { "highcut", 9000 } } },
+    { "LEAD: TAPE HALO",           { { "style", 1 }, { "division", 7 }, { "feedback", 50 }, { "mod", 20 }, { "wet", 46 }, { "clear", 40 } } },
+    { "LEAD: PLUCK CLOUD",         { { "style", 7 }, { "division", 5 }, { "feedback", 66 }, { "pingpong", 1 }, { "wet", 56 }, { "clear", 40 } } },
+    { "KEYS: ELECTRIC PIANO ECHO", { { "style", 3 }, { "division", 7 }, { "feedback", 36 }, { "age", 80 }, { "wet", 44 }, { "mod", 20 } } },
+    { "KEYS: PIANO, FAR ROOM",     { { "style", 7 }, { "division", 8 }, { "feedback", 50 }, { "age", 80 }, { "wet", 40 }, { "highcut", 5000 }, { "clear", 50 } } },
+    { "KEYS: STAB THROW",          { { "style", 2 }, { "division", 7 }, { "feedback", 60 }, { "age", 80 }, { "throw", 2 }, { "wet", 100 } } },
+    { "DRUMS: CLAP SPREAD",        { { "style", 0 }, { "sync", 0 }, { "time", 22 }, { "right", 5 }, { "feedback", 0 }, { "wet", 50 } } },
+    { "DRUMS: HAT SHUFFLE",        { { "style", 5 }, { "division", 2 }, { "feedback", 30 }, { "swing", 30 }, { "accent", 50 }, { "wet", 20 }, { "lowcut", 600 } } },
+    { "DRUMS: DUB SNARE",          { { "style", 2 }, { "division", 7 }, { "feedback", 62 }, { "throw", 2 }, { "wet", 100 }, { "lowcut", 200 }, { "highcut", 4000 } } },
+    { "AMBIENT: FROZEN TAPE",      { { "style", 2 }, { "division", 11 }, { "feedback", 96 }, { "age", 140 }, { "wet", 70 }, { "highcut", 4500 } } },
+    { "AMBIENT: SHIMMER FIELD",    { { "style", 4 }, { "division", 9 }, { "feedback", 80 }, { "pingpong", 1 }, { "mod", 60 }, { "wet", 70 } } },
+    { "FX: BACKWARDS SWELL",       { { "style", 7 }, { "division", 11 }, { "feedback", 50 }, { "reverse", 1 }, { "wet", 80 } } },
+};
+static constexpr int kNumPresets = (int) (sizeof (kPresets) / sizeof (kPresets[0]));
+}

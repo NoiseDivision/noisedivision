@@ -117,6 +117,21 @@ DEMOS = {
         ("soft", "Softer", "drums", "DRUM LOOP, SOFTER, FURTHER BACK", [], "mix", MIX(), "Preset: DRUM LOOP, SOFTER, FURTHER BACK"),
         ("tail", "Tail cut", "drums", "CUT THE TAIL OFF", [], "mix", MIX(), "Preset: CUT THE TAIL OFF"),
     ]),
+    "recall": ("recall", False,
+        "Every clip went through RECALL five times, at the marks under the slider, with the plugin's window recorded on "
+        "every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. "
+        "Before and after play at the same loudness, so you hear the echoes, not a volume jump.", [
+        ("throw", "Vocal throw", "vocal", "VOCAL: THROW THE LAST WORD", ["bpm=170"], "wet",
+         ctl("WET", [0, 25, 50, 75, 100], 50, **PCT), "LOOP \u00b7 THROW AUTO \u00b7 Preset: VOCAL: THROW THE LAST WORD"),
+        ("age", "Age", "vocal", "VOCAL: OLD ECHO", ["bpm=170"], "age",
+         ctl("AGE", [0, 50, 100, 150, 200], 100, **PCT), "Preset: VOCAL: OLD ECHO \u00b7 the machine from nearly new to worn out"),
+        ("dub", "Dub", "drums", "DUB: DOTTED AND DARK", ["bpm=145"], "wet",
+         ctl("WET", [0, 25, 50, 75, 100], 50, **PCT), "LOOP \u00b7 Preset: DUB: DOTTED AND DARK"),
+        ("keys", "Keys", "ALLOY_PIANO.flac", "KEYS: TAPE HALO", ["bpm=174"], "wet",
+         ctl("WET", [0, 25, 50, 75, 100], 50, **PCT), "STUDIO \u00b7 Preset: KEYS: TAPE HALO"),
+        ("lead", "Lead", "Pyre_lead_before.wav", "LEAD: WIDE PING-PONG", ["bpm=174"], "wet",
+         ctl("WET", [0, 25, 50, 75, 100], 50, **PCT), "CLEAN \u00b7 PING-PONG \u00b7 Preset: LEAD: WIDE PING-PONG"),
+    ]),
     "azimoth": ("azimoth", False,
         "Put on headphones: AZIMOTH places each track around your head. Every clip went through AZIMOTH five times, at the "
         "marks under the slider, with the plugin's window recorded on every pass. Between two marks you hear a blend of the "
@@ -246,7 +261,10 @@ def render(slug, tool, keep, demo, src, tools, jobs=1):
     if preset:
         args += ["--preset", preset]
     for s in sets:
-        args += ["--set", s]
+        if s.startswith("bpm="):                 # the song's tempo, for plugins that follow it ("bpm=145" among the settings)
+            args += ["--bpm", s[4:]]
+        else:
+            args += ["--set", s]
     values = slider["values"] if slider else [None]
     if slider:
         args += ["--sweep", pid + "=" + ",".join(f"{slider['to_param'](v):g}" for v in values)]

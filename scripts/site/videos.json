@@ -2094,5 +2094,212 @@
    }
   ],
   "matchOn": false
+ },
+ "recall": {
+  "keepLevel": false,
+  "lead": "Every clip went through RECALL five times, at the marks under the slider, with the plugin's window recorded on every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. Before and after play at the same loudness, so you hear the echoes, not a volume jump.",
+  "clips": [
+   {
+    "id": "throw",
+    "label": "Vocal throw",
+    "setting": "LOOP · THROW AUTO · Preset: VOCAL: THROW THE LAST WORD",
+    "w": 850,
+    "h": 392,
+    "dur": 11.676,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 75,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "WET",
+     "start": 50,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "age",
+    "label": "Age",
+    "setting": "Preset: VOCAL: OLD ECHO · the machine from nearly new to worn out",
+    "w": 850,
+    "h": 392,
+    "dur": 11.676,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     },
+     {
+      "v": 150,
+      "lufs": -18.5
+     },
+     {
+      "v": 200,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "AGE",
+     "start": 100,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "dub",
+    "label": "Dub",
+    "setting": "LOOP · Preset: DUB: DOTTED AND DARK",
+    "w": 850,
+    "h": 392,
+    "dur": 13.241,
+    "beforeLufs": -18.5,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -18.5
+     },
+     {
+      "v": 25,
+      "lufs": -18.5
+     },
+     {
+      "v": 50,
+      "lufs": -18.5
+     },
+     {
+      "v": 75,
+      "lufs": -18.5
+     },
+     {
+      "v": 100,
+      "lufs": -18.5
+     }
+    ],
+    "control": {
+     "name": "WET",
+     "start": 50,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "keys",
+    "label": "Keys",
+    "setting": "STUDIO · Preset: KEYS: TAPE HALO",
+    "w": 850,
+    "h": 392,
+    "dur": 33.125,
+    "beforeLufs": -23.56,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -23.56
+     },
+     {
+      "v": 25,
+      "lufs": -23.56
+     },
+     {
+      "v": 50,
+      "lufs": -23.56
+     },
+     {
+      "v": 75,
+      "lufs": -23.56
+     },
+     {
+      "v": 100,
+      "lufs": -23.56
+     }
+    ],
+    "control": {
+     "name": "WET",
+     "start": 50,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   },
+   {
+    "id": "lead",
+    "label": "Lead",
+    "setting": "CLEAN · PING-PONG · Preset: LEAD: WIDE PING-PONG",
+    "w": 850,
+    "h": 392,
+    "dur": 11.034,
+    "beforeLufs": -12.08,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -12.08
+     },
+     {
+      "v": 25,
+      "lufs": -12.08
+     },
+     {
+      "v": 50,
+      "lufs": -12.08
+     },
+     {
+      "v": 75,
+      "lufs": -12.08
+     },
+     {
+      "v": 100,
+      "lufs": -12.08
+     }
+    ],
+    "control": {
+     "name": "WET",
+     "start": 50,
+     "dec": 0,
+     "suffix": " %",
+     "prefix": "",
+     "mark": null,
+     "markLabel": ""
+    }
+   }
+  ],
+  "matchOn": false
  }
 }

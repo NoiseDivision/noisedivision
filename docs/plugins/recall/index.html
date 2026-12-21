@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RECALL: Free Character delay VST3 &amp; AU Plugin | Noise Division</title>
+<meta name="description" content="RECALL, a free character delay (VST3, AU and standalone) for Windows and macOS: eight machines (clean digital, two tapes, two kinds of analogue chips, two early digital units and a diffuser) in which every repeat ages again, THROW that echoes only the ends of phrases and can LEARN them from the track, CLEAR that keeps the echoes out of the way, REVERSE, FREEZE, PING-PONG, six repeats you can shape one by one, and 61 presets.">
+<link rel="canonical" href="https://noisedivision.net/plugins/recall/">
+<meta name="theme-color" content="#0c0d0f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Noise Division">
+<meta property="og:title" content="RECALL: Free Character delay VST3 &amp; AU Plugin | Noise Division">
+<meta property="og:description" content="RECALL, a free character delay (VST3, AU and standalone) for Windows and macOS: eight machines (clean digital, two tapes, two kinds of analogue chips, two early digital units and a diffuser) in which every repeat ages again, THROW that echoes only the ends of phrases and can LEARN them from the track, CLEAR that keeps the echoes out of the way, REVERSE, FREEZE, PING-PONG, six repeats you can shape one by one, and 61 presets.">
+<meta property="og:url" content="https://noisedivision.net/plugins/recall/">
+<meta property="og:image" content="https://noisedivision.net/img/og/recall.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="RECALL: Free Character delay VST3 &amp; AU Plugin | Noise Division">
+<meta name="twitter:description" content="RECALL, a free character delay (VST3, AU and standalone) for Windows and macOS: eight machines (clean digital, two tapes, two kinds of analogue chips, two early digital units and a diffuser) in which every repeat ages again, THROW that echoes only the ends of phrases and can LEARN them from the track, CLEAR that keeps the echoes out of the way, REVERSE, FREEZE, PING-PONG, six repeats you can shape one by one, and 61 presets.">
+<meta name="twitter:image" content="https://noisedivision.net/img/og/recall.jpg">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#111214">
+<link rel="preload" href="../../assets/fonts/chakra-petch-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=808c0e0c">
+<style>:root { --accent: #f3dcb4; --on-accent: #0c0d0f; }</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://noisedivision.net/#org",
+   "name": "Noise Division",
+   "url": "https://noisedivision.net/",
+   "email": "noisedivision@proton.me",
+   "logo": "https://noisedivision.net/img/share.jpg"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "name": "RECALL",
+   "url": "https://noisedivision.net/plugins/recall/",
+   "description": "RECALL, a free character delay (VST3, AU and standalone) for Windows and macOS: eight machines (clean digital, two tapes, two kinds of analogue chips, two early digital units and a diffuser) in which every repeat ages again, THROW that echoes only the ends of phrases and can LEARN them from the track, CLEAR that keeps the echoes out of the way, REVERSE, FREEZE, PING-PONG, six repeats you can shape one by one, and 61 presets.",
+   "applicationCategory": "MultimediaApplication",
+   "applicationSubCategory": "Audio plugin (Character delay)",
+   "operatingSystem": "Windows, macOS",
+   "softwareVersion": "1.0.0",
+   "image": "https://noisedivision.net/img/recall.webp",
+   "author": {
+    "@id": "https://noisedivision.net/#org"
+   },
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+   },
+   "@id": "https://noisedivision.net/plugins/recall/#app",
+   "downloadUrl": "https://noisedivision.net/plugins/recall/",
+   "softwareHelp": {
+    "@type": "CreativeWork",
+    "url": "https://noisedivision.net/manuals/RECALL-User-Manual.pdf"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Noise Division",
+     "item": "https://noisedivision.net/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Plugins",
+     "item": "https://noisedivision.net/#plugins"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "RECALL",
+     "item": "https://noisedivision.net/plugins/recall/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body data-page="recall">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Noise Division home"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><line x1="0" y1="7" x2="9" y2="7" stroke="#777a82" stroke-width="1.6"/><rect x="9" y="1.5" width="16" height="11" fill="none" stroke="#c6c8cc" stroke-width="1.6"/><line x1="9" y1="7" x2="25" y2="7" stroke="#ff3038" stroke-width="1.8"/><line x1="25" y1="7" x2="34" y2="7" stroke="#777a82" stroke-width="1.6"/></svg> NOISE <b>DIVISION</b></a>
+    <nav class="links" aria-label="Main">
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-controls="dd-plugins" data-current>Plugins <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1.5 5 5.5l4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="dd-panel" id="dd-plugins">
+          <a href="../../plugins/recall/" style="--c:#f3dcb4" aria-current="page"><span class="n">RECALL</span><span class="k">Character delay</span></a>
+          <a href="../../plugins/spotlight/" style="--c:#ffd9a8"><span class="n">SPOTLIGHT</span><span class="k">One-knob vocal chain</span></a>
+          <a href="../../plugins/tarnish/" style="--c:#62c4a4"><span class="n">TARNISH</span><span class="k">The sound of a medium</span></a>
+          <a href="../../plugins/azimoth/" style="--c:#ffc56b"><span class="n">AZIMOTH</span><span class="k">Spatial reverb</span></a>
+          <a href="../../plugins/merge/" style="--c:#c8ff1f"><span class="n">MERGE</span><span class="k">Drum layering instrument</span></a>
+          <a href="../../plugins/brunt/" style="--c:#ffd23f"><span class="n">BRUNT</span><span class="k">Transient shaper you draw</span></a>
+          <a href="../../plugins/hazmat/" style="--c:#fff200"><span class="n">HAZMAT</span><span class="k">Drum bus enhancer</span></a>
+          <a href="../../plugins/flashover/" style="--c:#ff6a1a"><span class="n">FLASHOVER</span><span class="k">Harmonic loudness for leads</span></a>
+          <a href="../../plugins/shear/" style="--c:#4aa8ff"><span class="n">SHEAR</span><span class="k">Split distortion</span></a>
+          <a href="../../plugins/alloy/" style="--c:#ff9a3c"><span class="n">ALLOY</span><span class="k">Analog-digital EQ</span></a>
+          <a href="../../plugins/quench/" style="--c:#ff9a3c"><span class="n">QUENCH</span><span class="k">Track compressor that sets itself</span></a>
+          <a href="../../plugins/solid/" style="--c:#e65a48"><span class="n">SOLID</span><span class="k">Bus compressor</span></a>
+          <a href="../../plugins/bassyncer/" style="--c:#3d9bff"><span class="n">BASSYNCER</span><span class="k">Bass layering</span></a>
+          <a href="../../plugins/chainr/" style="--c:#2fd0ff"><span class="n">CHAINR</span><span class="k">Sidechain ducking</span></a>
+          <a href="../../plugins/sauce/" style="--c:#f64438"><span class="n">SAUCE</span><span class="k">Mix balancer</span></a>
+          <a href="../../plugins/spectrakill/" style="--c:#e6dcc8"><span class="n">SPECTRAKILL</span><span class="k">Spectral compressor</span></a>
+          <a href="../../plugins/peakslayer/" style="--c:#ff3038"><span class="n">PEAKSLAYER</span><span class="k">Clipper</span></a>
+          <a href="../../plugins/transplant/" style="--c:#2ee6d6"><span class="n">TRANSPLANT</span><span class="k">Match EQ</span></a>
+          <a href="../../plugins/masterfuse/" style="--c:#ffa648"><span class="n">MASTERFUSE</span><span class="k">One-knob mastering</span></a>
+          <a href="../../plugins/snapline/" style="--c:#46f08f"><span class="n">SNAPLINE</span><span class="k">Loudness limiter</span></a>
+          <a href="../../plugins/vitals/" style="--c:#ff3d8b"><span class="n">VITALS</span><span class="k">Metering suite</span></a>
+          <a class="all" href="../../#plugins">All plugins <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="../../contact/">Contact</a>
+      <a class="hot" href="../../donate/">Donate</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="p-hero xwide top" aria-labelledby="p-title">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Home</a></li><li><a href="../../#plugins">Plugins</a></li><li aria-current="page">RECALL</li></ol></nav>
+      <div class="info">
+        <p class="label kind">Echoes with a past</p>
+        <h1 id="p-title">RECALL</h1>
+        
+        <p class="pitch">A delay that remembers what machines did to an echo. Pick one of eight, from a clean digital line to a worn tape loop, and every repeat goes through it again: darker, softer, a little more worn each time. THROW sends only the ends of phrases into the delay, CLEAR keeps the echoes out of the way of what is playing, and the six copies on the screen are the first six repeats, yours to move.</p>
+        <div class="ctas">
+          <a class="btn primary" href="#" data-download="recall" data-os="win"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.6 6.6 1.8v5.5H1zM7.4 1.7 15 .6v6.7H7.4zM1 8.1h5.6v5.5L1 12.8zM7.4 8.1H15v6.8l-7.6-1.1z" fill="currentColor"/></svg> Recall for Windows</a>
+          <a class="btn mac" href="#" data-download="recall" data-os="mac"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M11.6 8.5c0-2 1.6-2.9 1.7-3-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7s-1.6-.7-2.6-.7C3.4 4 2.1 4.8 1.4 6c-1.5 2.6-.4 6.4 1.1 8.5.7 1 1.5 2.2 2.6 2.1 1-.1 1.4-.7 2.7-.7s1.6.7 2.7.6c1.1 0 1.8-1 2.5-2.1.8-1.2 1.1-2.3 1.1-2.4 0 0-2.5-.9-2.5-3.5zM9.6 2.5c.6-.7 1-1.6.9-2.5-.8 0-1.8.5-2.4 1.2-.5.6-1 1.6-.9 2.5.9.1 1.8-.5 2.4-1.2z" fill="currentColor"/></svg> Recall for <span class="kc">macOS</span></a>
+        </div>
+        <p class="dl-note" data-note="recall">Free · Windows: .zip with the VST3 and the app · macOS: installer with AU, VST3 and the app, for Apple Silicon and Intel</p>
+        <a class="manual-link" href="../../manuals/RECALL-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> User manual (PDF)</a>
+        <a class="suite-link" href="../../#suite">Want them all? Get the full suite of 21 <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="shot"><img src="../../img/recall.webp" alt="RECALL: a dark interface with a cream accent. Along the top the preset DUB: DOTTED AND DARK with arrows, SAVE, A, A &gt; B, UNDO, REDO, DELTA, ECO and help. A wide strip shows the sound now and six repeats as copies of it that fade and blur as they age. Under it eight style buttons, CLEAN, STUDIO, LOOP, BUCKET, ENSEMBLE, RACK, DUST and DIFFUSE, five knobs, TIME, REPEATS, WET, CLEAR and AGE, and the switches SYNC, TAP, REVERSE, PING-PONG, FREEZE, SEND, THROW, LEARN, CUT, KILL and MORE." width="1700" height="786" fetchpriority="high"></figure>
+    </div>
+  </section>
+
+  <nav class="toc" aria-label="On this page">
+    <div class="wrap">
+      <a href="#listen">Listen</a>
+      <a href="#overview">Overview</a>
+      <a href="#screens">Screens</a>
+      <a href="#how">How it works</a>
+      <a href="#start">Quick start</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#controls">Controls</a>
+      <a href="#modes">Styles</a>
+      <a href="#presets">Presets</a>
+      <a href="#tips">Tips</a>
+      <a href="#install">Install</a>
+      <a href="#help">Help</a>
+    </div>
+  </nav>
+
+
+  <section class="sec listen" id="listen" aria-labelledby="ls-title">
+    <div class="wrap">
+      <p class="label">Hear it, see it</p>
+      <h2 id="ls-title">Before and after</h2>
+      <p class="lead">Every clip went through RECALL five times, at the marks under the slider, with the plugin&#x27;s window recorded on every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. Before and after play at the same loudness, so you hear the echoes, not a volume jump.</p>
+      <div class="vd" data-side="before">
+        <div class="ab-tabs" role="tablist" aria-label="Sample"><button type="button" role="tab" aria-selected="true" data-clip="0">Vocal throw</button><button type="button" role="tab" aria-selected="false" data-clip="1">Age</button><button type="button" role="tab" aria-selected="false" data-clip="2">Dub</button><button type="button" role="tab" aria-selected="false" data-clip="3">Keys</button><button type="button" role="tab" aria-selected="false" data-clip="4">Lead</button></div>
+        <div class="vd-screen" style="aspect-ratio:850/392">
+          <img class="vd-poster" src="../../video/demos/recall/throw/poster.jpg" alt="RECALL playing the vocal throw clip" width="850" height="392" loading="lazy">
+          <span class="vd-badge">Before · plugin off</span>
+          <button class="vd-big" type="button" aria-label="Play"><svg class="i-play" width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="currentColor"/></svg><svg class="i-pause" width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg></button>
+          <span class="vd-loading" hidden>Loading…</span>
+        </div>
+        <div class="vd-bar">
+          <button class="ab-play" type="button" aria-label="Play"><svg class="i-play" width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="currentColor"/></svg><svg class="i-pause" width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg></button>
+          <div class="vd-amount">
+            <div class="vd-top"><span class="vd-name"></span><b class="vd-val"></b></div>
+            <input class="vd-range" type="range" min="0" max="1000" step="1" value="1000">
+            <div class="vd-ticks" aria-hidden="true"></div>
+          </div>
+          <div class="ab-switch" role="group" aria-label="Before or after">
+            <button type="button" data-side="before" aria-pressed="true">Before</button>
+            <button type="button" data-side="after" aria-pressed="false">After</button>
+          </div>
+        </div>
+        <div class="ab-foot">
+          <span class="ab-setting">LOOP · THROW AUTO · Preset: VOCAL: THROW THE LAST WORD</span>
+          <span class="ab-level"></span>
+          
+          <span class="ab-hint">Press <kbd>B</kbd> to flip</span>
+        </div>
+        <script type="application/json" class="vd-data">{"base":"../../video/demos/recall/","keepLevel":false,"name":"RECALL","clips":[{"id":"throw","label":"Vocal throw","setting":"LOOP · THROW AUTO · Preset: VOCAL: THROW THE LAST WORD","w":850,"h":392,"dur":11.676,"beforeLufs":-18.5,"passes":[{"v":0,"lufs":-18.5},{"v":25,"lufs":-18.5},{"v":50,"lufs":-18.5},{"v":75,"lufs":-18.5},{"v":100,"lufs":-18.5}],"control":{"name":"WET","start":50,"dec":0,"suffix":" %","prefix":"","mark":null,"markLabel":""}},{"id":"age","label":"Age","setting":"Preset: VOCAL: OLD ECHO · the machine from nearly new to worn out","w":850,"h":392,"dur":11.676,"beforeLufs":-18.5,"passes":[{"v":0,"lufs":-18.5},{"v":50,"lufs":-18.5},{"v":100,"lufs":-18.5},{"v":150,"lufs":-18.5},{"v":200,"lufs":-18.5}],"control":{"name":"AGE","start":100,"dec":0,"suffix":" %","prefix":"","mark":null,"markLabel":""}},{"id":"dub","label":"Dub","setting":"LOOP · Preset: DUB: DOTTED AND DARK","w":850,"h":392,"dur":13.241,"beforeLufs":-18.5,"passes":[{"v":0,"lufs":-18.5},{"v":25,"lufs":-18.5},{"v":50,"lufs":-18.5},{"v":75,"lufs":-18.5},{"v":100,"lufs":-18.5}],"control":{"name":"WET","start":50,"dec":0,"suffix":" %","prefix":"","mark":null,"markLabel":""}},{"id":"keys","label":"Keys","setting":"STUDIO · Preset: KEYS: TAPE HALO","w":850,"h":392,"dur":33.125,"beforeLufs":-23.56,"passes":[{"v":0,"lufs":-23.56},{"v":25,"lufs":-23.56},{"v":50,"lufs":-23.56},{"v":75,"lufs":-23.56},{"v":100,"lufs":-23.56}],"control":{"name":"WET","start":50,"dec":0,"suffix":" %","prefix":"","mark":null,"markLabel":""}},{"id":"lead","label":"Lead","setting":"CLEAN · PING-PONG · Preset: LEAD: WIDE PING-PONG","w":850,"h":392,"dur":11.034,"beforeLufs":-12.08,"passes":[{"v":0,"lufs":-12.08},{"v":25,"lufs":-12.08},{"v":50,"lufs":-12.08},{"v":75,"lufs":-12.08},{"v":100,"lufs":-12.08}],"control":{"name":"WET","start":50,"dec":0,"suffix":" %","prefix":"","mark":null,"markLabel":""}}],"matchOn":false}</script>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="overview" aria-labelledby="ov-title">
+    <div class="wrap">
+      <p class="label">Overview</p>
+      <h2 id="ov-title">What it does</h2>
+      <div class="two">
+        <div class="prose">
+            <p>Most delays repeat a sound and turn it down. The hardware people still reach for did more than that: tape wore the top off every pass, analogue chips darkened and squashed it, early digital units added their grain. RECALL has eight of those machines, and in each one <b>every repeat goes through the machine again</b>, so the third echo is not the first one quieter but the first one aged twice more. <b>AGE</b> sets how worn the machine is, from nearly new to worn out.</p>
+            <p>The strip at the top shows it: the sound now, and <b>six repeats as copies</b> that fade the way the style fades them. Drag a copy to set the time and the repeats, or press <b>INSPECT</b> to stop the delay and give single repeats their own level and pan. <b>THROW</b> turns the delay into the effect engineers ride by hand: only the last word of a phrase is echoed. <b>LEARN</b> listens to the track once and notes where every phrase ends.</p>
+        </div>
+        <div style="display:grid;gap:28px;align-content:start">
+          <ul class="features">
+            <li><span><b>Eight machines</b>: CLEAN, STUDIO (a fast tape), LOOP (a slow tape loop), BUCKET and ENSEMBLE (analogue chips), RACK and DUST (early 12-bit digital) and DIFFUSE (a smear towards reverb)</span></li>
+            <li><span><b>Repeats that age</b>: every pass goes through the machine again, and <b>AGE</b> runs it from nearly new to worn out</span></li>
+            <li><span><b>THROW</b>: echo only the ends of phrases (AUTO), or only while you hold a button (HOLD). <b>LEARN</b> finds the phrase ends in your track; <b>CUT</b> ends a throw when the singing starts again; <b>KILL</b> empties the delay at once</span></li>
+            <li><span><b>CLEAR</b>: the echoes step back only in the frequencies where the sound is playing, and return in the gaps. A sidechain track is given room too</span></li>
+            <li><span><b>Six repeats you can see and shape</b>: drag them for time and repeats; with INSPECT, a level, a pan and a mute for each</span></li>
+            <li><span><b>REVERSE, FREEZE, PING-PONG</b>, a different time on the right side, SWING, FEEL and ACCENT for the rhythm of the repeats</span></li>
+            <li><span><b>REPEATS up to 105%</b>: over 100% the echoes build and sing, and can never get dangerously loud</span></li>
+            <li><span><b>SEND</b> for a bus, DELTA, ECO (about a third of the processor load), A / B, undo, hover help and 61 presets by job</span></li>
+          </ul>
+          <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Vocal throws and slaps</span><span class="chip">Dub echoes you play with a button</span><span class="chip">Guitar: slap, dotted eighths, chips</span><span class="chip">Leads and plucks in ping-pong</span><span class="chip">Keys with a tape halo</span><span class="chip">Washes, freezes and backwards effects</span></div></div>
+        </div>
+      </div>
+      <dl class="specs">
+        <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
+        <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
+        <div><dt>Latency</dt><dd>Zero</dd></div>
+        <div><dt>Version · Price</dt><dd>1.0.0 · Free</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec" id="screens" aria-labelledby="gl-title">
+    <div class="wrap">
+      <p class="label">Screens</p>
+      <h2 id="gl-title">Three views</h2>
+      <p class="lead">What RECALL looks like as you switch it around. Use the arrows to flip through, click a picture to see it full size.</p>
+      <div class="flip" aria-roledescription="carousel" aria-label="RECALL screens">
+        <div class="flip-stage">
+          <figure class="gal-item on"><a href="../../img/gallery/recall-throw.webp" aria-label="THROW on a vocal: full size"><img src="../../img/gallery/recall-throw.webp" alt="RECALL: THROW on a vocal. THROW AUTO echoes only the end of each phrase. After LEARN it knows where every phrase ends, so the whole last word is thrown and breaths are left alone." width="1600" height="740" loading="eager" decoding="async"></a>
+            <figcaption><h3>THROW on a vocal</h3><p>THROW AUTO echoes only the end of each phrase. After LEARN it knows where every phrase ends, so the whole last word is thrown and breaths are left alone.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/recall-chips.webp" aria-label="ENSEMBLE on keys: full size"><img src="../../img/gallery/recall-chips.webp" alt="RECALL: ENSEMBLE on keys. Bright analogue chips with their own chorus: the copies on the strip blur and widen the way the repeats do." width="1600" height="740" loading="lazy" decoding="async"></a>
+            <figcaption><h3>ENSEMBLE on keys</h3><p>Bright analogue chips with their own chorus: the copies on the strip blur and widen the way the repeats do.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/recall-more.webp" aria-label="MORE: full size"><img src="../../img/gallery/recall-more.webp" alt="RECALL: MORE. The drawer: swing, feel and accent for the rhythm of the repeats, width and chorus, filters and drive inside the loop, and the four THROW AUTO settings." width="1600" height="932" loading="lazy" decoding="async"></a>
+            <figcaption><h3>MORE</h3><p>The drawer: swing, feel and accent for the rhythm of the repeats, width and chorus, filters and drive inside the loop, and the four THROW AUTO settings.</p></figcaption></figure>
+        </div>
+        <div class="flip-ui">
+          <button type="button" class="flip-prev" aria-label="Previous screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <span class="flip-count" aria-live="polite"><b>1</b> / 3</span>
+          <button type="button" class="flip-next" aria-label="Next screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+          <span class="flip-dots"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <p class="label">Under the hood</p>
+      <h2 id="how-title">How it works</h2>
+      <p class="lead">What happens, in this order.</p>
+      <ol class="chain">
+        <li><h3>THROW</h3><p>Decides what goes into the delay: everything, the ends of phrases, or what you hold the button for.</p></li>
+        <li><h3>The machine</h3><p>The sound goes through the style once: its filters, its saturation or its converter, its wobble and its hiss.</p></li>
+        <li><h3>Round again</h3><p>REPEATS sends it back in, through LOW CUT and HIGH CUT, and through the machine again. So every repeat is one pass older than the one before.</p></li>
+        <li><h3>Six repeats</h3><p>The first six are separate: each can have its own level, pan and mute, and SWING, FEEL and ACCENT move them.</p></li>
+        <li><h3>CLEAR</h3><p>The echoes are turned down only in the frequencies where the sound, or the sidechain, is playing.</p></li>
+        <li><h3>Out</h3><p>WIDTH and WET set the echoes, DRY the sound itself. With SEND on, only the echoes come out.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="start" aria-labelledby="qs-title">
+    <div class="wrap">
+      <p class="label">Quick start</p>
+      <h2 id="qs-title">Up and running</h2>
+      <ol class="steps">
+          <li><span>Put RECALL on a track, or on a send with <b>SEND</b> switched on.</span></li>
+          <li><span>Pick a preset from the group that fits the job, or pick a <b>STYLE</b> and set <b>TIME</b>. SYNC is on, so the time is a note length.</span></li>
+          <li><span><b>REPEATS</b> sets how many echoes you hear, <b>WET</b> how loud they are.</span></li>
+          <li><span>Turn <b>AGE</b> down for a newer machine, up for a worn one.</span></li>
+          <li><span>If the echoes cover the sound, turn up <b>CLEAR</b>.</span></li>
+          <li><span>For a vocal, try <b>THROW AUTO</b>, then <b>LEARN</b>: play the song through once and click LEARN again.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="workflow" aria-labelledby="wf-title">
+    <div class="wrap">
+      <p class="label">Workflow</p>
+      <h2 id="wf-title">Throwing the last word</h2>
+      <p class="lead">The classic vocal effect, without riding a send by hand.</p>
+      <ol class="steps">
+          <li><span><b>Pick the preset</b> VOCAL: THROW THE LAST WORD. THROW is on AUTO: nothing is echoed while a phrase runs, and its ending goes into the delay.</span></li>
+          <li><span><b>LEARN the track</b>: click LEARN, play the song through this track, and click LEARN again or stop. The button shows how many endings it found, and GAP is set for this singer. Now the whole last word is thrown, on time.</span></li>
+          <li><span><b>Decide what happens next</b>: with CUT on, the echoes stop when the singing starts again. With it off they ring on under the next phrase.</span></li>
+          <li><span><b>Keep a little under the phrase</b>: open MORE and raise UNDER, and the whole vocal gets a quiet echo with the endings on top. LEVEL sets how loud the thrown ending goes in, RING how much longer it repeats.</span></li>
+          <li><span><b>By hand instead</b>: switch THROW to HOLD and hold the THROW button (or automate Throw Hold) where you want an echo. With REPEATS over 100% the echoes build while you hold and die away when you let go.</span></li>
+          <li><span><b>Stop it</b>: KILL empties the delay at once, and can be automated.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="controls" aria-labelledby="ct-title">
+    <div class="wrap">
+      <p class="label">Reference</p>
+      <h2 id="ct-title">Every control</h2>
+      <div class="ctls">
+          <div class="ctl-group"><h3>Main</h3>
+            <div class="ctl"><span class="n">STYLE</span><span class="r">eight machines · default CLEAN</span><p class="d">The machine the echoes go through. See the table above.</p></div>
+            <div class="ctl"><span class="n">TIME</span><span class="r">1/32 – a whole note, with triplets and dotted · or 5 – 2000 ms</span><p class="d">The gap between repeats. With SYNC on it is a note length at the song's tempo (T is a triplet, D is dotted); with SYNC off it is in milliseconds.</p></div>
+            <div class="ctl"><span class="n">REPEATS</span><span class="r">0 – 105% · default 40%</span><p class="d">How loud each repeat is against the one before. Above 100% the echoes build up and sing; they can never get dangerously loud.</p></div>
+            <div class="ctl"><span class="n">WET</span><span class="r">0 – 100% · default 60%</span><p class="d">The level of the echoes.</p></div>
+            <div class="ctl"><span class="n">CLEAR</span><span class="r">0 – 100% · default 0%</span><p class="d">The echoes step back, only in the frequencies where the sound is playing, and return in the gaps. A track routed to the sidechain is also given room.</p></div>
+            <div class="ctl"><span class="n">AGE</span><span class="r">0 – 200% · default 100%</span><p class="d">How worn the machine is. 100% is the style as tuned, 0% is nearly new, 200% is worn out: more wobble, hiss and drive, a duller top, fewer bits.</p></div>
+            <div class="ctl"><span class="n">The strip</span><span class="r"></span><p class="d">The sound now, and six repeats as copies that age the way the style ages them. Drag a copy sideways to set the time, up or down for the repeats. Copies dim while CLEAR is holding them back.</p></div>
+            <div class="ctl"><span class="n">INSPECT</span><span class="r"></span><p class="d">Stops the delay and keeps the last sound that came in. Click a copy to hear that repeat alone (hold to loop). Drag it up or down for its level, sideways for its pan; right-click mutes it, double-click resets it. Switch INSPECT off and the delay runs again with your changes.</p></div>
+            <div class="ctl"><span class="n">SYNC</span><span class="r">On / Off · default On</span><p class="d">The time follows the song's tempo.</p></div>
+            <div class="ctl"><span class="n">TAP</span><span class="r"></span><p class="d">Click in time with the music. The average of your last taps becomes the time, and SYNC goes off.</p></div>
+            <div class="ctl"><span class="n">REVERSE</span><span class="r">On / Off · default Off</span><p class="d">Each pass plays what it holds backwards. The first repeat is backwards, the second forwards again.</p></div>
+            <div class="ctl"><span class="n">PING-PONG</span><span class="r">On / Off · default Off</span><p class="d">The repeats alternate left and right.</p></div>
+            <div class="ctl"><span class="n">FREEZE</span><span class="r">On / Off · default Off</span><p class="d">Holds what is in the delay and repeats it for as long as it is on. Nothing new comes in.</p></div>
+            <div class="ctl"><span class="n">SEND</span><span class="r">On / Off · default Off</span><p class="d">For a send or a bus: only the echoes come out, at full level. Presets leave this switch alone.</p></div>
+            <div class="ctl"><span class="n">DELTA</span><span class="r"></span><p class="d">Hear only the echoes, at the level they have in the mix. Never saved.</p></div>
+            <div class="ctl"><span class="n">ECO</span><span class="r">On / Off · default Off</span><p class="d">The light engine, about a third of the processor load. The repeats can no longer be shaped one by one and INSPECT is not available; the sound is otherwise the same.</p></div>
+          </div>
+          <div class="ctl-group"><h3>THROW</h3>
+            <div class="ctl"><span class="n">OFF · AUTO · HOLD</span><span class="r">default OFF</span><p class="d">OFF: everything is echoed. AUTO: only the end of each phrase is echoed. HOLD: nothing is echoed until you hold the THROW button.</p></div>
+            <div class="ctl"><span class="n">LEARN</span><span class="r">AUTO only</span><p class="d">Click, play the song through this track, then click again or stop. RECALL notes where each phrase ends and sets GAP. After that the whole last word is thrown, on time, and breaths are left alone. Learn again if the track is moved or edited; right-click to forget. Without LEARN the plugin has to wait for a gap before it knows a phrase has ended, so it sends less of the word.</p></div>
+            <div class="ctl"><span class="n">CUT</span><span class="r">On / Off · default Off</span><p class="d">The echoes of a throw stop when the singing starts again. Off: they ring on under the next phrase.</p></div>
+            <div class="ctl"><span class="n">THROW (the button)</span><span class="r">HOLD only</span><p class="d">Hold it down to send the sound into the delay; let go and the echoes ring out. Automate Throw Hold to do it from the DAW. With REPEATS over 100% the echoes build while you hold and die away when you let go.</p></div>
+            <div class="ctl"><span class="n">KILL</span><span class="r"></span><p class="d">Stops the echoes at once: whatever is in the delay is emptied, and what you play next is echoed as usual. Can be automated.</p></div>
+            <div class="ctl"><span class="n">LEVEL</span><span class="r">0 – 100% · default 100%</span><p class="d">How loud the thrown ending goes into the delay. Turn it down when the throw jumps out over the echoes under the phrase.</p></div>
+            <div class="ctl"><span class="n">UNDER</span><span class="r">0 – 100% · default 0%</span><p class="d">How much still goes to the delay while a phrase is running. 0% means only the endings are echoed.</p></div>
+            <div class="ctl"><span class="n">RING</span><span class="r">0 – 100% · default 0%</span><p class="d">How much longer a thrown ending repeats than the rest. It lets go when the next phrase begins.</p></div>
+            <div class="ctl"><span class="n">GAP</span><span class="r">40 – 600 ms · default 300 ms</span><p class="d">How long a silence must be to count as the end of a phrase. LEARN sets it for the track. Raise it if breaths between words get thrown.</p></div>
+          </div>
+          <div class="ctl-group"><h3>MORE</h3>
+            <div class="ctl"><span class="n">SWING</span><span class="r">−50 – +50%</span><p class="d">Moves every other repeat late (right) or early (left).</p></div>
+            <div class="ctl"><span class="n">FEEL</span><span class="r">−10 – +10%</span><p class="d">All repeats arrive a little early (rushed) or late (dragged).</p></div>
+            <div class="ctl"><span class="n">ACCENT</span><span class="r">−100 – +100%</span><p class="d">Makes the odd repeats (right) or the even repeats (left) louder than the others.</p></div>
+            <div class="ctl"><span class="n">WIDTH</span><span class="r">0 – 200% · default 100%</span><p class="d">The stereo width of the echoes. 0% is mono, 200% extra wide.</p></div>
+            <div class="ctl"><span class="n">MOD</span><span class="r">0 – 100%</span><p class="d">A slow chorus on the repeats, in any style.</p></div>
+            <div class="ctl"><span class="n">LOW CUT</span><span class="r">20 – 1000 Hz</span><p class="d">Removes lows inside the loop, so each repeat is thinner than the last.</p></div>
+            <div class="ctl"><span class="n">HIGH CUT</span><span class="r">1 – 20 kHz</span><p class="d">Removes highs inside the loop, so each repeat is darker than the last.</p></div>
+            <div class="ctl"><span class="n">DRIVE</span><span class="r">0 – 18 dB</span><p class="d">Pushes the sound harder into the machine. Most audible on STUDIO, LOOP and BUCKET. The level is made up afterwards.</p></div>
+            <div class="ctl"><span class="n">DRY</span><span class="r">0 – 100% · default 100%</span><p class="d">The level of the sound itself.</p></div>
+            <div class="ctl"><span class="n">RIGHT TIME</span><span class="r">SAME · x 1/2 · x 2/3 · x 3/4 · x 4/3 · x 3/2 · x 2</span><p class="d">The right side's time against the left's. x 3/2 with an eighth note gives an eighth left and a dotted eighth right. Ignored in PING-PONG.</p></div>
+          </div>
+      </div>
+      <p class="note">Every plugin window scales from 60% to 200%: drag the bottom-right corner. Double-click a knob to return it to its default.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="modes" aria-labelledby="md-title">
+    <div class="wrap">
+      <p class="label">Styles</p>
+      <h2 id="md-title">The styles</h2>
+      <p class="lead">Each style is a machine. A repeat goes through it once more than the repeat before.</p>
+      <div class="modes">
+        <article class="mode"><h3>CLEAN</h3><p class=s>Good for: Leads, plucks, anything that should stay exact</p><p>A modern digital delay. An exact copy that only gets quieter.</p></article>
+        <article class="mode"><h3>STUDIO</h3><p class=s>Good for: Slap and doubling</p><p>A fast studio tape machine. Nearly full range, a little warmth, almost no wobble.</p></article>
+        <article class="mode"><h3>LOOP</h3><p class=s>Good for: Dub, old-sounding throws</p><p>A slow tape-loop echo. Dark, thick and wobbly; each repeat is duller than the last.</p></article>
+        <article class="mode"><h3>BUCKET</h3><p class=s>Good for: Echoes that sit behind the sound</p><p>Dark analogue chips. The darkest style, warm and slightly squashed.</p></article>
+        <article class="mode"><h3>ENSEMBLE</h3><p class=s>Good for: Guitars, keys, shimmer</p><p>Bright analogue chips with their own chorus. Repeats get wider and shimmer as they fade.</p></article>
+        <article class="mode"><h3>RACK</h3><p class=s>Good for: Pop and synth delays with an edge</p><p>An early 12-bit rack delay. Clear and a little hard; the top halves on long times, like the real units.</p></article>
+        <article class="mode"><h3>DUST</h3><p class=s>Good for: Grit, lo-fi, broken toys</p><p>An early 12-bit sampler. Fairly clean at AGE 100%; turn AGE up for 8-bit grit.</p></article>
+        <article class="mode"><h3>DIFFUSE</h3><p class=s>Good for: Washes and clouds</p><p>Each repeat smears further until the echoes become a wash, close to a reverb.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="presets" aria-labelledby="pr-title">
+    <div class="wrap">
+      <p class="label">Presets</p>
+      <h2 id="pr-title">8 factory presets</h2>
+      <ul class="presets">
+        <li><span class="n">VOCAL</span><span class="d">14: throw the last word, quiet under and throw at the end, quarter out of the way, slap, wide eighths, old echo, doubler, eighth left and dotted right, short tape double, half note far away, rap adlib throw, ballad tail, sixteenth shimmer, chopped backwards</span></li>
+        <li><span class="n">DUB</span><span class="d">6: dotted and dark, siren catch, runaway, springy chips, triplet skank, worn out loop</span></li>
+        <li><span class="n">GUITAR</span><span class="d">8: chip slap, dotted eighth, shimmering chips, quarter and three, rockabilly, ambient swell, rack with chorus, chips in the back</span></li>
+        <li><span class="n">LEAD</span><span class="d">7: wide ping-pong, rack quarter, swung sixteenths, dotted wide rack, trance gate echo, tape halo, pluck cloud</span></li>
+        <li><span class="n">KEYS</span><span class="d">6: tape halo, dusty answer, nearly new tape, electric piano echo, piano in a far room, stab throw</span></li>
+        <li><span class="n">DRUMS</span><span class="d">8: snare throw, room slap, gallop, broken toy, worn out chips, clap spread, hat shuffle, dub snare</span></li>
+        <li><span class="n">AMBIENT</span><span class="d">5: wash, slow cloud, worn loop, frozen tape, shimmer field</span></li>
+        <li><span class="n">FX</span><span class="d">6: freeze bed, rushing, 8-bit stairs, backwards answer, backwards tape, backwards swell</span></li>
+      </ul>
+      <p class="note">61 presets by job. A preset never changes SEND or ECO. Your own presets appear under YOUR OWN.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="tips" aria-labelledby="tp-title">
+    <div class="wrap">
+      <p class="label">Tips</p>
+      <h2 id="tp-title">Getting the most out of it</h2>
+      <ul class="tips">
+        <li>On a send, switch SEND on and leave WET alone: only the echoes come out, at full level.</li>
+        <li>BUCKET sits behind a vocal by itself. If another style is in the way, turn CLEAR up before you turn WET down.</li>
+        <li>LOOP and STUDIO at AGE 20 to 40% are a nearly new machine: the tape's tone without its wear.</li>
+        <li>A dotted eighth left and an eighth right: SYNC on, TIME 1/8, RIGHT TIME x 3/2.</li>
+        <li>For a dub siren, set THROW to HOLD and REPEATS just over 100%, then hold THROW on one hit. Let go and it dies away; KILL ends it at once.</li>
+        <li>INSPECT is the quickest way to hear what a style does to the fourth repeat: click that copy.</li>
+        <li>DELTA shows what you are adding. If it sounds busy on its own, it is too much in the mix.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="install" aria-labelledby="in-title">
+    <div class="wrap">
+      <p class="label">Install</p>
+      <h2 id="in-title">Up and running in a minute</h2>
+      <div class="os-cols">
+        <div class="os-col">
+          <h3 class="os-title">Windows</h3>
+          <ol class="steps">
+            <li><h3>Unzip</h3><p>Open the downloaded <code>.zip</code>. Inside is the plugin (<code>.vst3</code>) and a standalone app.</p></li>
+            <li><h3>Copy the .vst3</h3><p>Move the <code>.vst3</code> to <code>C:\Program Files\Common Files\VST3</code>. Every Windows DAW looks there.</p></li>
+            <li><h3>Rescan</h3><p>Let your DAW scan for new plugins. The plugin shows up under <b>Noise Division</b>.</p></li>
+          </ol>
+          <p class="reqs">Windows 10 or 11, 64-bit. VST3 host or the standalone app.</p>
+        </div>
+        <div class="os-col">
+          <h3 class="os-title"><span class="kc">macOS</span></h3>
+          <ol class="steps">
+            <li><h3>Open the installer</h3><p>Double-click the <code>.pkg</code>. It installs the Audio Unit, the VST3 and the standalone app.</p></li>
+            <li><h3>If macOS blocks it</h3><p>Open System Settings, Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. This shows once, because the installers aren't from the App Store.</p></li>
+            <li><h3>Open your DAW</h3><p>Logic and GarageBand find the AU on their next start. Ableton Live, FL Studio, Reaper, Bitwig and Studio One use the VST3.</p></li>
+          </ol>
+          <p class="reqs">macOS 10.13 or newer, Apple Silicon or Intel. AU or VST3 host, or the standalone app.</p>
+        </div>
+      </div>
+      <div class="manual-box">
+        <div class="ico" aria-hidden="true">PDF</div>
+        <div><h3>RECALL user manual</h3><p>Installation, every control, modes, presets, tips and troubleshooting in one PDF to keep next to your DAW.</p></div>
+        <a class="btn ghost" href="../../manuals/RECALL-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> Download PDF</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="help" aria-labelledby="hp-title">
+    <div class="wrap">
+      <p class="label">Help</p>
+      <h2 id="hp-title">Troubleshooting</h2>
+      <div class="faq">
+      <details><summary>The echoes never stop</summary><p>REPEATS is at 100% or more, or FREEZE is on. Press KILL to empty the delay. When the song stops, a delay with REPEATS at 98% or more is emptied by itself.</p></details>
+      <details><summary>THROW AUTO throws breaths, or misses words</summary><p>Use LEARN: play the song through the track once. If you haven't, raise GAP when breaths get thrown and lower it when endings are missed.</p></details>
+      <details><summary>After LEARN the throws are in the wrong place</summary><p>The track was moved or edited after learning. Learn again; right-click LEARN to forget.</p></details>
+      <details><summary>LEARN finds nothing</summary><p>It needs the song to be playing and your DAW to report the song position. THROW AUTO still works without it, a little later on each word.</p></details>
+      <details><summary>The time ignores the tempo</summary><p>SYNC is off, or TAP switched it off. Switch SYNC on.</p></details>
+      <details><summary>INSPECT is greyed out</summary><p>ECO is on. The light engine has no separate repeats.</p></details>
+      <details><summary>There is hiss in the echoes</summary><p>That is the machine. Turn AGE down. The hiss is only there while echoes are: a silent track gives silence.</p></details>
+      <details><summary>The plugin doesn't show up</summary><p>Check the <code>.vst3</code> is in <code>C:\Program Files\Common Files\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW.</p></details>
+      <details><summary>No name, maker or category in FL Studio</summary><p>Rescan with <b>Verify plugins</b> ticked in the plugin manager.</p></details>
+      <details><summary>macOS says the installer can't be opened</summary><p>System Settings, Privacy &amp; Security, <b>Open Anyway</b>. The installers aren't signed with an Apple developer certificate yet.</p></details>
+      <details><summary>Windows SmartScreen warns about the app</summary><p>Click <b>More info</b>, then <b>Run anyway</b>. This only concerns the standalone app.</p></details>
+      <details><summary>The window is too big or too small</summary><p>Drag the bottom-right corner. Every plugin scales from 60% to 200% and remembers the size.</p></details>
+      <details><summary>Something else is wrong</summary><p>E-mail <a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a> with the plugin name, version, your DAW and your operating system.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec others" aria-labelledby="ot-title">
+    <div class="wrap">
+      <p class="label">More from Noise Division</p>
+      <h2 id="ot-title">The rest of the arsenal</h2>
+      <div class="cards">
+        <article class="card" style="--c:#ffd9a8">
+          <div class="stage"><img src="../../img/spotlight.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Put the voice in the light</p>
+            <h3><a href="../../plugins/spotlight/">SPOTLIGHT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#62c4a4">
+          <div class="stage"><img src="../../img/tarnish.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Give it a past</p>
+            <h3><a href="../../plugins/tarnish/">TARNISH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffc56b">
+          <div class="stage"><img src="../../img/azimoth.webp" alt="" width="2200" height="1409" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Every track in one room</p>
+            <h3><a href="../../plugins/azimoth/">AZIMOTH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#c8ff1f">
+          <div class="stage"><img src="../../img/merge.webp" alt="" width="2200" height="1513" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Layer fusion lab</p>
+            <h3><a href="../../plugins/merge/">MERGE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffd23f">
+          <div class="stage"><img src="../../img/brunt.webp" alt="" width="1760" height="880" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Draw the hit you want</p>
+            <h3><a href="../../plugins/brunt/">BRUNT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#fff200">
+          <div class="stage"><img src="../../img/hazmat.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Handle your drums with care</p>
+            <h3><a href="../../plugins/hazmat/">HAZMAT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff6a1a">
+          <div class="stage"><img src="../../img/flashover.webp" alt="" width="1840" height="1240" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Harmonic loudness</p>
+            <h3><a href="../../plugins/flashover/">FLASHOVER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#4aa8ff">
+          <div class="stage"><img src="../../img/shear.webp" alt="" width="2000" height="1433" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Split distortion</p>
+            <h3><a href="../../plugins/shear/">SHEAR</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff9a3c">
+          <div class="stage"><img src="../../img/alloy.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Old iron, new tricks</p>
+            <h3><a href="../../plugins/alloy/">ALLOY</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff9a3c">
+          <div class="stage"><img src="../../img/quench.webp" alt="" width="2000" height="880" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Pick the job, turn one knob</p>
+            <h3><a href="../../plugins/quench/">QUENCH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e65a48">
+          <div class="stage"><img src="../../img/solid.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The glue, made smarter</p>
+            <h3><a href="../../plugins/solid/">SOLID</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#3d9bff">
+          <div class="stage"><img src="../../img/bassyncer.webp" alt="" width="2560" height="1600" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Basses as one</p>
+            <h3><a href="../../plugins/bassyncer/">BASSYNCER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2fd0ff">
+          <div class="stage"><img src="../../img/chainr.webp" alt="" width="2200" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Precision sidechain</p>
+            <h3><a href="../../plugins/chainr/">CHAINR</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#f64438">
+          <div class="stage"><img src="../../img/sauce.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Mix balancer</p>
+            <h3><a href="../../plugins/sauce/">SAUCE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e6dcc8">
+          <div class="stage"><img src="../../img/spectrakill.webp" alt="" width="2080" height="1400" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Spectral compressor</p>
+            <h3><a href="../../plugins/spectrakill/">SPECTRAKILL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3038">
+          <div class="stage"><img src="../../img/peakslayer.webp" alt="" width="2000" height="1320" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clipper</p>
+            <h3><a href="../../plugins/peakslayer/">PEAKSLAYER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2ee6d6">
+          <div class="stage"><img src="../../img/transplant.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Section-aware match EQ</p>
+            <h3><a href="../../plugins/transplant/">TRANSPLANT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffa648">
+          <div class="stage"><img src="../../img/masterfuse.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">One-knob mastering</p>
+            <h3><a href="../../plugins/masterfuse/">MASTERFUSE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#46f08f">
+          <div class="stage"><img src="../../img/snapline.webp" alt="" width="2780" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clean loudness</p>
+            <h3><a href="../../plugins/snapline/">SNAPLINE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3d8b">
+          <div class="stage"><img src="../../img/vitals.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The vital signs of your mix</p>
+            <h3><a href="../../plugins/vitals/">VITALS</a></h3>
+            
+            
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="donate slim" aria-labelledby="do-title">
+    <div class="wrap">
+      <div class="txt">
+        <p class="label" style="color:var(--orange)">Support</p>
+        <h2 id="do-title">Keep the plugins free</h2>
+        <p>Everything here is free and stays free. If a plugin made it into your tracks and you want to say thanks, a donation pays for the time that goes into new plugins and updates.</p>
+      </div>
+      <div>
+        <div class="donate-options">
+          <a class="donate-option beer" href="#" data-donate="bmc"><span><strong>Buy me a beer <span class="emoji" aria-hidden="true">🍺</span></strong><span>On Buy Me a Coffee: one beer, a round, or monthly</span></span><span class="go">Cheers →</span></a>
+          <a class="donate-option paypal" href="#" data-donate="paypal"><span><strong>PayPal</strong><span>Send any amount directly</span></span><span class="go">Donate →</span></a>
+        </div>
+        <p class="donate-msg" id="donate-msg" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="about">
+      <a class="brand" href="../../">NOISE <b>DIVISION</b></a>
+      <p>Free VST3 and AU plugins for Windows and macOS. Free to use in commercial and personal music.</p>
+      <p>© 2026 Noise Division</p>
+    </div>
+    <div>
+      <h2>Plugins</h2>
+      <ul>
+        <li><a href="../../plugins/recall/">RECALL</a></li>
+        <li><a href="../../plugins/spotlight/">SPOTLIGHT</a></li>
+        <li><a href="../../plugins/tarnish/">TARNISH</a></li>
+        <li><a href="../../plugins/azimoth/">AZIMOTH</a></li>
+        <li><a href="../../plugins/merge/">MERGE</a></li>
+        <li><a href="../../plugins/brunt/">BRUNT</a></li>
+        <li><a href="../../plugins/hazmat/">HAZMAT</a></li>
+        <li><a href="../../plugins/flashover/">FLASHOVER</a></li>
+        <li><a href="../../plugins/shear/">SHEAR</a></li>
+        <li><a href="../../plugins/alloy/">ALLOY</a></li>
+        <li><a href="../../plugins/quench/">QUENCH</a></li>
+        <li><a href="../../plugins/solid/">SOLID</a></li>
+        <li><a href="../../plugins/bassyncer/">BASSYNCER</a></li>
+        <li><a href="../../plugins/chainr/">CHAINR</a></li>
+        <li><a href="../../plugins/sauce/">SAUCE</a></li>
+        <li><a href="../../plugins/spectrakill/">SPECTRAKILL</a></li>
+        <li><a href="../../plugins/peakslayer/">PEAKSLAYER</a></li>
+        <li><a href="../../plugins/transplant/">TRANSPLANT</a></li>
+        <li><a href="../../plugins/masterfuse/">MASTERFUSE</a></li>
+        <li><a href="../../plugins/snapline/">SNAPLINE</a></li>
+        <li><a href="../../plugins/vitals/">VITALS</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Noise Division</h2>
+      <ul>
+        <li><a href="../../contact/">Contact</a></li>
+        <li><a href="../../donate/">Donate</a></li>
+        <li><a href="../../legacy/">Legacy plugins</a></li>
+        <li><a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+<script src="../../assets/site.js?v=d468415d" defer></script>
+</body>
+</html>
