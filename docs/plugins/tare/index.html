@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TARE: Free Gain and stereo utility VST3 &amp; AU Plugin | Noise Division</title>
+<meta name="description" content="TARE, a free gain and stereo utility (VST3, AU and standalone) for Windows and macOS: press TARE and it weighs the loudest part of your track and sets the trim to your target in peak, VU or LUFS. With balance and stereo pan, width, bass mono that keeps the bass&#x27;s level, polarity and swap, a check for polarity and timing against another track, monitor switches and an equal-loudness A/B for a chain.">
+<link rel="canonical" href="https://noisedivision.net/plugins/tare/">
+<meta name="theme-color" content="#0c0d0f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Noise Division">
+<meta property="og:title" content="TARE: Free Gain and stereo utility VST3 &amp; AU Plugin | Noise Division">
+<meta property="og:description" content="TARE, a free gain and stereo utility (VST3, AU and standalone) for Windows and macOS: press TARE and it weighs the loudest part of your track and sets the trim to your target in peak, VU or LUFS. With balance and stereo pan, width, bass mono that keeps the bass&#x27;s level, polarity and swap, a check for polarity and timing against another track, monitor switches and an equal-loudness A/B for a chain.">
+<meta property="og:url" content="https://noisedivision.net/plugins/tare/">
+<meta property="og:image" content="https://noisedivision.net/img/og/tare.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="TARE: Free Gain and stereo utility VST3 &amp; AU Plugin | Noise Division">
+<meta name="twitter:description" content="TARE, a free gain and stereo utility (VST3, AU and standalone) for Windows and macOS: press TARE and it weighs the loudest part of your track and sets the trim to your target in peak, VU or LUFS. With balance and stereo pan, width, bass mono that keeps the bass&#x27;s level, polarity and swap, a check for polarity and timing against another track, monitor switches and an equal-loudness A/B for a chain.">
+<meta name="twitter:image" content="https://noisedivision.net/img/og/tare.jpg">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#111214">
+<link rel="preload" href="../../assets/fonts/chakra-petch-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=8ee1f5e9">
+<style>:root { --accent: #ff7a4d; --on-accent: #0c0d0f; }</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://noisedivision.net/#org",
+   "name": "Noise Division",
+   "url": "https://noisedivision.net/",
+   "email": "noisedivision@proton.me",
+   "logo": "https://noisedivision.net/img/share.jpg"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "name": "TARE",
+   "url": "https://noisedivision.net/plugins/tare/",
+   "description": "TARE, a free gain and stereo utility (VST3, AU and standalone) for Windows and macOS: press TARE and it weighs the loudest part of your track and sets the trim to your target in peak, VU or LUFS. With balance and stereo pan, width, bass mono that keeps the bass's level, polarity and swap, a check for polarity and timing against another track, monitor switches and an equal-loudness A/B for a chain.",
+   "applicationCategory": "MultimediaApplication",
+   "applicationSubCategory": "Audio plugin (Gain and stereo utility)",
+   "operatingSystem": "Windows, macOS",
+   "softwareVersion": "1.0.0",
+   "image": "https://noisedivision.net/img/tare.webp",
+   "author": {
+    "@id": "https://noisedivision.net/#org"
+   },
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+   },
+   "@id": "https://noisedivision.net/plugins/tare/#app",
+   "downloadUrl": "https://noisedivision.net/plugins/tare/",
+   "softwareHelp": {
+    "@type": "CreativeWork",
+    "url": "https://noisedivision.net/manuals/TARE-User-Manual.pdf"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Noise Division",
+     "item": "https://noisedivision.net/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Plugins",
+     "item": "https://noisedivision.net/#plugins"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "TARE",
+     "item": "https://noisedivision.net/plugins/tare/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body data-page="tare">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Noise Division home"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><line x1="0" y1="7" x2="9" y2="7" stroke="#777a82" stroke-width="1.6"/><rect x="9" y="1.5" width="16" height="11" fill="none" stroke="#c6c8cc" stroke-width="1.6"/><line x1="9" y1="7" x2="25" y2="7" stroke="#ff3038" stroke-width="1.8"/><line x1="25" y1="7" x2="34" y2="7" stroke="#777a82" stroke-width="1.6"/></svg> NOISE <b>DIVISION</b></a>
+    <nav class="links" aria-label="Main">
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-controls="dd-plugins" data-current>Plugins <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1.5 5 5.5l4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="dd-panel" id="dd-plugins">
+          <div class="dd-cols"><div class="dd-col"><div class="dd-sec" style="--jc:#46f08f"><p class="dd-h">Loudness</p><a href="../../plugins/peakslayer/" style="--c:#ff3038"><span class="n">PEAKSLAYER</span><span class="k">Clipper</span></a><a href="../../plugins/snapline/" style="--c:#46f08f"><span class="n">SNAPLINE</span><span class="k">Loudness limiter</span></a></div><div class="dd-sec" style="--jc:#ffd9a8"><p class="dd-h">One knob</p><a href="../../plugins/spotlight/" style="--c:#ffd9a8"><span class="n">SPOTLIGHT</span><span class="k">One-knob vocal chain</span></a><a href="../../plugins/tarnish/" style="--c:#62c4a4"><span class="n">TARNISH</span><span class="k">The sound of a medium</span></a><a href="../../plugins/masterfuse/" style="--c:#ffa648"><span class="n">MASTERFUSE</span><span class="k">One-knob mastering</span></a></div><div class="dd-sec" style="--jc:#fff200"><p class="dd-h">Drums</p><a href="../../plugins/merge/" style="--c:#c8ff1f"><span class="n">MERGE</span><span class="k">Drum layering instrument</span></a><a href="../../plugins/hazmat/" style="--c:#fff200"><span class="n">HAZMAT</span><span class="k">Drum bus enhancer</span></a><a href="../../plugins/brunt/" style="--c:#ffd23f"><span class="n">BRUNT</span><span class="k">Transient shaper you draw</span></a></div></div><div class="dd-col"><div class="dd-sec" style="--jc:#ff4fd8"><p class="dd-h">Heat</p><a href="../../plugins/shear/" style="--c:#4aa8ff"><span class="n">SHEAR</span><span class="k">Split distortion</span></a><a href="../../plugins/flashover/" style="--c:#ff6a1a"><span class="n">FLASHOVER</span><span class="k">Harmonic loudness for leads</span></a></div><div class="dd-sec" style="--jc:#2ee6d6"><p class="dd-h">Mixing</p><a href="../../plugins/tare/" style="--c:#ff7a4d" aria-current="page"><span class="n">TARE</span><span class="k">Gain and stereo utility</span></a><a href="../../plugins/sauce/" style="--c:#f64438"><span class="n">SAUCE</span><span class="k">Mix balancer</span></a><a href="../../plugins/quench/" style="--c:#ff9a3c"><span class="n">QUENCH</span><span class="k">Track compressor that sets itself</span></a><a href="../../plugins/solid/" style="--c:#e65a48"><span class="n">SOLID</span><span class="k">Bus compressor</span></a><a href="../../plugins/alloy/" style="--c:#ff9a3c"><span class="n">ALLOY</span><span class="k">Analog-digital EQ</span></a><a href="../../plugins/spectrakill/" style="--c:#e6dcc8"><span class="n">SPECTRAKILL</span><span class="k">Spectral compressor</span></a><a href="../../plugins/verdict/" style="--c:#ff7466"><span class="n">VERDICT</span><span class="k">Resonance and tone balancer</span></a><a href="../../plugins/transplant/" style="--c:#2ee6d6"><span class="n">TRANSPLANT</span><span class="k">Match EQ</span></a></div></div><div class="dd-col"><div class="dd-sec" style="--jc:#3d9bff"><p class="dd-h">Low end</p><a href="../../plugins/chainr/" style="--c:#2fd0ff"><span class="n">CHAINR</span><span class="k">Sidechain ducking</span></a><a href="../../plugins/bassyncer/" style="--c:#3d9bff"><span class="n">BASSYNCER</span><span class="k">Bass layering</span></a></div><div class="dd-sec" style="--jc:#ffc56b"><p class="dd-h">Space</p><a href="../../plugins/azimoth/" style="--c:#ffc56b"><span class="n">AZIMOTH</span><span class="k">Spatial reverb</span></a><a href="../../plugins/recall/" style="--c:#f3dcb4"><span class="n">RECALL</span><span class="k">Character delay</span></a></div><div class="dd-sec" style="--jc:#ff3d8b"><p class="dd-h">Metering</p><a href="../../plugins/vitals/" style="--c:#ff3d8b"><span class="n">VITALS</span><span class="k">Metering suite</span></a></div></div></div>
+          <a class="all" href="../../#plugins">All plugins <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="../../contact/">Contact</a>
+      <a class="hot" href="../../donate/">Donate</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="p-hero tall" aria-labelledby="p-title">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Home</a></li><li><a href="../../#plugins">Plugins</a></li><li aria-current="page">TARE</li></ol></nav>
+      <div class="info">
+        <p class="label kind">Weigh it, then set it</p>
+        <h1 id="p-title">TARE</h1>
+        
+        <p class="pitch">The first plugin on a track. Press TARE, play the loudest part, and the trim is set so the track sits where you want it, in peak, VU or LUFS. Then everything a track needs before the real work starts: balance and width, bass in the middle, polarity, timing, and switches to hear left, right, mono or side.</p>
+        <div class="ctas">
+          <a class="btn primary" href="#" data-download="tare" data-os="win"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.6 6.6 1.8v5.5H1zM7.4 1.7 15 .6v6.7H7.4zM1 8.1h5.6v5.5L1 12.8zM7.4 8.1H15v6.8l-7.6-1.1z" fill="currentColor"/></svg> Tare for Windows</a>
+          <a class="btn mac" href="#" data-download="tare" data-os="mac"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M11.6 8.5c0-2 1.6-2.9 1.7-3-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7s-1.6-.7-2.6-.7C3.4 4 2.1 4.8 1.4 6c-1.5 2.6-.4 6.4 1.1 8.5.7 1 1.5 2.2 2.6 2.1 1-.1 1.4-.7 2.7-.7s1.6.7 2.7.6c1.1 0 1.8-1 2.5-2.1.8-1.2 1.1-2.3 1.1-2.4 0 0-2.5-.9-2.5-3.5zM9.6 2.5c.6-.7 1-1.6.9-2.5-.8 0-1.8.5-2.4 1.2-.5.6-1 1.6-.9 2.5.9.1 1.8-.5 2.4-1.2z" fill="currentColor"/></svg> Tare for <span class="kc">macOS</span></a>
+        </div>
+        <p class="dl-note" data-note="tare">Free · Windows: .zip with the VST3 and the app · macOS: installer with AU, VST3 and the app, for Apple Silicon and Intel</p>
+        <a class="manual-link" href="../../manuals/TARE-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> User manual (PDF)</a>
+        <a class="suite-link" href="../../#suite">Want them all? Get the full suite of 23 <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="shot"><img src="../../img/tare.webp" alt="TARE: a light interface in three columns. WEIGH on the left: PEAK, VU and LUFS, a dial with TARGET at the top, a dark display reading -24.3 LUFS and 6.3 under, a framed TARGET of -18.0 and the orange TARE button, with IN and OUT meters and TRIM IN and GAIN OUT under them. BALANCE in the middle: a pair of scales for left and right, PAN, WIDTH and the IN PHASE spirit level, the polarity, SWAP, MONO, MUTE and DC buttons, then BASS MONO with SUM, LEFT, RIGHT, ALIGNED and HEAR, and LOW CUT, HIGH CUT and DELAY. MONITOR on the right: LEFT, RIGHT, MONO, SIDE and DIM, FLIP CHECK with APPLY, MATCH PAIR with OFF, BEFORE and AFTER, HOLD and MUTE ON STOP." width="1700" height="1183" fetchpriority="high"></figure>
+    </div>
+  </section>
+
+  <nav class="toc" aria-label="On this page">
+    <div class="wrap">
+      <a href="#listen">Listen</a>
+      <a href="#overview">Overview</a>
+      <a href="#screens">Screens</a>
+      <a href="#how">How it works</a>
+      <a href="#start">Quick start</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#controls">Controls</a>
+      <a href="#presets">Presets</a>
+      <a href="#tips">Tips</a>
+      <a href="#install">Install</a>
+      <a href="#help">Help</a>
+    </div>
+  </nav>
+
+
+  <section class="sec listen" id="listen" aria-labelledby="ls-title">
+    <div class="wrap">
+      <p class="label">Hear it</p>
+      <h2 id="ls-title">Before and after</h2>
+      <p class="lead">One mix, through TARE's own engine. The first tab is the preset WIDER, BASS IN THE MIDDLE; the others are what the MONITOR buttons and BASS MONO's HEAR let you hear while you check a mix. Their level change is real (DIM is meant to be 12 dB quieter); tick Match loudness to compare the preset at equal volume.</p>
+      <div class="ab" data-side="before">
+        <div class="ab-tabs" role="tablist" aria-label="Sample"><button type="button" role="tab" aria-selected="true" data-clip="tawide">Wider, bass in the middle</button><button type="button" role="tab" aria-selected="false" data-clip="taleft">LEFT</button><button type="button" role="tab" aria-selected="false" data-clip="taright">RIGHT</button><button type="button" role="tab" aria-selected="false" data-clip="tamono">MONO</button><button type="button" role="tab" aria-selected="false" data-clip="taside">SIDE</button><button type="button" role="tab" aria-selected="false" data-clip="tadim">DIM</button><button type="button" role="tab" aria-selected="false" data-clip="tahear">HEAR</button></div>
+        <div class="ab-main">
+          <button class="ab-play" type="button" aria-label="Play"><svg class="i-play" width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="currentColor"/></svg><svg class="i-pause" width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg></button>
+          <div class="ab-wave" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><canvas></canvas></div>
+          <div class="ab-switch" role="group" aria-label="Before or after">
+            <button type="button" data-side="before" aria-pressed="true">Before</button>
+            <button type="button" data-side="after" aria-pressed="false">After</button>
+          </div>
+        </div>
+        <div class="ab-foot">
+          <span class="ab-setting">Preset: WIDER, BASS IN THE MIDDLE · WIDTH 140% · BASS MONO below 150 Hz, ALIGNED</span>
+          <span class="ab-level"></span>
+          <label class="ab-match"><input type="checkbox"> Match loudness</label>
+          <span class="ab-hint">Press <kbd>B</kbd> to flip</span>
+        </div>
+        <script type="application/json" class="ab-data">{"plugin":"tare","base":"../../audio/","keepLevel":true,"clips":[{"id":"tawide","label":"Wider, bass in the middle","setting":"Preset: WIDER, BASS IN THE MIDDLE \u00b7 WIDTH 140% \u00b7 BASS MONO below 150 Hz, ALIGNED","louder":0.1,"wb":[43,33,29,39,31,23,19,41,28,43,26,33,22,24,15,41,26,20,42,30,25,19,35,28,37,25,34,27,24,13,38,31,25,35,33,27,17,36,29,39,28,39,26,25,13,38,23,21,34,28,22,15,32,26,39,27,35,25,30,15,41,33,28,36,30,26,18,38,26,38,28,33,26,23,12,40,26,25,33,30,24,18,34,28,37,26,33,29,25,14,38,25,26,37,31,24,19,34,26,39,26,39,31,30,13,38,24,23,38,32,27,20,35,27,38,25,33,24,23,13,38,30,32,39,35,23,19,33,29,36,26,37,28,29,15,41,24,22,33,29,30,19,39,29,42,27,40,24,25,14,42,28,31,35,31,29,18,34,27,39,27,35,30,27,13,38,25,28,33,32,26,15,38,28,38,25,38,28,34,19,42,31,30,36,34,26,20,37,27,39,27,33,25,24,13,40,23,26,31,31,31,16,36,28,36,28,34,23,25,13,38,23,21,39,35,26,20,38,29,39,28,36,25,27,13,38,25,30,34,32,24,16,38,29,38,27,39,30,25,14],"wa":[41,35,28,45,34,24,18,39,29,48,29,46,25,26,14,49,23,29,50,36,23,18,35,27,45,30,37,26,24,14,45,34,27,42,35,26,16,36,28,38,30,38,29,25,14,45,24,32,33,37,25,17,39,26,46,31,41,24,32,14,39,33,32,44,38,27,19,34,27,41,29,33,26,27,13,39,25,21,50,35,25,18,38,27,44,30,38,27,27,12,44,25,24,50,35,24,17,38,27,42,28,41,31,27,15,46,24,21,33,33,27,19,35,26,44,29,46,29,24,14,47,32,30,35,36,29,19,37,29,45,29,44,28,26,14,40,24,23,50,35,29,21,39,28,42,32,47,26,28,15,46,32,27,34,37,25,20,41,26,44,29,47,30,26,14,45,25,26,50,35,24,18,36,28,41,27,41,33,32,20,45,28,37,32,34,26,17,35,26,47,28,46,31,28,14,45,23,27,35,35,32,18,35,28,45,27,49,28,33,14,47,24,29,40,43,24,18,34,29,40,28,38,23,28,14,43,25,23,47,35,23,17,36,28,39,28,39,31,28,15]},{"id":"taleft","label":"LEFT","setting":"MONITOR: LEFT \u00b7 the left side alone, on both speakers","louder":0.0,"wb":[43,33,29,39,31,23,19,41,28,43,26,33,22,24,15,41,26,20,42,30,25,19,35,28,37,25,34,27,24,13,38,31,25,35,33,27,17,36,29,39,28,39,26,25,13,38,23,21,34,28,22,15,32,26,39,27,35,25,30,15,41,33,28,36,30,26,18,38,26,38,28,33,26,23,12,40,26,25,33,30,24,18,34,28,37,26,33,29,25,14,38,25,26,37,31,24,19,34,26,39,26,39,31,30,13,38,24,23,38,32,27,20,35,27,38,25,33,24,23,13,38,30,32,39,35,23,19,33,29,36,26,37,28,29,15,41,24,22,33,29,30,19,39,29,42,27,40,24,25,14,42,28,31,35,31,29,18,34,27,39,27,35,30,27,13,38,25,28,33,32,26,15,38,28,38,25,38,28,34,19,42,31,30,36,34,26,20,37,27,39,27,33,25,24,13,40,23,26,31,31,31,16,36,28,36,28,34,23,25,13,38,23,21,39,35,26,20,38,29,39,28,36,25,27,13,38,25,30,34,32,24,16,38,29,38,27,39,30,25,14],"wa":[43,33,25,38,31,23,18,41,27,34,25,33,22,24,14,32,26,20,42,30,25,19,35,28,37,25,34,27,24,13,35,31,25,35,33,27,17,36,29,39,28,39,26,25,11,38,23,21,33,28,21,15,32,26,33,27,35,25,26,15,41,31,28,35,29,24,18,38,26,38,28,33,26,19,12,40,25,24,33,30,24,18,34,28,35,26,33,29,25,11,38,25,22,37,30,24,19,34,26,33,25,39,31,30,13,35,24,23,37,32,24,18,34,27,34,24,33,23,23,13,34,30,30,39,33,22,16,33,29,36,25,37,28,27,15,41,24,22,33,29,30,19,39,29,34,27,40,24,25,14,35,26,31,35,31,26,17,34,27,34,27,34,30,24,13,34,25,25,33,32,26,14,38,28,38,24,38,27,27,19,34,31,29,36,34,26,19,36,27,33,27,33,25,24,12,32,23,25,31,31,27,15,35,28,36,25,33,23,25,13,34,23,21,39,35,26,20,38,29,39,26,35,25,27,13,38,25,28,34,32,24,16,37,29,38,27,39,30,25,14]},{"id":"taright","label":"RIGHT","setting":"MONITOR: RIGHT \u00b7 the right side alone, on both speakers","louder":-0.0,"wb":[43,33,29,39,31,23,19,41,28,43,26,33,22,24,15,41,26,20,42,30,25,19,35,28,37,25,34,27,24,13,38,31,25,35,33,27,17,36,29,39,28,39,26,25,13,38,23,21,34,28,22,15,32,26,39,27,35,25,30,15,41,33,28,36,30,26,18,38,26,38,28,33,26,23,12,40,26,25,33,30,24,18,34,28,37,26,33,29,25,14,38,25,26,37,31,24,19,34,26,39,26,39,31,30,13,38,24,23,38,32,27,20,35,27,38,25,33,24,23,13,38,30,32,39,35,23,19,33,29,36,26,37,28,29,15,41,24,22,33,29,30,19,39,29,42,27,40,24,25,14,42,28,31,35,31,29,18,34,27,39,27,35,30,27,13,38,25,28,33,32,26,15,38,28,38,25,38,28,34,19,42,31,30,36,34,26,20,37,27,39,27,33,25,24,13,40,23,26,31,31,31,16,36,28,36,28,34,23,25,13,38,23,21,39,35,26,20,38,29,39,28,36,25,27,13,38,25,30,34,32,24,16,38,29,38,27,39,30,25,14],"wa":[43,33,29,39,31,23,19,41,28,43,26,33,21,24,15,41,25,19,42,30,25,16,35,28,36,25,33,27,24,11,38,29,24,34,32,27,16,36,29,37,26,38,25,23,13,36,23,21,34,28,22,15,32,26,39,27,35,24,30,13,40,33,27,36,30,26,16,38,26,37,26,33,26,23,12,38,26,25,33,30,24,16,34,28,37,26,33,29,25,14,36,25,26,37,31,24,19,34,26,39,26,39,31,29,13,38,24,22,38,32,27,20,35,27,38,25,33,24,22,13,38,27,32,39,35,23,19,32,29,36,26,37,27,29,13,39,24,22,33,29,27,16,39,28,42,27,40,23,24,13,42,28,31,35,29,29,18,34,26,39,26,35,30,27,12,38,25,28,32,32,26,15,37,28,36,25,38,28,34,17,42,29,30,36,32,26,20,37,27,39,27,33,25,22,13,40,23,26,31,30,31,16,36,28,36,28,34,23,23,13,38,23,20,39,35,25,17,38,29,37,28,36,25,26,12,36,25,30,34,32,24,15,38,28,37,27,39,30,23,13]},{"id":"tamono","label":"MONO","setting":"MONITOR: MONO \u00b7 the mix as a mono speaker plays it","louder":-0.1,"wb":[43,33,29,39,31,23,19,41,28,43,26,33,22,24,15,41,26,20,42,30,25,19,35,28,37,25,34,27,24,13,38,31,25,35,33,27,17,36,29,39,28,39,26,25,13,38,23,21,34,28,22,15,32,26,39,27,35,25,30,15,41,33,28,36,30,26,18,38,26,38,28,33,26,23,12,40,26,25,33,30,24,18,34,28,37,26,33,29,25,14,38,25,26,37,31,24,19,34,26,39,26,39,31,30,13,38,24,23,38,32,27,20,35,27,38,25,33,24,23,13,38,30,32,39,35,23,19,33,29,36,26,37,28,29,15,41,24,22,33,29,30,19,39,29,42,27,40,24,25,14,42,28,31,35,31,29,18,34,27,39,27,35,30,27,13,38,25,28,33,32,26,15,38,28,38,25,38,28,34,19,42,31,30,36,34,26,20,37,27,39,27,33,25,24,13,40,23,26,31,31,31,16,36,28,36,28,34,23,25,13,38,23,21,39,35,26,20,38,29,39,28,36,25,27,13,38,25,30,34,32,24,16,38,29,38,27,39,30,25,14],"wa":[43,33,26,38,31,23,18,41,28,38,25,33,22,24,14,36,25,18,42,30,25,16,35,28,37,24,34,27,23,10,34,26,21,34,32,27,14,36,29,38,25,38,26,23,12,37,23,20,34,28,21,15,32,26,34,27,35,24,28,13,41,32,24,35,30,24,14,38,26,38,26,33,26,21,11,39,26,24,33,30,24,17,34,28,35,25,33,29,24,12,37,25,24,37,31,24,19,34,26,35,24,39,31,29,13,34,24,23,38,32,26,18,34,27,33,24,33,23,21,13,34,28,28,39,34,22,17,33,29,36,25,37,27,28,13,40,24,22,33,29,28,16,39,29,37,27,40,24,25,13,38,27,31,35,30,28,15,34,27,34,25,34,30,25,12,34,25,27,33,32,26,14,38,28,37,24,38,27,31,17,38,28,25,36,33,25,18,37,27,34,26,33,25,22,12,36,23,26,31,30,29,14,35,28,36,26,34,23,23,12,34,23,20,39,35,24,19,38,29,38,27,35,25,25,12,37,25,28,34,32,24,14,37,28,38,27,39,30,24,13]},{"id":"taside","label":"SIDE","setting":"MONITOR: SIDE \u00b7 only what differs between left and right","louder":-18.7,"wb":[43,33,29,39,31,23,19,41,28,43,26,33,22,24,15,41,26,20,42,30,25,19,35,28,37,25,34,27,24,13,38,31,25,35,33,27,17,36,29,39,28,39,26,25,13,38,23,21,34,28,22,15,32,26,39,27,35,25,30,15,41,33,28,36,30,26,18,38,26,38,28,33,26,23,12,40,26,25,33,30,24,18,34,28,37,26,33,29,25,14,38,25,26,37,31,24,19,34,26,39,26,39,31,30,13,38,24,23,38,32,27,20,35,27,38,25,33,24,23,13,38,30,32,39,35,23,19,33,29,36,26,37,28,29,15,41,24,22,33,29,30,19,39,29,42,27,40,24,25,14,42,28,31,35,31,29,18,34,27,39,27,35,30,27,13,38,25,28,33,32,26,15,38,28,38,25,38,28,34,19,42,31,30,36,34,26,20,37,27,39,27,33,25,24,13,40,23,26,31,31,31,16,36,28,36,28,34,23,25,13,38,23,21,39,35,26,20,38,29,39,28,36,25,27,13,38,25,30,34,32,24,16,38,29,38,27,39,30,25,14],"wa":[7,7,9,4,3,4,4,2,1,8,3,2,2,5,2,9,2,4,2,2,5,5,1,0,8,3,2,2,7,3,9,10,8,5,3,6,4,1,1,9,3,2,2,6,5,8,2,5,2,2,4,4,1,0,8,3,1,2,5,2,8,9,11,4,3,6,5,2,1,8,2,1,2,5,2,9,1,6,2,2,5,5,1,0,8,2,1,2,5,2,9,1,4,2,2,4,4,1,0,8,3,2,2,5,3,9,2,6,2,2,9,6,1,0,8,2,2,2,4,2,8,8,6,4,3,5,5,2,1,8,2,2,2,4,2,9,1,4,2,2,4,5,1,0,8,3,2,2,5,3,9,10,9,4,3,5,7,3,1,8,3,2,2,6,3,8,1,4,2,2,4,4,2,0,8,2,4,8,9,6,9,10,8,5,3,4,4,2,1,8,3,2,2,6,3,8,1,5,2,2,4,5,1,0,8,3,2,2,7,3,8,1,5,2,2,5,5,1,0,8,3,2,2,4,2,8,3,6,2,2,6,4,1,0,8,2,2,2,5,2]},{"id":"tadim","label":"DIM","setting":"DIM \u00b7 12 dB quieter, for talking over the music","louder":-12.0,"wb":[43,33,29,39,31,23,19,41,28,43,26,33,22,24,15,41,26,20,42,30,25,19,35,28,37,25,34,27,24,13,38,31,25,35,33,27,17,36,29,39,28,39,26,25,13,38,23,21,34,28,22,15,32,26,39,27,35,25,30,15,41,33,28,36,30,26,18,38,26,38,28,33,26,23,12,40,26,25,33,30,24,18,34,28,37,26,33,29,25,14,38,25,26,37,31,24,19,34,26,39,26,39,31,30,13,38,24,23,38,32,27,20,35,27,38,25,33,24,23,13,38,30,32,39,35,23,19,33,29,36,26,37,28,29,15,41,24,22,33,29,30,19,39,29,42,27,40,24,25,14,42,28,31,35,31,29,18,34,27,39,27,35,30,27,13,38,25,28,33,32,26,15,38,28,38,25,38,28,34,19,42,31,30,36,34,26,20,37,27,39,27,33,25,24,13,40,23,26,31,31,31,16,36,28,36,28,34,23,25,13,38,23,21,39,35,26,20,38,29,39,28,36,25,27,13,38,25,30,34,32,24,16,38,29,38,27,39,30,25,14],"wa":[11,8,7,10,8,6,5,10,7,11,6,8,5,6,4,10,6,5,10,8,6,5,9,7,9,6,9,7,6,3,9,8,6,9,8,7,4,9,7,10,7,10,6,6,3,9,6,5,8,7,6,4,8,7,10,7,9,6,8,4,10,8,7,9,8,6,5,10,7,10,7,8,7,6,3,10,6,6,8,8,6,4,9,7,9,6,8,7,6,3,9,6,6,9,8,6,5,9,7,10,7,10,8,7,3,10,6,6,9,8,7,5,9,7,10,6,8,6,6,3,10,8,8,10,9,6,5,8,7,9,7,9,7,7,4,10,6,6,8,7,7,5,10,7,10,7,10,6,6,3,11,7,8,9,8,7,4,9,7,10,7,9,8,7,3,10,6,7,8,8,7,4,10,7,9,6,10,7,9,5,10,8,8,9,9,7,5,9,7,10,7,8,6,6,3,10,6,7,8,8,8,4,9,7,9,7,8,6,6,3,9,6,5,10,9,6,5,10,7,10,7,9,6,7,3,10,6,8,9,8,6,4,9,7,10,7,10,8,6,3]},{"id":"tahear","label":"HEAR","setting":"BASS MONO: HEAR \u00b7 only what is under 150 Hz, as BASS MONO makes it","louder":-3.5,"wb":[43,33,29,39,31,23,19,41,28,43,26,33,22,24,15,41,26,20,42,30,25,19,35,28,37,25,34,27,24,13,38,31,25,35,33,27,17,36,29,39,28,39,26,25,13,38,23,21,34,28,22,15,32,26,39,27,35,25,30,15,41,33,28,36,30,26,18,38,26,38,28,33,26,23,12,40,26,25,33,30,24,18,34,28,37,26,33,29,25,14,38,25,26,37,31,24,19,34,26,39,26,39,31,30,13,38,24,23,38,32,27,20,35,27,38,25,33,24,23,13,38,30,32,39,35,23,19,33,29,36,26,37,28,29,15,41,24,22,33,29,30,19,39,29,42,27,40,24,25,14,42,28,31,35,31,29,18,34,27,39,27,35,30,27,13,38,25,28,33,32,26,15,38,28,38,25,38,28,34,19,42,31,30,36,34,26,20,37,27,39,27,33,25,24,13,40,23,26,31,31,31,16,36,28,36,28,34,23,25,13,38,23,21,39,35,26,20,38,29,39,28,36,25,27,13,38,25,30,34,32,24,16,38,29,38,27,39,30,25,14],"wa":[25,20,11,10,13,15,11,11,10,22,22,13,10,11,11,26,22,11,13,12,10,11,11,10,21,22,12,13,8,9,24,22,10,10,12,11,9,9,9,22,23,12,13,9,9,26,22,10,11,12,13,9,9,9,23,23,11,14,10,10,25,22,10,10,12,9,9,10,9,23,23,11,13,9,10,26,24,11,10,12,9,9,10,9,23,23,13,13,9,10,26,24,11,10,13,10,9,10,9,22,22,14,13,9,10,26,23,11,12,12,12,9,10,9,22,22,12,13,10,10,25,21,11,13,14,13,10,10,10,21,22,12,15,11,11,26,23,13,11,9,12,11,11,11,23,22,13,15,10,10,24,21,11,12,12,12,9,9,9,23,23,12,12,9,9,25,24,10,9,12,9,9,9,9,22,22,13,14,10,10,25,21,10,12,11,13,9,10,9,22,22,13,13,9,10,26,22,10,11,12,13,9,10,10,22,23,12,12,9,10,26,22,9,11,13,12,9,9,9,21,22,11,13,9,10,26,24,9,9,12,10,9,9,9,22,23,12,14,10,10]}]}</script>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="overview" aria-labelledby="ov-title">
+    <div class="wrap">
+      <p class="label">Overview</p>
+      <h2 id="ov-title">What it does</h2>
+      <div class="two">
+        <div class="prose">
+            <p>Gain staging is the dull part of every session, and the part that decides how every plugin after it behaves. TARE does it the way you would weigh something on a kitchen scale: play the loudest part of the track, and it sets the trim so that part sits on your target. It is one fixed gain, set once: nothing pumps or rides afterwards.</p>
+            <p>Around that sit the small jobs every track needs before the real work: balance and width, the bass in the middle, polarity and swap, a check of polarity and timing against another track, switches to hear left, right, mono or side, and a pair mode that plays a whole chain back at the loudness it went in, so you judge the change and not the level.</p>
+        </div>
+        <div style="display:grid;gap:28px;align-content:start">
+          <ul class="features">
+            <li><span><b>TARE</b>: press it, play the loudest part, and TRIM is set so the track sits on <b>TARGET</b>, read as <b>PEAK</b>, <b>VU</b> or <b>LUFS</b>. Press it again at any time: TRIM goes back to 0 first and the track is weighed afresh</span></li>
+            <li><span><b>BALANCE</b> or <b>STEREO PAN</b>: turn the far side down, or move its sound across so nothing is lost. <b>WIDTH</b> from mono to twice as wide</span></li>
+            <li><span><b>IN PHASE</b>: a spirit level for mono. The bubble sits between the marks while left and right agree</span></li>
+            <li><span><b>BASS MONO</b> below a frequency you choose, from the sum, from one side, or <b>ALIGNED</b>: lows that are opposed are turned round first, so the bass keeps its level. <b>HEAR</b> plays only the lows</span></li>
+            <li><span><b>FLIP CHECK</b>: send another track to the sidechain and TARE finds the polarity and timing that give the fullest sum. <b>APPLY</b> sets them</span></li>
+            <li><span><b>MATCH PAIR</b>: one TARE before a chain, one after. The second plays the chain back as loud as it went in</span></li>
+            <li><span><b>MONITOR</b>: hear LEFT, RIGHT, MONO or SIDE on both speakers, or DIM by 12 dB. Never saved, so they never end up in a bounce</span></li>
+            <li><span>Polarity per side, SWAP, MONO, MUTE, DC, LOW CUT, HIGH CUT, DELAY earlier or later, MUTE ON STOP, 13 presets, A / B, undo, hover help, a light and a dark look</span></li>
+          </ul>
+          <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Gain staging every track to one level</span><span class="chip">Checking a mix in mono, side or one speaker</span><span class="chip">Bass in the middle without losing level</span><span class="chip">Lining up two mics</span><span class="chip">Comparing a chain at equal loudness</span><span class="chip">Fixing a flipped or swapped track</span></div></div>
+        </div>
+      </div>
+      <dl class="specs">
+        <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
+        <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
+        <div><dt>Latency</dt><dd>Zero (a negative DELAY is reported as latency, so the DAW can move the track earlier)</dd></div>
+        <div><dt>Version · Price</dt><dd>1.0.0 · Free</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec" id="screens" aria-labelledby="gl-title">
+    <div class="wrap">
+      <p class="label">Screens</p>
+      <h2 id="gl-title">Two views</h2>
+      <p class="lead">What TARE looks like as you switch it around. Use the arrows to flip through, click a picture to see it full size.</p>
+      <div class="flip" aria-roledescription="carousel" aria-label="TARE screens">
+        <div class="flip-stage">
+          <figure class="gal-item on"><a href="../../img/gallery/tare-dark.webp" aria-label="The dark look: full size"><img src="../../img/gallery/tare-dark.webp" alt="TARE: The dark look. The same window in its dark look. The look is remembered for every TARE you open." width="1600" height="1113" loading="eager" decoding="async"></a>
+            <figcaption><h3>The dark look</h3><p>The same window in its dark look. The look is remembered for every TARE you open.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/tare-weigh.webp" aria-label="WEIGH: full size"><img src="../../img/gallery/tare-weigh.webp" alt="TARE: WEIGH. The dial shows how far the track is from TARGET. Press TARE, play the loudest part, press again or stop: TRIM is set and the needle sits in the middle." width="596" height="1162" loading="lazy" decoding="async"></a>
+            <figcaption><h3>WEIGH</h3><p>The dial shows how far the track is from TARGET. Press TARE, play the loudest part, press again or stop: TRIM is set and the needle sits in the middle.</p></figcaption></figure>
+        </div>
+        <div class="flip-ui">
+          <button type="button" class="flip-prev" aria-label="Previous screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <span class="flip-count" aria-live="polite"><b>1</b> / 2</span>
+          <button type="button" class="flip-next" aria-label="Next screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+          <span class="flip-dots"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <p class="label">Under the hood</p>
+      <h2 id="how-title">How it works</h2>
+      <p class="lead">What happens to the sound, in this order.</p>
+      <ol class="chain">
+        <li><h3>TRIM IN</h3><p>The level going in. TARE sets it.</p></li>
+        <li><h3>Clean-up</h3><p>Polarity, SWAP, DC, LOW CUT and HIGH CUT, DELAY.</p></li>
+        <li><h3>BASS MONO</h3><p>The lows under the frequency into the middle.</p></li>
+        <li><h3>BALANCE</h3><p>WIDTH, MONO and PAN.</p></li>
+        <li><h3>GAIN OUT</h3><p>The level going out, MUTE, and MATCH PAIR&#x27;s gain behind a chain.</p></li>
+        <li><h3>The meters</h3><p>What the scale weighs and the OUT meter read.</p></li>
+        <li><h3>MONITOR</h3><p>What you hear: left, right, mono, side or dimmed. Never saved.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="start" aria-labelledby="qs-title">
+    <div class="wrap">
+      <p class="label">Quick start</p>
+      <h2 id="qs-title">Up and running</h2>
+      <ol class="steps">
+          <li><span>Put TARE first on the track.</span></li>
+          <li><span>Pick how to read the level: <b>PEAK</b>, <b>VU</b> or <b>LUFS</b>, and set <b>TARGET</b>. −18 LUFS is a good start for a mix.</span></li>
+          <li><span>Press <b>TARE</b> and play the loudest part of the track.</span></li>
+          <li><span>Press TARE again, or stop the song. TRIM is set and the dial's needle sits in the middle.</span></li>
+          <li><span>Use <b>GAIN OUT</b> for anything you want to automate later.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="workflow" aria-labelledby="wf-title">
+    <div class="wrap">
+      <p class="label">Workflow</p>
+      <h2 id="wf-title">Judging a chain at equal loudness</h2>
+      <p class="lead">Most plugins make a track louder, and louder sounds better. MATCH PAIR takes that away.</p>
+      <ol class="steps">
+          <li><span><b>Put one TARE in front of the chain</b> and set MATCH PAIR to <b>BEFORE</b>.</span></li>
+          <li><span><b>Put another TARE behind the chain</b> and set it to <b>AFTER</b>, with the same pair number.</span></li>
+          <li><span><b>Play the song.</b> AFTER turns the chain's result up or down until it is as loud as BEFORE. The window shows by how much.</span></li>
+          <li><span><b>Bypass the chain and switch it on again.</b> Whatever you hear now is the chain's sound, not its level.</span></li>
+          <li><span><b>For a bounce</b>, press <b>HOLD</b>: the matching gain stays where it is. Use another pair number for another chain.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="controls" aria-labelledby="ct-title">
+    <div class="wrap">
+      <p class="label">Reference</p>
+      <h2 id="ct-title">Every control</h2>
+      <div class="ctls">
+          <div class="ctl-group"><h3>WEIGH</h3>
+            <div class="ctl"><span class="n">PEAK · VU · LUFS</span><span class="r">default LUFS</span><p class="d">How the level is read: the highest sample peak, the average level like a VU meter, or loudness the way streaming services measure it (short-term, 3 seconds).</p></div>
+            <div class="ctl"><span class="n">TARGET</span><span class="r">−40 – 0 · default −18</span><p class="d">Where the track should sit, in the units above. The dial shows how far off the track is.</p></div>
+            <div class="ctl"><span class="n">TARE</span><span class="r"></span><p class="d">Click, play the loudest part of the track, then click again or stop the song. TARE weighs what it heard and sets TRIM so the track sits on TARGET. It is one fixed gain: nothing moves afterwards. TRIM goes back to 0 dB before it listens, so pressing it again weighs the track afresh; UNDO brings the old TRIM back.</p></div>
+            <div class="ctl"><span class="n">TRIM IN</span><span class="r">−24 – +24 dB · default 0 dB</span><p class="d">The level going in, before everything else. TARE sets it.</p></div>
+            <div class="ctl"><span class="n">GAIN OUT</span><span class="r">−24 – +12 dB · default 0 dB</span><p class="d">The level going out, after everything else. The one to automate.</p></div>
+          </div>
+          <div class="ctl-group"><h3>BALANCE</h3>
+            <div class="ctl"><span class="n">BALANCE · STEREO PAN</span><span class="r">default BALANCE</span><p class="d">BALANCE: PAN turns the far side down. STEREO PAN: PAN moves the far side's sound across to the near side, so nothing is lost.</p></div>
+            <div class="ctl"><span class="n">PAN</span><span class="r">L 100 – R 100 · default centre</span><p class="d">Left or right.</p></div>
+            <div class="ctl"><span class="n">WIDTH</span><span class="r">0 – 200% · default 100%</span><p class="d">0% is mono, 100% as it is, 200% twice as wide.</p></div>
+            <div class="ctl"><span class="n">IN PHASE</span><span class="r"></span><p class="d">How well left and right agree, as a spirit level. Between the marks (+0.9 and up) the track is safe in mono; the further out, the less they agree; at the end they cancel. It leans to the louder side.</p></div>
+            <div class="ctl"><span class="n">Ø LEFT · Ø RIGHT</span><span class="r">On / Off</span><p class="d">Turns that side's polarity upside down.</p></div>
+            <div class="ctl"><span class="n">SWAP</span><span class="r">On / Off</span><p class="d">Left becomes right and right becomes left.</p></div>
+            <div class="ctl"><span class="n">MONO</span><span class="r">On / Off</span><p class="d">Both sides become their sum. Saved with the project, unlike MONITOR MONO.</p></div>
+            <div class="ctl"><span class="n">MUTE</span><span class="r">On / Off</span><p class="d">Silence, with a short fade.</p></div>
+            <div class="ctl"><span class="n">DC</span><span class="r">On / Off</span><p class="d">Removes a standing offset (everything under 5 Hz).</p></div>
+          </div>
+          <div class="ctl-group"><h3>BASS MONO, filters, delay</h3>
+            <div class="ctl"><span class="n">BASS MONO</span><span class="r">40 – 400 Hz · default 120 Hz · Off</span><p class="d">Everything under the frequency becomes one signal in the middle.</p></div>
+            <div class="ctl"><span class="n">SUM · LEFT · RIGHT · ALIGNED</span><span class="r">default SUM</span><p class="d">SUM: the lows of both sides added; if they are opposed they cancel. LEFT or RIGHT: one side's lows on both sides. ALIGNED: the sum, but lows that are opposed are turned round first, and the bass keeps the level it had.</p></div>
+            <div class="ctl"><span class="n">HEAR</span><span class="r"></span><p class="d">Only what is under the frequency. Never saved.</p></div>
+            <div class="ctl"><span class="n">LOW CUT</span><span class="r">15 – 500 Hz · default off</span><p class="d">Removes what is under the frequency, 12 dB per octave. All the way down is off.</p></div>
+            <div class="ctl"><span class="n">HIGH CUT</span><span class="r">1 – 21 kHz · default off</span><p class="d">Removes what is over the frequency, 12 dB per octave. All the way up is off.</p></div>
+            <div class="ctl"><span class="n">DELAY</span><span class="r">−20 – +20 ms · default 0</span><p class="d">Later (+) or earlier (−). Earlier works through the DAW's delay compensation: TARE reports it as latency.</p></div>
+          </div>
+          <div class="ctl-group"><h3>MONITOR, FLIP CHECK, MATCH PAIR</h3>
+            <div class="ctl"><span class="n">LEFT · RIGHT · MONO · SIDE</span><span class="r"></span><p class="d">Hear the left side, the right side, the mix in mono, or only what differs between the sides, on both speakers. Never saved.</p></div>
+            <div class="ctl"><span class="n">DIM</span><span class="r"></span><p class="d">12 dB quieter while you check something. Never saved.</p></div>
+            <div class="ctl"><span class="n">FLIP CHECK</span><span class="r"></span><p class="d">Send another track to TARE's sidechain. TARE finds the polarity and timing that give the fullest sum with it, and says what they are.</p></div>
+            <div class="ctl"><span class="n">APPLY</span><span class="r"></span><p class="d">Sets this track's polarity and delay to what FLIP CHECK found.</p></div>
+            <div class="ctl"><span class="n">MATCH PAIR</span><span class="r">OFF · BEFORE · AFTER</span><p class="d">BEFORE: in front of a chain, it tells its partner how loud the track is. AFTER: behind the chain, it turns the result up or down until it is as loud as BEFORE.</p></div>
+            <div class="ctl"><span class="n">PAIR</span><span class="r">1 – 8</span><p class="d">Which pair this TARE belongs to. Use another number for another chain.</p></div>
+            <div class="ctl"><span class="n">HOLD</span><span class="r">On / Off</span><p class="d">Keeps the matching gain where it is, for a bounce or when the level is right.</p></div>
+            <div class="ctl"><span class="n">MUTE ON STOP</span><span class="r">On / Off · default Off</span><p class="d">The track is silent while the song is stopped, so tails and noise stop with it.</p></div>
+          </div>
+      </div>
+      <p class="note">Every plugin window scales from 60% to 200%: drag the bottom-right corner. Double-click a knob to return it to its default.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="presets" aria-labelledby="pr-title">
+    <div class="wrap">
+      <p class="label">Presets</p>
+      <h2 id="pr-title">4 factory presets</h2>
+      <ul class="presets">
+        <li><span class="n">Bass</span><span class="d">4: bass in the middle at 120 Hz, the same keeping its level, sub only at 60 Hz, wider with the bass in the middle</span></li>
+        <li><span class="n">Width</span><span class="d">3: mono, narrower, wider</span></li>
+        <li><span class="n">Clean-up</span><span class="d">3: rumble out at 30 Hz, voice clean-up at 80 Hz, telephone band</span></li>
+        <li><span class="n">Fixes</span><span class="d">2: flip polarity, swap left and right</span></li>
+      </ul>
+      <p class="note">13 presets. A preset never changes TRIM, GAIN, MATCH PAIR or MUTE ON STOP: those belong to the track.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="tips" aria-labelledby="tp-title">
+    <div class="wrap">
+      <p class="label">Tips</p>
+      <h2 id="tp-title">Getting the most out of it</h2>
+      <ul class="tips">
+        <li>Weigh in LUFS for a mix, in PEAK for drums you will clip later, in VU for a track that goes into analogue-style plugins.</li>
+        <li>Put TARE first on every track and TARE each one to the same target: your faders start from the same place.</li>
+        <li>ALIGNED is the safe BASS MONO: if the lows of the two sides are opposed, SUM loses them, ALIGNED keeps them.</li>
+        <li>Check the bass with HEAR before you pick the frequency: you hear exactly what goes into the middle.</li>
+        <li>Two mics on one source: send one to the other's sidechain and let FLIP CHECK find the polarity and timing.</li>
+        <li>SIDE shows what a mono speaker will lose. If the lead is in there, it will be quiet on a phone.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="install" aria-labelledby="in-title">
+    <div class="wrap">
+      <p class="label">Install</p>
+      <h2 id="in-title">Up and running in a minute</h2>
+      <div class="os-cols">
+        <div class="os-col">
+          <h3 class="os-title">Windows</h3>
+          <ol class="steps">
+            <li><h3>Unzip</h3><p>Open the downloaded <code>.zip</code>. Inside is the plugin (<code>.vst3</code>) and a standalone app.</p></li>
+            <li><h3>Copy the .vst3</h3><p>Move the <code>.vst3</code> to <code>C:\Program Files\Common Files\VST3</code>. Every Windows DAW looks there.</p></li>
+            <li><h3>Rescan</h3><p>Let your DAW scan for new plugins. The plugin shows up under <b>Noise Division</b>.</p></li>
+          </ol>
+          <p class="reqs">Windows 10 or 11, 64-bit. VST3 host or the standalone app.</p>
+        </div>
+        <div class="os-col">
+          <h3 class="os-title"><span class="kc">macOS</span></h3>
+          <ol class="steps">
+            <li><h3>Open the installer</h3><p>Double-click the <code>.pkg</code>. It installs the Audio Unit, the VST3 and the standalone app.</p></li>
+            <li><h3>If macOS blocks it</h3><p>Open System Settings, Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. This shows once, because the installers aren't from the App Store.</p></li>
+            <li><h3>Open your DAW</h3><p>Logic and GarageBand find the AU on their next start. Ableton Live, FL Studio, Reaper, Bitwig and Studio One use the VST3.</p></li>
+          </ol>
+          <p class="reqs">macOS 10.13 or newer, Apple Silicon or Intel. AU or VST3 host, or the standalone app.</p>
+        </div>
+      </div>
+      <div class="manual-box">
+        <div class="ico" aria-hidden="true">PDF</div>
+        <div><h3>TARE user manual</h3><p>Installation, every control, presets, tips and troubleshooting in one PDF to keep next to your DAW.</p></div>
+        <a class="btn ghost" href="../../manuals/TARE-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> Download PDF</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="help" aria-labelledby="hp-title">
+    <div class="wrap">
+      <p class="label">Help</p>
+      <h2 id="hp-title">Troubleshooting</h2>
+      <div class="faq">
+      <details><summary>TARE set nothing</summary><p>It needs to hear something: play the track while it listens. If nothing was heard, the old TRIM is put back.</p></details>
+      <details><summary>The level after TARE is not on TARGET</summary><p>The scale reads after TRIM, and LUFS is short-term: a quieter part reads lower. TARE the loudest part, or a longer stretch of it.</p></details>
+      <details><summary>A negative DELAY changes the timing of everything</summary><p>Earlier works through the DAW's delay compensation, as latency. Check that it is on in the DAW.</p></details>
+      <details><summary>MATCH PAIR says no BEFORE was found</summary><p>Both TAREs must run in the same DAW, with the same pair number.</p></details>
+      <details><summary>FLIP CHECK keeps listening</summary><p>It needs both tracks playing at the same time, and the other track sent to TARE's sidechain.</p></details>
+      <details><summary>The monitor buttons are off when I reopen the project</summary><p>On purpose: they are for listening and are never saved, so they never end up in a bounce.</p></details>
+      <details><summary>The plugin doesn't show up</summary><p>Check the <code>.vst3</code> is in <code>C:\Program Files\Common Files\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW.</p></details>
+      <details><summary>No name, maker or category in FL Studio</summary><p>Rescan with <b>Verify plugins</b> ticked in the plugin manager.</p></details>
+      <details><summary>macOS says the installer can't be opened</summary><p>System Settings, Privacy &amp; Security, <b>Open Anyway</b>. The installers aren't signed with an Apple developer certificate yet.</p></details>
+      <details><summary>Windows SmartScreen warns about the app</summary><p>Click <b>More info</b>, then <b>Run anyway</b>. This only concerns the standalone app.</p></details>
+      <details><summary>The window is too big or too small</summary><p>Drag the bottom-right corner. Every plugin scales from 60% to 200% and remembers the size.</p></details>
+      <details><summary>Something else is wrong</summary><p>E-mail <a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a> with the plugin name, version, your DAW and your operating system.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec others" aria-labelledby="ot-title">
+    <div class="wrap">
+      <p class="label">More from Noise Division</p>
+      <h2 id="ot-title">The rest of the arsenal</h2>
+      <div class="cards">
+        <article class="card" style="--c:#f3dcb4">
+          <div class="stage"><img src="../../img/recall.webp" alt="" width="1700" height="786" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Echoes with a past</p>
+            <h3><a href="../../plugins/recall/">RECALL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffd9a8">
+          <div class="stage"><img src="../../img/spotlight.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Put the voice in the light</p>
+            <h3><a href="../../plugins/spotlight/">SPOTLIGHT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#62c4a4">
+          <div class="stage"><img src="../../img/tarnish.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Give it a past</p>
+            <h3><a href="../../plugins/tarnish/">TARNISH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffc56b">
+          <div class="stage"><img src="../../img/azimoth.webp" alt="" width="2200" height="1409" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Every track in one room</p>
+            <h3><a href="../../plugins/azimoth/">AZIMOTH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#c8ff1f">
+          <div class="stage"><img src="../../img/merge.webp" alt="" width="2200" height="1513" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Layer fusion lab</p>
+            <h3><a href="../../plugins/merge/">MERGE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffd23f">
+          <div class="stage"><img src="../../img/brunt.webp" alt="" width="1760" height="880" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Draw the hit you want</p>
+            <h3><a href="../../plugins/brunt/">BRUNT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#fff200">
+          <div class="stage"><img src="../../img/hazmat.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Handle your drums with care</p>
+            <h3><a href="../../plugins/hazmat/">HAZMAT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff6a1a">
+          <div class="stage"><img src="../../img/flashover.webp" alt="" width="1840" height="1240" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Harmonic loudness</p>
+            <h3><a href="../../plugins/flashover/">FLASHOVER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#4aa8ff">
+          <div class="stage"><img src="../../img/shear.webp" alt="" width="2000" height="1433" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Split distortion</p>
+            <h3><a href="../../plugins/shear/">SHEAR</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff9a3c">
+          <div class="stage"><img src="../../img/alloy.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Old iron, new tricks</p>
+            <h3><a href="../../plugins/alloy/">ALLOY</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff9a3c">
+          <div class="stage"><img src="../../img/quench.webp" alt="" width="2000" height="880" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Pick the job, turn one knob</p>
+            <h3><a href="../../plugins/quench/">QUENCH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e65a48">
+          <div class="stage"><img src="../../img/solid.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The glue, made smarter</p>
+            <h3><a href="../../plugins/solid/">SOLID</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#3d9bff">
+          <div class="stage"><img src="../../img/bassyncer.webp" alt="" width="2560" height="1600" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Basses as one</p>
+            <h3><a href="../../plugins/bassyncer/">BASSYNCER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2fd0ff">
+          <div class="stage"><img src="../../img/chainr.webp" alt="" width="2200" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Precision sidechain</p>
+            <h3><a href="../../plugins/chainr/">CHAINR</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#f64438">
+          <div class="stage"><img src="../../img/sauce.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Mix balancer</p>
+            <h3><a href="../../plugins/sauce/">SAUCE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e6dcc8">
+          <div class="stage"><img src="../../img/spectrakill.webp" alt="" width="2080" height="1400" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Spectral compressor</p>
+            <h3><a href="../../plugins/spectrakill/">SPECTRAKILL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff7466">
+          <div class="stage"><img src="../../img/verdict.webp" alt="" width="1700" height="1154" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Only what it can prove</p>
+            <h3><a href="../../plugins/verdict/">VERDICT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3038">
+          <div class="stage"><img src="../../img/peakslayer.webp" alt="" width="2000" height="1320" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clipper</p>
+            <h3><a href="../../plugins/peakslayer/">PEAKSLAYER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2ee6d6">
+          <div class="stage"><img src="../../img/transplant.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Section-aware match EQ</p>
+            <h3><a href="../../plugins/transplant/">TRANSPLANT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffa648">
+          <div class="stage"><img src="../../img/masterfuse.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">One-knob mastering</p>
+            <h3><a href="../../plugins/masterfuse/">MASTERFUSE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#46f08f">
+          <div class="stage"><img src="../../img/snapline.webp" alt="" width="2780" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clean loudness</p>
+            <h3><a href="../../plugins/snapline/">SNAPLINE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3d8b">
+          <div class="stage"><img src="../../img/vitals.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The vital signs of your mix</p>
+            <h3><a href="../../plugins/vitals/">VITALS</a></h3>
+            
+            
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="donate slim" aria-labelledby="do-title">
+    <div class="wrap">
+      <div class="txt">
+        <p class="label" style="color:var(--orange)">Support</p>
+        <h2 id="do-title">Keep the plugins free</h2>
+        <p>Everything here is free and stays free. If a plugin made it into your tracks and you want to say thanks, a donation pays for the time that goes into new plugins and updates.</p>
+      </div>
+      <div>
+        <div class="donate-options">
+          <a class="donate-option beer" href="#" data-donate="bmc"><span><strong>Buy me a beer <span class="emoji" aria-hidden="true">🍺</span></strong><span>On Buy Me a Coffee: one beer, a round, or monthly</span></span><span class="go">Cheers →</span></a>
+          <a class="donate-option paypal" href="#" data-donate="paypal"><span><strong>PayPal</strong><span>Send any amount directly</span></span><span class="go">Donate →</span></a>
+        </div>
+        <p class="donate-msg" id="donate-msg" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="about">
+      <a class="brand" href="../../">NOISE <b>DIVISION</b></a>
+      <p>Free VST3 and AU plugins for Windows and macOS. Free to use in commercial and personal music.</p>
+      <p>© 2026 Noise Division</p>
+    </div>
+    <div class="f-plugins">
+      <h2>Plugins</h2>
+      <div class="f-secs">
+        <div class="f-col"><div class="f-sec" style="--jc:#46f08f"><h3>Loudness</h3><ul><li><a href="../../plugins/peakslayer/" style="--c:#ff3038">PEAKSLAYER</a></li><li><a href="../../plugins/snapline/" style="--c:#46f08f">SNAPLINE</a></li></ul></div><div class="f-sec" style="--jc:#ffd9a8"><h3>One knob</h3><ul><li><a href="../../plugins/spotlight/" style="--c:#ffd9a8">SPOTLIGHT</a></li><li><a href="../../plugins/tarnish/" style="--c:#62c4a4">TARNISH</a></li><li><a href="../../plugins/masterfuse/" style="--c:#ffa648">MASTERFUSE</a></li></ul></div></div><div class="f-col"><div class="f-sec" style="--jc:#fff200"><h3>Drums</h3><ul><li><a href="../../plugins/merge/" style="--c:#c8ff1f">MERGE</a></li><li><a href="../../plugins/hazmat/" style="--c:#fff200">HAZMAT</a></li><li><a href="../../plugins/brunt/" style="--c:#ffd23f">BRUNT</a></li></ul></div><div class="f-sec" style="--jc:#ff4fd8"><h3>Heat</h3><ul><li><a href="../../plugins/shear/" style="--c:#4aa8ff">SHEAR</a></li><li><a href="../../plugins/flashover/" style="--c:#ff6a1a">FLASHOVER</a></li></ul></div></div><div class="f-col"><div class="f-sec" style="--jc:#2ee6d6"><h3>Mixing</h3><ul><li><a href="../../plugins/tare/" style="--c:#ff7a4d">TARE</a></li><li><a href="../../plugins/sauce/" style="--c:#f64438">SAUCE</a></li><li><a href="../../plugins/quench/" style="--c:#ff9a3c">QUENCH</a></li><li><a href="../../plugins/solid/" style="--c:#e65a48">SOLID</a></li><li><a href="../../plugins/alloy/" style="--c:#ff9a3c">ALLOY</a></li><li><a href="../../plugins/spectrakill/" style="--c:#e6dcc8">SPECTRAKILL</a></li><li><a href="../../plugins/verdict/" style="--c:#ff7466">VERDICT</a></li><li><a href="../../plugins/transplant/" style="--c:#2ee6d6">TRANSPLANT</a></li></ul></div></div><div class="f-col"><div class="f-sec" style="--jc:#3d9bff"><h3>Low end</h3><ul><li><a href="../../plugins/chainr/" style="--c:#2fd0ff">CHAINR</a></li><li><a href="../../plugins/bassyncer/" style="--c:#3d9bff">BASSYNCER</a></li></ul></div><div class="f-sec" style="--jc:#ffc56b"><h3>Space</h3><ul><li><a href="../../plugins/azimoth/" style="--c:#ffc56b">AZIMOTH</a></li><li><a href="../../plugins/recall/" style="--c:#f3dcb4">RECALL</a></li></ul></div><div class="f-sec" style="--jc:#ff3d8b"><h3>Metering</h3><ul><li><a href="../../plugins/vitals/" style="--c:#ff3d8b">VITALS</a></li></ul></div></div>
+      </div>
+    </div>
+    <div>
+      <h2>Noise Division</h2>
+      <ul>
+        <li><a href="../../contact/">Contact</a></li>
+        <li><a href="../../donate/">Donate</a></li>
+        <li><a href="../../legacy/">Legacy plugins</a></li>
+        <li><a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+<script src="../../assets/site.js?v=37f87ff7" defer></script>
+</body>
+</html>

@@ -82,3 +82,5 @@ nd_vshot(tarnish     TARNISH     TarnishProcessor     "p.loadPreset (name)" "PRO
 nd_vshot(quench      QUENCH      QuenchProcessor      "p.loadPreset (name)")
 nd_vshot(brunt       BRUNT       BruntProcessor       "p.loadPreset (name)")
 nd_vshot(recall      RECALL      RecallProcessor      "[&] { for (int i = 0\; i < recall::kNumPresets\; ++i) if (name == recall::kPresets[i].name) { p.applyPreset (i)\; return true\; } return false\; }()" "PROP_SET=p.apvts.state.setProperty (juce::Identifier (key), value == \"true\", nullptr)" "HAS_LEARN=1")
+nd_vshot(tare        TARE        TareProcessor        "[&] { for (int i = 0\; i < tare::kNumPresets\; ++i) if (name == tare::kPresets[i].name) { p.applyPreset (i)\; return true\; } return false\; }()")
+nd_vshot(verdict     VERDICT     VerdictProcessor     "" "PROP_SET=[&] { if (key == \"file\") p.analyseFile (juce::File (value))\; else p.apvts.state.setProperty (juce::Identifier (key), value.getIntValue(), nullptr)\; }()")

@@ -103,12 +103,33 @@ def head(R, *, title, desc, path, image, image_w=1200, image_h=630, ld=None, og_
 """
 
 
+# where each section of the plugins goes, column by column (any section not named here goes to the last column)
+DRAWER_COLS = [["Loudness", "One knob", "Drums"], ["Heat", "Mixing"], ["Low end", "Space", "Metering"]]
+FOOTER_COLS = [["Loudness", "One knob"], ["Drums", "Heat"], ["Mixing"], ["Low end", "Space", "Metering"]]
+
+
+def in_columns(secs, cols, cls):
+    """secs: [(job, html)] in JOBS order -> one <div class=cls> per column, with its sections in the order given."""
+    placed = {j for col in cols for j in col}
+    out = [[h for name in col for j, h in secs if j == name] for col in cols]
+    out[-1] += [h for j, h in secs if j not in placed]
+    return "".join(f'<div class="{cls}">{"".join(c)}</div>' for c in out if c)
+
+
 def header(R, current=None):
-    items = []
-    for p in PLUGINS:
-        cur = ' aria-current="page"' if current == p["slug"] else ""
-        items.append(f'<a href="{R}plugins/{p["slug"]}/" style="--c:{p["accent"]}"{cur}><span class="n">{p["name"]}</span><span class="k">{esc(p["kind"])}</span></a>')
-    items.append(f'<a class="all" href="{R}#plugins">All plugins <span aria-hidden="true">→</span></a>')
+    # the drawer: the plugins in the home page's sections (JOBS), each plugin once, in its first section
+    by_slug = {p["slug"]: p for p in PLUGINS}; seen = set(); items = []
+    for job, _heading, _lead, colour, entries in JOBS:
+        links = []
+        for e in entries:
+            q = by_slug.get(e[0])
+            if q is None or q["slug"] in seen:
+                continue
+            seen.add(q["slug"]); cur = ' aria-current="page"' if current == q["slug"] else ""
+            links.append(f'<a href="{R}plugins/{q["slug"]}/" style="--c:{q["accent"]}"{cur}><span class="n">{q["name"]}</span><span class="k">{esc(q["kind"])}</span></a>')
+        if links:
+            items.append((job, f'<div class="dd-sec" style="--jc:{colour}"><p class="dd-h">{esc(job)}</p>{"".join(links)}</div>'))
+    items = [f'<div class="dd-cols">{in_columns(items, DRAWER_COLS, "dd-col")}</div>', f'<a class="all" href="{R}#plugins">All plugins <span aria-hidden="true">→</span></a>']
     is_plugin = current in [p["slug"] for p in PLUGINS]
     cur = lambda k: ' aria-current="page"' if current == k else ""
     return f"""<body data-page="{current or 'page'}">
@@ -132,7 +153,18 @@ def header(R, current=None):
 
 
 def footer(R):
-    links = "\n".join(f'        <li><a href="{R}plugins/{p["slug"]}/">{p["name"]}</a></li>' for p in PLUGINS)
+    # the plugins in the home page's sections (JOBS), as in the header's drawer
+    by_slug = {p["slug"]: p for p in PLUGINS}; seen = set(); secs = []
+    for job, _heading, _lead, colour, entries in JOBS:
+        li = []
+        for e in entries:
+            q = by_slug.get(e[0])
+            if q is None or q["slug"] in seen:
+                continue
+            seen.add(q["slug"]); li.append(f'<li><a href="{R}plugins/{q["slug"]}/" style="--c:{q["accent"]}">{q["name"]}</a></li>')
+        if li:
+            secs.append((job, f'<div class="f-sec" style="--jc:{colour}"><h3>{esc(job)}</h3><ul>{"".join(li)}</ul></div>'))
+    links = "        " + in_columns(secs, FOOTER_COLS, "f-col")
     return f"""<footer>
   <div class="wrap">
     <div class="about">
@@ -140,11 +172,11 @@ def footer(R):
       <p>Free VST3 and AU plugins for Windows and macOS. Free to use in commercial and personal music.</p>
       <p>© {SITE['year']} Noise Division</p>
     </div>
-    <div>
+    <div class="f-plugins">
       <h2>Plugins</h2>
-      <ul>
+      <div class="f-secs">
 {links}
-      </ul>
+      </div>
     </div>
     <div>
       <h2>Noise Division</h2>
@@ -427,6 +459,8 @@ def listen_section(R, p, demo):
             "Mix: a whole track through FLASHOVER, gently: a touch of HEAT with TILT toward bright, and no BURN. "
             "The level change is real here; tick Match loudness to compare at equal volume."
             if p["slug"] == "flashover" else
+            "One mix, through TARE's own engine. The first tab is the preset WIDER, BASS IN THE MIDDLE; the others are what the MONITOR buttons and BASS MONO's HEAR let you hear while you check a mix. Their level change is real (DIM is meant to be 12 dB quieter); tick Match loudness to compare the preset at equal volume."
+            if p["slug"] == "tare" else
             "Same clips on every plugin page. The level change is real here, since loudness is what it's for; tick Match loudness to compare at equal volume."
             if demo["keepLevel"] else
             "Same clips on every plugin page. Before and after play at the same loudness, so you hear the character, not a volume jump.")

@@ -1,0 +1,24 @@
+// TARE's factory presets: a name and the settings that differ from the default. A preset never touches TRIM, GAIN,
+// MATCH PAIR or MUTE ON STOP: those belong to the track.
+#pragma once
+namespace tare
+{
+struct PresetValue { const char* id; float value; };
+struct Preset { const char* name; PresetValue v[6]; };
+static const Preset kPresets[] = {
+    { "DEFAULT, NOTHING CHANGED",        { } },
+    { "BASS IN THE MIDDLE, 120 HZ",      { { "bassOn", 1 }, { "bassHz", 120 }, { "bassMode", 0 } } },
+    { "BASS IN THE MIDDLE, KEEP ITS LEVEL", { { "bassOn", 1 }, { "bassHz", 120 }, { "bassMode", 3 } } },
+    { "SUB ONLY IN THE MIDDLE, 60 HZ",   { { "bassOn", 1 }, { "bassHz", 60 }, { "bassMode", 0 } } },
+    { "MONO",                            { { "mono", 1 } } },
+    { "NARROWER",                        { { "width", 70 } } },
+    { "WIDER",                           { { "width", 130 } } },
+    { "WIDER, BASS IN THE MIDDLE",       { { "width", 140 }, { "bassOn", 1 }, { "bassHz", 150 }, { "bassMode", 3 } } },
+    { "RUMBLE OUT, 30 HZ",               { { "lowCut", 30 }, { "dc", 1 } } },
+    { "VOICE CLEAN-UP, 80 HZ",           { { "lowCut", 80 }, { "dc", 1 } } },
+    { "TELEPHONE BAND",                  { { "lowCut", 300 }, { "highCut", 3400 }, { "mono", 1 } } },
+    { "FLIP POLARITY",                   { { "polL", 1 }, { "polR", 1 } } },
+    { "SWAP LEFT AND RIGHT",             { { "swap", 1 } } },
+};
+static constexpr int kNumPresets = (int) (sizeof (kPresets) / sizeof (kPresets[0]));
+}

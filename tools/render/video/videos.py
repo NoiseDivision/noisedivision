@@ -131,6 +131,14 @@ DEMOS = {
         ("lead", "Lead", "RECALL_DEMO_LEAD.wav", "LEAD: RACK QUARTER", ["bpm=175"], "wet",
          ctl("WET", [0, 15, 30, 45, 60], 45, **PCT), "RACK \u00b7 Preset: LEAD: RACK QUARTER"),
     ]),
+    "verdict": ("verdict", False,
+        "A finished song through VERDICT. The bounce was dropped in and analysed first, then the song played through it once "
+        "with the plugin's window recorded. Before and after play at the same loudness, so you hear the balance, not a volume jump.", [
+        ("mix", "Mix", "VERDICT_MIX.flac", None,
+         ["prop:file={src}/VERDICT_MIX.flac", "prop:view=2", "wait=30000", "bpm=120", "line=75", "balOn=1", "balAmount=51",
+          "balEase=100", "balLift=100", "balTilt=0", "balLow=0", "guard=1"], None, None,
+         "FULL MIX \u00b7 the bounce analysed \u00b7 act when at least 75 % sure \u00b7 VERDICTS 51 %, EASE and LIFT 100 %, TILT 0, KEEP LOW END off"),
+    ]),
     "azimoth": ("azimoth", False,
         "Put on headphones: AZIMOTH places each track around your head. Every clip went through AZIMOTH five times, at the "
         "marks under the slider, with the plugin's window recorded on every pass. Between two marks you hear a blend of the "
@@ -264,6 +272,10 @@ def render(slug, tool, keep, demo, src, tools, jobs=1):
             args += ["--bpm", s[4:]]
         elif s == "learn":                       # RECALL's LEARN: the track is played through once first, as a user would
             args += ["--learn"]
+        elif s.startswith("prop:"):              # a property: "prop:file={src}/x.flac" (VERDICT reads that file as a bounce)
+            args += ["--prop", s[5:].replace("{src}", str(src.resolve()))]
+        elif s.startswith("wait="):              # let background work finish before the window opens (VERDICT's analysis)
+            args += ["--wait", s[5:]]
         else:
             args += ["--set", s]
     values = slider["values"] if slider else [None]

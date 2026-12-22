@@ -7,6 +7,12 @@
     <image:image><image:loc>https://noisedivision.net/img/share.jpg</image:loc><image:title>Noise Division free audio plugins</image:title></image:image>
   </url>
   <url>
+    <loc>https://noisedivision.net/plugins/tare/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <priority>0.9</priority>
+    <image:image><image:loc>https://noisedivision.net/img/tare.webp</image:loc><image:title>TARE</image:title></image:image>
+  </url>
+  <url>
     <loc>https://noisedivision.net/plugins/recall/</loc>
     <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
@@ -101,6 +107,12 @@
     <lastmod>2026-12-22</lastmod>
     <priority>0.9</priority>
     <image:image><image:loc>https://noisedivision.net/img/spectrakill.webp</image:loc><image:title>SPECTRAKILL</image:title></image:image>
+  </url>
+  <url>
+    <loc>https://noisedivision.net/plugins/verdict/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <priority>0.9</priority>
+    <image:image><image:loc>https://noisedivision.net/img/verdict.webp</image:loc><image:title>VERDICT, a light case-file interface, on its BALANCE view. Along the top TRACK TYPE FULL MIX with arrows, A | b, UNDO, a light and dark switch and help. On the left a curve of what the balance stage does to the tone now, and under it the song in third octaves against a grey band of tonal balance, red where the song is outside it. Under that HEAR THE SONG and a box to drop a bounce, then MOVE WHEN AT LEAST 75 % SURE and the sliders VERDICTS at 51 %, EASE and LIFT at 100 % and TILT at 0, with HEAR WHAT IS REMOVED, BYPASS LEVEL-MATCHED and PEAK GUARD. On the right twelve verdicts on the tone, each with how sure it is and why</image:title></image:image>
   </url>
   <url>
     <loc>https://noisedivision.net/plugins/peakslayer/</loc>

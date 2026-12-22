@@ -2261,5 +2261,27 @@
    }
   ],
   "matchOn": false
+ },
+ "verdict": {
+  "keepLevel": false,
+  "lead": "A finished song through VERDICT. The bounce was dropped in and analysed first, then the song played through it once with the plugin's window recorded. Before and after play at the same loudness, so you hear the balance, not a volume jump.",
+  "clips": [
+   {
+    "id": "mix",
+    "label": "Mix",
+    "setting": "FULL MIX · the bounce analysed · act when at least 75 % sure · VERDICTS 51 %, EASE and LIFT 100 %, TILT 0, KEEP LOW END off",
+    "w": 1100,
+    "h": 746,
+    "dur": 68.98,
+    "beforeLufs": -12.29,
+    "passes": [
+     {
+      "v": null,
+      "lufs": -12.29
+     }
+    ]
+   }
+  ],
+  "matchOn": false
  }
 }

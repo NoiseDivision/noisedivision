@@ -35,6 +35,8 @@ const FILES = {
   quench:      { win: "QUENCH-Windows.zip",      mac: "QUENCH-macOS.pkg" },
   brunt:       { win: "BRUNT-Windows.zip",       mac: "BRUNT-macOS.pkg" },
   recall:      { win: "RECALL-Windows.zip",      mac: "RECALL-macOS.pkg" },
+  tare:        { win: "TARE-Windows.zip",        mac: "TARE-macOS.pkg" },
+  verdict:     { win: "VERDICT-Windows.zip",     mac: "VERDICT-macOS.pkg" },
   // every plugin in one download
   suite:       { win: "NoiseDivision-Suite-Windows.zip", mac: "NoiseDivision-Suite-macOS.pkg" },
 };
