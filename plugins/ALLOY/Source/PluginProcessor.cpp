@@ -60,15 +60,99 @@ juce::AudioProcessorValueTreeState::ParameterLayout AlloyProcessor::createLayout
     l.add (std::make_unique<Bool> (juce::ParameterID { "auto", 1 }, "Auto gain", false));
     l.add (std::make_unique<Float> (juce::ParameterID { "input", 1 }, "Input", juce::NormalisableRange<float> (-18, 18, 0.1f), 0, Attr().withStringFromValueFunction (db)));
     l.add (std::make_unique<Bool> (juce::ParameterID { "power", 1 }, "Power", true));
+    // 1.1: a notch can cut only when its frequency rings (added last, so older projects and hosts keep their places)
+    for (int k = 1; k <= al::kNotches; ++k)
+        l.add (std::make_unique<Bool> (juce::ParameterID { "n" + juce::String (k) + "ring", 2 }, "Notch " + juce::String (k) + " when it rings", false));
+    // 1.1: the guards (on in a new ALLOY; a project from 1.0 opens with them off, so it sounds as it did)
+    l.add (std::make_unique<Bool> (juce::ParameterID { "peakGuard", 2 }, "Peak guard", true));
+    l.add (std::make_unique<Bool> (juce::ParameterID { "lowGuard", 2 }, "Low guard", true));
     return l;
 }
 
 AlloyProcessor::AlloyProcessor()
     : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true)
                                        .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
-      apvts (*this, &undo, "ALLOY", createLayout())
+      apvts (*this, &undo, "ALLOY", createLayout()), juce::Thread ("ALLOY FIND")
 {
+    fifoData.assign ((size_t) fifo.getTotalSize(), 0.0f);
     startTimerHz (12);
+    startThread (juce::Thread::Priority::low);
+}
+
+AlloyProcessor::~AlloyProcessor()
+{
+    stopTimer();
+    stopThread (4000);
+}
+
+// ---- FIND: VERDICT's analysis, listening to ALLOY's input on its own thread
+void AlloyProcessor::setFinding (bool on)
+{
+    if (on) restartFind.store (true);
+    finding.store (on);
+    if (! on) { const juce::ScopedLock l (foundLock); found.clear(); foundVersion.fetch_add (1); }
+}
+
+std::vector<verdict::Exhibit> AlloyProcessor::exhibits() const
+{
+    const juce::ScopedLock l (foundLock);
+    return found;
+}
+
+verdict::Settings AlloyProcessor::findSettings()
+{
+    verdict::Settings s; s.maxExhibits = 12;
+    return s;
+}
+
+void AlloyProcessor::run()
+{
+    std::vector<float> tmp (8192);
+    juce::int64 lastVerdict = 0; int fedSince = 0;
+    while (! threadShouldExit())
+    {
+        bool got = false;
+        {
+        const juce::ScopedLock busy (findBusy);
+        if (restartFind.exchange (false))
+        {
+            fifo.finishedRead (fifo.getNumReady());
+            analyzer.prepare (findRate.load(), kFindSeconds); analyzer.setPosition (0);
+            findReady = true; fedSince = 0; lastVerdict = juce::Time::getMillisecondCounter();
+            heard.store (0.0f);
+            const juce::ScopedLock l (foundLock); found.clear(); foundVersion.fetch_add (1);
+        }
+        while (fifo.getNumReady() > 0 && ! threadShouldExit())
+        {
+            const int n = std::min ((int) tmp.size(), fifo.getNumReady());
+            int s1, n1, s2, n2; fifo.prepareToRead (n, s1, n1, s2, n2);
+            std::copy_n (fifoData.data() + s1, n1, tmp.data()); if (n2 > 0) std::copy_n (fifoData.data() + s2, n2, tmp.data() + n1);
+            fifo.finishedRead (n1 + n2);
+            if (findReady && finding.load()) { analyzer.push (tmp.data(), n1 + n2); fedSince += n1 + n2; got = true; }
+        }
+        if (got) heard.store ((float) analyzer.secondsHeard());
+        const auto now = juce::Time::getMillisecondCounter();
+        // a verdict every few seconds while new sound comes in (sooner at the start)
+        const juce::int64 every = analyzer.secondsHeard() < 20.0 ? 2500 : 5000;
+        if (findReady && finding.load() && fedSince > 0 && (juce::int64) now - lastVerdict > every && analyzer.numFrames() > 120)
+        {
+            auto next = analyzer.verdict (findSettings());
+            lastVerdict = now; fedSince = 0;
+            if (finding.load()) { const juce::ScopedLock l (foundLock); found = std::move (next); foundVersion.fetch_add (1); }
+        }
+        }
+        if (! got) wait (40);
+    }
+}
+
+void AlloyProcessor::findNow()
+{   // (tests) everything fed so far, judged now, on the calling thread's time (the FIND thread waits for it)
+    for (int i = 0; i < 400 && (fifo.getNumReady() > 0 || restartFind.load()); ++i) juce::Thread::sleep (10);
+    juce::Thread::sleep (60);
+    const juce::ScopedLock g (findBusy);
+    if (! findReady) return;
+    auto next = analyzer.verdict (findSettings());
+    const juce::ScopedLock l (foundLock); found = std::move (next); foundVersion.fetch_add (1);
 }
 
 bool AlloyProcessor::isBusesLayoutSupported (const BusesLayout& l) const
@@ -93,11 +177,12 @@ al::Settings AlloyProcessor::currentSettings() const
     for (int k = 0; k < al::kNotches; ++k)
     {
         const juce::String i (k + 1);
-        s.notch[(size_t) k] = { v ("n" + i + "on") > 0.5f, v ("n" + i + "f"), v ("n" + i + "g"), v ("n" + i + "q") };
+        s.notch[(size_t) k] = { v ("n" + i + "on") > 0.5f, v ("n" + i + "f"), v ("n" + i + "g"), v ("n" + i + "q"), v ("n" + i + "ring") > 0.5f };
     }
     s.circuit = juce::roundToInt (v ("circuit")); s.drive = v ("drive"); s.post = v ("post") > 0.5f;
     s.outDb = v ("output"); s.autoGain = v ("auto") > 0.5f;
     s.inDb = v ("input"); s.power = v ("power") > 0.5f;
+    s.peakGuard = v ("peakGuard") > 0.5f; s.lowGuard = v ("lowGuard") > 0.5f;
     return s;
 }
 
@@ -105,6 +190,7 @@ void AlloyProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     hostBypass.prepare (sampleRate, juce::jmax (1, getMainBusNumInputChannels()), 0.25);
     engine.prepare (sampleRate, std::max (samplesPerBlock, 32));
+    if (std::abs (findRate.load() - sampleRate) > 0.5) { findRate.store (sampleRate); if (finding.load()) restartFind.store (true); }
     engine.setSettings (currentSettings(), true);
     firKey = {}; prepared = true;
     updateFirNow();
@@ -137,7 +223,20 @@ void AlloyProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
     auto main = getBusBuffer (buffer, true, 0);
     const int n = buffer.getNumSamples(), ch = main.getNumChannels();
     if (ch == 0 || n == 0) return;
+    if (finding.load (std::memory_order_relaxed) && fifo.getFreeSpace() >= n)
+    {   // FIND listens to the input (before ALLOY's own EQ, so a notch it sets does not hide what it found); silence is skipped
+        float pk = 0; const float* a = main.getReadPointer (0); const float* b = main.getReadPointer (ch > 1 ? 1 : 0);
+        for (int i = 0; i < n; ++i) pk = std::max (pk, std::abs (a[i] + b[i]));
+        if (pk > 2e-5f)
+        {
+            int s1, n1, s2, n2; fifo.prepareToWrite (n, s1, n1, s2, n2);
+            for (int i = 0; i < n1; ++i) fifoData[(size_t) (s1 + i)] = 0.5f * (a[i] + b[i]);
+            for (int i = 0; i < n2; ++i) fifoData[(size_t) (s2 + i)] = 0.5f * (a[n1 + i] + b[n1 + i]);
+            fifo.finishedWrite (n1 + n2);
+        }
+    }
     engine.setSettings (currentSettings());
+    if (guardPending.exchange (false)) engine.setGuardMemory ({ pendingIn.load(), pendingOut.load(), pendingTrim.load() });
     latencyReport.set (engine.latency());                           // a band went LIN, or back (the host is told from the message thread)
     engine.process (main.getWritePointer (0), ch > 1 ? main.getWritePointer (1) : nullptr, n);
     for (int c = ch; c < getTotalNumOutputChannels(); ++c) buffer.clear (c, 0, n);
@@ -183,14 +282,29 @@ juce::AudioProcessorEditor* AlloyProcessor::createEditor() { return new AlloyEdi
 
 void AlloyProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
-    if (auto xml = apvts.copyState().createXml()) copyXmlToBinary (*xml, dest);
+    auto st = apvts.copyState();
+    const auto gm = engine.guardMemory();      // what the peak guard has learned: a reopened project starts with it
+    st.setProperty ("guardIn", gm.in, nullptr); st.setProperty ("guardOut", gm.out, nullptr); st.setProperty ("guardTrim", gm.trim, nullptr);
+    if (auto xml = st.createXml()) copyXmlToBinary (*xml, dest);
 }
 
 void AlloyProcessor::setStateInformation (const void* data, int size)
 {
     if (auto xml = getXmlFromBinary (data, size))
         if (xml->hasTagName (apvts.state.getType()))
-        { apvts.replaceState (juce::ValueTree::fromXml (*xml)); undo.clearUndoHistory(); }
+        {
+            auto t = juce::ValueTree::fromXml (*xml);
+            // a project from ALLOY 1.0 has no guards: they stay off, so it sounds exactly as it did
+            for (auto id : { "peakGuard", "lowGuard" })
+                if (! t.getChildWithProperty ("id", id).isValid())
+                { juce::ValueTree p ("PARAM"); p.setProperty ("id", id, nullptr); p.setProperty ("value", 0.0f, nullptr); t.appendChild (p, nullptr); }
+            if (t.hasProperty ("guardTrim"))
+            {
+                pendingIn.store ((float) t.getProperty ("guardIn")); pendingOut.store ((float) t.getProperty ("guardOut")); pendingTrim.store ((float) t.getProperty ("guardTrim"));
+                guardPending.store (true);
+            }
+            apvts.replaceState (t); undo.clearUndoHistory();
+        }
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new AlloyProcessor(); }

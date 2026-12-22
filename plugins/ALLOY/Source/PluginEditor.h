@@ -18,8 +18,10 @@ public:
     void mouseMove (const juce::MouseEvent&) override;
     void mouseDoubleClick (const juce::MouseEvent&) override;
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
-    void setFinding (bool on) { finding = on; found.clear(); longDb.clear(); frame = 0; repaint(); }
+    void setFinding (bool on) { proc.setFinding (on); finding = on; marks.clear(); seenVersion = -1; longDb.clear(); repaint(); }
     bool isFinding() const { return finding; }
+    void resumeFinding() { finding = true; seenVersion = -1; }          // the window opened while FIND was listening
+    const std::vector<verdict::Exhibit>& shownMarks() const { return marks; }   // (tests)
 
     juce::Rectangle<float> plot() const;
     float f2x (double f) const; double x2f (float x) const;
@@ -38,12 +40,18 @@ private:
     juce::Image scan, glass; float scanScale = 0;
     Hit drag, hover;
     juce::StringArray dragIds;
-    // the resonance finder: a long-term spectrum; narrow peaks that stand above their surroundings
-    bool finding = false; int frame = 0;
+    // FIND: VERDICT's finds (from the processor), the surest few with their confidence; a long-term spectrum to place them on
+    bool finding = false; int seenVersion = -1;
     std::vector<float> longDb;
-    std::vector<al::Resonance> found;
-    juce::Point<float> resPoint (const al::Resonance&) const;
-    void addNotchAt (const al::Resonance&);
+    std::vector<verdict::Exhibit> marks;
+    float ringNow[al::kNotches] {};                  // how deep each ring notch cuts right now (dB), for drawing
+    juce::Point<float> resPoint (const verdict::Exhibit&) const;
+    int notchNear (double hz) const;                 // the notch within 60 cents of hz, or -1
+    void addNotchAt (const verdict::Exhibit&);
+    void notchMenu (int k);
+public:
+    static std::vector<verdict::Exhibit> pickMarks (std::vector<verdict::Exhibit> all);   // the ones worth showing, surest first
+    static constexpr float kShowFrom = 0.30f, kSolidLine = 0.75f; static constexpr int kMaxMarks = 6;
 };
 
 // the POWER lamp: click to switch ALLOY in and out (the sound passes through untouched, at the same latency)

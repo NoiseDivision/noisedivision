@@ -3,15 +3,16 @@
 #include <juce_dsp/juce_dsp.h>
 #include "HostSafety.h"
 #include "AlloyDSP.h"
+#include "VerdictAnalysis.h"
 #include "PresetManager.h"
 #include <atomic>
 
 // ALLOY: an analog-style EQ with digital powers. See AlloyDSP.h for the sound.
-class AlloyProcessor : public juce::AudioProcessor, private juce::Timer
+class AlloyProcessor : public juce::AudioProcessor, private juce::Timer, private juce::Thread
 {
 public:
     AlloyProcessor();
-    ~AlloyProcessor() override { stopTimer(); }
+    ~AlloyProcessor() override;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
@@ -54,12 +55,33 @@ public:
     void timerCallback() override;      // builds the linear-phase FIR when the LIN bands change
     void updateFirNow();                // the same, right away (tests)
 
+    // FIND: VERDICT's resonance analysis on ALLOY's input. It listens while FIND is on (up to kFindSeconds of sound), judges
+    // every few seconds, and keeps what it found until FIND is switched off. Each find has a confidence (0..1).
+    static constexpr double kFindSeconds = 720.0;
+    void setFinding (bool on);
+    bool isFinding() const { return finding.load(); }
+    std::vector<verdict::Exhibit> exhibits() const;
+    int exhibitsVersion() const { return foundVersion.load(); }
+    float secondsHeard() const { return heard.load(); }
+    static verdict::Settings findSettings();
+    void findNow();                     // (tests)
+    int findBacklog() const { return fifo.getNumReady(); }   // (tests) sound still on its way to FIND
+
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
     juce::ValueTree snapshot() const;
     void restore (const juce::ValueTree&);
     juce::String firKey;
     bool prepared = false;
+    void run() override;
+    std::atomic<bool> finding { false }, restartFind { false };
+    std::atomic<double> findRate { 48000.0 };
+    std::atomic<int> foundVersion { 0 }; std::atomic<float> heard { 0 };
+    juce::AbstractFifo fifo { 1 << 17 }; std::vector<float> fifoData;
+    verdict::Analyzer analyzer; bool findReady = false;
+    juce::CriticalSection foundLock, findBusy;
+    std::vector<verdict::Exhibit> found;
+    std::atomic<bool> guardPending { false }; std::atomic<float> pendingIn { 0 }, pendingOut { 0 }, pendingTrim { 1 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AlloyProcessor)
 };

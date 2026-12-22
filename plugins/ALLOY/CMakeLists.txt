@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 # for macOS 10.13 and newer. (Ignored on Windows.) Must be set before project().
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Mac architectures")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Oldest macOS supported")
-project(ALLOY VERSION 1.0.1)
+project(ALLOY VERSION 1.1.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -71,3 +71,16 @@ target_link_libraries(ALLOY
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags)
+
+# Local checks: cmake -DALLOY_TESTS=ON builds PluginTest (the plugin as a host sees it: FIND, ring notches, the guards)
+# and Shot (the website's pictures of the window: Shot <music file> <folder>).
+option(ALLOY_TESTS "Build the plugin tests" OFF)
+if(ALLOY_TESTS)
+    foreach(t PluginTest Shot)
+        juce_add_console_app(${t} PRODUCT_NAME "${t}")
+        target_sources(${t} PRIVATE tests/${t}.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+        target_include_directories(${t} PRIVATE Source)
+        target_compile_definitions(${t} PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_DISPLAY_SPLASH_SCREEN=0 JUCE_MODAL_LOOPS_PERMITTED=1 JucePlugin_Name="ALLOY" JucePlugin_Build_Standalone=0 JucePlugin_VersionString="${PROJECT_VERSION}")
+        target_link_libraries(${t} PRIVATE AlloyAssets juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
+    endforeach()
+endif()

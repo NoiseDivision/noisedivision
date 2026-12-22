@@ -19,7 +19,8 @@ Analyzer::Analyzer (AlloyProcessor& p, AlloyLookAndFeel& l) : proc (p), lnf (l)
     glass = img (BinaryData::crtglass_png, BinaryData::crtglass_pngSize);
     setTooltip ("The screen: your music's spectrum (dim), the EQ curve (bright) and its four bands. Drag 2 and 3 anywhere; "
                 "drag 1 and 4 up for more BOOST, sideways for the next frequency. Double-click to add a NOTCH (up to 4): "
-                "drag it, mouse wheel for its width, double-click it to remove it.");
+                "drag it, mouse wheel for its width, right-click it to choose when it cuts, double-click it to remove it. "
+                "A hollow notch cuts only when its frequency rings.");
 }
 
 juce::Rectangle<float> Analyzer::plot() const { return getLocalBounds().toFloat().withTrimmedLeft (44).withTrimmedRight (58).withTrimmedTop (36).withTrimmedBottom (34); }
@@ -50,7 +51,8 @@ void Analyzer::update()
             auto& L = longDb[(size_t) k]; L += (db - L) * 0.03f;            // a few seconds' average: what keeps ringing, not one note
         }
     }
-    if (finding && ++frame % 15 == 0 && frame > 30) found = al::findResonances (longDb);
+    if (finding && proc.exhibitsVersion() != seenVersion) { seenVersion = proc.exhibitsVersion(); marks = pickMarks (proc.exhibits()); }
+    for (int k = 0; k < al::kNotches; ++k) ringNow[k] = proc.engine.ringNowDb[(size_t) k].load (std::memory_order_relaxed);
     repaint();
 }
 
@@ -64,8 +66,8 @@ juce::Point<float> Analyzer::bandPoint (const al::Settings& s, int b) const
         case al::HighMid: f = s.hmFreq; break;
         default:          f = al::airFreqs()[juce::jlimit (0, al::kAirSteps - 1, s.airFreq)]; break;
     }
-    const int lane = s.band[(size_t) b].target == al::SideOnly ? 1 : 0;
-    return { f2x (f), db2y (juce::jlimit (-15.0, 15.0, (double) al::responseDb (s, lane, f, proc.sampleRateNow()))) };
+    const int lane = al::guarded (s).band[(size_t) b].target == al::SideOnly ? 1 : 0;
+    return { f2x (f), db2y (juce::jlimit (-15.0, 15.0, (double) al::responseDb (s, lane, f, proc.sampleRateNow(), ringNow))) };
 }
 
 void Analyzer::paint (juce::Graphics& g)
@@ -102,14 +104,14 @@ void Analyzer::paint (juce::Graphics& g)
     // the EQ: the mid curve bright; the side curve dashed when a band works on the side only
     const double fs = proc.sampleRateNow();
     bool sideDiff = false;
-    for (const auto& b : s.band) sideDiff = sideDiff || b.target != al::Both;
+    for (const auto& b : al::guarded (s).band) sideDiff = sideDiff || b.target != al::Both;
     for (int lane = sideDiff ? 1 : 0; lane >= 0; --lane)
     {
         juce::Path c;
         for (int i = 0; i <= 360; ++i)
         {
             const double f = 20.0 * std::pow (1000.0, i / 360.0);
-            const float y = db2y (juce::jlimit (-16.0, 16.0, (double) al::responseDb (s, lane, f, fs)));
+            const float y = db2y (juce::jlimit (-16.0, 16.0, (double) al::responseDb (s, lane, f, fs, ringNow)));
             if (i == 0) c.startNewSubPath (p.getX(), y); else c.lineTo (f2x (f), y);
         }
         if (lane == 1)
@@ -145,33 +147,59 @@ void Analyzer::paint (juce::Graphics& g)
     {
         const auto& n = s.notch[(size_t) k];
         if (! n.on) continue;
-        const juce::Point<float> pt (f2x (n.freq), db2y (juce::jlimit (-16.0, 16.0, (double) al::responseDb (s, 0, n.freq, fs))));
+        const juce::Point<float> pt (f2x (n.freq), db2y (juce::jlimit (-16.0, 16.0, (double) al::responseDb (s, 0, n.freq, fs, ringNow))));
         const bool hot = (hover.kind == 2 && hover.index == k) || (drag.kind == 2 && drag.index == k);
-        g.setColour (white); g.fillEllipse (juce::Rectangle<float> (hot ? 12.0f : 9.0f, hot ? 12.0f : 9.0f).withCentre (pt));
+        const auto dot = juce::Rectangle<float> (hot ? 12.0f : 9.0f, hot ? 12.0f : 9.0f).withCentre (pt);
+        g.setColour (white);
+        if (n.isRing())
+        {   // a ring notch: a hollow dot, with a mark at its deepest; the curve shows what it takes right now
+            const float deepest = db2y (juce::jlimit (-16.0, 16.0, (double) -std::min (-n.gain, verdict::maxDepthAt (n.freq))));
+            g.setColour (white.withAlpha (0.35f)); g.drawHorizontalLine ((int) deepest, pt.x - 7, pt.x + 7);
+            g.setColour (white); g.drawEllipse (dot.expanded (1.0f), 2.0f);
+        }
+        else g.fillEllipse (dot);
         if (hot)
         {
             g.setFont (lnf.display (19.0f));
-            g.drawText ("NOTCH " + fz (n.freq) + " " + juce::String (n.gain, 1) + " Q " + juce::String (n.q, 1),
-                        juce::Rectangle<float> (pt.x + 12, pt.y + 4, 220, 18), juce::Justification::centredLeft);
+            const juce::String txt = n.isRing()
+                ? "RING NOTCH " + fz (n.freq) + " UP TO " + juce::String (-std::min (-n.gain, verdict::maxDepthAt (n.freq)), 1) + " Q " + juce::String (std::min (n.q, verdict::maxQAt (n.freq)), 1)
+                      + juce::String::fromUTF8 (" \xc2\xb7 NOW ") + juce::String (-ringNow[k], 1)
+                : "NOTCH " + fz (n.freq) + " " + juce::String (n.gain, 1) + " Q " + juce::String (n.q, 1);
+            const float w = 420, x = pt.x + 12 + w > p.getRight() ? pt.x - 12 - w : pt.x + 12;
+            g.drawText (txt, juce::Rectangle<float> (x, pt.y + 4, w, 18), pt.x + 12 + w > p.getRight() ? juce::Justification::centredRight : juce::Justification::centredLeft);
         }
     }
-    // the resonance finder's marks: diamonds above the spectrum; click one for a notch
+    // FIND's marks: diamonds above the spectrum with VERDICT's confidence; solid above its line, faint below. Click one for a ring notch.
     if (finding)
     {
         g.setFont (lnf.display (19.0f)); g.setColour (amberHot);
-        g.drawText (found.empty() ? juce::String ("FIND: LISTENING...") : "FIND: " + juce::String ((int) found.size()) + (found.size() == 1 ? " RESONANCE" : " RESONANCES") + " - CLICK TO NOTCH",
-                    juce::Rectangle<float> (p.getX(), p.getBottom() - 22, 420, 18), juce::Justification::centredLeft);
-        for (size_t i = 0; i < found.size(); ++i)
+        const int secs = (int) proc.secondsHeard();
+        const juce::String heardTxt = juce::String (secs / 60) + ":" + juce::String (secs % 60).paddedLeft ('0', 2);
+        g.drawText (marks.empty() ? "FIND: LISTENING... " + heardTxt
+                                  : "FIND: " + juce::String ((int) marks.size()) + (marks.size() == 1 ? " RESONANCE" : " RESONANCES") + " IN " + heardTxt + " - CLICK TO NOTCH WHEN IT RINGS",
+                    juce::Rectangle<float> (p.getX(), p.getBottom() - 22, 640, 18), juce::Justification::centredLeft);
+        // left to right (resPoint puts one that would crowd its neighbour a row lower); the label to the right of its diamond
+        std::vector<size_t> order (marks.size()); for (size_t i = 0; i < order.size(); ++i) order[i] = i;
+        std::sort (order.begin(), order.end(), [this] (size_t a, size_t b) { return marks[a].freq < marks[b].freq; });
+        for (size_t oi = 0; oi < order.size(); ++oi)
         {
-            const auto pt = resPoint (found[i]);
+            const size_t i = order[oi]; const auto& e = marks[i];
+            const auto pt = resPoint (e);
             const bool hot = hover.kind == 3 && hover.index == (int) i;
+            const bool solid = e.confidence >= verdict::lineFor (e.freq, kSolidLine);
+            const bool done = notchNear (e.freq) >= 0;
+            const float a = solid || hot ? 1.0f : 0.55f;
             juce::Path d; const float h = hot ? 10.0f : 8.0f;
             d.addQuadrilateral (pt.x, pt.y - h, pt.x + h, pt.y, pt.x, pt.y + h, pt.x - h, pt.y);
-            g.setColour (orange.withAlpha (0.25f)); g.strokePath (d, juce::PathStrokeType (6.0f));
-            g.setColour (crt); g.fillPath (d);
-            g.setColour (hot ? white : amberHot); g.strokePath (d, juce::PathStrokeType (2.0f));
-            g.drawVerticalLine ((int) pt.x, pt.y + h + 2, p.getBottom());
-            g.drawText (fz (found[i].freq) + " +" + juce::String (juce::roundToInt (found[i].contrast)) + " dB", juce::Rectangle<float> (pt.x - 60, pt.y - h - 20, 120, 18), juce::Justification::centred);
+            g.setColour (orange.withAlpha (0.25f * a)); g.strokePath (d, juce::PathStrokeType (6.0f));
+            g.setColour (done ? amberHot.withAlpha (a) : crt); g.fillPath (d);
+            g.setColour ((hot ? white : amberHot).withAlpha (a)); g.strokePath (d, juce::PathStrokeType (2.0f));
+            g.setColour (amberHot.withAlpha (0.4f * a));
+            if (solid) g.drawVerticalLine ((int) pt.x, pt.y + h + 2, p.getBottom());
+            else { juce::Path st, ds; st.startNewSubPath (pt.x, pt.y + h + 2); st.lineTo (pt.x, p.getBottom()); const float dl[] = { 3.0f, 4.0f }; juce::PathStrokeType (1.0f).createDashedStroke (ds, st, dl, 2); g.fillPath (ds); }
+            g.setColour ((hot ? white : amberHot).withAlpha (a));
+            const juce::String label = fz (e.freq) + juce::String::fromUTF8 (" \xc2\xb7 ") + juce::String (juce::roundToInt (e.confidence * 100.0f)) + "%";
+            g.drawText (label, juce::Rectangle<float> (pt.x + h + 4, pt.y - 9, 120, 18), juce::Justification::centredLeft);
         }
     }
     // labels
@@ -185,6 +213,7 @@ void Analyzer::paint (juce::Graphics& g)
     const char* cn[] = { "IRON", "VALVE", "CLEAN" };
     juce::String info = juce::String ("CIRCUIT ") + cn[juce::jlimit (0, 2, s.circuit)];
     if (s.circuit != al::Clean) info << juce::String::fromUTF8 (" \xc2\xb7 DRIVE ") << juce::roundToInt (s.drive) << "%";
+    if (s.peakGuard && proc.engine.guardTrimDb() < -0.2f) info << juce::String::fromUTF8 (" \xc2\xb7 GUARD ") << juce::String (proc.engine.guardTrimDb(), 1) << " DB";
     if (proc.engine.linearActive()) info << juce::String::fromUTF8 (" \xc2\xb7 LIN ") << juce::roundToInt (proc.engine.latency() * 1000.0 / fs) << " MS";
     g.drawText (info, juce::Rectangle<float> (p.getRight() - 460, 10, 460 + 50, 18), juce::Justification::centredRight);
 
@@ -201,43 +230,84 @@ void Analyzer::paint (juce::Graphics& g)
     g.setOpacity (1.0f); g.drawImage (scan, r); g.drawImage (glass, r);
 }
 
-juce::Point<float> Analyzer::resPoint (const al::Resonance& r) const
+std::vector<verdict::Exhibit> Analyzer::pickMarks (std::vector<verdict::Exhibit> all)
+{
+    std::vector<verdict::Exhibit> out;
+    for (auto& e : all) if (e.confidence >= kShowFrom && e.freq >= 20.0 && e.freq <= 20000.0) out.push_back (std::move (e));
+    std::stable_sort (out.begin(), out.end(), [] (const verdict::Exhibit& a, const verdict::Exhibit& b) { return a.confidence > b.confidence; });
+    if ((int) out.size() > kMaxMarks) out.resize ((size_t) kMaxMarks);
+    return out;
+}
+
+juce::Point<float> Analyzer::resPoint (const verdict::Exhibit& r) const
 {
     const auto p = plot();
     const int k = juce::jlimit (0, kPoints - 1, (int) std::lround (std::log (r.freq / 20.0) / std::log (1000.0) * kPoints - 0.5));
     const float lvl = longDb.empty() ? spec[(size_t) k] : longDb[(size_t) k];
-    return { f2x (r.freq), juce::jmax (p.getY() + 30, p.getBottom() - p.getHeight() * juce::jlimit (0.0f, 1.0f, (lvl + 84.0f) / 78.0f) - 18) };
+    juce::ignoreUnused (lvl);
+    // a lane along the top of the screen (above the curve's usual range); a mark that would crowd its neighbour goes a row lower
+    int row = 0;
+    std::vector<double> fs; for (auto& m : marks) fs.push_back (m.freq); std::sort (fs.begin(), fs.end());
+    float lastX = -1e9f; int lift = 0;
+    for (double f : fs) { const float x = f2x (f); lift = x - lastX < 104 ? (lift + 1) % 3 : 0; lastX = x; if (std::abs (f - r.freq) < 1e-9) { row = lift; break; } }
+    return { f2x (r.freq), p.getY() + 46.0f + 30.0f * (float) row };
 }
 
-void Analyzer::addNotchAt (const al::Resonance& r)
+int Analyzer::notchNear (double hz) const
 {
     const auto s = proc.currentSettings();
-    int slot = -1;
+    for (int k = 0; k < al::kNotches; ++k)
+        if (s.notch[(size_t) k].on && std::abs (1200.0 * std::log2 (s.notch[(size_t) k].freq / hz)) < 60.0) return k;
+    return -1;
+}
+
+void Analyzer::addNotchAt (const verdict::Exhibit& e)
+{
+    const auto s = proc.currentSettings();
+    int slot = notchNear (e.freq);                                        // already notched there: that one is set again
     for (int k = 0; k < al::kNotches && slot < 0; ++k) if (! s.notch[(size_t) k].on) slot = k;
     if (slot < 0)                                                         // all four in use: move the one nearest
     {
         slot = 0;
         for (int k = 1; k < al::kNotches; ++k)
-            if (std::abs (std::log (s.notch[(size_t) k].freq / r.freq)) < std::abs (std::log (s.notch[(size_t) slot].freq / r.freq))) slot = k;
+            if (std::abs (std::log (s.notch[(size_t) k].freq / e.freq)) < std::abs (std::log (s.notch[(size_t) slot].freq / e.freq))) slot = k;
     }
+    // VERDICT's own suggestion: its width (as narrow as the frequency allows) and depth (as deep as it allows)
+    const float q = juce::jlimit (4.0f, juce::jmin (24.0f, verdict::maxQAt (e.freq)), e.q > 0 ? e.q : 12.0f);
+    const float depth = juce::jlimit (2.0f, verdict::maxDepthAt (e.freq), e.cutDb > 0 ? e.cutDb : 6.0f);
     const juce::String i (slot + 1);
-    for (auto id : { "n" + i + "f", "n" + i + "g", "n" + i + "q", "n" + i + "on" }) gesture (id, true);
-    setParam ("n" + i + "f", (float) r.freq); setParam ("n" + i + "g", -juce::jmin (12.0f, r.contrast));
-    setParam ("n" + i + "q", r.q); setParam ("n" + i + "on", 1);
-    for (auto id : { "n" + i + "f", "n" + i + "g", "n" + i + "q", "n" + i + "on" }) gesture (id, false);
-    found.clear(); longDb.clear(); frame = 0;                             // listen again, with the notch in
+    const juce::StringArray ids { "n" + i + "f", "n" + i + "g", "n" + i + "q", "n" + i + "ring", "n" + i + "on" };
+    for (auto& id : ids) gesture (id, true);
+    setParam ("n" + i + "f", (float) e.freq); setParam ("n" + i + "g", -depth);
+    setParam ("n" + i + "q", q); setParam ("n" + i + "ring", 1); setParam ("n" + i + "on", 1);
+    for (auto& id : ids) gesture (id, false);
     repaint();
+}
+
+void Analyzer::notchMenu (int k)
+{
+    const juce::String i (k + 1);
+    const bool ring = proc.apvts.getRawParameterValue ("n" + i + "ring")->load() > 0.5f;
+    juce::PopupMenu m;
+    m.addItem (1, "Cut only when it rings", true, ring);
+    m.addItem (2, "Remove notch");
+    m.showMenuAsync (juce::PopupMenu::Options().withMousePosition(), [this, i, ring] (int r)
+    {
+        if (r == 1) { gesture ("n" + i + "ring", true); setParam ("n" + i + "ring", ring ? 0.0f : 1.0f); gesture ("n" + i + "ring", false); }
+        if (r == 2) { gesture ("n" + i + "on", true); setParam ("n" + i + "on", 0); gesture ("n" + i + "on", false); }
+        repaint();
+    });
 }
 
 Analyzer::Hit Analyzer::hitAt (juce::Point<float> m) const
 {
     if (finding)
-        for (size_t i = 0; i < found.size(); ++i)
-            if (m.getDistanceFrom (resPoint (found[i])) < 12) return { 3, (int) i };
+        for (size_t i = 0; i < marks.size(); ++i)
+            if (m.getDistanceFrom (resPoint (marks[i])) < 12) return { 3, (int) i };
     const auto s = proc.currentSettings();
     const double fs = proc.sampleRateNow();
     for (int k = 0; k < al::kNotches; ++k)
-        if (s.notch[(size_t) k].on && m.getDistanceFrom ({ f2x (s.notch[(size_t) k].freq), db2y (juce::jlimit (-16.0, 16.0, (double) al::responseDb (s, 0, s.notch[(size_t) k].freq, fs))) }) < 10)
+        if (s.notch[(size_t) k].on && m.getDistanceFrom ({ f2x (s.notch[(size_t) k].freq), db2y (juce::jlimit (-16.0, 16.0, (double) al::responseDb (s, 0, s.notch[(size_t) k].freq, fs, ringNow))) }) < 10)
             return { 2, k };
     for (int b = 0; b < al::kBands; ++b)
         if (m.getDistanceFrom (bandPoint (s, b)) < 16) return { 1, b };
@@ -262,7 +332,8 @@ void Analyzer::mouseMove (const juce::MouseEvent& e)
 void Analyzer::mouseDown (const juce::MouseEvent& e)
 {
     drag = hitAt (e.position); dragIds.clear();
-    if (drag.kind == 3) { addNotchAt (found[(size_t) drag.index]); drag = {}; hover = {}; return; }
+    if (drag.kind == 3) { addNotchAt (marks[(size_t) drag.index]); drag = {}; hover = {}; return; }
+    if (drag.kind == 2 && e.mods.isPopupMenu()) { notchMenu (drag.index); drag = {}; return; }
     if (drag.kind == 1)
     {
         const char* ids[4][2] = { { "lowFreq", "lowBoost" }, { "lmFreq", "lmGain" }, { "hmFreq", "hmGain" }, { "airFreq", "airBoost" } };
@@ -420,9 +491,12 @@ AlloyUI::AlloyUI (AlloyProcessor& p) : proc (p)
     for (auto* b : { &prevBtn, &nextBtn, &abBtn, &undoBtn, &helpBtn, &findBtn }) { b->getProperties().set ("fh", 20.0); addAndMakeVisible (*b); }
     addAndMakeVisible (power);
     findBtn.getProperties().set ("lamp", true); findBtn.getProperties().set ("fh", 17.0);
-    findBtn.setTooltip ("FIND: the resonance finder. Play your track: the frequencies that ring out above their surroundings are marked "
-                        "on the screen. Click a mark to put a NOTCH on it.");
+    findBtn.setTooltip ("FIND: the resonance finder, the analysis from VERDICT. Play your track: ALLOY listens to its input and marks the "
+                        "frequencies that ring, each with how sure it is (a solid mark: sure enough to cut; a faint one: worth a listen). "
+                        "The marks stay while FIND is on and grow surer the longer it listens. Click a mark for a notch that cuts only "
+                        "when that frequency rings. Click FIND again to stop and clear the marks.");
     findBtn.onClick = [this] { analyzer.setFinding (! analyzer.isFinding()); findBtn.setToggleState (analyzer.isFinding(), juce::dontSendNotification); };
+    if (p.isFinding()) { analyzer.resumeFinding(); findBtn.setToggleState (true, juce::dontSendNotification); }
     helpBtn.getProperties().set ("round", true);
     prevBtn.onClick = [this] { stepPreset (-1); }; nextBtn.onClick = [this] { stepPreset (1); };
     prevBtn.setTooltip ("The previous preset."); nextBtn.setTooltip ("The next preset.");
@@ -470,6 +544,15 @@ AlloyUI::AlloyUI (AlloyProcessor& p) : proc (p)
     addToggle ("post", "PRE", 4, 2, "PRE: the circuit before the EQ, so the EQ shapes its colour.");
     addToggle ("post", "POST", 4, 3, "POST: the circuit after the EQ, so your boosts drive it harder, like hardware.");
     addToggle ("auto", "AUTO", 4, 0, "AUTO GAIN: the output stays as loud as the input, so you hear the EQ's shape, not just louder.");
+    // the guards, a row above
+    addToggle ("peakGuard", "PEAK GUARD", 4, 0, "PEAK GUARD: the output's peaks stay no higher than what came in (after INPUT), so a limiter or clipper "
+               "after ALLOY has no more to do than before. ALLOY learns the loudest peak in and out and turns the sound down by the difference: "
+               "one steady trim before OUTPUT, never a limiter (nothing is reshaped or delayed). The very first peak passes; it relearns when you change the EQ.");
+    toggles.getLast()->b.getProperties().set ("row", 1);
+    addToggle ("lowGuard", "LOW GUARD", 4, 0, "LOW GUARD: keeps the low end tight. Below 150 Hz nothing is delayed or rings before the kick (LOW, and LOW MID set that low, stay "
+               "minimum phase even with LIN on), no bass is boosted on the sides (a SIDE cut, which makes the low end more mono, still works), "
+               "and notches stay wide and shallow (Q 8, 4 dB each, 6 dB together). A held switch is shown dimmed.");
+    toggles.getLast()->b.getProperties().set ("row", 1);
 
     setHelp (settings->getBoolValue ("help", false));
     setSize (kW, kH);
@@ -538,6 +621,13 @@ void AlloyUI::refreshToggles()
         {
             const bool dyn = proc.apvts.getRawParameterValue ("dyn" + t->id.substring (3))->load() > 0.5f;
             t->b.setEnabled (! dyn);
+        }
+        if (t->id.startsWith ("lin") || t->id.startsWith ("ms"))
+        {   // LOW GUARD holds these below 150 Hz (minimum phase, no bass boost on the sides): shown dimmed, still set for when the guard is off
+            const auto s = proc.currentSettings(); const auto g = al::guarded (s); const int b = t->id.getLastCharacters (1).getIntValue();
+            const bool held = t->id.startsWith ("lin") ? s.band[(size_t) b].lin != g.band[(size_t) b].lin
+                                                       : (b == 0 ? s.lowBoost != g.lowBoost : b == 1 && s.lmGain != g.lmGain);
+            t->b.setAlpha (held && t->b.getToggleState() ? 0.45f : 1.0f);
         }
     }
 }
@@ -653,15 +743,16 @@ void AlloyUI::resized()
         k->s.setBounds (cx - kKnob / 2, kColTop + 40, kKnob, kKnob);
         k->s.getProperties().set ("valueY", kColTop + 40 + kKnob + 22);
     }
-    std::array<int, 5> tCol {}, tIdx {};
-    for (auto* t : toggles) ++tCol[(size_t) (int) t->b.getProperties()["col"]];
+    std::array<int, 10> tCol {}, tIdx {};      // per column and row (row 1: a line above the switches)
+    auto slot = [] (juce::TextButton& b) { return (int) b.getProperties()["col"] + 5 * (int) b.getProperties().getWithDefault ("row", 0); };
+    for (auto* t : toggles) ++tCol[(size_t) slot (t->b)];
     for (auto* t : toggles)
     {
-        const int col = (int) t->b.getProperties()["col"];
+        const int col = (int) t->b.getProperties()["col"], sl = slot (t->b), row = sl / 5;
         const auto c = column (col);
-        const int n = tCol[(size_t) col], i = tIdx[(size_t) col]++;
+        const int n = tCol[(size_t) sl], i = tIdx[(size_t) sl]++;
         const float w = ((float) c.getWidth() - 24.0f - 6.0f * (float) (n - 1)) / (float) n;
-        t->b.setBounds ((int) ((float) c.getX() + 12 + (float) i * (w + 6)), kColTop + kColH - 44, (int) w + (col == 4 && i == 2 ? 0 : 0), 34);
+        t->b.setBounds ((int) ((float) c.getX() + 12 + (float) i * (w + 6)), kColTop + kColH - 44 - 42 * row, (int) w, 34);
     }
 }
 

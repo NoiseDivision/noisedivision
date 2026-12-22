@@ -21,6 +21,7 @@
 #include <cmath>
 #include <complex>
 #include <vector>
+#include "VerdictDSP.h"
 
 namespace al
 {
@@ -33,7 +34,12 @@ inline const float* airFreqs()  { static const float f[] = { 5000.0f, 8000.0f, 1
 constexpr int kLowSteps = 4, kAirSteps = 6;
 
 struct BandSet { bool dyn = false; int target = Both; bool lin = false; };
-struct Notch { bool on = false; float freq = 1000.0f, gain = -6.0f, q = 8.0f; };
+struct Notch
+{
+    bool on = false; float freq = 1000.0f, gain = -6.0f, q = 8.0f;
+    bool ring = false;      // only when it rings: the cut comes and goes with the resonance (VERDICT's cutter); a boost is always static
+    bool isRing() const { return on && ring && gain < 0.0f; }
+};
 
 struct Settings
 {
@@ -46,6 +52,8 @@ struct Settings
     float outDb = 0; bool autoGain = false;
     float inDb = 0;                     // INPUT: gain staging into everything
     bool power = true;                  // the POWER lamp: off passes the sound through untouched (same latency)
+    bool peakGuard = false;             // PEAK GUARD: the output's peaks no higher than the input's (one steady trim, never a limiter)
+    bool lowGuard = false;              // LOW GUARD: below 150 Hz nothing is delayed, both sides move together, no narrow or deep notches
 };
 
 // ---- biquads (RBJ cookbook), with a magnitude function for the display and the linear-phase FIR
@@ -114,6 +122,36 @@ inline int bandCoefs (const Settings& s, int b, double fs, float amt, Coef* out)
     }
     return n;
 }
+// LOW GUARD: what keeps the low end tight. Below 150 Hz (the LOW band, and LOW MID when it is set that low):
+//   * no LIN: a linear-phase filter there rings before the kick and delays the bass; the band stays minimum phase
+//   * no boost on the SIDE: bass added to the sides smears the low end and weakens the mono sum (a cut there, which makes
+//     the low end more mono, and anything on MID, are left alone)
+//   * notches as VERDICT allows them there: Q 8 at most, 4 dB each and 6 dB together for cuts, +4 dB for boosts
+// The settings as they will sound: everything else draws and plays what this returns.
+inline Settings guarded (const Settings& in)
+{
+    if (! in.lowGuard) return in;
+    Settings s = in;
+    constexpr double lowHz = verdict::kLowHz;
+    for (int b : { (int) Low, (int) LowMid })
+        if (b == Low || s.lmFreq < lowHz)
+        {
+            s.band[(size_t) b].lin = false;
+            if (s.band[(size_t) b].target == SideOnly) { if (b == Low) s.lowBoost = 0; else s.lmGain = std::min (s.lmGain, 0.0f); }
+        }
+    double cuts = 0;
+    for (auto& n : s.notch)
+        if (n.on && n.freq < lowHz)
+        {
+            n.q = std::min (n.q, verdict::maxQAt (n.freq));
+            n.gain = std::clamp (n.gain, -verdict::maxDepthAt (n.freq), 4.0f);
+            if (n.gain < 0) cuts -= n.gain;
+        }
+    if (cuts > 6.0)
+        for (auto& n : s.notch) if (n.on && n.freq < lowHz && n.gain < 0) n.gain = (float) (n.gain * 6.0 / cuts);
+    return s;
+}
+
 inline double bandCentre (const Settings& s, int b)
 {
     switch (b)
@@ -137,8 +175,9 @@ inline bool bandActive (const Settings& s, int b)
 inline bool onLane (int target, int lane) { return target == Both || (lane == 0 && target == MidOnly) || (lane == 1 && target == SideOnly); }
 
 // the whole EQ's response on one lane (0 mid, 1 side), in dB, at its settings (DYN at full)
-inline float responseDb (const Settings& s, int lane, double f, double fs = 96000.0)
+inline float responseDb (const Settings& asSet, int lane, double f, double fs = 96000.0, const float* ringNowDb = nullptr)
 {
+    const Settings s = guarded (asSet);
     double m = 1.0; Coef c[2];
     for (int b = 0; b < kBands; ++b)
         if (onLane (s.band[(size_t) b].target, lane))
@@ -146,7 +185,14 @@ inline float responseDb (const Settings& s, int lane, double f, double fs = 9600
             const int n = bandCoefs (s, b, fs, 1.0f, c);
             for (int i = 0; i < n; ++i) m *= magnitude (c[i], fs, f);
         }
-    for (const auto& nt : s.notch) if (nt.on) m *= magnitude (peak (fs, nt.freq, nt.q, nt.gain), fs, f);
+    for (int k = 0; k < kNotches; ++k)
+    {
+        const auto& nt = s.notch[(size_t) k];
+        if (! nt.on) continue;
+        // a ring notch is drawn at its depth right now (ringNowDb, when given), else at its deepest
+        const float g = nt.isRing() ? (ringNowDb != nullptr ? -ringNowDb[k] : -std::min (-nt.gain, verdict::maxDepthAt (nt.freq))) : nt.gain;
+        if (std::abs (g) > 1e-3f) m *= magnitude (peak (fs, nt.freq, nt.isRing() ? std::min (nt.q, verdict::maxQAt (nt.freq)) : nt.q, g), fs, f);
+    }
     return (float) juce::Decibels::gainToDecibels (m, -60.0);
 }
 
@@ -185,6 +231,9 @@ public:
         driveS.reset (fs, 0.03); driveS.setCurrentAndTargetValue (1.0f);
         for (auto& l : iir) for (auto& b : l) b.reset();
         for (auto& l : notchF) for (auto& b : l) b.reset();
+        kDown = 1.0f - std::exp (-1.0f / (0.02f * (float) fs)); kUp = 1.0f - std::exp (-1.0f / (1.0f * (float) fs));
+        recWait = (int) (0.01 * fs); learnLen = (int) (0.3 * fs);
+        rings.prepare (fs); rings.guard.store (false); rings.midSide = true; ringSpec = verdict::CutSet(); for (auto& v : ringNowDb) v.store (0.0f);
         for (auto& l : det) for (auto& b : l) b.reset();
         for (auto& p : dcp) p = 0;
         os->reset();
@@ -196,8 +245,10 @@ public:
     int osLatency() const { return os ? (int) std::lround (os->getLatencyInSamples()) : 0; }
     bool linearActive() const { return linOn; }
 
-    void setSettings (const Settings& s, bool force = false)
+    void setSettings (const Settings& asSet, bool force = false)
     {
+        const Settings s = guarded (asSet);
+        if (! sameSound (s, set)) guardRelearn();      // another sound: the peak guard learns its peaks again
         set = s;
         // the LIN bands (not DYN: a band that moves can't be a fixed FIR)
         bool anyLin = false;
@@ -225,8 +276,9 @@ public:
 
     // the LIN bands' FIR: built on the message thread (the processor's timer) whenever they change;
     // the convolution takes the new one over smoothly
-    static juce::String linKey (const Settings& s)
+    static juce::String linKey (const Settings& asSet)
     {
+        const Settings s = guarded (asSet);
         juce::String k;
         for (int b = 0; b < kBands; ++b)
             if (s.band[(size_t) b].lin && ! s.band[(size_t) b].dyn)
@@ -237,8 +289,9 @@ public:
     }
 
     // one linear-phase FIR per lane from the LIN bands' magnitude (frequency sampling, windowed)
-    void buildFir (const Settings& from)
+    void buildFir (const Settings& asSet)
     {
+        const Settings from = guarded (asSet);
         firFor = from;
         for (int lane = 0; lane < 2; ++lane)
         {
@@ -305,7 +358,7 @@ private:
     {
         const int nch = r != nullptr ? 2 : 1;
         float* m = lanes.getWritePointer (0); float* sd = lanes.getWritePointer (1);
-        double sIn = 0, sStaged = 0;
+        double sIn = 0, sStaged = 0; float inPk = 0;
         for (int i = 0; i < n; ++i)
         {
             const float L = l[i], R = r != nullptr ? r[i] : l[i];
@@ -314,6 +367,7 @@ private:
             sIn += 0.5 * ((double) L * L + (double) R * R);
             const float gi = inS.getNextValue();
             sStaged += 0.5 * ((double) L * L + (double) R * R) * gi * gi;
+            inPk = std::max (inPk, std::max (std::abs (L), std::abs (R)) * gi);
             m[i] = 0.5f * (L + R) * gi; sd[i] = 0.5f * (L - R) * gi;
         }
         if (linOn != linPrev) { for (auto& c : conv) c.reset(); linPrev = linOn; }
@@ -328,9 +382,26 @@ private:
             for (int k = 0; k < kNotches; ++k)
             {
                 const auto& nt = set.notch[(size_t) k];
-                notchF[(size_t) lane][(size_t) k].k = nt.on ? peak (fs, nt.freq, nt.q, nt.gain) : Coef {};
+                notchF[(size_t) lane][(size_t) k].k = nt.on && ! nt.isRing() ? peak (fs, nt.freq, nt.q, nt.gain) : Coef {};
             }
         coefsDirty = false;
+        bool anyRing = false;
+        {   // the ring notches, as cuts for VERDICT's cutter (when it rings: no parts of the song, no guard)
+            verdict::CutSet cs;
+            for (int k = 0; k < kNotches; ++k)
+            {
+                const auto& nt = set.notch[(size_t) k]; auto& c = cs.c[k];
+                if (! nt.isRing()) continue;
+                anyRing = true; c.on = true; c.freq = nt.freq; c.q = std::min (nt.q, verdict::maxQAt (nt.freq)); c.depthDb = std::min (-nt.gain, verdict::maxDepthAt (nt.freq)); c.mode = 0;
+            }
+            bool same = true;
+            for (int k = 0; k < kNotches; ++k)
+            {
+                const auto& a = cs.c[k]; const auto& b = ringSpec.c[k];
+                if (a.on != b.on || a.freq != b.freq || a.q != b.q || a.depthDb != b.depthDb) same = false;
+            }
+            if (! same) { ringSpec = cs; rings.setCuts (cs); }
+        }
         float* lane[2] = { m, sd };
         for (int start = 0; start < n; start += 32)
         {
@@ -375,6 +446,14 @@ private:
             }
         }
 
+        // the ring notches: on mid and side together (the cutter listens to mid), after the bands and the static notches
+        if (anyRing || rings.anythingOn())
+        {
+            rings.process (m, sd, n, -1.0);
+            for (int k = 0; k < kNotches; ++k) ringNowDb[(size_t) k].store (set.notch[(size_t) k].isRing() ? -rings.meters.cutDb[k].load (std::memory_order_relaxed) : 0.0f, std::memory_order_relaxed);
+        }
+        else for (auto& v : ringNowDb) v.store (0.0f, std::memory_order_relaxed);
+
         if (set.post) runCircuit (nch, n);
 
         // the linear-phase bands
@@ -387,13 +466,27 @@ private:
                 conv[(size_t) c].process (ctx);
             }
 
-        // back to L/R, AUTO GAIN, OUTPUT
+        // back to L/R, AUTO GAIN, PEAK GUARD, OUTPUT
         double sOut = 0;
+        // the peak guard: the loudest peak so far of what came in (after INPUT) and of what would go out (before OUTPUT);
+        // the output is turned down by their ratio, one steady trim, in 20 ms, back up over a second
+        if (inPk > pkIn) { if (inPk > pkIn * 1.006f) sinceNew = 0; pkIn = inPk; }
         for (int i = 0; i < n; ++i)
         {
             const float L = m[i] + (nch == 2 ? sd[i] : 0.0f), R = m[i] - (nch == 2 ? sd[i] : 0.0f);
             sOut += 0.5 * ((double) L * L + (double) R * R);
-            const float g = autoS.getNextValue() * outS.getNextValue();
+            const float a = autoS.getNextValue();
+            {
+                const float ay = std::max (std::abs (L * a), std::abs (R * a));
+                if (ay > pkOut) { if (ay > pkOut * 1.006f) sinceNew = 0; pkOut = ay; }
+                if (ay > 1e-5f) ++heardSince;
+                ++sinceNew;
+                if ((i & 15) == 0 && sinceNew > recWait && heardSince > learnLen && pkOut > 0 && pkIn > 0)
+                    guardTarget = std::clamp (pkIn / pkOut, kGuardFloor, 1.0f);
+                const float t = set.peakGuard ? guardTarget : 1.0f;
+                if (guardA != t) { guardA += (t < guardA ? kDown : kUp) * (t - guardA); if (std::abs (guardA - t) < 1e-6f) guardA = t; }
+            }
+            const float g = a * guardA * outS.getNextValue();      // (guardA 1: exactly what 1.0 did)
             const float pw = powerS.getNextValue();
             float oL = L * g, oR = R * g;
             if (pw < 1.0f)
@@ -426,6 +519,34 @@ private:
         inSq.store (inSq.load() + (float) sStaged); outSq.store (outSq.load() + (float) o); sqCount.store (sqCount.load() + n);
     }
 
+public:
+    // PEAK GUARD: what it has learned, kept with the project so a reopened project or a bounce starts where it was
+    float guardTrimDb() const { return 20.0f * std::log10 (std::max (1e-6f, set.peakGuard ? guardTarget : 1.0f)); }
+    struct GuardMemory { float in = 0, out = 0, trim = 1; };
+    GuardMemory guardMemory() const { return { pkIn, pkOut, guardTarget }; }
+    void setGuardMemory (GuardMemory g)
+    {
+        pkIn = std::clamp (g.in, 0.0f, 100.0f); pkOut = std::clamp (g.out, 0.0f, 100.0f);
+        guardTarget = guardA = std::clamp (g.trim, kGuardFloor, 1.0f); heardSince = learnLen + 1; sinceNew = recWait + 1;
+    }
+    void guardRelearn() { pkIn = pkOut = 0; heardSince = 0; }      // (keeps the trim it has until it has heard enough again)
+    static bool sameSound (const Settings& a, const Settings& b)
+    {   // everything before OUTPUT that changes the level of the peaks
+        if (a.lowFreq != b.lowFreq || a.lowBoost != b.lowBoost || a.lowAtten != b.lowAtten || a.lmFreq != b.lmFreq || a.lmGain != b.lmGain
+            || a.hmFreq != b.hmFreq || a.hmGain != b.hmGain || a.airFreq != b.airFreq || a.airBoost != b.airBoost || a.airAtten != b.airAtten
+            || a.circuit != b.circuit || a.drive != b.drive || a.post != b.post || a.autoGain != b.autoGain || a.inDb != b.inDb || a.lowGuard != b.lowGuard) return false;
+        for (int k = 0; k < kBands; ++k) { const auto &x = a.band[(size_t) k], &y = b.band[(size_t) k]; if (x.dyn != y.dyn || x.target != y.target || x.lin != y.lin) return false; }
+        for (int k = 0; k < kNotches; ++k)
+        {
+            const auto &x = a.notch[(size_t) k], &y = b.notch[(size_t) k];
+            if (x.on != y.on || (x.on && (x.freq != y.freq || x.gain != y.gain || x.q != y.q || x.ring != y.ring))) return false;
+        }
+        return true;
+    }
+private:
+    static constexpr float kGuardFloor = 0.25f;     // -12 dB at most
+    float pkIn = 0, pkOut = 0, guardA = 1, guardTarget = 1, kDown = 0, kUp = 0;
+    int sinceNew = 0, heardSince = 0, recWait = 480, learnLen = 14400;
     double fs = 48000; int block = 512, firN = 8192;
     Settings set, firFor;
     bool coefsDirty = true, linOn = false, linPrev = false;
@@ -435,6 +556,10 @@ private:
     int dryLen = 1, dryPos = 0;
     std::array<std::array<Biquad, kBands * 2>, 2> iir;
     std::array<std::array<Biquad, kNotches>, 2> notchF;
+public:
+    std::array<std::atomic<float>, kNotches> ringNowDb {};      // how deep each ring notch cuts right now (positive dB)
+private:
+    verdict::Cutter rings; verdict::CutSet ringSpec;
     std::array<std::array<Biquad, kBands>, 2> det;
     std::array<double, kBands * 2> dynEnvFast {}, dynEnvSlow {};
     std::array<float, 2> dcp {};
@@ -443,43 +568,4 @@ private:
     juce::SmoothedValue<float> powerS;
 };
 
-// the resonance finder: on a spectrum of n points, log-spaced from 20 Hz over three decades (dB, long-term
-// average), the narrow peaks that stand above their surroundings. Top 3, a third of an octave apart at least.
-struct Resonance { double freq; float contrast, q; };
-inline std::vector<Resonance> findResonances (const std::vector<float>& db)
-{
-    const int n = (int) db.size();
-    std::vector<Resonance> out;
-    if (n < 16) return out;
-    const double ppo = n / std::log2 (1000.0);                         // points per octave
-    const int in = std::max (1, (int) std::lround (ppo / 12)), ring = std::max (in + 2, (int) std::lround (ppo / 3));
-    auto freq = [n] (double k) { return 20.0 * std::pow (1000.0, (k + 0.5) / n); };
-    std::vector<Resonance> cand;
-    for (int k = ring; k < n - ring; ++k)
-    {
-        const double f = freq (k);
-        if (f < 60.0 || f > 12000.0 || db[(size_t) k] < -80.0f) continue;
-        bool peak = true;
-        for (int j = 1; j <= 2 && peak; ++j) peak = db[(size_t) k] > db[(size_t) (k - j)] && db[(size_t) k] >= db[(size_t) (k + j)];
-        if (! peak) continue;
-        double base = 0; int m = 0;                                       // the surroundings: a ring around it, the peak itself left out
-        for (int j = in + 1; j <= ring; ++j) { base += db[(size_t) (k - j)] + db[(size_t) (k + j)]; m += 2; }
-        const float contrast = db[(size_t) k] - (float) (base / m);
-        if (contrast < 5.0f) continue;
-        int l = k, r = k;                                                  // its width at -3 dB
-        while (l > 0 && k - l < ring && db[(size_t) l] > db[(size_t) k] - 3.0f) --l;
-        while (r < n - 1 && r - k < ring && db[(size_t) r] > db[(size_t) k] - 3.0f) ++r;
-        const double w = std::max (1.0, (double) (r - l)) / ppo, p2 = std::pow (2.0, w);
-        cand.push_back ({ f, contrast, (float) std::clamp (std::sqrt (p2) / (p2 - 1.0), 2.0, 24.0) });
-    }
-    std::sort (cand.begin(), cand.end(), [] (const Resonance& a, const Resonance& b) { return a.contrast > b.contrast; });
-    for (const auto& c : cand)
-    {
-        bool apart = true;
-        for (const auto& o : out) apart = apart && std::abs (std::log2 (c.freq / o.freq)) >= 1.0 / 3.0;
-        if (apart) out.push_back (c);
-        if (out.size() == 3) break;
-    }
-    return out;
-}
 }

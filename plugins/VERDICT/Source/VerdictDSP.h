@@ -62,6 +62,7 @@ class Cutter
 public:
     // what the window shows (written by the audio thread)
     Balancer balance;      // the balance stage (its own controls and meters)
+    bool midSide = false;  // the two channels are mid and side (ALLOY): the detectors listen to the first. Set before process().
     struct Meters { std::atomic<float> cutDb[kMaxCuts], costDb[kMaxCuts], nowHz[kMaxCuts]; std::atomic<float> totalCostDb { 0 }, worstCostDb { 0 }, inPeak { 0 }, outPeak { 0 }; } meters;
     std::atomic<int> hear { 0 };              // 0 the result, 1 only what is removed, 2 + i: only the band of cut i
     std::atomic<bool> bypass { false };       // the untouched sound, turned down to the loudness of the result
@@ -114,7 +115,7 @@ public:
         }
         for (int s = 0; s < n; ++s)
         {
-            const double xl = L[s], xr = R[s], xm = 0.5 * (xl + xr); double yl = xl, yr = xr, soloL = 0, soloR = 0;
+            const double xl = L[s], xr = R[s], xm = midSide ? xl : 0.5 * (xl + xr); double yl = xl, yr = xr, soloL = 0, soloR = 0;
             // hits: a fast and a slow look at the level
             { const double a = std::abs (xm); envFast += (a > envFast ? kFast : kFastRel) * (a - envFast); envSlow += kSlow * (a - envSlow); if (envFast > 2.0 * envSlow + 1e-7) hit = (int) (0.004 * sr); else if (hit > 0) --hit; }
             const bool tick = (count++ % ctl) == 0;
