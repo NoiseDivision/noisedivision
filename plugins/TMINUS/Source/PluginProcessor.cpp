@@ -210,7 +210,7 @@ std::vector<tminus::Marker> TMinusProcessor::markers() const
     {
         const auto c = t.getChild (i);
         v.push_back ({ (double) c.getProperty ("ppq", 0.0), juce::jlimit (0, 2, (int) c.getProperty ("mode", 0)),
-                       juce::jlimit (0, 2, (int) c.getProperty ("hold", 1)), juce::jlimit (0, 2, (int) c.getProperty ("zero", 0)) });
+                       juce::jlimit (0, 2, (int) c.getProperty ("hold", 0)), juce::jlimit (0, 2, (int) c.getProperty ("zero", 0)) });
     }
     std::sort (v.begin(), v.end(), [] (const tminus::Marker& a, const tminus::Marker& b) { return a.ppq < b.ppq; });
     return v;
@@ -228,7 +228,7 @@ TMinusProcessor::SetResult TMinusProcessor::setDropAtCursor (bool snapToBar, dou
     undo.beginNewTransaction ("Set drop");
     auto t = markerTree();
     juce::ValueTree m ("MARKER");
-    m.setProperty ("ppq", q, nullptr); m.setProperty ("mode", 0, nullptr); m.setProperty ("hold", 1, nullptr); m.setProperty ("zero", 0, nullptr);
+    m.setProperty ("ppq", q, nullptr); m.setProperty ("mode", 0, nullptr); m.setProperty ("hold", 0, nullptr); m.setProperty ("zero", 0, nullptr);
     int at = 0; while (at < t.getNumChildren() && (double) t.getChild (at).getProperty ("ppq", 0.0) < q) ++at;   // kept in song order
     t.addChild (m, at, &undo);
     setOpenMarker (at);

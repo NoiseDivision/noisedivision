@@ -23,7 +23,7 @@ inline const char* zeroName (int z) { return z == Wash ? "WASH" : z == Carry ? "
 constexpr int kMaxMarkers = 8;
 constexpr double kZeroSeconds = 3.2;     // how long the zero animation plays after a marker is passed
 
-struct Marker { double ppq = 0; int mode = Build, hold = HoldEighth, zero = Cut; };
+struct Marker { double ppq = 0; int mode = Build, hold = HoldOff, zero = Cut; };
 
 // the host's song position (from the play head)
 struct Position

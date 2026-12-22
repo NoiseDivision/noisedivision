@@ -100,12 +100,12 @@ int main()
         }
         {   // HOLD, CUT and WASH at a marker
             TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 256);
-            h.ppq = barPpq (3); block (p); p.setDropAtCursor (true);       // the marker at bar 3 (ppq 8): BUILD, HOLD 1/8, CUT
+            h.ppq = barPpq (3); block (p); p.setDropAtCursor (true); const bool holdOff = p.markers().size() == 1 && p.markers()[0].hold == tminus::HoldOff; p.setMarkerField (0, "hold", tminus::HoldEighth);   // the marker at bar 3 (ppq 8): BUILD, HOLD 1/8 (new markers start with it off), CUT
             auto x = sine (1000, (int) sr * 6, 0.3f);
             auto y = run (p, h, x, 0, [] (int) { return 1.0; });            // the play starts at bar 1; the marker comes at 8 quarter notes
             const size_t mk = (size_t) (8.0 / qps), holdStart = (size_t) ((8.0 - 0.5) / qps);
             float inHold = 0; for (size_t i = holdStart + 600; i < mk - 50; ++i) inHold = std::max (inHold, std::abs (y[i]));
-            check (inHold < 1e-3f, "HOLD 1/8: silence in the last eighth of the bar before the drop (" + juce::String (juce::Decibels::gainToDecibels (inHold + 1e-9f), 1) + " dB)");
+            check (holdOff && inHold < 1e-3f, "a new marker has HOLD off; HOLD 1/8 set: silence in the last eighth of the bar before the drop (" + juce::String (juce::Decibels::gainToDecibels (inHold + 1e-9f), 1) + " dB)");
             const double after = bandDb (y, 1000, mk + 4800, mk + 24000), dry = bandDb (x, 1000, mk + 4800, mk + 24000);
             check (std::abs (after - dry) < 1.0, "AT ZERO CUT: from the drop the track is itself again, though THRUST is still up (" + juce::String (after - dry, 2) + " dB)");
         }
