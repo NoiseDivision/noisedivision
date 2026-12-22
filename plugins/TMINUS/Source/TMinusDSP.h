@@ -96,6 +96,9 @@ public:
         if (! timed) cutLatch = washLatch = false;
         lastPpq = timed ? tp.ppq + n * qps : -1;
         if (x1 < 0.05) cutLatch = washLatch = false;                      // the automation has come down: back to normal
+        if (x0 <= 0 && x1 <= 0 && ! atRest)                                // THRUST rests at 0: nothing rings on, and the guard starts afresh
+        { clearTails(); layerG = 1; wetG = 1; guardG = 1; pkOut = pkIn; atRest = true; }
+        if (x1 > 0) atRest = false;
         int holdIdx = -1; double holdLen = 0;
         if (timed) for (int i = 0; i < nMarkers; ++i) if (marks[(size_t) i].ppq > tp.ppq - 1e-9 && marks[(size_t) i].hold != HoldOff) { holdIdx = i; break; }
         if (holdIdx >= 0) { const double bar = std::max (0.25, tp.num * 4.0 / std::max (1, tp.den)); holdLen = bar * (marks[(size_t) holdIdx].hold == HoldEighth ? 0.125 : 0.25); }
@@ -245,7 +248,8 @@ public:
             l *= guardG; r *= guardG;
             powerG += kSmooth * ((set.power ? 1.0 : 0.0) - powerG);
             // CUT: from the marker's sample on, the output is the input, exactly (nothing T-MINUS made carries into the drop)
-            double k = powerG;
+            // THRUST at 0: 100 % dry (the last half percent of THRUST fades the effects out, so nothing clicks)
+            double k = powerG * std::clamp ((x0 + a * (x1 - x0)) / 0.005, 0.0, 1.0);
             if (cutLatch) k = 0;
             else if (cutPpq >= 0) k *= std::clamp ((cutPpq - ppq) / qps / cutFade, 0.0, 1.0);
             const double oL = (inL + k * (l - inL)) * holdG, oR = (inR + k * (r - inR)) * holdG;      // HOLD silences whichever it is
@@ -260,7 +264,7 @@ private:
     std::array<std::vector<float>, 8> fdn; int fdnLen[8] = {}, fdnPos[8] = {}; double damp[8] = {};
     Svf hp1[2], hp2[2], lp1[2], lp2[2], sideLo, sendHp[2], noiseBp, noiseHp;
     double xS = 0, dryG = 1, layerG = 1, holdG = 1, wetG = 1, env = 0, pkIn = 0, pkOut = 0, guardG = 1, powerG = 1, shepPhase = 0, shepOsc[8] = {}, lastPpq = -1;
-    int guardFast = 0; bool cutLatch = false, washLatch = false; uint32_t seed = 0x9E3779B9u;
+    int guardFast = 0; bool cutLatch = false, washLatch = false, atRest = false; uint32_t seed = 0x9E3779B9u;
     std::array<Marker, kMaxMarkers> marks {}; int nMarkers = 0;
 };
 }

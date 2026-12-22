@@ -123,6 +123,15 @@ int main()
             const double db0 = 10 * std::log10 (e0 / 21600 + 1e-20), db1 = 10 * std::log10 (e1 / 21600 + 1e-20);
             check (db0 < -60 && db1 > -45, "AT ZERO WASH: the dry sound stops at the drop (with no space: " + juce::String (db0, 1) + " dBFS) and the space rings on (" + juce::String (db1, 1) + " dBFS)");
         }
+        {   // THRUST back at 0 after a full build: 100 % dry at once, no tails
+            TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 256);
+            for (auto id : { "filter", "space", "width", "grit", "rise" }) p.setParam (id, 100);
+            juce::Random rnd (11); std::vector<float> x ((size_t) sr * 4); for (auto& v : x) v = 0.4f * (rnd.nextFloat() * 2 - 1);
+            const size_t off = (size_t) sr * 2;
+            auto y = run (p, h, x, 0, [&] (int i) { return (size_t) i < off ? 1.0 : 0.0; });
+            double worst = 0; for (size_t k = off + 256; k < x.size(); ++k) worst = std::max (worst, (double) std::abs (y[k] - x[k]));
+            check (worst == 0.0, "THRUST down to 0 after a full build: 100 % dry from the next block, no tails (largest difference " + juce::String (worst, 9) + ")");
+        }
         {   // CUT, strictly: every stage at full, odd block sizes, the marker mid-block: from the drop's first sample the output is the input
             bool exact = true; double worst = 0;
             for (int trial = 0; trial < 4; ++trial)
