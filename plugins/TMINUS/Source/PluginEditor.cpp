@@ -744,7 +744,7 @@ void TMinusUI::resized()
     preview.setBounds (kScene.getRight() - 22 - 140, kScene.getBottom() - 54, 140, 36);
     lanes.setBounds (kLanes);
     // the header
-    prevB.setBounds (514, 30, 40, 40); nextB.setBounds (892, 30, 40, 40); abB.setBounds (946, 30, 44, 40); undoB.setBounds (1004, 30, 68, 40); helpB.setBounds (1086, 30, 40, 40); powerB.setBounds (1130, 28, 44, 44);
+    prevB.setBounds (514, 30, 40, 40); nextB.setBounds (892, 30, 40, 40); abB.setBounds (946, 30, 44, 40); undoB.setBounds (1004, 30, 68, 40); helpB.setBounds (1086, 30, 40, 40); powerB.setBounds (1134, 24, 40, 40);
     // the right column
     bigRed.setBounds (kRightX - 6, 82, 132, 132);
     list.setBounds (kRightX, 240, kRightW, 264);
@@ -790,6 +790,8 @@ void TMinusUI::paint (juce::Graphics& g)
         g.setGradientFill (juce::ColourGradient (on ? juce::Colour (0xffd9ffe6) : juce::Colour (0xff4a525c), c.getX() + c.getWidth() * 0.4f, c.getY() + c.getHeight() * 0.35f,
                                                  on ? juce::Colour (0xff127a3c) : juce::Colour (0xff1a1f25), c.getRight(), c.getBottom(), true));
         g.fillEllipse (c); g.setColour (kLine); g.drawEllipse (c, 3);
+        g.setFont (fonts.semi (11.0f).withExtraKerningFactor (0.2f)); g.setColour (on ? kSoft : kDim);
+        g.drawText ("POWER", powerB.getX() - 12, powerB.getBottom() + 2, powerB.getWidth() + 24, 13, juce::Justification::centred);
     }
     // the right column's words
     const auto pos = proc.position();
