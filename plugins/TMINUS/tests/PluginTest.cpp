@@ -1,0 +1,159 @@
+// PluginTest: T-MINUS (the window's first version) as a host sees it. One line per check; exit code 0 only if all hold.
+#include "Feed.h"
+#include <functional>
+static int fails = 0;
+static void check (bool ok, const juce::String& what) { std::printf ("%s  %s\n", ok ? "ok  " : "FAIL", what.toRawUTF8()); if (! ok) ++fails; std::fflush (stdout); }
+int main()
+{
+    juce::ScopedJuceInitialiser_GUI init;
+    {   // the sound passes through untouched
+        TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (48000, 512);
+        juce::AudioBuffer<float> b (2, 512); juce::Random r (3); for (int c = 0; c < 2; ++c) for (int i = 0; i < 512; ++i) b.setSample (c, i, r.nextFloat() - 0.5f);
+        juce::AudioBuffer<float> x (b); juce::MidiBuffer m; p.processBlock (b, m); float worst = 0;
+        for (int c = 0; c < 2; ++c) for (int i = 0; i < 512; ++i) worst = std::max (worst, std::abs (b.getSample (c, i) - x.getSample (c, i)));
+        check (worst < 1e-5f && p.getLatencySamples() == 0, "THRUST at 0: the sound passes through (within " + juce::String (worst, 8) + "), with no latency");
+        p.playClick(); juce::AudioBuffer<float> z (2, 9600); z.clear(); for (int i = 0; i < 9600; i += 512) { juce::AudioBuffer<float> s (2, juce::jmin (512, 9600 - i)); s.clear(); p.processBlock (s, m); z.copyFrom (0, i, s, 0, 0, s.getNumSamples()); }
+        const float pk = z.getMagnitude (0, 0, 9600);
+        check (pk > 0.02f && pk < 0.2f && z.getMagnitude (0, 6000, 3600) < 1e-6f, "SET DROP's click: one short sound, about -20 dBFS at its peak (" + juce::String (juce::Decibels::gainToDecibels (pk), 1) + " dB), then silence");
+        p.setPref ("clickSound", false); p.playClick(); juce::AudioBuffer<float> s (2, 512); s.clear(); p.processBlock (s, m);
+        check (s.getMagnitude (0, 512) == 0.0f, "with the click switched off in the help menu, nothing is added");
+    }
+    {   // markers
+        TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (48000, 512);
+        h.give = false; block (p);
+        check (p.setDropAtCursor (true) == TMinusProcessor::SetResult::NoPosition, "no song position from the host: SET DROP says so and sets nothing");
+        h.give = true;
+        h.ppq = barPpq (33) + 1.7; block (p); double at = 0;
+        check (p.setDropAtCursor (true, &at) == TMinusProcessor::SetResult::Added && std::abs (at - barPpq (33)) < 1e-9, "SET DROP snaps to the nearest bar (bar 33 from bar 33.4)");
+        h.ppq = barPpq (33) + 2.3; block (p);
+        check (p.setDropAtCursor (true) == TMinusProcessor::SetResult::Added && std::abs (p.markers()[1].ppq - barPpq (34)) < 1e-9, "past the middle of the bar it snaps to the next one");
+        check (p.setDropAtCursor (false, &at) == TMinusProcessor::SetResult::Added && std::abs (at - (barPpq (33) + 2.3)) < 1e-9, "Alt: exactly at the cursor");
+        check (p.setDropAtCursor (false) == TMinusProcessor::SetResult::Taken, "the same place twice: refused");
+        for (int bar : { 50, 60, 70, 80, 90 }) { h.ppq = barPpq (bar); block (p); p.setDropAtCursor (true); }
+        h.ppq = barPpq (95); block (p);
+        check ((int) p.markers().size() == 8 && p.setDropAtCursor (false) == TMinusProcessor::SetResult::Full, "8 markers at most");
+        auto ms = p.markers(); bool sorted = true; for (size_t i = 1; i < ms.size(); ++i) sorted = sorted && ms[i - 1].ppq < ms[i].ppq;
+        check (sorted, "kept in song order");
+        p.setMarkerField (0, "mode", tminus::Fall); p.setMarkerField (0, "zero", tminus::Wash);
+        check (p.markers()[0].mode == tminus::Fall && p.markers()[0].zero == tminus::Wash, "each marker keeps its own mode and AT ZERO");
+        p.undo.undo(); check (p.markers()[0].zero == tminus::Cut, "UNDO takes a change back");
+        p.removeMarker (7); check ((int) p.markers().size() == 7, "a marker can be removed");
+        juce::MemoryBlock mb; p.getStateInformation (mb);
+        TMinusProcessor q; q.setStateInformation (mb.getData(), (int) mb.getSize());
+        auto a = p.markers(), b = q.markers(); bool same = a.size() == b.size(); for (size_t i = 0; same && i < a.size(); ++i) same = a[i].ppq == b[i].ppq && a[i].mode == b[i].mode && a[i].zero == b[i].zero && a[i].hold == b[i].hold;
+        check (same, "markers come back with the project");
+        // damaged state data
+        auto xml = q.apvts.copyState().createXml(); auto* mk = xml->getChildByName ("MARKERS");
+        for (int i = 0; i < 20; ++i) { auto* e = mk->createNewChildElement ("MARKER"); e->setAttribute ("ppq", i % 3 == 0 ? "nan" : juce::String (-5 + i)); }
+        juce::MemoryBlock bad; juce::AudioProcessor::copyXmlToBinary (*xml, bad);
+        TMinusProcessor r; r.setStateInformation (bad.getData(), (int) bad.getSize()); auto rm = r.markers(); bool fine = (int) rm.size() <= 8;
+        for (auto& m : rm) fine = fine && std::isfinite (m.ppq) && m.ppq >= 0;
+        check (fine, "damaged marker data: at most 8, none negative or not a number");
+    }
+    {   // the count and the scene
+        tminus::Position pos; pos.has = true; pos.bpm = 120; pos.num = 4; pos.den = 4;
+        check (tminus::countText (8 * 4.0, pos) == "T\xe2\x80\x93" "08.0" && tminus::countText (4 * 2 + 1.5, pos) == "T\xe2\x80\x93" "02.2" && tminus::countText (0, pos) == "00.0", "T-: bars and beats to the drop (08.0, 02.2, 00.0)");
+        std::vector<tminus::Marker> ms { { 128, tminus::Build }, { 256, tminus::Exit } };
+        pos.ppq = 100; check (tminus::nextMarker (ms, pos.ppq) == 0, "the count runs to the next marker");
+        pos.ppq = 129; double z = 0; check (tminus::justPassed (ms, pos, z) == 0 && std::abs (z - 0.5) < 1e-9, "just past a marker: its zero animation plays (0.5 s in)");
+        pos.ppq = 140; check (tminus::justPassed (ms, pos, z) == -1, "and stops after a few seconds");
+        bool ok = true;
+        for (int mode = 0; mode < 3; ++mode) for (double p : { 0.0, 0.3, 0.6, 1.0 }) for (double zz : { -1.0, 0.0, 1.0, 3.0 })
+        { const auto s = tminus::scene (mode, p, zz); ok = ok && std::isfinite (s.rocketY) && std::isfinite (s.flameH) && s.scale >= 0 && ! s.status.empty(); }
+        check (ok, "the scene is defined for every mode, THRUST and time");
+    }
+    {   // the engine
+        const double sr = 48000, qps = 128.0 / 60.0 / sr;
+        auto sine = [&] (double hz, int n, float a) { std::vector<float> v ((size_t) n); for (int i = 0; i < n; ++i) v[(size_t) i] = a * (float) std::sin (6.283185307 * hz * i / sr); return v; };
+        auto bandDb = [&] (const std::vector<float>& x, double hz, size_t from, size_t to)
+        { double re = 0, im = 0; for (size_t i = from; i < to; ++i) { re += x[i] * std::cos (6.283185307 * hz * i / sr); im += x[i] * std::sin (6.283185307 * hz * i / sr); } return 20 * std::log10 (2 * std::sqrt (re * re + im * im) / (to - from) + 1e-12); };
+        // play x through T-MINUS with the transport running from ppq0; thrust is a function of the sample
+        auto run = [&] (TMinusProcessor& p, FakeHead& h, const std::vector<float>& x, double ppq0, std::function<double (int)> th)
+        {
+            std::vector<float> out (x.size()); juce::MidiBuffer m; h.playing = true;
+            for (size_t i = 0; i < x.size(); i += 256)
+            {
+                const int n = (int) std::min<size_t> (256, x.size() - i); juce::AudioBuffer<float> b (2, n);
+                for (int c = 0; c < 2; ++c) for (int k = 0; k < n; ++k) b.setSample (c, k, x[i + (size_t) k]);
+                h.ppq = ppq0 + (double) i * qps; p.setParam ("thrust", (float) (100 * th ((int) i)));
+                p.processBlock (b, m); for (int k = 0; k < n; ++k) out[i + (size_t) k] = b.getSample (0, k);
+            }
+            return out;
+        };
+        {
+            TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 256);
+            auto x = sine (60, (int) sr * 3, 0.3f); for (auto& v : x) v = 0.0f; auto lo = sine (60, (int) sr * 3, 0.3f), hi = sine (2000, (int) sr * 3, 0.1f);
+            for (size_t i = 0; i < x.size(); ++i) x[i] = lo[i] + hi[i];
+            auto y = run (p, h, x, 0, [] (int) { return 1.0; });
+            const double drop60 = bandDb (x, 60, 96000, 144000) - bandDb (y, 60, 96000, 144000);
+            check (drop60 > 20, "THRUST at the top (BUILD): the high-pass takes the lows away (60 Hz down " + juce::String (drop60, 1) + " dB)");
+            float pin = 0, pout = 0; for (size_t i = 48000; i < x.size(); ++i) { pin = std::max (pin, std::abs (x[i])); pout = std::max (pout, std::abs (y[i])); }
+            check (pout <= pin * 1.12f, "PEAK GUARD: the build's peaks stay near the track's own (" + juce::String (juce::Decibels::gainToDecibels (pout / pin), 2) + " dB)");
+            bool finite = true; for (auto v : y) finite = finite && std::isfinite (v); check (finite, "always finite");
+        }
+        {   // the rise layer: sound where the track has none
+            TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 256);
+            auto x = sine (110, (int) sr * 3, 0.3f); auto y = run (p, h, x, 0, [] (int) { return 1.0; });
+            double all = 0; for (size_t i = 96000; i < y.size(); ++i) all += (double) y[i] * y[i];
+            const double rms = 10 * std::log10 (all / (y.size() - 96000) + 1e-20), at110 = bandDb (y, 110, 96000, 144000);
+            check (at110 < -60 && rms > -40, "RISE: with the 110 Hz track filtered away, the rising layer is still there (" + juce::String (rms, 1) + " dBFS RMS; 110 Hz at " + juce::String (at110, 1) + " dB)");
+        }
+        {   // HOLD, CUT and WASH at a marker
+            TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 256);
+            h.ppq = barPpq (3); block (p); p.setDropAtCursor (true);       // the marker at bar 3 (ppq 8): BUILD, HOLD 1/8, CUT
+            auto x = sine (1000, (int) sr * 6, 0.3f);
+            auto y = run (p, h, x, 0, [] (int) { return 1.0; });            // the play starts at bar 1; the marker comes at 8 quarter notes
+            const size_t mk = (size_t) (8.0 / qps), holdStart = (size_t) ((8.0 - 0.5) / qps);
+            float inHold = 0; for (size_t i = holdStart + 600; i < mk - 50; ++i) inHold = std::max (inHold, std::abs (y[i]));
+            check (inHold < 1e-3f, "HOLD 1/8: silence in the last eighth of the bar before the drop (" + juce::String (juce::Decibels::gainToDecibels (inHold + 1e-9f), 1) + " dB)");
+            const double after = bandDb (y, 1000, mk + 4800, mk + 24000), dry = bandDb (x, 1000, mk + 4800, mk + 24000);
+            check (std::abs (after - dry) < 1.0, "AT ZERO CUT: from the drop the track is itself again, though THRUST is still up (" + juce::String (after - dry, 2) + " dB)");
+        }
+        {
+            TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 256);
+            h.ppq = barPpq (3); block (p); p.setDropAtCursor (true); p.setMarkerField (0, "zero", tminus::Wash); p.setMarkerField (0, "hold", tminus::HoldOff);
+            auto x = sine (1000, (int) sr * 6, 0.3f); const size_t mk = (size_t) (8.0 / qps);
+            p.setParam ("space", 0); p.setParam ("rise", 0);
+            auto y0 = run (p, h, x, 0, [] (int) { return 1.0; });
+            double e0 = 0; for (size_t i = mk + 2400; i < mk + 24000; ++i) e0 += (double) y0[i] * y0[i];
+            TMinusProcessor q; FakeHead hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 256); hq.ppq = barPpq (3); block (q); q.setDropAtCursor (true); q.setMarkerField (0, "zero", tminus::Wash); q.setMarkerField (0, "hold", tminus::HoldOff);
+            q.setParam ("space", 100);
+            auto y1 = run (q, hq, x, 0, [] (int) { return 1.0; });
+            double e1 = 0; for (size_t i = mk + 2400; i < mk + 24000; ++i) e1 += (double) y1[i] * y1[i];
+            const double db0 = 10 * std::log10 (e0 / 21600 + 1e-20), db1 = 10 * std::log10 (e1 / 21600 + 1e-20);
+            check (db0 < -60 && db1 > -45, "AT ZERO WASH: the dry sound stops at the drop (with no space: " + juce::String (db0, 1) + " dBFS) and the space rings on (" + juce::String (db1, 1) + " dBFS)");
+        }
+        {   // fuzz: blocks, rates, everything up, markers, no transport
+            bool fine = true;
+            for (double rate : { 44100.0, 96000.0 }) for (int bs : { 1, 33, 2048 })
+            {
+                TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (rate, bs);
+                for (int bar : { 2, 3, 5 }) { h.ppq = barPpq (bar); block (p); p.setDropAtCursor (true); }
+                p.setMarkerField (1, "mode", tminus::Exit); p.setMarkerField (2, "mode", tminus::Fall); p.setMarkerField (2, "zero", tminus::Wash);
+                for (auto id : { "filter", "space", "width", "grit", "rise" }) p.setParam (id, 100); p.setParam ("pitch", 12);
+                juce::Random rr (bs); juce::MidiBuffer m; h.playing = true; h.ppq = 0;
+                for (int k = 0; k < (int) (rate * 6 / bs); ++k)
+                {
+                    juce::AudioBuffer<float> b (2, bs); for (int c = 0; c < 2; ++c) for (int i = 0; i < bs; ++i) b.setSample (c, i, (rr.nextFloat() - 0.5f) * 0.8f);
+                    p.setParam ("thrust", (float) (k % 400) / 4.0f); if (k % 700 == 0) h.give = ! h.give;
+                    p.processBlock (b, m); h.ppq += bs * 128.0 / 60.0 / rate;
+                    for (int i = 0; i < bs; ++i) fine = fine && std::isfinite (b.getSample (0, i)) && std::abs (b.getSample (0, i)) < 4.0f;
+                }
+            }
+            check (fine, "random blocks, rates, THRUST, markers and a host that drops its position: always finite and bounded");
+        }
+        {   // missions and A / B
+            TMinusProcessor p; p.applyPreset (9); const bool set = std::abs (p.param ("pitch") - tminus::kPresets[9].pitch) < 0.05f;
+            p.switchAB(); p.applyPreset (1); p.switchAB();
+            check (set && std::abs (p.param ("pitch") - tminus::kPresets[9].pitch) < 0.05f && p.presetIndex() == 9, "missions set the stages; A / B keeps two sets");
+            int sections = 0; for (auto* sct : tminus::kSections) { int n = 0; for (auto& pr : tminus::kPresets) n += juce::String (pr.section) == sct; sections += n >= 4; }
+            check (sections == 4, "four sections of missions, by size, four or more each");
+        }
+    }
+    {   // the window opens, ticks and closes, with and without a host position
+        TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (48000, 512); h.ppq = barPpq (9); block (p); p.setDropAtCursor (true);
+        { std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); pump (300); h.give = false; block (p); pump (200); check (ed != nullptr, "the window opens and runs with and without a song position"); }
+    }
+    std::printf (fails == 0 ? "ALL OK\n" : "%d FAILED\n", fails);
+    return fails == 0 ? 0 : 1;
+}

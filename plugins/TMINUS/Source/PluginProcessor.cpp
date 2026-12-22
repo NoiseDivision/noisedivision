@@ -1,0 +1,293 @@
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+
+TMinusProcessor::TMinusProcessor()
+    : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true)
+                                       .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+      apvts (*this, &undo, "TMINUS", layout())
+{
+    markerTree();
+    apvts.state.addListener (this);
+    pushMarkers();
+}
+
+TMinusProcessor::~TMinusProcessor() { apvts.state.removeListener (this); }
+
+juce::AudioProcessorValueTreeState::ParameterLayout TMinusProcessor::layout()
+{
+    using Float = juce::AudioParameterFloat; using Bool = juce::AudioParameterBool;
+    juce::AudioProcessorValueTreeState::ParameterLayout l;
+    l.add (std::make_unique<Float> (juce::ParameterID { "thrust", 1 }, "Thrust", juce::NormalisableRange<float> (0.0f, 100.0f, 0.01f), 0.0f,
+                                    juce::AudioParameterFloatAttributes().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return juce::String (v, 1) + " %"; })));
+    l.add (std::make_unique<Bool> (juce::ParameterID { "peakGuard", 1 }, "Peak guard", true));
+    l.add (std::make_unique<Bool> (juce::ParameterID { "lowGuard", 1 }, "Low guard", true));
+    l.add (std::make_unique<Bool> (juce::ParameterID { "power", 1 }, "Power", true));
+    // the stages' depths (INIT's values)
+    auto pct = juce::AudioParameterFloatAttributes().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v)) + " %"; });
+    const auto& init = tminus::kPresets[0];
+    l.add (std::make_unique<Float> (juce::ParameterID { "filter", 1 }, "Filter depth", juce::NormalisableRange<float> (0, 100, 0.1f), init.filter, pct));
+    l.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "roll", 1 }, "Roll up to", juce::StringArray { "Off", "1/4", "1/8", "1/16", "1/32" }, init.roll));
+    l.add (std::make_unique<Float> (juce::ParameterID { "pitch", 1 }, "Pitch at the top", juce::NormalisableRange<float> (0, 12, 0.1f), init.pitch,
+                                    juce::AudioParameterFloatAttributes().withLabel ("st").withStringFromValueFunction ([] (float v, int) { return juce::String (v, 1) + " st"; })));
+    l.add (std::make_unique<Float> (juce::ParameterID { "space", 1 }, "Space depth", juce::NormalisableRange<float> (0, 100, 0.1f), init.space, pct));
+    l.add (std::make_unique<Float> (juce::ParameterID { "width", 1 }, "Width depth", juce::NormalisableRange<float> (0, 100, 0.1f), init.width, pct));
+    l.add (std::make_unique<Float> (juce::ParameterID { "grit", 1 }, "Grit depth", juce::NormalisableRange<float> (0, 100, 0.1f), init.grit, pct));
+    l.add (std::make_unique<Float> (juce::ParameterID { "rise", 1 }, "Rise layer", juce::NormalisableRange<float> (0, 100, 0.1f), init.rise, pct));
+    l.add (std::make_unique<Float> (juce::ParameterID { "airTone", 1 }, "Air / tone", juce::NormalisableRange<float> (0, 100, 0.1f), init.airTone, pct));
+    l.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "key", 1 }, "Rise key",
+                                                         juce::StringArray { "C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B" }, 3));
+    return l;
+}
+
+bool TMinusProcessor::isBusesLayoutSupported (const BusesLayout& l) const
+{
+    const auto out = l.getMainOutputChannelSet();
+    if (out != juce::AudioChannelSet::mono() && out != juce::AudioChannelSet::stereo()) return false;
+    return out == l.getMainInputChannelSet();
+}
+
+void TMinusProcessor::prepareToPlay (double sr, int)
+{
+    rate = sr > 0 ? sr : 48000.0;
+    bypass.prepare (rate, juce::jmax (1, getMainBusNumInputChannels()), 0.25);
+    clickPos = -1;
+    engine.prepare (rate, 512);
+    engine.setSettings (settings());
+    markNew.store (true);
+}
+
+void TMinusProcessor::readPosition()
+{
+    auto* ph = getPlayHead();
+    if (ph == nullptr) { hasPos.store (false); return; }
+    const auto pos = ph->getPosition();
+    if (! pos.hasValue()) { hasPos.store (false); return; }
+    const auto ppq = pos->getPpqPosition();
+    if (! ppq.hasValue()) { hasPos.store (false); return; }
+    ppqNow.store (*ppq);
+    if (auto bpm = pos->getBpm(); bpm.hasValue() && *bpm > 1.0) bpmNow.store (*bpm);
+    const auto sig = pos->getTimeSignature().orFallback (juce::AudioPlayHead::TimeSignature {});
+    sigNum.store (juce::jlimit (1, 32, sig.numerator)); sigDen.store (juce::jlimit (1, 32, sig.denominator));
+    if (auto b = pos->getPpqPositionOfLastBarStart(); b.hasValue()) barStart.store (*b);
+    playing.store (pos->getIsPlaying());
+    hasPos.store (true);
+}
+
+tminus::Position TMinusProcessor::position() const
+{
+    tminus::Position p;
+    p.has = hasPos.load(); p.playing = playing.load(); p.ppq = ppqNow.load(); p.bpm = bpmNow.load(); p.barStartPpq = barStart.load();
+    p.num = sigNum.load(); p.den = sigDen.load();
+    return p;
+}
+
+void TMinusProcessor::renderClick (juce::AudioBuffer<float>& buffer, int channels)
+{
+    if (clickWanted.exchange (false)) clickPos = 0;
+    if (clickPos < 0) return;
+    const int len = (int) (0.1 * rate), snap = (int) (0.012 * rate), n = buffer.getNumSamples();
+    const double k = juce::MathConstants<double>::twoPi / rate;
+    for (int i = 0; i < n && clickPos < len; ++i, ++clickPos)
+    {
+        const double t = clickPos / rate;
+        double v = 0.45 * std::exp (-t / 0.025) * std::sin (k * rate * (55.0 * t + (150.0 - 55.0) * 0.02 * (1.0 - std::exp (-t / 0.02))));      // a thump falling from 150 to 55 Hz
+        if (clickPos < snap) { const double e = 1.0 - (double) clickPos / snap; v += 0.35 * e * e * e * (clickRand.nextFloat() * 2.0 - 1.0); }  // the snap
+        const float s = (float) (0.1 * v);       // about -20 dBFS at its peak
+        for (int c = 0; c < channels; ++c) buffer.addSample (c, i, s);
+    }
+    if (clickPos >= len) clickPos = -1;
+}
+
+void TMinusProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    ::nd::cleanInput (buffer);
+    readPosition();
+    bypass.bypass (buffer, getMainBusNumInputChannels(), getTotalNumOutputChannels(), 0);
+}
+
+void TMinusProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    juce::ScopedNoDenormals noDenormals;
+    ::nd::cleanInput (buffer);
+    bypass.push (buffer, getMainBusNumInputChannels());
+    readPosition();
+    const int ins = getMainBusNumInputChannels(), outs = getTotalNumOutputChannels();
+    for (int c = ins; c < outs; ++c) buffer.clear (c, 0, buffer.getNumSamples());
+    // the markers, when they have changed (never waits for the window)
+    if (markNew.load())
+    {
+        const juce::SpinLock::ScopedTryLockType l (markLock);
+        if (l.isLocked()) { markAudio = markShared; markAudioN = markSharedN; markNew.store (false); engine.setMarkers (markAudio.data(), markAudioN); }
+    }
+    tminus::Transport tp; const auto pos = position();
+    tp.has = pos.has; tp.playing = pos.playing; tp.ppq = pos.ppq; tp.bpm = pos.bpm; tp.num = pos.num; tp.den = pos.den;
+    // the mode: the marker just passed (for its zero), else the next one, else the last
+    int mode = tminus::Build;
+    {
+        int nxt = -1, passed = -1;
+        for (int i = 0; i < markAudioN; ++i) { if (markAudio[(size_t) i].ppq > pos.ppq + 1e-6) { nxt = i; break; } passed = i; }
+        if (passed >= 0 && pos.has && (pos.ppq - markAudio[(size_t) passed].ppq) * pos.secondsPerQuarter() < tminus::kZeroSeconds) mode = markAudio[(size_t) passed].mode;
+        else if (nxt >= 0) mode = markAudio[(size_t) nxt].mode;
+        else if (markAudioN > 0) mode = markAudio[(size_t) (markAudioN - 1)].mode;
+    }
+    modeNow.store (mode);
+    engine.setSettings (settings());
+    const int ch = juce::jmin (ins, buffer.getNumChannels());
+    if (ch > 0) engine.process (buffer.getWritePointer (0), ch > 1 ? buffer.getWritePointer (1) : nullptr, buffer.getNumSamples(), param ("thrust") / 100.0, mode, tp);
+    guardNow.store (engine.guardDb());
+    renderClick (buffer, juce::jmin (outs, buffer.getNumChannels()));
+}
+
+tminus::Settings TMinusProcessor::settings() const
+{
+    tminus::Settings s;
+    s.filter = param ("filter") / 100.0f; s.rollMax = juce::roundToInt (param ("roll")); s.pitch = param ("pitch") / 12.0f;
+    s.space = param ("space") / 100.0f; s.width = param ("width") / 100.0f; s.grit = param ("grit") / 100.0f;
+    s.rise = param ("rise") / 100.0f; s.airTone = param ("airTone") / 100.0f; s.key = juce::roundToInt (param ("key"));
+    s.peakGuard = param ("peakGuard") > 0.5f; s.lowGuard = param ("lowGuard") > 0.5f; s.power = param ("power") > 0.5f;
+    return s;
+}
+
+void TMinusProcessor::pushMarkers()
+{
+    const auto ms = markers();
+    const juce::SpinLock::ScopedLockType l (markLock);
+    markSharedN = (int) ms.size(); for (int i = 0; i < markSharedN; ++i) markShared[(size_t) i] = ms[(size_t) i];
+    markNew.store (true);
+}
+
+void TMinusProcessor::setParam (const juce::String& id, float v)
+{
+    if (auto* p = apvts.getParameter (id)) { p->beginChangeGesture(); p->setValueNotifyingHost (p->convertTo0to1 (v)); p->endChangeGesture(); }
+}
+
+void TMinusProcessor::applyPreset (int index)
+{
+    index = juce::jlimit (0, tminus::kNumPresets - 1, index);
+    const auto& p = tminus::kPresets[index];
+    undo.beginNewTransaction ("Mission");
+    setParam ("filter", p.filter); setParam ("roll", (float) p.roll); setParam ("pitch", p.pitch); setParam ("space", p.space);
+    setParam ("width", p.width); setParam ("grit", p.grit); setParam ("rise", p.rise); setParam ("airTone", p.airTone);
+    apvts.state.setProperty ("preset", index, nullptr);
+}
+
+// A / B: the sound settings (not the markers, not THRUST)
+juce::ValueTree TMinusProcessor::snapshot() const
+{
+    juce::ValueTree t ("SLOT");
+    for (auto id : { "filter", "roll", "pitch", "space", "width", "grit", "rise", "airTone", "key", "peakGuard", "lowGuard" })
+        t.setProperty (id, param (id), nullptr);
+    t.setProperty ("preset", presetIndex(), nullptr);
+    return t;
+}
+
+void TMinusProcessor::restore (const juce::ValueTree& t)
+{
+    for (int i = 0; i < t.getNumProperties(); ++i)
+    {
+        const auto id = t.getPropertyName (i).toString();
+        if (id == "preset") apvts.state.setProperty ("preset", t.getProperty ("preset"), nullptr);
+        else if (apvts.getParameter (id) != nullptr) setParam (id, (float) t.getProperty (id));
+    }
+}
+
+void TMinusProcessor::switchAB()
+{
+    auto other = apvts.state.getChildWithName ("SLOT").createCopy();
+    auto now = snapshot();
+    apvts.state.removeChild (apvts.state.getChildWithName ("SLOT"), nullptr);
+    apvts.state.appendChild (now, nullptr);
+    if (other.isValid()) restore (other);
+    apvts.state.setProperty ("abB", ! isB(), nullptr);
+}
+
+// ---- markers
+std::vector<tminus::Marker> TMinusProcessor::markers() const
+{
+    std::vector<tminus::Marker> v;
+    const auto t = apvts.state.getChildWithName ("MARKERS");
+    for (int i = 0; i < t.getNumChildren() && (int) v.size() < tminus::kMaxMarkers; ++i)
+    {
+        const auto c = t.getChild (i);
+        v.push_back ({ (double) c.getProperty ("ppq", 0.0), juce::jlimit (0, 2, (int) c.getProperty ("mode", 0)),
+                       juce::jlimit (0, 2, (int) c.getProperty ("hold", 1)), juce::jlimit (0, 2, (int) c.getProperty ("zero", 0)) });
+    }
+    std::sort (v.begin(), v.end(), [] (const tminus::Marker& a, const tminus::Marker& b) { return a.ppq < b.ppq; });
+    return v;
+}
+
+TMinusProcessor::SetResult TMinusProcessor::setDropAtCursor (bool snapToBar, double* where)
+{
+    const auto p = position();
+    if (! p.has) return SetResult::NoPosition;
+    const double q = snapToBar ? p.snapToBar (p.ppq) : std::max (0.0, p.ppq);
+    if (where != nullptr) *where = q;
+    const auto ms = markers();
+    for (auto& m : ms) if (std::abs (m.ppq - q) < 1e-3) return SetResult::Taken;
+    if ((int) ms.size() >= tminus::kMaxMarkers) return SetResult::Full;
+    undo.beginNewTransaction ("Set drop");
+    auto t = markerTree();
+    juce::ValueTree m ("MARKER");
+    m.setProperty ("ppq", q, nullptr); m.setProperty ("mode", 0, nullptr); m.setProperty ("hold", 1, nullptr); m.setProperty ("zero", 0, nullptr);
+    int at = 0; while (at < t.getNumChildren() && (double) t.getChild (at).getProperty ("ppq", 0.0) < q) ++at;   // kept in song order
+    t.addChild (m, at, &undo);
+    setOpenMarker (at);
+    return SetResult::Added;
+}
+
+void TMinusProcessor::removeMarker (int index)
+{
+    auto t = markerTree();
+    if (index < 0 || index >= t.getNumChildren()) return;
+    undo.beginNewTransaction ("Remove drop");
+    t.removeChild (index, &undo);
+    setOpenMarker (juce::jlimit (0, juce::jmax (0, t.getNumChildren() - 1), index));
+}
+
+void TMinusProcessor::setMarkerField (int index, const juce::Identifier& field, int value)
+{
+    auto t = markerTree();
+    if (index < 0 || index >= t.getNumChildren()) return;
+    undo.beginNewTransaction ("Drop setting");
+    t.getChild (index).setProperty (field, value, &undo);
+}
+
+// ---- state
+void TMinusProcessor::getStateInformation (juce::MemoryBlock& dest)
+{
+    if (auto xml = apvts.copyState().createXml()) copyXmlToBinary (*xml, dest);
+}
+
+void TMinusProcessor::setStateInformation (const void* data, int size)
+{
+    if (auto xml = getXmlFromBinary (data, size))
+        if (xml->hasTagName (apvts.state.getType()))
+        {
+            auto t = juce::ValueTree::fromXml (*xml);
+            // a damaged or hand-made state: only well-formed markers, in song order, at most kMaxMarkers
+            auto ms = t.getChildWithName ("MARKERS");
+            if (ms.isValid())
+            {
+                for (int i = ms.getNumChildren() - 1; i >= 0; --i)
+                {
+                    const auto c = ms.getChild (i); const double q = (double) c.getProperty ("ppq", -1.0);
+                    if (! c.hasType ("MARKER") || ! std::isfinite (q) || q < 0 || q > 1.0e7) ms.removeChild (i, nullptr);
+                }
+                while (ms.getNumChildren() > tminus::kMaxMarkers) ms.removeChild (ms.getNumChildren() - 1, nullptr);
+                ms.sort (*this, nullptr, true);
+            }
+            apvts.replaceState (t);
+            markerTree();
+            pushMarkers();
+            undo.clearUndoHistory();
+        }
+}
+
+int TMinusProcessor::compareElements (const juce::ValueTree& a, const juce::ValueTree& b)
+{
+    const double x = a.getProperty ("ppq", 0.0), y = b.getProperty ("ppq", 0.0);
+    return x < y ? -1 : (x > y ? 1 : 0);
+}
+
+juce::AudioProcessorEditor* TMinusProcessor::createEditor() { return new TMinusEditor (*this); }
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new TMinusProcessor(); }
