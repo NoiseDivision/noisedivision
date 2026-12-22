@@ -725,7 +725,7 @@ void TMinusUI::timerCallback()
     lanes.thrust = scene.thrust; lanes.mode = scene.modeNow; lanes.repaint();
     abB.setButtonText (proc.isB() ? "B" : "A");
     for (auto* rd : { &riseR, &keyR, &airR }) rd->repaint();
-    repaint (548, 29, 330, 42);
+    repaint (562, 29, 316, 42);
     const bool still = proc.pref ("reducedMotion", false);
     const float f = still ? 0.0f : (float) juce::jlimit (0.0, 1.0, 1.0 - (now - flashStart) / 0.6);
     if (std::abs (f - bigRed.flash) > 1e-3) { bigRed.flash = f; bigRed.repaint(); }
@@ -744,12 +744,12 @@ void TMinusUI::resized()
     preview.setBounds (kScene.getRight() - 22 - 140, kScene.getBottom() - 54, 140, 36);
     lanes.setBounds (kLanes);
     // the header
-    prevB.setBounds (494, 30, 40, 40); nextB.setBounds (892, 30, 40, 40); abB.setBounds (946, 30, 44, 40); undoB.setBounds (1004, 30, 68, 40); helpB.setBounds (1086, 30, 40, 40); powerB.setBounds (1130, 28, 44, 44);
+    prevB.setBounds (514, 30, 40, 40); nextB.setBounds (892, 30, 40, 40); abB.setBounds (946, 30, 44, 40); undoB.setBounds (1004, 30, 68, 40); helpB.setBounds (1086, 30, 40, 40); powerB.setBounds (1130, 28, 44, 44);
     // the right column
     bigRed.setBounds (kRightX - 6, 82, 132, 132);
     list.setBounds (kRightX, 240, kRightW, 264);
     peakB.setBounds (kRightX, 590, 155, 32); lowB.setBounds (kRightX + 161, 590, 155, 32);
-    missionArea.setBounds (548, 29, 330, 42);
+    missionArea.setBounds (562, 29, 316, 42);
     riseR.setBounds (kRightX, 522, kRightW / 3, 46); keyR.setBounds (kRightX + kRightW / 3, 522, kRightW / 3, 46); airR.setBounds (kRightX + 2 * kRightW / 3, 522, kRightW / 3, 46);
 }
 
@@ -759,19 +759,25 @@ void TMinusUI::paint (juce::Graphics& g)
     // the hazard stripe along the top
     for (int x = -24; x < kW + 24; x += 24) { juce::Path s; s.addQuadrilateral ((float) x, 6, (float) x + 12, 6, (float) x + 18, 0, (float) x + 6, 0); g.setColour (kYellow); g.fillPath (s); }
     // the name
-    g.setFont (fonts.stencil (44.0f).withExtraKerningFactor (0.08f)); g.setColour (juce::Colour (0xfff2f5f8));
-    g.drawText ("T", 42, 26, 40, 46, juce::Justification::centredLeft);
-    const float tw = juce::GlyphArrangement::getStringWidth (g.getCurrentFont(), "T");
-    g.setColour (kOrange); g.drawText (juce::String::fromUTF8 ("\xe2\x80\x93"), 42 + (int) tw, 26, 40, 46, juce::Justification::centredLeft);
-    const float dw = juce::GlyphArrangement::getStringWidth (g.getCurrentFont(), juce::String::fromUTF8 ("\xe2\x80\x93"));
-    g.setColour (juce::Colour (0xfff2f5f8)); g.drawText ("MINUS", 42 + (int) (tw + dw), 26, 300, 46, juce::Justification::centredLeft);
-    g.setFont (fonts.semi (13.0f).withExtraKerningFactor (0.3f)); g.setColour (kDim);
-    g.drawText (juce::String::fromUTF8 ("LAUNCH CONTROL FOR BUILD-UPS \xc2\xb7 NOISE DIVISION"), 42, 72, 420, 16, juce::Justification::centredLeft);
+    // the name, bigger, with the tagline beside it in two lines
+    {
+        const auto f = fonts.stencil (54.0f).withExtraKerningFactor (0.08f); g.setFont (f);
+        const juce::String t ("T"), dash = juce::String::fromUTF8 ("\xe2\x80\x93"), rest ("MINUS");
+        const float tw = juce::GlyphArrangement::getStringWidth (f, t), dw = juce::GlyphArrangement::getStringWidth (f, dash);
+        g.setColour (juce::Colour (0xfff2f5f8)); g.drawText (t, 30, 22, 60, 56, juce::Justification::centredLeft);
+        g.setColour (kOrange); g.drawText (dash, 30 + (int) tw, 22, 60, 56, juce::Justification::centredLeft);
+        g.setColour (juce::Colour (0xfff2f5f8)); g.drawText (rest, 30 + (int) (tw + dw), 22, 300, 56, juce::Justification::centredLeft);
+        const int tx = 30 + (int) juce::GlyphArrangement::getStringWidth (f, t + dash + rest) + 18;
+        g.setColour (kLine); g.drawVerticalLine (tx - 9, 34.0f, 66.0f);
+        g.setFont (fonts.semi (12.0f).withExtraKerningFactor (0.2f)); g.setColour (kDim);
+        g.drawText ("LAUNCH CONTROL FOR BUILD-UPS", tx, 34, 230, 15, juce::Justification::centredLeft);
+        g.drawText ("NOISE DIVISION", tx, 51, 230, 15, juce::Justification::centredLeft);
+    }
     // the mission display
     {
-        auto d = juce::Rectangle<float> (548, 29, 330, 42);
+        auto d = juce::Rectangle<float> (562, 29, 316, 42);
         g.setColour (kPanel); g.fillRoundedRectangle (d, 5); g.setColour (kLine); g.drawRoundedRectangle (d, 5, 1);
-        g.setFont (fonts.mono (19.0f)); g.setColour (kAmber);
+        g.setFont (fonts.mono (17.0f)); g.setColour (kAmber);
         const int pi = juce::jlimit (0, tminus::kNumPresets - 1, proc.presetIndex()); const auto& pr = tminus::kPresets[pi];
         g.drawText (pi == 0 ? juce::String::fromUTF8 ("MISSION \xc2\xb7 INIT") : juce::String (pr.section) + juce::String::fromUTF8 (" \xc2\xb7 ") + pr.name,
                     d.reduced (14, 0).withTrimmedRight (30).toNearestInt(), juce::Justification::centredLeft, true);
