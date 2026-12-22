@@ -547,7 +547,7 @@ void Lanes::paint (juce::Graphics& g)
         g.setFont (fonts.mono (14.0f)); g.setColour (kDim); g.drawText (tminus::stageName (i), head, juce::Justification::centredLeft);
         g.setColour (showDepth ? kText : kYellow);
         const juce::String val = showDepth ? (i == 1 ? juce::String ("UP TO ") + str (tminus::stageText (1, 1.0, 1.0, tminus::Build, rollMax))
-                                                     : i == 2 ? juce::String (proc.param ("pitch"), 1) + " st" : juce::String (juce::roundToInt (depth * 100)) + "%")
+                                                     : i == 2 ? juce::String (juce::roundToInt (proc.param ("pitch"))) + " st" : juce::String (juce::roundToInt (depth * 100)) + "%")
                                            : str (tminus::stageText (i, thrust, depth, mode, rollMax));
         g.drawText (val, head, juce::Justification::centredRight);
         auto box = lane.toFloat();

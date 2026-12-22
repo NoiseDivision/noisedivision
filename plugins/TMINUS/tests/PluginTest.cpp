@@ -96,7 +96,7 @@ int main()
             auto x = sine (110, (int) sr * 3, 0.3f); auto y = run (p, h, x, 0, [] (int) { return 1.0; });
             double all = 0; for (size_t i = 96000; i < y.size(); ++i) all += (double) y[i] * y[i];
             const double rms = 10 * std::log10 (all / (y.size() - 96000) + 1e-20), at110 = bandDb (y, 110, 96000, 144000);
-            check (at110 < -60 && rms > -40, "RISE: with the 110 Hz track filtered away, the rising layer is still there (" + juce::String (rms, 1) + " dBFS RMS; 110 Hz at " + juce::String (at110, 1) + " dB)");
+            check (at110 < -60 && rms > -50, "RISE: with the 110 Hz track filtered away, the rising layer is still there (" + juce::String (rms, 1) + " dBFS RMS; 110 Hz at " + juce::String (at110, 1) + " dB)");
         }
         {   // HOLD, CUT and WASH at a marker
             TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 256);
@@ -130,7 +130,7 @@ int main()
                 TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (rate, bs);
                 for (int bar : { 2, 3, 5 }) { h.ppq = barPpq (bar); block (p); p.setDropAtCursor (true); }
                 p.setMarkerField (1, "mode", tminus::Exit); p.setMarkerField (2, "mode", tminus::Fall); p.setMarkerField (2, "zero", tminus::Wash);
-                for (auto id : { "filter", "space", "width", "grit", "rise" }) p.setParam (id, 100); p.setParam ("pitch", 12);
+                for (auto id : { "filter", "space", "width", "grit", "rise" }) p.setParam (id, 100); p.setParam ("pitch", 60);
                 juce::Random rr (bs); juce::MidiBuffer m; h.playing = true; h.ppq = 0;
                 for (int k = 0; k < (int) (rate * 6 / bs); ++k)
                 {

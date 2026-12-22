@@ -128,6 +128,8 @@ inline Scene scene (int mode, double pIn, double z)
 
 // ---- the stages: how much of each the build has at a THRUST (0..1) (first shapes; the engine will refine them)
 constexpr int kStages = 7;
+// ROLL's step for THRUST x: off below 40 %, then 1/4, 1/8, 1/16 and 1/32 (from 85 %)
+inline int rollStep (double x) { x = std::clamp (x, 0.0, 1.0); return x < 0.4 ? 0 : 1 + (int) std::floor ((x - 0.4) / 0.6 * 3.999); }
 inline const char* stageName (int i) { static const char* n[] = { "FILTER", "ROLL", "PITCH", "SPACE", "WIDTH", "GRIT", "RISE" }; return n[i]; }
 inline double stageCurve (int i, double x)
 {
@@ -135,8 +137,8 @@ inline double stageCurve (int i, double x)
     switch (i)
     {
         case 0: return std::pow (x, 2.2);
-        case 1: return std::floor (x * 4.999) / 4.0;
-        case 2: return x * x * x;
+        case 1: return rollStep (x) / 4.0;
+        case 2: return std::pow (x, 1.5);
         case 3: return x * x * (3 - 2 * x);
         case 4: return x;
         case 5: return std::pow (std::max (0.0, (x - 0.3) / 0.7), 1.5);
@@ -146,7 +148,7 @@ inline double stageCurve (int i, double x)
 // the stage's amount at THRUST x with its DEPTH (0..1; ROLL: the fastest repeat 0..4), as the engine uses it
 inline double stageAmount (int i, double x, double depth, int rollMax = 4)
 {
-    if (i == 1) return std::min ((double) rollMax, std::floor (std::clamp (x, 0.0, 1.0) * 4.999)) / 4.0;
+    if (i == 1) return std::min (rollMax, rollStep (x)) / 4.0;
     return stageCurve (i, x) * std::clamp (depth, 0.0, 1.0);
 }
 inline std::string stageText (int i, double x, double depth, int mode, int rollMax = 4)
@@ -158,7 +160,7 @@ inline std::string stageText (int i, double x, double depth, int mode, int rollM
                 else if (mode == Fall) std::snprintf (b, sizeof (b), "LP %dk", (int) std::lround (20 * std::pow (0.03, v)));
                 else std::snprintf (b, sizeof (b), "HP %d", (int) std::lround (20 * std::pow (60.0, v))); break;
         case 1: { static const char* r[] = { "OFF", "1/4", "1/8", "1/16", "1/32" }; std::snprintf (b, sizeof (b), "%s", mode == Exit ? "OFF" : r[(int) std::lround (v * 4)]); break; }
-        case 2: std::snprintf (b, sizeof (b), "%s%.1f", mode == Fall ? "-" : "+", 12 * v * (mode == Exit ? 0.5 : 1.0)); break;
+        case 2: std::snprintf (b, sizeof (b), "%s%d", mode == Fall ? "-" : "+", (int) std::lround (60 * v)); break;
         case 3: std::snprintf (b, sizeof (b), "%d%%", (int) std::lround (100 * v)); break;
         case 4: std::snprintf (b, sizeof (b), "%d%%", (int) std::lround (100 + 80 * v)); break;
         case 5: std::snprintf (b, sizeof (b), "%d%%", (int) std::lround (100 * v)); break;

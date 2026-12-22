@@ -27,7 +27,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout TMinusProcessor::layout()
     const auto& init = tminus::kPresets[0];
     l.add (std::make_unique<Float> (juce::ParameterID { "filter", 1 }, "Filter depth", juce::NormalisableRange<float> (0, 100, 0.1f), init.filter, pct));
     l.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "roll", 1 }, "Roll up to", juce::StringArray { "Off", "1/4", "1/8", "1/16", "1/32" }, init.roll));
-    l.add (std::make_unique<Float> (juce::ParameterID { "pitch", 1 }, "Pitch at the top", juce::NormalisableRange<float> (0, 12, 0.1f), init.pitch,
+    l.add (std::make_unique<Float> (juce::ParameterID { "pitch", 1 }, "Riser pitch at the top", juce::NormalisableRange<float> (0, 60, 0.1f), init.pitch,
                                     juce::AudioParameterFloatAttributes().withLabel ("st").withStringFromValueFunction ([] (float v, int) { return juce::String (v, 1) + " st"; })));
     l.add (std::make_unique<Float> (juce::ParameterID { "space", 1 }, "Space depth", juce::NormalisableRange<float> (0, 100, 0.1f), init.space, pct));
     l.add (std::make_unique<Float> (juce::ParameterID { "width", 1 }, "Width depth", juce::NormalisableRange<float> (0, 100, 0.1f), init.width, pct));
@@ -141,7 +141,7 @@ void TMinusProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
 tminus::Settings TMinusProcessor::settings() const
 {
     tminus::Settings s;
-    s.filter = param ("filter") / 100.0f; s.rollMax = juce::roundToInt (param ("roll")); s.pitch = param ("pitch") / 12.0f;
+    s.filter = param ("filter") / 100.0f; s.rollMax = juce::roundToInt (param ("roll")); s.pitch = param ("pitch") / 60.0f;
     s.space = param ("space") / 100.0f; s.width = param ("width") / 100.0f; s.grit = param ("grit") / 100.0f;
     s.rise = param ("rise") / 100.0f; s.airTone = param ("airTone") / 100.0f; s.key = juce::roundToInt (param ("key"));
     s.peakGuard = param ("peakGuard") > 0.5f; s.lowGuard = param ("lowGuard") > 0.5f; s.power = param ("power") > 0.5f;
