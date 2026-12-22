@@ -2102,36 +2102,36 @@
    {
     "id": "throw",
     "label": "Vocal throw",
-    "setting": "LOOP · THROW AUTO · Preset: VOCAL: THROW THE LAST WORD",
+    "setting": "RACK · THROW AUTO after LEARN, with CUT · Preset: VOCAL: QUIET UNDER, THROW AT THE END",
     "w": 850,
     "h": 392,
-    "dur": 11.676,
-    "beforeLufs": -18.5,
+    "dur": 48.786,
+    "beforeLufs": -18.86,
     "passes": [
      {
       "v": 0,
-      "lufs": -18.5
+      "lufs": -18.86
      },
      {
-      "v": 25,
-      "lufs": -18.5
+      "v": 15,
+      "lufs": -18.86
      },
      {
-      "v": 50,
-      "lufs": -18.5
+      "v": 30,
+      "lufs": -18.86
      },
      {
-      "v": 75,
-      "lufs": -18.5
+      "v": 45,
+      "lufs": -18.86
      },
      {
-      "v": 100,
-      "lufs": -18.5
+      "v": 60,
+      "lufs": -18.86
      }
     ],
     "control": {
-     "name": "WET",
-     "start": 50,
+     "name": "THROW LEVEL",
+     "start": 45,
      "dec": 0,
      "suffix": " %",
      "prefix": "",
@@ -2140,78 +2140,38 @@
     }
    },
    {
-    "id": "age",
-    "label": "Age",
-    "setting": "Preset: VOCAL: OLD ECHO · the machine from nearly new to worn out",
+    "id": "echo",
+    "label": "Old echo",
+    "setting": "LOOP · Preset: VOCAL: OLD ECHO",
     "w": 850,
     "h": 392,
-    "dur": 11.676,
-    "beforeLufs": -18.5,
+    "dur": 48.786,
+    "beforeLufs": -18.86,
     "passes": [
      {
       "v": 0,
-      "lufs": -18.5
+      "lufs": -18.86
      },
      {
-      "v": 50,
-      "lufs": -18.5
+      "v": 15,
+      "lufs": -18.86
      },
      {
-      "v": 100,
-      "lufs": -18.5
+      "v": 30,
+      "lufs": -18.86
      },
      {
-      "v": 150,
-      "lufs": -18.5
+      "v": 45,
+      "lufs": -18.86
      },
      {
-      "v": 200,
-      "lufs": -18.5
-     }
-    ],
-    "control": {
-     "name": "AGE",
-     "start": 100,
-     "dec": 0,
-     "suffix": " %",
-     "prefix": "",
-     "mark": null,
-     "markLabel": ""
-    }
-   },
-   {
-    "id": "dub",
-    "label": "Dub",
-    "setting": "LOOP · Preset: DUB: DOTTED AND DARK",
-    "w": 850,
-    "h": 392,
-    "dur": 13.241,
-    "beforeLufs": -18.5,
-    "passes": [
-     {
-      "v": 0,
-      "lufs": -18.5
-     },
-     {
-      "v": 25,
-      "lufs": -18.5
-     },
-     {
-      "v": 50,
-      "lufs": -18.5
-     },
-     {
-      "v": 75,
-      "lufs": -18.5
-     },
-     {
-      "v": 100,
-      "lufs": -18.5
+      "v": 60,
+      "lufs": -18.86
      }
     ],
     "control": {
      "name": "WET",
-     "start": 50,
+     "start": 45,
      "dec": 0,
      "suffix": " %",
      "prefix": "",
@@ -2222,36 +2182,36 @@
    {
     "id": "keys",
     "label": "Keys",
-    "setting": "STUDIO · Preset: KEYS: TAPE HALO",
+    "setting": "LOOP · Preset: KEYS: NEARLY NEW TAPE",
     "w": 850,
     "h": 392,
-    "dur": 33.125,
-    "beforeLufs": -23.56,
+    "dur": 33.144,
+    "beforeLufs": -17.79,
     "passes": [
      {
       "v": 0,
-      "lufs": -23.56
+      "lufs": -17.79
      },
      {
-      "v": 25,
-      "lufs": -23.56
+      "v": 15,
+      "lufs": -17.79
      },
      {
-      "v": 50,
-      "lufs": -23.56
+      "v": 30,
+      "lufs": -17.79
      },
      {
-      "v": 75,
-      "lufs": -23.56
+      "v": 45,
+      "lufs": -17.79
      },
      {
-      "v": 100,
-      "lufs": -23.56
+      "v": 60,
+      "lufs": -17.79
      }
     ],
     "control": {
      "name": "WET",
-     "start": 50,
+     "start": 45,
      "dec": 0,
      "suffix": " %",
      "prefix": "",
@@ -2262,36 +2222,36 @@
    {
     "id": "lead",
     "label": "Lead",
-    "setting": "CLEAN · PING-PONG · Preset: LEAD: WIDE PING-PONG",
+    "setting": "RACK · Preset: LEAD: RACK QUARTER",
     "w": 850,
     "h": 392,
-    "dur": 11.034,
-    "beforeLufs": -12.08,
+    "dur": 11.016,
+    "beforeLufs": -13.73,
     "passes": [
      {
       "v": 0,
-      "lufs": -12.08
+      "lufs": -13.73
      },
      {
-      "v": 25,
-      "lufs": -12.08
+      "v": 15,
+      "lufs": -13.73
      },
      {
-      "v": 50,
-      "lufs": -12.08
+      "v": 30,
+      "lufs": -13.73
      },
      {
-      "v": 75,
-      "lufs": -12.08
+      "v": 45,
+      "lufs": -13.73
      },
      {
-      "v": 100,
-      "lufs": -12.08
+      "v": 60,
+      "lufs": -13.73
      }
     ],
     "control": {
      "name": "WET",
-     "start": 50,
+     "start": 45,
      "dec": 0,
      "suffix": " %",
      "prefix": "",

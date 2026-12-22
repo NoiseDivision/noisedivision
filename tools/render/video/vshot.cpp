@@ -7,6 +7,8 @@
 //   --click TEXT: press the editor's button with that text before the audio starts (repeatable; "12.5:TEXT" presses it 12.5 s in)
 //   --wait MS: let the plugin's background work finish before the window opens (an analysis started by --prop)
 //   --extra "file.wav;id=value;prop:key=value;...": one more copy of the plugin in the same process, fed that file (SAUCE's linked tracks)
+//   --learn: RECALL's LEARN, the way a user does it: the track is played through once with LEARN on (not recorded), and every
+//   pass then starts from the project that pass left (the phrase map and the GAP it found), with the swept control set on top
 //   --prop: a property on the plugin's state (HAZMAT: view=map opens the KIT MAP); --scan: start the plugin's SCAN as the audio
 //   starts; --still: also save the window at S seconds as outdir/still<i>.png (S seconds of audio in)
 //
@@ -103,7 +105,7 @@ int main (int argc, char** argv)
     auto in = readWav (cwd.getChildFile (argv[1]), sr);
     auto outDir = cwd.getChildFile (argv[2]); outDir.createDirectory();
     juce::AudioBuffer<float> sc;
-    juce::StringArray sets, sweepVals, props, clicks, extras; int waitMs = 0; juce::String preset, sweepId; int sizeW = 0, sizeH = 0; bool scan = false; double still = -1;
+    juce::StringArray sets, sweepVals, props, clicks, extras; int waitMs = 0; juce::String preset, sweepId; int sizeW = 0, sizeH = 0; bool scan = false, learn = false; double still = -1;
     for (int i = 3; i < argc; ++i)
     {
         const juce::String a = juce::String::fromUTF8 (argv[i]);
@@ -112,6 +114,7 @@ int main (int argc, char** argv)
         else if (a == "--set" && i + 1 < argc) sets.add (next());
         else if (a == "--prop" && i + 1 < argc) props.add (next());
         else if (a == "--scan") scan = true;
+        else if (a == "--learn") learn = true;
         else if (a == "--wait" && i + 1 < argc) waitMs = next().getIntValue();
         else if (a == "--extra" && i + 1 < argc) extras.add (next());
         else if (a == "--click" && i + 1 < argc) clicks.add (next());
@@ -129,6 +132,31 @@ int main (int argc, char** argv)
     if (sweepVals.isEmpty()) sweepVals.add ("");     // one pass, nothing swept
     if (secs > 0) in.setSize (2, juce::jmin (in.getNumSamples(), (int) (secs * sr)), true);
 
+    juce::MemoryBlock learned;      // --learn: the project after the learning pass
+    if (learn)
+    {
+#if defined(HAS_LEARN)
+        std::unique_ptr<juce::AudioProcessor> proc (createPluginFilter()); auto* typed = dynamic_cast<PROC_CLASS*> (proc.get());
+        auto layout = proc->getBusesLayout(); for (auto& s : layout.inputBuses) s = juce::AudioChannelSet::stereo(); for (auto& s : layout.outputBuses) s = juce::AudioChannelSet::stereo(); proc->setBusesLayout (layout);
+        const int block = 256; proc->setRateAndBufferSizeDetails (sr, block); Transport transport; transport.bpm = bpm > 0.0 ? bpm : 120.0; transport.sr = sr; proc->setPlayHead (&transport); proc->prepareToPlay (sr, block);
+        if (preset.isNotEmpty() && ! loadPreset (*typed, preset)) { std::cerr << "no preset " << preset << "\n"; return 1; }
+        for (auto& s : sets) if (! setParam (*proc, s.upToFirstOccurrenceOf ("=", false, false), s.fromFirstOccurrenceOf ("=", false, false).getFloatValue())) return 1;
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (150); typed->startLearn();
+        const int chans = juce::jmax (proc->getTotalNumInputChannels(), proc->getTotalNumOutputChannels()); juce::AudioBuffer<float> io (chans, block); juce::MidiBuffer midi;
+        for (int pos = 0; pos < in.getNumSamples(); pos += block)
+        {
+            const int n = juce::jmin (block, in.getNumSamples() - pos); io.setSize (chans, n, false, false, true); io.clear(); for (int c = 0; c < 2; ++c) io.copyFrom (c, 0, in, c, pos, n);
+            transport.sample = pos; proc->processBlock (io, midi);
+        }
+        typed->stopLearn(); for (int k = 0; k < 8; ++k) { io.setSize (chans, block, false, false, true); io.clear(); transport.sample = in.getNumSamples() + k * block; proc->processBlock (io, midi); }
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (400); typed->applyLearnResult(); juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+        { io.setSize (chans, block, false, false, true); io.clear(); transport.sample = 0; proc->processBlock (io, midi); }      // (one more block: the count is taken with the GAP that was found)
+        proc->getStateInformation (learned); std::cout << "learned: " << typed->learnedRuns() << " stretches of sound, " << typed->mapThrows() << " throws, GAP " << typed->apvts.getRawParameterValue ("gap")->load() << " ms\n"; proc->setPlayHead (nullptr);
+#else
+        std::cerr << "this plugin has no LEARN\n"; return 1;
+#endif
+    }
+
     for (int pass = 0; pass < sweepVals.size(); ++pass)
     {
         std::unique_ptr<juce::AudioProcessor> proc (createPluginFilter());
@@ -142,8 +170,12 @@ int main (int argc, char** argv)
         Transport transport; transport.bpm = bpm; transport.sr = sr;
         if (bpm > 0.0) proc->setPlayHead (&transport);
         proc->prepareToPlay (sr, block);
-        if (preset.isNotEmpty() && ! loadPreset (*typed, preset)) { std::cerr << "no preset " << preset << "\n"; return 1; }
-        for (auto& s : sets) if (! setParam (*proc, s.upToFirstOccurrenceOf ("=", false, false), s.fromFirstOccurrenceOf ("=", false, false).getFloatValue())) return 1;
+        if (learned.getSize() > 0) proc->setStateInformation (learned.getData(), (int) learned.getSize());      // the preset and the settings are in it already
+        else
+        {
+            if (preset.isNotEmpty() && ! loadPreset (*typed, preset)) { std::cerr << "no preset " << preset << "\n"; return 1; }
+            for (auto& s : sets) if (! setParam (*proc, s.upToFirstOccurrenceOf ("=", false, false), s.fromFirstOccurrenceOf ("=", false, false).getFloatValue())) return 1;
+        }
         if (sweepId.isNotEmpty() && ! setParam (*proc, sweepId, sweepVals[pass].getFloatValue())) return 1;
         for (auto& s : props) if (! setProp (*typed, s.upToFirstOccurrenceOf ("=", false, false), s.fromFirstOccurrenceOf ("=", false, false))) return 1;
         if (scan && ! startScan (*typed)) return 1;

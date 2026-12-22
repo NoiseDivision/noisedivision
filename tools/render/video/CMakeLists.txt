@@ -81,4 +81,4 @@ nd_vshot(spotlight   SPOTLIGHT   SpotlightProcessor   "p.loadPreset (name)" "PRO
 nd_vshot(tarnish     TARNISH     TarnishProcessor     "p.loadPreset (name)" "PROP_SET=p.apvts.state.setProperty (juce::Identifier (key), value == \"true\", nullptr)")
 nd_vshot(quench      QUENCH      QuenchProcessor      "p.loadPreset (name)")
 nd_vshot(brunt       BRUNT       BruntProcessor       "p.loadPreset (name)")
-nd_vshot(recall      RECALL      RecallProcessor      "[&] { for (int i = 0\; i < recall::kNumPresets\; ++i) if (name == recall::kPresets[i].name) { p.applyPreset (i)\; return true\; } return false\; }()" "PROP_SET=p.apvts.state.setProperty (juce::Identifier (key), value == \"true\", nullptr)")
+nd_vshot(recall      RECALL      RecallProcessor      "[&] { for (int i = 0\; i < recall::kNumPresets\; ++i) if (name == recall::kPresets[i].name) { p.applyPreset (i)\; return true\; } return false\; }()" "PROP_SET=p.apvts.state.setProperty (juce::Identifier (key), value == \"true\", nullptr)" "HAS_LEARN=1")

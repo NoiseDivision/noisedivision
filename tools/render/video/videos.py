@@ -5,7 +5,8 @@ its slider (five passes), each pass recording the plugin's output AND its window
     python tools/render/video/videos.py <folder with the source clips> <folder with the built *_vshot tools> [plugin ...]
 
 Source clips (in the source folder): Before_Drumloop.wav, Before_Bassloop.wav, Before_Vocal.wav, Before_Mix.wav,
-808test.wav, Pyre_lead_before.wav, Pyre_before.wav and the *.flac files named below.
+808test.wav, Pyre_lead_before.wav, Pyre_before.wav, RECALL_DEMO_VOX.wav, RECALL_DEMO_KEYS.wav, RECALL_DEMO_LEAD.wav
+and the *.flac files named below.
 Writes docs/video/demos/<plugin>/<clip>/{before.mp3, p<i>.mp3, p<i>.mp4, poster.jpg} and scripts/site/videos.json
 (which build.py reads for the players). Change DEMOS below and run it again; name plugins to render only those.
 
@@ -121,16 +122,14 @@ DEMOS = {
         "Every clip went through RECALL five times, at the marks under the slider, with the plugin's window recorded on "
         "every pass. Between two marks you hear a blend of the two nearest passes and see the nearest one. "
         "Before and after play at the same loudness, so you hear the echoes, not a volume jump.", [
-        ("throw", "Vocal throw", "vocal", "VOCAL: THROW THE LAST WORD", ["bpm=170"], "wet",
-         ctl("WET", [0, 25, 50, 75, 100], 50, **PCT), "LOOP \u00b7 THROW AUTO \u00b7 Preset: VOCAL: THROW THE LAST WORD"),
-        ("age", "Age", "vocal", "VOCAL: OLD ECHO", ["bpm=170"], "age",
-         ctl("AGE", [0, 50, 100, 150, 200], 100, **PCT), "Preset: VOCAL: OLD ECHO \u00b7 the machine from nearly new to worn out"),
-        ("dub", "Dub", "drums", "DUB: DOTTED AND DARK", ["bpm=145"], "wet",
-         ctl("WET", [0, 25, 50, 75, 100], 50, **PCT), "LOOP \u00b7 Preset: DUB: DOTTED AND DARK"),
-        ("keys", "Keys", "ALLOY_PIANO.flac", "KEYS: TAPE HALO", ["bpm=174"], "wet",
-         ctl("WET", [0, 25, 50, 75, 100], 50, **PCT), "STUDIO \u00b7 Preset: KEYS: TAPE HALO"),
-        ("lead", "Lead", "Pyre_lead_before.wav", "LEAD: WIDE PING-PONG", ["bpm=174"], "wet",
-         ctl("WET", [0, 25, 50, 75, 100], 50, **PCT), "CLEAN \u00b7 PING-PONG \u00b7 Preset: LEAD: WIDE PING-PONG"),
+        ("throw", "Vocal throw", "RECALL_DEMO_VOX.wav", "VOCAL: QUIET UNDER, THROW AT THE END", ["bpm=123", "cut=1", "learn"], "level",
+         ctl("THROW LEVEL", [0, 15, 30, 45, 60], 45, **PCT), "RACK \u00b7 THROW AUTO after LEARN, with CUT \u00b7 Preset: VOCAL: QUIET UNDER, THROW AT THE END"),
+        ("echo", "Old echo", "RECALL_DEMO_VOX.wav", "VOCAL: OLD ECHO", ["bpm=123"], "wet",
+         ctl("WET", [0, 15, 30, 45, 60], 45, **PCT), "LOOP \u00b7 Preset: VOCAL: OLD ECHO"),
+        ("keys", "Keys", "RECALL_DEMO_KEYS.wav", "KEYS: NEARLY NEW TAPE", ["bpm=174"], "wet",
+         ctl("WET", [0, 15, 30, 45, 60], 45, **PCT), "LOOP \u00b7 Preset: KEYS: NEARLY NEW TAPE"),
+        ("lead", "Lead", "RECALL_DEMO_LEAD.wav", "LEAD: RACK QUARTER", ["bpm=175"], "wet",
+         ctl("WET", [0, 15, 30, 45, 60], 45, **PCT), "RACK \u00b7 Preset: LEAD: RACK QUARTER"),
     ]),
     "azimoth": ("azimoth", False,
         "Put on headphones: AZIMOTH places each track around your head. Every clip went through AZIMOTH five times, at the "
@@ -263,6 +262,8 @@ def render(slug, tool, keep, demo, src, tools, jobs=1):
     for s in sets:
         if s.startswith("bpm="):                 # the song's tempo, for plugins that follow it ("bpm=145" among the settings)
             args += ["--bpm", s[4:]]
+        elif s == "learn":                       # RECALL's LEARN: the track is played through once first, as a user would
+            args += ["--learn"]
         else:
             args += ["--set", s]
     values = slider["values"] if slider else [None]
