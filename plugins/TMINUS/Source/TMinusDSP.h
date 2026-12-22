@@ -77,16 +77,22 @@ public:
     // thrust: 0..1 at the end of the block (the start is the last call's); mode: the next marker's (or the one just passed)
     void process (float* chL, float* chR, int n, double thrust, int mode, const Transport& tp)
     {
+        int crossS = -1, crossZero = Carry;
         const double x0 = xS, x1 = std::clamp (thrust, 0.0, 1.0); xS = x1;
         const double qps = tp.bpm / 60.0 / sr;                            // quarter notes per sample
         const bool timed = tp.has && tp.playing && tp.bpm > 20;
         // the markers around this block: AT ZERO latches when the play position crosses one; HOLD before the next
-        if (timed && lastPpq >= 0 && tp.ppq >= lastPpq && tp.ppq - lastPpq < 4.0)
+        if (timed && lastPpq >= 0 && tp.ppq >= lastPpq - 1e-6 && tp.ppq - lastPpq < 4.0)
             for (int i = 0; i < nMarkers; ++i)
             {
                 const auto& m = marks[(size_t) i];
-                if (m.ppq > lastPpq + 1e-9 && m.ppq <= tp.ppq + n * qps + 1e-9) { cutLatch = m.zero == Cut; washLatch = m.zero == Wash; if (cutLatch || washLatch) { pkOut = pkIn; guardFast = (int) (0.05 * sr); } }   // (the guard starts afresh, quickly)
+                const int at = (int) std::ceil ((m.ppq - tp.ppq) / qps - 1e-6);   // the first sample at or past the marker
+                if (at >= 0 && at < n && (crossS < 0 || at < crossS)) { crossS = at; crossZero = m.zero; }   // crossed in this block: latch on that very sample
             }
+        // CUT ahead: the sound goes back to the dry track over the last 2 ms before the marker, so the drop itself is the track alone
+        double cutPpq = -1;
+        if (timed) for (int i = 0; i < nMarkers; ++i) if (marks[(size_t) i].zero == Cut && marks[(size_t) i].ppq > tp.ppq - 1e-9) { cutPpq = marks[(size_t) i].ppq; break; }
+        const double cutFade = 0.002 * sr;
         if (! timed) cutLatch = washLatch = false;
         lastPpq = timed ? tp.ppq + n * qps : -1;
         if (x1 < 0.05) cutLatch = washLatch = false;                      // the automation has come down: back to normal
@@ -116,6 +122,12 @@ public:
             const double pIn = std::max (std::abs (inL), std::abs (inR)); pkIn = pIn > pkIn ? pIn : pkIn + pkRel * (pIn - pkIn);
             // HOLD and the latches
             const double ppq = tp.ppq + s * qps;
+            if (s == crossS && x1 >= 0.05)
+            {
+                cutLatch = crossZero == Cut; washLatch = crossZero == Wash;
+                if (cutLatch) { clearTails(); for (auto* f : { &hp1[0], &hp1[1], &hp2[0], &hp2[1], &lp1[0], &lp1[1], &lp2[0], &lp2[1], &sendHp[0], &sendHp[1] }) f->reset(); layerG = 0; wetG = 0; }
+                if (cutLatch || washLatch) { pkOut = pkIn; guardFast = (int) (0.05 * sr); }      // (the guard starts afresh, quickly)
+            }
             bool hold = false;
             if (holdIdx >= 0) { const double left = marks[(size_t) holdIdx].ppq - ppq; hold = left > 0 && left <= holdLen; }
             holdG += kHold * ((hold ? 0.0 : 1.0) - holdG);
@@ -225,7 +237,6 @@ public:
                 }
             }
             // HOLD, PEAK GUARD, POWER
-            l *= holdG; r *= holdG;
             const double pOut = std::max (std::abs (l), std::abs (r)); pkOut = pOut > pkOut ? pOut : pkOut + pkRel * (pOut - pkOut);
             const double want = set.peakGuard && pkOut > pkIn && pkOut > 1e-6 ? std::max (0.25, pkIn / pkOut) : 1.0;
             // down at once (a sharp transient would get past any attack time: there is no look-ahead), up smoothly
@@ -233,7 +244,11 @@ public:
             if (guardFast > 0) --guardFast;
             l *= guardG; r *= guardG;
             powerG += kSmooth * ((set.power ? 1.0 : 0.0) - powerG);
-            const double oL = inL + powerG * (l - inL), oR = inR + powerG * (r - inR);
+            // CUT: from the marker's sample on, the output is the input, exactly (nothing T-MINUS made carries into the drop)
+            double k = powerG;
+            if (cutLatch) k = 0;
+            else if (cutPpq >= 0) k *= std::clamp ((cutPpq - ppq) / qps / cutFade, 0.0, 1.0);
+            const double oL = (inL + k * (l - inL)) * holdG, oR = (inR + k * (r - inR)) * holdG;      // HOLD silences whichever it is
             chL[s] = (float) oL; if (chR) chR[s] = (float) oR;
         }
     }

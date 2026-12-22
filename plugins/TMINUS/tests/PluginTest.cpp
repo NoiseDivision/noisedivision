@@ -123,6 +123,34 @@ int main()
             const double db0 = 10 * std::log10 (e0 / 21600 + 1e-20), db1 = 10 * std::log10 (e1 / 21600 + 1e-20);
             check (db0 < -60 && db1 > -45, "AT ZERO WASH: the dry sound stops at the drop (with no space: " + juce::String (db0, 1) + " dBFS) and the space rings on (" + juce::String (db1, 1) + " dBFS)");
         }
+        {   // CUT, strictly: every stage at full, odd block sizes, the marker mid-block: from the drop's first sample the output is the input
+            bool exact = true; double worst = 0;
+            for (int trial = 0; trial < 4; ++trial)
+            {
+                TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 1024);
+                h.ppq = barPpq (3); block (p); p.setDropAtCursor (true);
+                for (auto id : { "filter", "space", "width", "grit", "rise" }) p.setParam (id, 100);
+                p.setParam ("pitch", 60); p.setParam ("roll", 4); p.setParam ("thrust", 100);
+                juce::Random rnd (trial + 7); const int total = (int) sr * 6; const size_t mk = (size_t) std::ceil (8.0 / qps - 1e-6);
+                std::vector<float> xl ((size_t) total), xr ((size_t) total), yl ((size_t) total), yr ((size_t) total);
+                for (int k = 0; k < total; ++k) { xl[(size_t) k] = 0.4f * (rnd.nextFloat() * 2 - 1); xr[(size_t) k] = 0.4f * (rnd.nextFloat() * 2 - 1); }
+                juce::MidiBuffer m; h.playing = true;
+                for (int i = 0; i < total;)
+                {
+                    const int n = std::min (total - i, 17 + rnd.nextInt (1000)); juce::AudioBuffer<float> b (2, n);
+                    for (int k = 0; k < n; ++k) { b.setSample (0, k, xl[(size_t) (i + k)]); b.setSample (1, k, xr[(size_t) (i + k)]); }
+                    h.ppq = (double) i * qps; p.processBlock (b, m);
+                    for (int k = 0; k < n; ++k) { yl[(size_t) (i + k)] = b.getSample (0, k); yr[(size_t) (i + k)] = b.getSample (1, k); }
+                    i += n;
+                }
+                for (size_t k = mk; k < (size_t) total; ++k)
+                {
+                    const double d = std::max (std::abs (yl[k] - xl[k]), std::abs (yr[k] - xr[k]));
+                    worst = std::max (worst, d); exact = exact && d == 0.0;
+                }
+            }
+            check (exact, "AT ZERO CUT, every stage at full, odd blocks: from the drop's first sample nothing of T-MINUS is left (largest difference " + juce::String (worst, 9) + ")");
+        }
         {   // fuzz: blocks, rates, everything up, markers, no transport
             bool fine = true;
             for (double rate : { 44100.0, 96000.0 }) for (int bs : { 1, 33, 2048 })
