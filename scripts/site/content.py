@@ -4277,8 +4277,9 @@ PLUGINS = [
     "tags": ["Hears the whole song", "A reason for every cut", "Zero latency"],
     "meta": "VERDICT, a free resonance suppressor and tone balancer (VST3, AU and standalone) for Windows and macOS: it hears the whole song, or reads a bounce, finds the resonances and rings, says how sure it is of each and why, and cuts only what passes your line, only where in the song it rings. With a slow, broad balance stage, zero latency and a peak guard.",
     "pitch": "Most resonance plugins react to whatever is loud this instant, so they also bite into notes, vowels and the low end. VERDICT listens to the whole song first. It finds what rings, tells a resonance from a note, says how sure it is and why, and cuts only what passes the line you set, only in the parts of the song where it rings.",
-    "gallery_title": "Three views",
+    "gallery_title": "Every view",
     "gallery": [
+        ("verdict-spectrum.webp", 1600, 1086, "SPECTRUM", "The sound at the playhead in the dark look. Red is what the cuts take away right now; the filled flag A is the 4.56 kHz tone, ringing and being cut at this moment."),
         ("verdict-balance.webp", 1600, 1086, "BALANCE", "The balance stage in the dark look: what it does to the tone now, red turned down and amber turned up, and below it the song against tonal balance. On the right the verdicts on the tone, two of them made."),
         ("verdict-map.webp", 1600, 1086, "SONG MAP", "The whole song, with every resonance it found where it lives. One steady tone at 4.56 kHz passes the line and is cut where it rings (red); the rest are shown and left alone (dashed)."),
         ("verdict-help.webp", 1600, 1086, "Help", "With ? on, everything explains itself under the mouse."),
