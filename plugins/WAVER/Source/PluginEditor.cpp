@@ -1,5 +1,6 @@
 #include "PluginEditor.h"
 #include "BinaryData.h"
+#include <complex>
 
 namespace wui
 {
@@ -9,6 +10,7 @@ const R kGuards { 868, 96, 304, 262 }, kRateCard { 868, 370, 304, 72 }, kOut { 8
 static const char* kTypeNames[] = { "CHORUS", "HYPER / DIM", "FLANGER", "PHASER", "TREM / PAN" };
 
 static juce::String U (const char* s) { return juce::String::fromUTF8 (s); }
+static juce::String base (const juce::String& id) { return id.startsWith ("b_") ? id.substring (2) : id; }
 
 Fonts::Fonts()
 {
@@ -64,9 +66,9 @@ void WaverUI::setDrawer (bool open)
 
 float WaverUI::norm (const juce::String& id) const { if (auto* p = proc.apvts.getParameter (id)) return p->getValue(); return 0; }
 
-juce::String WaverUI::valueText (const juce::String& id) const
+juce::String WaverUI::valueText (const juce::String& fullId) const
 {
-    const float v = proc.param (id);
+    const float v = proc.param (fullId); const auto id = base (fullId);
     auto pct = [v] { return juce::String (juce::roundToInt (v)) + "%"; };
     if (id == "div") return waver::divName (juce::roundToInt (v));
     if (id == "rateHz") return v < 1 ? juce::String (v, 2) + " Hz" : juce::String (v, v < 10 ? 1 : 0) + " Hz";
@@ -85,13 +87,50 @@ juce::String WaverUI::valueText (const juce::String& id) const
     return pct();
 }
 
+// ---------------------------------------------------------------------------------------------------------------- the spectrum
+// an in-place radix-2 FFT (N a power of two)
+static void fft (std::vector<std::complex<float>>& a)
+{
+    const size_t n = a.size();
+    for (size_t i = 1, j = 0; i < n; ++i) { size_t bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) std::swap (a[i], a[j]); }
+    for (size_t len = 2; len <= n; len <<= 1)
+    {
+        const float ang = -2.0f * juce::MathConstants<float>::pi / (float) len; const std::complex<float> wl (std::cos (ang), std::sin (ang));
+        for (size_t i = 0; i < n; i += len) { std::complex<float> w (1); for (size_t k = 0; k < len / 2; ++k) { const auto u = a[i + k], v = a[i + k + len / 2] * w; a[i + k] = u + v; a[i + k + len / 2] = u - v; w *= wl; } }
+    }
+}
+void WaverUI::updateSpectrum()
+{
+    constexpr int N = 4096; const int pts = 352;                  // (one value per 2 pixels from 150 Hz to 20 kHz in the view)
+    const double sr = juce::jmax (8000.0, proc.sampleRate());
+    std::vector<float> l (N), r (N); proc.scopeCopy (l.data(), r.data(), N);
+    std::vector<std::complex<float>> a (N), b (N); float wsum = 0;
+    for (int i = 0; i < N; ++i) { const float w = 0.5f - 0.5f * std::cos (2 * juce::MathConstants<float>::pi * i / (N - 1)); wsum += w; a[(size_t) i] = l[(size_t) i] * w; b[(size_t) i] = r[(size_t) i] * w; }
+    fft (a); fft (b);
+    if ((int) specL.size() != pts) { specL.assign ((size_t) pts, -120.0f); specR.assign ((size_t) pts, -120.0f); }
+    const double dec = 702.0 / std::log10 (20000.0 / 150.0);
+    auto level = [&] (const std::vector<std::complex<float>>& x, int k)
+    {
+        const double f0 = 150.0 * std::pow (10.0, (2.0 * k - 1) / dec), f1 = 150.0 * std::pow (10.0, (2.0 * k + 1) / dec);
+        const int b0 = juce::jlimit (1, N / 2 - 1, (int) std::floor (f0 * N / sr)), b1 = juce::jlimit (b0, N / 2 - 1, (int) std::ceil (f1 * N / sr));
+        float best = 0; for (int i = b0; i <= b1; ++i) best = juce::jmax (best, std::abs (x[(size_t) i]));
+        return 20.0f * std::log10 (juce::jmax (1e-7f, 2.0f * best / wsum));
+    };
+    for (int k = 0; k < pts; ++k)
+        for (int c = 0; c < 2; ++c)
+        {
+            float& o = (c ? specR : specL)[(size_t) k]; const float v = level (c ? b : a, k);
+            o += (v > o ? 0.6f : 0.18f) * (v - o);
+        }
+}
+
 // ---------------------------------------------------------------------------------------------------------------- the layout
 void WaverUI::layout()
 {
     ctls.clear();
     const int t = type();
     auto add = [this] (Ctl c) { ctls.push_back (std::move (c)); };
-    auto toggle = [this] (const char* id) { return [this, id] { proc.setParam (id, proc.param (id) > 0.5f ? 0.0f : 1.0f); }; };
+    auto toggle = [this] (const juce::String& id) { const auto q = pid (id); return [this, q] { proc.setParam (q, proc.param (q) > 0.5f ? 0.0f : 1.0f); }; };
 
     // the header
     add ({ "", "PREV", R (520, 32, 40, 40), false, nullptr, [this] { const int i = proc.presetIndex(); proc.applyPreset (i <= 0 ? waver::kNumPresets - 1 : i - 1); }, "The previous preset." });
@@ -104,7 +143,7 @@ void WaverUI::layout()
     // the effect tabs
     for (int i = 0; i < waver::kTypes; ++i)
         add ({ "", kTypeNames[i], R (kTabs.getX() + i * (kTabs.getWidth() + 6) / 5, kTabs.getY(), (kTabs.getWidth() - 24) / 5, kTabs.getHeight()), false, nullptr,
-               [this, i] { proc.undo.beginNewTransaction ("Effect"); proc.setParam ("type", (float) i); },
+               [this, i] { proc.undo.beginNewTransaction ("Effect"); proc.setParam (pid ("type"), (float) i); },
                i == 0 ? "CHORUS: voices that drift a little in time, left and right, for width and movement."
              : i == 1 ? "HYPER / DIMENSION: HYPER stacks drifting unison voices for thickness; DIMENSION widens with four short delays."
              : i == 2 ? "FLANGER: a very short delay that sweeps, for the jet sound."
@@ -122,7 +161,7 @@ void WaverUI::layout()
         {
             const float w = 26.0f + 8.6f * (float) names[i].length();
             Ctl c { "", names[i], R (x, kChips.getY(), w, 32), false, nullptr, nullptr, "" };
-            if (chipId != nullptr) { const juce::String id (chipId); c.click = [this, id, i] { proc.setParam (id, (float) i); }; c.id = "chip:" + id + ":" + juce::String (i); }
+            if (chipId != nullptr) { const juce::String id (pid (chipId)); c.click = [this, id, i] { proc.setParam (id, (float) i); }; c.id = "chip:" + id + ":" + juce::String (i); }
             else { const char* id = i == 0 ? "hyperOn" : "dimOn"; c.click = toggle (id); c.id = juce::String ("chip:") + id; }
             c.tip = t == waver::HyperDim ? (i == 0 ? "HYPER on or off: the unison stage." : "DIMENSION on or off: the widening stage. Both can run together, HYPER first.")
                   : t == waver::TremPan ? "TREMOLO moves the level, AUTO-PAN moves the sound between the sides, BOTH does the two."
@@ -130,11 +169,11 @@ void WaverUI::layout()
             add (c); x += w + 8;
         }
         const R slot (kChips.getRight() - 96, kChips.getY(), 96, 32);
-        if (t == waver::Chorus) add ({ "voices", "VOICES", slot, false, nullptr, nullptr, "VOICES: how many chorus voices, alternately left and right. Drag up or down; double-click to type." });
-        if (t == waver::HyperDim) add ({ "unison", "UNISON", slot, false, nullptr, nullptr, "UNISON: how many HYPER voices. Drag up or down; double-click to type." });
-        if (t == waver::Flanger) add ({ "flDelay", "DELAY", slot, false, nullptr, nullptr, "DELAY: the longest delay of the sweep, which sets where the comb sits. Drag up or down; double-click to type." });
-        if (t == waver::Phaser) add ({ "phFreq", "FREQ", slot, false, nullptr, nullptr, "FREQ: the middle of the sweep. Drag up or down; double-click to type." });
-        if (t == waver::TremPan) add ({ "tremShape", "SHAPE", slot, false, nullptr, nullptr, "SHAPE: the movement's shape. Drag up or down, or click through." });
+        if (t == waver::Chorus) add ({ pid ("voices"), "VOICES", slot, false, nullptr, nullptr, "VOICES: how many chorus voices, alternately left and right. Drag up or down; double-click to type." });
+        if (t == waver::HyperDim) add ({ pid ("unison"), "UNISON", slot, false, nullptr, nullptr, "UNISON: how many HYPER voices. Drag up or down; double-click to type." });
+        if (t == waver::Flanger) add ({ pid ("flDelay"), "DELAY", slot, false, nullptr, nullptr, "DELAY: the longest delay of the sweep, which sets where the comb sits. Drag up or down; double-click to type." });
+        if (t == waver::Phaser) add ({ pid ("phFreq"), "FREQ", slot, false, nullptr, nullptr, "FREQ: the middle of the sweep. Drag up or down; double-click to type." });
+        if (t == waver::TremPan) add ({ pid ("tremShape"), "SHAPE", slot, false, nullptr, nullptr, "SHAPE: the movement's shape. Drag up or down, or click through." });
     }
 
     // the main knobs
@@ -160,7 +199,7 @@ void WaverUI::layout()
             for (size_t k = 0; k < g.size(); ++k)
             {
                 Ctl c { g[k].id, g[k].label, R (x + (float) k * (kw + kg), kKnobs.getY() + 24, kw, 150), true, nullptr, nullptr, g[k].tip };
-                if (c.id == "rate") c.id = rateId();
+                c.id = c.id == "rate" ? rateId() : pid (c.id);
                 add (c);
             }
             x += gw + gap;
@@ -177,8 +216,19 @@ void WaverUI::layout()
         add ({ "", "PEAK GUARD", R (x, kGuards.getY() + 156, w, 40), false, nullptr, toggle ("peakGuard"), "PEAK GUARD: the output's peaks are never higher than the input's: everything goes down together, 12 dB at most." });
         add ({ "", "DUCK ON HITS", R (x, kGuards.getY() + 208, w, 40), false, nullptr, toggle ("duck"), "DUCK ON HITS: the effect steps back while a hit passes and returns after it, so drums and plucks stay clean. Its amount and return are in MORE." });
     }
-    // the RATE card: LFO shape at a glance
-    add ({ "lfoShape", "LFO", R (kRateCard.getX() + 16, kRateCard.getY() + 30, kRateCard.getWidth() - 32, 30), false, nullptr, nullptr, "LFO SHAPE: sine, triangle, random steps or smooth random. Click through." });
+    // the SECOND EFFECT card: add one; then choose which slot the window edits, or take it away
+    if (proc.param ("bOn") < 0.5f)
+        add ({ "", "ADD2", R (kRateCard.getX() + 16, kRateCard.getY() + 28, kRateCard.getWidth() - 32, 32), false, nullptr,
+               [this] { proc.undo.beginNewTransaction ("Second effect"); proc.setParam ("bOn", 1); proc.setPref ("editB", true); },
+               "SECOND EFFECT: a second effect after the first, with all its own controls (a phaser after a chorus, a flanger after HYPER). The guards look after both." });
+    else
+    {
+        const float x = kRateCard.getX() + 16, w = (kRateCard.getWidth() - 32 - 40 - 12) / 2;
+        add ({ "", "SLOT1", R (x, kRateCard.getY() + 28, w, 32), false, nullptr, [this] { proc.setPref ("editB", false); }, "Edit the first effect." });
+        add ({ "", "SLOT2", R (x + w + 6, kRateCard.getY() + 28, w, 32), false, nullptr, [this] { proc.setPref ("editB", true); }, "Edit the second effect (it plays after the first)." });
+        add ({ "", "REMOVE2", R (kRateCard.getRight() - 16 - 40, kRateCard.getY() + 28, 40, 32), false, nullptr,
+               [this] { proc.undo.beginNewTransaction ("Second effect"); proc.setParam ("bOn", 0); proc.setPref ("editB", false); }, "Take the second effect away (its settings are kept)." });
+    }
 
     // the drawer bar and the drawer
     add ({ "", "MORE", kMore, false, nullptr, [this] { setDrawer (! drawerOpen()); }, "MORE: the fine settings for this effect and for the guards." });
@@ -194,7 +244,7 @@ void WaverUI::layout()
         const float fx = kDrawer.getX() + 16, fw = (820 - 32 - 40) / 5.0f;
         for (size_t i = 0; i < fine.size(); ++i)
         {
-            Ctl c { fine[i].id, fine[i].label, R (fx + (float) i * (fw + 10), kDrawer.getY() + 34, fw, 74), false, nullptr, nullptr, fine[i].tip };
+            Ctl c { pid (fine[i].id), fine[i].label, R (fx + (float) i * (fw + 10), kDrawer.getY() + 34, fw, 74), false, nullptr, nullptr, fine[i].tip };
             if (c.id == "flInvert") c.click = toggle ("flInvert");
             add (c);
         }
@@ -202,12 +252,12 @@ void WaverUI::layout()
         {
             static const char* shapes[] = { "SINE", "TRIANGLE", "RANDOM", "SMOOTH RANDOM" };
             float x = fx + 84;
-            for (int i = 0; i < 4; ++i) { const float w = 30.0f + 8.0f * (float) std::strlen (shapes[i]); add ({ "chip:lfoShape:" + juce::String (i), shapes[i], R (x, kDrawer.getY() + 122, w, 30), false, nullptr, [this, i] { proc.setParam ("lfoShape", (float) i); }, "LFO SHAPE" }); x += w + 8; }
+            for (int i = 0; i < 4; ++i) { const float w = 30.0f + 8.0f * (float) std::strlen (shapes[i]); add ({ "chip:" + pid ("lfoShape") + ":" + juce::String (i), shapes[i], R (x, kDrawer.getY() + 122, w, 30), false, nullptr, [this, i] { proc.setParam (pid ("lfoShape"), (float) i); }, "LFO SHAPE: sine, triangle, random steps or smooth random. With RANDOM, every voice wanders on its own." }); x += w + 8; }
         }
         if (t == waver::Chorus || t == waver::HyperDim || t == waver::Flanger)
         {
-            add ({ "chip:toneMode:0", "LPF", R (kDrawer.getX() + 820 - 16 - 104, kDrawer.getY() + 122, 48, 30), false, nullptr, [this] { proc.setParam ("toneMode", 0); }, "TONE as a low-pass: the voices darker." });
-            add ({ "chip:toneMode:1", "HPF", R (kDrawer.getX() + 820 - 16 - 52, kDrawer.getY() + 122, 48, 30), false, nullptr, [this] { proc.setParam ("toneMode", 1); }, "TONE as a high-pass: the voices thinner." });
+            add ({ "chip:" + pid ("toneMode") + ":0", "LPF", R (kDrawer.getX() + 820 - 16 - 104, kDrawer.getY() + 122, 48, 30), false, nullptr, [this] { proc.setParam (pid ("toneMode"), 0); }, "TONE as a low-pass: the voices darker." });
+            add ({ "chip:" + pid ("toneMode") + ":1", "HPF", R (kDrawer.getX() + 820 - 16 - 52, kDrawer.getY() + 122, 48, 30), false, nullptr, [this] { proc.setParam (pid ("toneMode"), 1); }, "TONE as a high-pass: the voices thinner." });
         }
         const float gx = kDrawer.getX() + 840 + 16, gw = (304 - 32 - 8) / 2.0f;
         add ({ "monoLimit", "MONO LIMIT", R (gx, kDrawer.getY() + 34, gw, 56), false, nullptr, nullptr, "MONO LIMIT: how much more than the input the result may lose in mono before MONO GUARD steps in." });
@@ -240,7 +290,7 @@ void WaverUI::mouseDown (const juce::MouseEvent& e)
     if (c->id.isNotEmpty() && ! c->id.startsWith ("chip:") && c->click == nullptr)
     {
         if (e.mods.isCommandDown()) { proc.setParam (c->id, proc.presetValue (c->id)); return; }      // back to the preset's
-        if (c->id == "lfoShape" || c->id == "tremShape")                                                // click through
+        if (base (c->id) == "lfoShape" || base (c->id) == "tremShape")                                    // click through
         { auto* p = proc.apvts.getParameter (c->id); const int n = p->getNumSteps(); const int v = juce::roundToInt (proc.param (c->id)); proc.setParam (c->id, (float) ((v + (e.mods.isRightButtonDown() ? n - 1 : 1)) % n)); return; }
         dragId = c->id; dragStart = norm (c->id); dragY = e.position.y;
         if (auto* p = proc.apvts.getParameter (dragId)) p->beginChangeGesture();
@@ -273,7 +323,7 @@ void WaverUI::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelD
 void WaverUI::mouseDoubleClick (const juce::MouseEvent& e)
 {
     auto* c = at (e.position);
-    if (c == nullptr || c->id.isEmpty() || c->id.startsWith ("chip:") || c->click != nullptr || c->id == "div" || c->id == "lfoShape" || c->id == "tremShape" || c->id == "stages") return;
+    if (c == nullptr || c->id.isEmpty() || c->id.startsWith ("chip:") || c->click != nullptr || base (c->id) == "div" || base (c->id) == "lfoShape" || base (c->id) == "tremShape" || base (c->id) == "stages") return;
     typeIn (*c);
 }
 
@@ -293,8 +343,8 @@ void WaverUI::typeIn (const Ctl& c)
         juce::MessageManager::callAsync ([safe] { delete safe.getComponent(); });
         if (take && me != nullptr && t.isNotEmpty())
         {
-            float v = t.getFloatValue(); if (id == "width" && (me->type() == waver::Flanger || me->type() == waver::Phaser)) v /= 1.8f;   // (typed in degrees)
-            if (id == "phFreq" || id == "toneHz" || id == "lowHz") if (safe != nullptr && safe->getText().containsIgnoreCase ("k")) v *= 1000.0f;
+            float v = t.getFloatValue(); if (base (id) == "width" && (me->type() == waver::Flanger || me->type() == waver::Phaser)) v /= 1.8f;   // (typed in degrees)
+            if (base (id) == "phFreq" || base (id) == "toneHz" || id == "lowHz") if (safe != nullptr && safe->getText().containsIgnoreCase ("k")) v *= 1000.0f;
             if (auto* p = me->proc.apvts.getParameter (id)) { const auto r = me->proc.apvts.getParameterRange (id); me->proc.setParam (id, juce::jlimit (r.start, r.end, v)); juce::ignoreUnused (p); }
         }
     };
@@ -357,7 +407,7 @@ void WaverUI::drawKnob (juce::Graphics& g, const Ctl& c) const
 
 void WaverUI::drawLfo (juce::Graphics& g, R r) const
 {
-    const auto s = proc.settings();
+    const auto s = proc.fx (slot());
     const double cyclesPerBar = s.sync ? 4.0 / waver::divQuarters (s.div) : 1.0;
     g.setColour (kLine); for (int i = 1; i < 4; ++i) g.drawVerticalLine ((int) (r.getX() + r.getWidth() * (float) i / 4), r.getY(), r.getBottom());
     g.drawHorizontalLine ((int) r.getCentreY(), r.getX(), r.getRight());
@@ -381,7 +431,7 @@ void WaverUI::drawLfo (juce::Graphics& g, R r) const
 
 void WaverUI::drawView (juce::Graphics& g, R r) const
 {
-    const auto s = proc.settings(); const auto& m = proc.engine.meters;
+    const auto all = proc.settings(); const auto s = proc.fx (slot()); const auto& m = proc.engine.meters; const auto& um = proc.engine.units[(size_t) slot()].meters;
     card (g, r);
     juce::Graphics::ScopedSaveState ss (g); g.reduceClipRegion (r.reduced (1).toNearestInt());
     const float X0 = r.getX() + 118, X1 = r.getRight();
@@ -397,15 +447,41 @@ void WaverUI::drawView (juce::Graphics& g, R r) const
     if (! trem) { for (auto [f, t] : { std::pair<double, const char*> { 150, "150" }, { 500, "500" }, { 2000, "2k" }, { 10000, "10k Hz" } }) g.drawText (t, R (xOf (f) - 14, r.getBottom() - 20, 60, 16), juce::Justification::centredLeft); }
     else for (int b = 0; b < 4; ++b) g.drawText (b == 0 ? "BEAT 1" : juce::String (b + 1), R (r.getX() + 8 + r.getWidth() * (float) b / 4, r.getBottom() - 20, 60, 16), juce::Justification::centredLeft);
     // LOW GUARD's band
-    if (! trem && s.lowGuard)
+    if (! trem && all.lowGuard)
     {
-        const float gx = juce::jlimit (r.getX(), X1, xOf (s.lowHz));
+        const float gx = juce::jlimit (r.getX(), X1, xOf (all.lowHz));
         g.setColour (kMint.withAlpha (0.07f)); g.fillRect (R (r.getX(), r.getY(), gx - r.getX(), r.getHeight()));
         g.setColour (kMint.withAlpha (0.5f)); for (float y = r.getY(); y < r.getBottom(); y += 8) g.drawLine (gx, y, gx, y + 4, 1);
         label (g, fonts, "LOW GUARD", R (r.getX() + 14, r.getY() + 10, 120, 14), kMint, juce::Justification::centredLeft, 11.0f);
-        label (g, fonts, "DRY BELOW " + juce::String (juce::roundToInt (s.lowHz)) + " Hz", R (r.getX() + 14, r.getY() + 24, 160, 14), kMuted, juce::Justification::centredLeft, 11.0f);
+        label (g, fonts, "DRY BELOW " + juce::String (juce::roundToInt (all.lowHz)) + " Hz", R (r.getX() + 14, r.getY() + 24, 160, 14), kMuted, juce::Justification::centredLeft, 11.0f);
     }
     const float top = r.getY() + 60, bot = r.getBottom() - 26;
+    // the output's spectrum (both sides together; on HYPER / DIM each side on its own)
+    if (! trem && specL.size() > 2)
+    {
+        auto specPath = [&] (const std::vector<float>& sp, bool closed)
+        {
+            juce::Path p; const float y0 = r.getBottom() - 1;
+            for (size_t k = 0; k < sp.size(); ++k)
+            {
+                const float x = X0 + 2.0f * (float) k, y = juce::jlimit (r.getY() + 40, y0, y0 - (sp[k] + 84.0f) / 84.0f * (r.getHeight() - 50));
+                if (k == 0) { if (closed) { p.startNewSubPath (X0, y0); p.lineTo (x, y); } else p.startNewSubPath (x, y); } else p.lineTo (x, y);
+            }
+            if (closed) { p.lineTo (X0 + 2.0f * (float) (sp.size() - 1), y0); p.closeSubPath(); }
+            return p;
+        };
+        if (s.type == waver::HyperDim)
+        {
+            g.setColour (kText.withAlpha (0.55f)); g.strokePath (specPath (specR, false), juce::PathStrokeType (1.4f));
+            g.setColour (kMint); g.strokePath (specPath (specL, false), juce::PathStrokeType (1.6f));
+        }
+        else
+        {
+            std::vector<float> mid (specL.size()); for (size_t k = 0; k < mid.size(); ++k) mid[k] = 0.5f * (specL[k] + specR[k]);
+            g.setColour (kText.withAlpha (0.05f)); g.fillPath (specPath (mid, true));
+            g.setColour (kText.withAlpha (0.14f)); g.strokePath (specPath (mid, false), juce::PathStrokeType (1.0f));
+        }
+    }
     auto yDb = [&] (double db) { return (float) juce::jlimit ((double) top, (double) bot, top - db * 6.0); };
     auto curve = [&] (std::function<double (double)> magDb, juce::Colour col, float w)
     {
@@ -413,20 +489,20 @@ void WaverUI::drawView (juce::Graphics& g, R r) const
         for (float x = X0; x <= X1; x += 2) p.lineTo (x, yDb (magDb (fOf (x))));
         g.setColour (col); g.strokePath (p, juce::PathStrokeType (w));
     };
-    const double ph = m.phase.load(), sr = proc.engine.sampleRate();
+    const double ph = um.phase.load(), sr = proc.engine.sampleRate();
     juce::String la = "LEFT", lb = "RIGHT";
     if (s.type == waver::Phaser)
     {
         const int S = juce::jlimit (2, 12, s.stages);
         auto ph1 = [S] (double fc) { return [S, fc] (double f) { return 20 * std::log10 (juce::jmax (0.01, std::abs (std::cos (-S * std::atan (f / juce::jmax (20.0, fc)))))); }; };
-        curve (ph1 (m.sweepR.load()), kText.withAlpha (0.75f), 2.0f); curve (ph1 (m.sweepL.load()), kMint, 2.5f);
+        curve (ph1 (um.sweepR.load()), kText.withAlpha (0.75f), 2.0f); curve (ph1 (um.sweepL.load()), kMint, 2.5f);
         la = "LEFT NOTCHES"; lb = "RIGHT NOTCHES";
     }
     else if (s.type == waver::Flanger)
     {
         auto fl = [&s] (double dms) { return [&s, dms] (double f) { const double gg = juce::jlimit (0.3, 0.95, std::abs (s.flFeedback) + 0.3), w = 2 * waver::kPi * f * dms / 1000.0 * (s.flInvert ? -1 : 1);
                                                                    return 20 * std::log10 (juce::jmax (0.01, std::sqrt (1 + gg * gg + 2 * gg * std::cos (w)) / (1 + gg))); }; };
-        curve (fl (juce::jmax (0.02f, m.sweepR.load())), kText.withAlpha (0.75f), 2.0f); curve (fl (juce::jmax (0.02f, m.sweepL.load())), kMint, 2.5f);
+        curve (fl (juce::jmax (0.02f, um.sweepR.load())), kText.withAlpha (0.75f), 2.0f); curve (fl (juce::jmax (0.02f, um.sweepL.load())), kMint, 2.5f);
         la = "LEFT COMB"; lb = "RIGHT COMB";
     }
     else if (s.type == waver::Chorus)
@@ -447,21 +523,7 @@ void WaverUI::drawView (juce::Graphics& g, R r) const
     }
     else if (s.type == waver::HyperDim)
     {
-        const int U = s.hyperOn ? juce::jlimit (1, 7, s.unison) : 1;
-        for (int n = 1; n <= 9; ++n)
-        {
-            const float x = xOf (220.0 * n); if (x > X1 - 6) break;
-            const float h = 190.0f / std::pow ((float) n, 0.5f);
-            for (int v = 0; v < U; ++v)
-            {
-                const double sp = U > 1 ? 2.0 * v / (U - 1) - 1 : 0;
-                const float xx = x + (float) (sp * (2 + 10 * s.depth) * std::sin (2 * waver::kPi * (ph * (0.6 + 0.13 * v) + v * 0.37)) + sp * 4 * s.depth);
-                g.setColour ((sp <= 0 ? kMint : kText).withAlpha (s.hyperOn ? 0.7f : 0.4f));
-                g.drawLine (xx, bot, xx, bot - h * (1 - 0.1f * (float) std::abs (sp)), 1.5f);
-            }
-        }
-        if (s.dimOn) { g.setColour (kMint.withAlpha (0.05f + 0.08f * (float) s.size)); g.fillRect (R (X0, top + 30 - 30 * (float) s.size, X1 - X0, 40 + 60 * (float) s.size)); }
-        la = "HYPER VOICES, LEFT"; lb = "RIGHT";
+        la = "LEFT OUTPUT"; lb = "RIGHT OUTPUT";
     }
     else
     {
@@ -494,13 +556,13 @@ void WaverUI::drawView (juce::Graphics& g, R r) const
     card (g, mono, kGround, kEdge, 8);
     g.setFont (fonts.mono (12.0f)); g.setColour (kMuted); g.drawText ("IN MONO", mono.withTrimmedLeft (12), juce::Justification::centredLeft);
     const float loss = m.monoLossDb.load();
-    g.setColour (loss < -s.monoLimitDb ? kWarn : kMint); g.drawText ((loss > -0.05f ? U ("\xc2\xb1") + "0.0" : U ("\xe2\x88\x92") + juce::String (-loss, 1)) + " dB", mono.withTrimmedRight (12), juce::Justification::centredRight);
+    g.setColour (loss < -all.monoLimitDb ? kWarn : kMint); g.drawText ((loss > -0.05f ? U ("\xc2\xb1") + "0.0" : U ("\xe2\x88\x92") + juce::String (-loss, 1)) + " dB", mono.withTrimmedRight (12), juce::Justification::centredRight);
 }
 
 void WaverUI::paint (juce::Graphics& g)
 {
     layout();
-    const auto s = proc.settings(); const auto& m = proc.engine.meters; const auto mp = mouse();
+    const auto all = proc.settings(); const auto s = proc.fx (slot()); const auto& m = proc.engine.meters; const auto mp = mouse();
     g.fillAll (kGround);
     // the header
     if (logo.isValid()) g.drawImage (logo, R (28, 34, 36.0f * logo.getWidth() / logo.getHeight(), 36), juce::RectanglePlacement::stretchToFit);
@@ -582,26 +644,41 @@ void WaverUI::paint (juce::Graphics& g)
     };
     for (auto& c : ctls)
     {
-        if (c.label == "LOW GUARD") guardRow (c, "LOW GUARD", "Lows stay dry and centred", s.lowGuard, juce::String (juce::roundToInt (s.lowHz)) + " Hz");
+        if (c.label == "LOW GUARD") guardRow (c, "LOW GUARD", "Lows stay dry and centred", all.lowGuard, juce::String (juce::roundToInt (all.lowHz)) + " Hz");
         if (c.label == "MONO GUARD")
         {
-            guardRow (c, "MONO GUARD", U ("Loses at most ") + juce::String (s.monoLimitDb, 1) + " dB in mono", s.monoGuard, "ON");
+            guardRow (c, "MONO GUARD", U ("Loses at most ") + juce::String (all.monoLimitDb, 1) + " dB in mono", all.monoGuard, "ON");
             const R bar (c.r.getX(), c.r.getY() + 42, c.r.getWidth(), 6); g.setColour (kLine); g.fillRoundedRectangle (bar, 3);
-            const float f = juce::jlimit (0.0f, 1.0f, -m.monoLossDb.load() / (float) juce::jmax (0.5, s.monoLimitDb));
+            const float f = juce::jlimit (0.0f, 1.0f, -m.monoLossDb.load() / (float) juce::jmax (0.5, all.monoLimitDb));
             g.setColour (f >= 1 ? kWarn : kMint); g.fillRoundedRectangle (bar.withWidth (juce::jmax (3.0f, bar.getWidth() * f)), 3);
         }
-        if (c.label == "PEAK GUARD") guardRow (c, "PEAK GUARD", "No peaks above the input", s.peakGuard, m.guardDb.load() < -0.1f ? juce::String (m.guardDb.load(), 1) + " dB" : juce::String ("ON"));
-        if (c.label == "DUCK ON HITS") guardRow (c, "DUCK ON HITS", "Steps back on drums", s.duck, m.duckDb.load() < -0.5f ? juce::String (m.duckDb.load(), 0) + " dB" : juce::String ("ON"));
+        if (c.label == "PEAK GUARD") guardRow (c, "PEAK GUARD", "No peaks above the input", all.peakGuard, m.guardDb.load() < -0.1f ? juce::String (m.guardDb.load(), 1) + " dB" : juce::String ("ON"));
+        if (c.label == "DUCK ON HITS") guardRow (c, "DUCK ON HITS", "Steps back on drums", all.duck, m.duckDb.load() < -0.5f ? juce::String (m.duckDb.load(), 0) + " dB" : juce::String ("ON"));
     }
-    // the LFO card
-    card (g, kRateCard);
-    label (g, fonts, "LFO SHAPE", R (kRateCard.getX() + 16, kRateCard.getY() + 10, 200, 16));
-    for (auto& c : ctls) if (c.id == "lfoShape")
+    // the SECOND EFFECT card
+    card (g, kRateCard, kPanel, proc.param ("bOn") > 0.5f ? kLine : kEdge2);
+    label (g, fonts, "SECOND EFFECT", R (kRateCard.getX() + 16, kRateCard.getY() + 8, 200, 16));
+    for (auto& c : ctls)
     {
-        static const char* n[] = { "SINE", "TRIANGLE", "RANDOM", "SMOOTH RANDOM" };
-        card (g, c.r, kPanel, c.r.contains (mp) ? kMint : kEdge2, 6);
-        g.setColour (s.type == waver::TremPan ? kDim : kText); g.setFont (fonts.mono (13.0f));
-        g.drawText (s.type == waver::TremPan ? juce::String ("SHAPE ABOVE") : juce::String (n[juce::jlimit (0, 3, s.lfoShape)]), c.r, juce::Justification::centred);
+        if (c.label == "ADD2")
+        {
+            const bool hot = c.r.contains (mp);
+            g.setColour (hot ? kMint : kText); g.setFont (fonts.head (14.0f).withExtraKerningFactor (0.1f)); g.drawText ("+  ADD AN EFFECT", c.r, juce::Justification::centredLeft);
+            label (g, fonts, "AFTER THE FIRST", c.r, kMuted, juce::Justification::centredRight, 11.0f);
+        }
+        if (c.label == "SLOT1" || c.label == "SLOT2")
+        {
+            const int k = c.label == "SLOT1" ? 0 : 1; const bool on = slot() == k;
+            const int t = juce::jlimit (0, waver::kTypes - 1, juce::roundToInt (proc.param (k == 0 ? "type" : "b_type")));
+            card (g, c.r, on ? kMint : kPanel2, on ? kMint : (c.r.contains (mp) ? kEdge2 : kEdge), 6);
+            g.setColour (on ? kGround : kSoft); g.setFont (fonts.head (12.0f).withExtraKerningFactor (0.06f));
+            g.drawText (juce::String (k + 1) + U ("  \xc2\xb7  ") + kTypeNames[t], c.r, juce::Justification::centred);
+        }
+        if (c.label == "REMOVE2")
+        {
+            card (g, c.r, kPanel2, c.r.contains (mp) ? kWarn : kEdge, 6);
+            g.setColour (c.r.contains (mp) ? kWarn : kMuted); g.setFont (fonts.semi (15.0f)); g.drawText (U ("\xc3\x97"), c.r, juce::Justification::centred);
+        }
     }
     // the output
     card (g, kOut);

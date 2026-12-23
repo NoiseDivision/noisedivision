@@ -56,7 +56,7 @@ public:
     const std::vector<Ctl>& controls() { layout(); return ctls; }
 
 private:
-    void timerCallback() override { repaint(); }
+    void timerCallback() override { updateSpectrum(); repaint(); }
     void layout();
     Ctl* at (juce::Point<float>);
     juce::String valueText (const juce::String& id) const;
@@ -66,8 +66,12 @@ private:
     void drawKnob (juce::Graphics&, const Ctl&) const;
     void drawView (juce::Graphics&, R) const;
     void drawLfo (juce::Graphics&, R) const;
-    int type() const { return juce::roundToInt (proc.param ("type")); }
-    juce::String rateId() const { return proc.param ("sync") > 0.5f ? "div" : "rateHz"; }
+    // which slot the main area edits (1: the second, when it is on), and an effect control's id in that slot
+    int slot() const { return proc.pref ("editB", false) && proc.param ("bOn") > 0.5f ? 1 : 0; }
+    juce::String pid (const juce::String& id) const { return slot() == 1 && WaverProcessor::fxIds().contains (id) ? "b_" + id : id; }
+    int type() const { return juce::roundToInt (proc.param (pid ("type"))); }
+    juce::String rateId() const { return proc.param (pid ("sync")) > 0.5f ? pid ("div") : pid ("rateHz"); }
+    void updateSpectrum();
 
     WaverProcessor& proc;
     Fonts fonts;
@@ -75,6 +79,7 @@ private:
     juce::TooltipWindow tips { this, 700 };
     juce::Image logo;
     std::vector<Ctl> ctls;
+    std::vector<float> specL, specR;          // the output's spectrum, smoothed, in dB, one value per 2 pixels of the view
     juce::String dragId; float dragStart = 0; float dragY = 0;
     juce::Point<float> mouse() const { return getMouseXYRelative().toFloat(); }
 };

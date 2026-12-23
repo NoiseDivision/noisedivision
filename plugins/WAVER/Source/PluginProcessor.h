@@ -35,6 +35,8 @@ public:
     float param (juce::StringRef id) const { return apvts.getRawParameterValue (id)->load(); }    // (by StringRef: no allocation on the audio thread)
     void setParam (const juce::String& id, float v);
     static const juce::StringArray& soundIds();                                                   // every sound control (not the window's)
+    static const juce::StringArray& fxIds();                                                      // one slot's effect controls (slot 2: "b_" + these)
+    waver::Fx fx (int slot) const;
 
     // ---- the song position, as the host last reported it
     bool hostPlaying() const { return playing.load(); }
@@ -58,6 +60,15 @@ public:
     float presetValue (const juce::String& id) const;      // what Ctrl / Cmd-click goes back to: the preset's (or the user preset's)
 
     waver::Engine engine;
+
+    // the output's last samples, for the live view's spectrum (written by the audio thread, read by the window; a torn read only costs a frame)
+    static constexpr int kScope = 8192;
+    void scopeCopy (float* l, float* r, int n) const
+    {
+        const int w = scopeW.load (std::memory_order_acquire);
+        for (int i = 0; i < n; ++i) { const int k = (w - n + i) & (kScope - 1); l[i] = scopeL[(size_t) k]; r[i] = scopeR[(size_t) k]; }
+    }
+    double sampleRate() const { return rate; }
     waver::Settings settings() const;
 
 private:
@@ -71,6 +82,7 @@ private:
     bool wasBypassed = false;      // (audio thread only)
     std::atomic<bool> playing { false };
     std::atomic<double> ppqNow { 0 }, bpmNow { 120 };
+    std::array<float, kScope> scopeL {}, scopeR {}; std::atomic<int> scopeW { 0 };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (WaverProcessor)
 };

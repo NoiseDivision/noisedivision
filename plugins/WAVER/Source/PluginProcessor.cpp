@@ -14,51 +14,58 @@ juce::AudioProcessorValueTreeState::ParameterLayout WaverProcessor::layout()
     juce::AudioProcessorValueTreeState::ParameterLayout l;
     auto unit = [] (const char* u, int decimals) { return juce::AudioParameterFloatAttributes().withLabel (u).withStringFromValueFunction ([u, decimals] (float v, int) { return juce::String (v, decimals) + " " + u; }); };
     auto range = [] (float a, float b, float step, float centre = -1) { juce::NormalisableRange<float> r (a, b, step); if (centre > 0) r.setSkewForCentre (centre); return r; };
-    auto add = [&] (const char* id, const char* name, juce::NormalisableRange<float> r, float def, juce::AudioParameterFloatAttributes a) { l.add (std::make_unique<Float> (juce::ParameterID { id, 1 }, name, r, def, a)); };
+    auto add = [&] (const juce::String& id, const juce::String& name, juce::NormalisableRange<float> r, float def, juce::AudioParameterFloatAttributes a) { l.add (std::make_unique<Float> (juce::ParameterID { id, 1 }, name, r, def, a)); };
     auto pct = unit ("%", 0);
 
-    l.add (std::make_unique<Choice> (juce::ParameterID { "type", 1 }, "Effect", juce::StringArray { "Chorus", "Hyper / Dimension", "Flanger", "Phaser", "Trem / Pan" }, 0));
-    l.add (std::make_unique<Choice> (juce::ParameterID { "chStyle", 1 }, "Chorus style", juce::StringArray { "Ensemble", "Tape", "Analog", "Clean" }, 0));
-    l.add (std::make_unique<Choice> (juce::ParameterID { "flStyle", 1 }, "Flanger style", juce::StringArray { "Tape", "Jet", "Through-zero", "Clean" }, 1));
-    l.add (std::make_unique<Choice> (juce::ParameterID { "phStyle", 1 }, "Phaser style", juce::StringArray { "Vintage", "Smooth", "Deep", "Spiral" }, 0));
-    // the LFO
-    l.add (std::make_unique<Bool> (juce::ParameterID { "sync", 1 }, "Rate follows the song", true));
-    { juce::StringArray d; for (int i = 0; i < waver::kDivs; ++i) d.add (waver::divName (i)); l.add (std::make_unique<Choice> (juce::ParameterID { "div", 1 }, "Rate (song)", d, 3)); }
-    add ("rateHz", "Rate (Hz)", range (0.02f, 20.0f, 0.001f, 1.0f), 0.5f, unit ("Hz", 2));
-    l.add (std::make_unique<Choice> (juce::ParameterID { "lfoShape", 1 }, "LFO shape", juce::StringArray { "Sine", "Triangle", "Random", "Smooth random" }, 0));
-    add ("lfoStart", "LFO start", range (0, 360, 1), 0, unit ("deg", 0));
-    // the four main controls
-    add ("depth", "Depth", range (0, 100, 0.1f), 42, pct);
-    add ("width", "Width", range (0, 100, 0.1f), 80, pct);
-    add ("mix", "Mix", range (0, 100, 0.1f), 35, pct);
-    // CHORUS
-    l.add (std::make_unique<Int> (juce::ParameterID { "voices", 1 }, "Chorus voices", 1, 8, 4));
-    add ("delay", "Chorus delay", range (1, 30, 0.01f), 12, unit ("ms", 1));
-    add ("spread", "Chorus spread", range (0, 20, 0.01f), 6, unit ("ms", 1));
-    add ("chFeedback", "Chorus feedback", range (0, 90, 0.1f), 0, pct);
-    add ("toneHz", "Tone", range (200, 20000, 1, 3000), 12000, unit ("Hz", 0));
-    l.add (std::make_unique<Choice> (juce::ParameterID { "toneMode", 1 }, "Tone filter", juce::StringArray { "LPF", "HPF" }, 0));
-    // HYPER / DIMENSION
-    l.add (std::make_unique<Bool> (juce::ParameterID { "hyperOn", 1 }, "Hyper", true));
-    l.add (std::make_unique<Bool> (juce::ParameterID { "dimOn", 1 }, "Dimension", true));
-    l.add (std::make_unique<Int> (juce::ParameterID { "unison", 1 }, "Unison", 1, 7, 7));
-    add ("hyperMix", "Hyper mix", range (0, 100, 0.1f), 60, pct);
-    add ("size", "Dimension size", range (0, 100, 0.1f), 55, pct);
-    add ("dimMix", "Dimension mix", range (0, 100, 0.1f), 40, pct);
-    add ("hyperWidth", "Hyper width", range (0, 100, 0.1f), 80, pct);
-    // FLANGER
-    add ("flDelay", "Flanger delay", range (0.1f, 10, 0.01f, 2), 2, unit ("ms", 2));
-    add ("flFeedback", "Flanger feedback", range (-95, 95, 0.1f), 70, pct);
-    l.add (std::make_unique<Bool> (juce::ParameterID { "flInvert", 1 }, "Flanger polarity inverted", false));
-    // PHASER
-    add ("phFreq", "Phaser frequency", range (40, 8000, 1, 800), 800, unit ("Hz", 0));
-    add ("phFeedback", "Phaser feedback", range (0, 95, 0.1f), 40, pct);
-    l.add (std::make_unique<Choice> (juce::ParameterID { "stages", 1 }, "Phaser stages", juce::StringArray { "2", "4", "6", "8", "10", "12" }, 2));
-    add ("stageSpread", "Phaser stage spread", range (0, 100, 0.1f), 0, pct);
-    // TREM / PAN
-    l.add (std::make_unique<Choice> (juce::ParameterID { "tremMode", 1 }, "Trem / pan mode", juce::StringArray { "Tremolo", "Auto-pan", "Both" }, 1));
-    l.add (std::make_unique<Choice> (juce::ParameterID { "tremShape", 1 }, "Trem / pan shape", juce::StringArray { "Sine", "Triangle", "Square", "Saw" }, 0));
-    add ("smooth", "Trem / pan smooth", range (0, 100, 0.1f), 30, pct);
+    // the effect controls, once for each slot ("b_" for the second)
+    auto addFx = [&] (const juce::String pre, const juce::String name)
+    {
+        l.add (std::make_unique<Choice> (juce::ParameterID { pre + "type", 1 }, name + "Effect", juce::StringArray { "Chorus", "Hyper / Dimension", "Flanger", "Phaser", "Trem / Pan" }, 0));
+        l.add (std::make_unique<Choice> (juce::ParameterID { pre + "chStyle", 1 }, name + "Chorus style", juce::StringArray { "Ensemble", "Tape", "Analog", "Clean" }, 0));
+        l.add (std::make_unique<Choice> (juce::ParameterID { pre + "flStyle", 1 }, name + "Flanger style", juce::StringArray { "Tape", "Jet", "Through-zero", "Clean" }, 1));
+        l.add (std::make_unique<Choice> (juce::ParameterID { pre + "phStyle", 1 }, name + "Phaser style", juce::StringArray { "Vintage", "Smooth", "Deep", "Spiral" }, 0));
+        // the LFO
+        l.add (std::make_unique<Bool> (juce::ParameterID { pre + "sync", 1 }, name + "Rate follows the song", true));
+        { juce::StringArray d; for (int i = 0; i < waver::kDivs; ++i) d.add (waver::divName (i)); l.add (std::make_unique<Choice> (juce::ParameterID { pre + "div", 1 }, name + "Rate (song)", d, 3)); }
+        add (pre + "rateHz", name + "Rate (Hz)", range (0.02f, 20.0f, 0.001f, 1.0f), 0.5f, unit ("Hz", 2));
+        l.add (std::make_unique<Choice> (juce::ParameterID { pre + "lfoShape", 1 }, name + "LFO shape", juce::StringArray { "Sine", "Triangle", "Random", "Smooth random" }, 0));
+        add (pre + "lfoStart", name + "LFO start", range (0, 360, 1), 0, unit ("deg", 0));
+        // the four main controls
+        add (pre + "depth", name + "Depth", range (0, 100, 0.1f), 42, pct);
+        add (pre + "width", name + "Width", range (0, 100, 0.1f), 80, pct);
+        add (pre + "mix", name + "Mix", range (0, 100, 0.1f), 35, pct);
+        // CHORUS
+        l.add (std::make_unique<Int> (juce::ParameterID { pre + "voices", 1 }, name + "Chorus voices", 1, 8, 4));
+        add (pre + "delay", name + "Chorus delay", range (1, 30, 0.01f), 12, unit ("ms", 1));
+        add (pre + "spread", name + "Chorus spread", range (0, 20, 0.01f), 6, unit ("ms", 1));
+        add (pre + "chFeedback", name + "Chorus feedback", range (0, 90, 0.1f), 0, pct);
+        add (pre + "toneHz", name + "Tone", range (200, 20000, 1, 3000), 12000, unit ("Hz", 0));
+        l.add (std::make_unique<Choice> (juce::ParameterID { pre + "toneMode", 1 }, name + "Tone filter", juce::StringArray { "LPF", "HPF" }, 0));
+        // HYPER / DIMENSION
+        l.add (std::make_unique<Bool> (juce::ParameterID { pre + "hyperOn", 1 }, name + "Hyper", true));
+        l.add (std::make_unique<Bool> (juce::ParameterID { pre + "dimOn", 1 }, name + "Dimension", true));
+        l.add (std::make_unique<Int> (juce::ParameterID { pre + "unison", 1 }, name + "Unison", 1, 7, 7));
+        add (pre + "hyperMix", name + "Hyper mix", range (0, 100, 0.1f), 60, pct);
+        add (pre + "size", name + "Dimension size", range (0, 100, 0.1f), 55, pct);
+        add (pre + "dimMix", name + "Dimension mix", range (0, 100, 0.1f), 40, pct);
+        add (pre + "hyperWidth", name + "Hyper width", range (0, 100, 0.1f), 80, pct);
+        // FLANGER
+        add (pre + "flDelay", name + "Flanger delay", range (0.1f, 10, 0.01f, 2), 2, unit ("ms", 2));
+        add (pre + "flFeedback", name + "Flanger feedback", range (-95, 95, 0.1f), 70, pct);
+        l.add (std::make_unique<Bool> (juce::ParameterID { pre + "flInvert", 1 }, name + "Flanger polarity inverted", false));
+        // PHASER
+        add (pre + "phFreq", name + "Phaser frequency", range (40, 8000, 1, 800), 800, unit ("Hz", 0));
+        add (pre + "phFeedback", name + "Phaser feedback", range (0, 95, 0.1f), 40, pct);
+        l.add (std::make_unique<Choice> (juce::ParameterID { pre + "stages", 1 }, name + "Phaser stages", juce::StringArray { "2", "4", "6", "8", "10", "12" }, 2));
+        add (pre + "stageSpread", name + "Phaser stage spread", range (0, 100, 0.1f), 0, pct);
+        // TREM / PAN
+        l.add (std::make_unique<Choice> (juce::ParameterID { pre + "tremMode", 1 }, name + "Trem / pan mode", juce::StringArray { "Tremolo", "Auto-pan", "Both" }, 1));
+        l.add (std::make_unique<Choice> (juce::ParameterID { pre + "tremShape", 1 }, name + "Trem / pan shape", juce::StringArray { "Sine", "Triangle", "Square", "Saw" }, 0));
+        add (pre + "smooth", name + "Trem / pan smooth", range (0, 100, 0.1f), 30, pct);
+    };
+    addFx ("", "");
+    l.add (std::make_unique<Bool> (juce::ParameterID { "bOn", 1 }, "Second effect", false));
+    addFx ("b_", "2: ");
     // the guards
     l.add (std::make_unique<Bool> (juce::ParameterID { "lowGuard", 1 }, "Low guard", true));
     add ("lowHz", "Low guard frequency", range (40, 400, 1, 150), 150, unit ("Hz", 0));
@@ -71,11 +78,20 @@ juce::AudioProcessorValueTreeState::ParameterLayout WaverProcessor::layout()
     return l;
 }
 
-const juce::StringArray& WaverProcessor::soundIds()
+const juce::StringArray& WaverProcessor::fxIds()
 {
     static const juce::StringArray ids { "type", "chStyle", "flStyle", "phStyle", "sync", "div", "rateHz", "lfoShape", "lfoStart", "depth", "width", "mix", "voices", "delay", "spread", "chFeedback", "toneHz", "toneMode",
-        "hyperOn", "dimOn", "unison", "hyperMix", "size", "dimMix", "hyperWidth", "flDelay", "flFeedback", "flInvert", "phFreq", "phFeedback", "stages", "stageSpread", "tremMode", "tremShape", "smooth",
-        "lowGuard", "lowHz", "monoGuard", "monoLimit", "peakGuard", "duck", "duckAmount", "duckReturn" };
+        "hyperOn", "dimOn", "unison", "hyperMix", "size", "dimMix", "hyperWidth", "flDelay", "flFeedback", "flInvert", "phFreq", "phFeedback", "stages", "stageSpread", "tremMode", "tremShape", "smooth" };
+    return ids;
+}
+const juce::StringArray& WaverProcessor::soundIds()
+{
+    static const juce::StringArray ids = []
+    {
+        juce::StringArray a (fxIds()); a.add ("bOn"); for (auto& id : fxIds()) a.add ("b_" + id);
+        a.addArray (juce::StringArray { "lowGuard", "lowHz", "monoGuard", "monoLimit", "peakGuard", "duck", "duckAmount", "duckReturn" });
+        return a;
+    }();
     return ids;
 }
 
@@ -94,17 +110,26 @@ void WaverProcessor::prepareToPlay (double sr, int block)
     engine.setSettings (settings());
 }
 
+waver::Fx WaverProcessor::fx (int slot) const
+{
+    const juce::String pre = slot == 1 ? "b_" : "";
+    auto P = [&] (const char* id) { return apvts.getRawParameterValue (pre + id)->load(); };
+    waver::Fx s;
+    s.type = juce::jlimit (0, waver::kTypes - 1, juce::roundToInt (P ("type"))); s.style = juce::jlimit (0, 3, juce::roundToInt (P (s.type == waver::Flanger ? "flStyle" : s.type == waver::Phaser ? "phStyle" : "chStyle")));
+    s.sync = P ("sync") > 0.5f; s.div = juce::roundToInt (P ("div")); s.rateHz = P ("rateHz"); s.lfoShape = juce::roundToInt (P ("lfoShape")); s.lfoStart = P ("lfoStart") / 360.0;
+    s.depth = P ("depth") * 0.01; s.width = P ("width") * 0.01; s.mix = P ("mix") * 0.01;
+    s.voices = juce::roundToInt (P ("voices")); s.delayMs = P ("delay"); s.spreadMs = P ("spread"); s.chFeedback = P ("chFeedback") * 0.01; s.toneHz = P ("toneHz"); s.toneMode = juce::roundToInt (P ("toneMode"));
+    s.hyperOn = P ("hyperOn") > 0.5f; s.dimOn = P ("dimOn") > 0.5f; s.unison = juce::roundToInt (P ("unison")); s.hyperMix = P ("hyperMix") * 0.01; s.size = P ("size") * 0.01; s.dimMix = P ("dimMix") * 0.01; s.hyperWidth = P ("hyperWidth") * 0.01;
+    s.flDelayMs = P ("flDelay"); s.flFeedback = P ("flFeedback") * 0.01; s.flInvert = P ("flInvert") > 0.5f;
+    s.phFreq = P ("phFreq"); s.phFeedback = P ("phFeedback") * 0.01; s.stages = 2 * (juce::roundToInt (P ("stages")) + 1); s.stageSpread = P ("stageSpread") * 0.01;
+    s.tremMode = juce::roundToInt (P ("tremMode")); s.tremShape = juce::roundToInt (P ("tremShape")); s.smooth = P ("smooth") * 0.01;
+    return s;
+}
+
 waver::Settings WaverProcessor::settings() const
 {
     waver::Settings s;
-    s.type = juce::jlimit (0, waver::kTypes - 1, juce::roundToInt (param ("type"))); s.style = juce::jlimit (0, 3, juce::roundToInt (param (s.type == waver::Flanger ? "flStyle" : s.type == waver::Phaser ? "phStyle" : "chStyle")));
-    s.sync = param ("sync") > 0.5f; s.div = juce::roundToInt (param ("div")); s.rateHz = param ("rateHz"); s.lfoShape = juce::roundToInt (param ("lfoShape")); s.lfoStart = param ("lfoStart") / 360.0;
-    s.depth = param ("depth") * 0.01; s.width = param ("width") * 0.01; s.mix = param ("mix") * 0.01;
-    s.voices = juce::roundToInt (param ("voices")); s.delayMs = param ("delay"); s.spreadMs = param ("spread"); s.chFeedback = param ("chFeedback") * 0.01; s.toneHz = param ("toneHz"); s.toneMode = juce::roundToInt (param ("toneMode"));
-    s.hyperOn = param ("hyperOn") > 0.5f; s.dimOn = param ("dimOn") > 0.5f; s.unison = juce::roundToInt (param ("unison")); s.hyperMix = param ("hyperMix") * 0.01; s.size = param ("size") * 0.01; s.dimMix = param ("dimMix") * 0.01; s.hyperWidth = param ("hyperWidth") * 0.01;
-    s.flDelayMs = param ("flDelay"); s.flFeedback = param ("flFeedback") * 0.01; s.flInvert = param ("flInvert") > 0.5f;
-    s.phFreq = param ("phFreq"); s.phFeedback = param ("phFeedback") * 0.01; s.stages = 2 * (juce::roundToInt (param ("stages")) + 1); s.stageSpread = param ("stageSpread") * 0.01;
-    s.tremMode = juce::roundToInt (param ("tremMode")); s.tremShape = juce::roundToInt (param ("tremShape")); s.smooth = param ("smooth") * 0.01;
+    s.a = fx (0); s.b = fx (1); s.bOn = param ("bOn") > 0.5f;
     s.lowGuard = param ("lowGuard") > 0.5f; s.lowHz = param ("lowHz"); s.monoGuard = param ("monoGuard") > 0.5f; s.monoLimitDb = param ("monoLimit"); s.peakGuard = param ("peakGuard") > 0.5f;
     s.duck = param ("duck") > 0.5f; s.duckAmount = param ("duckAmount") * 0.01; s.duckReturnMs = param ("duckReturn");
     return s;
@@ -142,6 +167,12 @@ void WaverProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
     engine.setSettings (settings());
     const int ch = juce::jmin (ins, buffer.getNumChannels());
     if (ch > 0) engine.process (buffer.getWritePointer (0), ch > 1 ? buffer.getWritePointer (1) : nullptr, buffer.getNumSamples(), tp);
+    if (ch > 0)
+    {
+        const float* l = buffer.getReadPointer (0); const float* r = buffer.getReadPointer (ch > 1 ? 1 : 0); int w = scopeW.load (std::memory_order_relaxed);
+        for (int i = 0; i < buffer.getNumSamples(); ++i) { scopeL[(size_t) w] = l[i]; scopeR[(size_t) w] = r[i]; w = (w + 1) & (kScope - 1); }
+        scopeW.store (w, std::memory_order_release);
+    }
 }
 
 void WaverProcessor::setParam (const juce::String& id, float v)

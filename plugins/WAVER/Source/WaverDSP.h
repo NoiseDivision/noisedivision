@@ -30,7 +30,8 @@ constexpr int kDivs = 11;
 inline double divQuarters (int i) { static const double q[kDivs] = { 16, 8, 4, 2, 1.5, 1, 0.75, 2.0 / 3.0, 0.5, 1.0 / 3.0, 0.25 }; return q[std::clamp (i, 0, kDivs - 1)]; }
 inline const char* divName (int i) { static const char* n[kDivs] = { "4 BARS", "2 BARS", "1 BAR", "1/2 BAR", "1/4.", "1/4", "1/8.", "1/4T", "1/8", "1/8T", "1/16" }; return n[std::clamp (i, 0, kDivs - 1)]; }
 
-struct Settings
+// one effect slot's settings
+struct Fx
 {
     int type = Chorus, style = 0;
     double rateHz = 0.5; bool sync = true; int div = 3; double lfoStart = 0; int lfoShape = LfoSine;   // lfoStart 0..1 of a cycle
@@ -45,8 +46,13 @@ struct Settings
     double phFreq = 800, phFeedback = 0.4, stageSpread = 0; int stages = 6;
     // TREM / PAN
     int tremMode = AutoPan, tremShape = TremSine; double smooth = 0.3;
-    // the guards
-    bool lowGuard = true; double lowHz = 150; bool monoGuard = true; double monoLimitDb = 1.0; bool peakGuard = true;
+};
+
+// everything: two effect slots (the second one after the first, when it is on) and the guards around both
+struct Settings
+{
+    Fx a, b; bool bOn = false;
+    bool lowGuard = true; double lowHz = 150; bool monoGuard = true; double monoLimitDb = 1.5; bool peakGuard = true;
     bool duck = false; double duckAmount = 0.5, duckReturnMs = 80;
 };
 
@@ -109,186 +115,88 @@ inline double shapeOf (int shape, double ph, double rnd0, double rnd1)
 }
 
 // ---------------------------------------------------------------------------------------------------------------- engine
-class Engine
+// ---------------------------------------------------------------------------------------------------------------- one effect slot
+class Unit
 {
 public:
     static constexpr int kMaxVoices = 8, kMaxUnison = 7, kMaxStages = 12;
+    struct Meters { std::atomic<float> lfoL { 0 }, lfoR { 0 }, phase { 0 }, sweepL { 0 }, sweepR { 0 }; } meters;      // the LFO now; PHASER: notch Hz, FLANGER / CHORUS: delay ms
 
-    // what the window shows (written by the audio thread, read by the window)
-    struct Meters
-    {
-        std::atomic<float> lfoL { 0 }, lfoR { 0 }, phase { 0 };                // the LFO now (-1..1) and its place in its cycle
-        std::atomic<float> monoLossDb { 0 }, monoGuardDb { 0 };                  // what the result loses in mono beyond the input; what MONO GUARD took off the side
-        std::atomic<float> corr { 1 }, peakL { 0 }, peakR { 0 }, guardDb { 0 }, duckDb { 0 };
-        std::atomic<float> sweepL { 0 }, sweepR { 0 };                          // PHASER: the notch frequency (Hz); FLANGER: the delay (ms); CHORUS: the first voice's delay (ms)
-    } meters;
-
-    void prepare (double sampleRate, int /*maxBlock*/)
+    void prepare (double sampleRate)
     {
         sr = sampleRate;
         const int maxD = (int) (sr * 0.12) + 16;          // 120 ms: every delay any type can reach
-        for (auto& d : dl) d.prepare (maxD);
-        for (auto& d : dh) d.prepare (maxD);
-        for (auto& d : dd) d.prepare (maxD);
-        for (auto& d : df) d.prepare (maxD);
+        for (auto* d4 : { &dl, &dh, &dd, &df }) for (auto& d : *d4) d.prepare (maxD);
         reset();
     }
-
     void reset()
     {
-        for (auto* set4 : { &dl, &dh, &dd, &df }) for (auto& d : *set4) d.clear();
-        for (auto& b : lowHp) for (auto& f : b) f.reset();
+        for (auto* d4 : { &dl, &dh, &dd, &df }) for (auto& d : *d4) d.clear();
         for (auto& b : tone) b.reset();
         for (auto& c : ap) for (auto& z : c) z = 0;
-        fbL = fbR = 0; phFbL = phFbR = 0; tapeLp[0] = tapeLp[1] = 0; flFb[0] = flFb[1] = 0;
-        free = 0; lastPh = 0; rnd0 = rnd1 = 0; wow = wowT = 0;
-        eMonoIn = eStIn = eMonoOut = eStOut = 1e-12; sideG = 1; sideT = 1;
-        pkIn = pkOut = 0; guardG = 1; envF = envS = 0; duckG = 1; tremG[0] = tremG[1] = 1;
-        cross = cxx = cyy = 1e-12; mPkL = mPkR = 0;
-        for (auto* g : { &gDepth, &gWidth, &gMix, &gDelay, &gSpread, &gChFb, &gFlDelay, &gFlFb, &gPhFreq, &gPhFb, &gSpreadSt, &gHyperMix, &gSize, &gDimMix, &gHyperW, &gDuckAmt })
-            g->set = false;
-        seed = 0x2545F491u;
+        fbL = fbR = 0; phFbL = phFbR = 0; tapeLp[0] = tapeLp[1] = 0; flFb[0] = flFb[1] = 0; dimPh[0] = 0; dimPh[1] = 0.4;
+        free = 0; wow = wowT = 0; tremG[0] = tremG[1] = 1;
+        for (int k = 0; k < kKeys; ++k) { lastP[k] = 0; r0[k] = r1[k] = 0; }
+        for (auto* g : { &gDepth, &gWidth, &gMix, &gDelay, &gSpread, &gChFb, &gFlDelay, &gFlFb, &gPhFreq, &gPhFb, &gSpreadSt, &gHyperMix, &gSize, &gDimMix, &gHyperW }) g->set = false;
     }
+    void setSettings (const Fx& s) { set = s; }
 
-    void setSettings (const Settings& s) { set = s; }
-    const Settings& settings() const { return set; }
-
-    void process (float* L, float* R, int n, const Transport& tp)
+    // once a block: the glides, the tone filter and where the LFO is
+    void begin (int n, const Transport& tp)
     {
-        if (n <= 0) return;
-        const bool stereo = R != nullptr;
         const double k = 1.0 - std::exp (-n / (0.02 * sr));
         gDepth.start (set.depth, n, k); gWidth.start (set.width, n, k); gMix.start (set.mix, n, k);
         gDelay.start (set.delayMs, n, k); gSpread.start (set.spreadMs, n, k); gChFb.start (set.chFeedback, n, k);
         gFlDelay.start (set.flDelayMs, n, k); gFlFb.start (set.flFeedback, n, k); gPhFreq.start (std::log (std::max (20.0, set.phFreq)), n, k);
         gPhFb.start (set.phFeedback, n, k); gSpreadSt.start (set.stageSpread, n, k);
         gHyperMix.start (set.hyperOn ? set.hyperMix : 0.0, n, k); gSize.start (set.size, n, k); gDimMix.start (set.dimOn ? set.dimMix : 0.0, n, k);
-        gHyperW.start (set.hyperWidth, n, k); gDuckAmt.start (set.duck ? set.duckAmount : 0.0, n, k);
-
-        // the crossover and the tone filter, once a block
-        if (set.lowGuard) for (auto& b : lowHp) { b[0].highpass (sr, set.lowHz, 0.5411961); b[1].highpass (sr, set.lowHz, 1.3065630); }
+        gHyperW.start (set.hyperWidth, n, k);
         for (auto& b : tone) { if (set.toneMode == ToneHpf) b.highpass (sr, set.toneHz, 0.7071); else b.lowpass (sr, set.toneHz, 0.7071); }
-
         // the LFO: locked to the song while it plays and RATE follows it; otherwise free
-        const double bpm = tp.bpm > 20 ? tp.bpm : 120.0;
-        const double cycQ = divQuarters (set.div);
-        const double inc = set.sync ? bpm / 60.0 / cycQ / sr : std::clamp (set.rateHz, 0.01, 40.0) / sr;
-        double ph0;
-        if (set.sync && tp.has && tp.playing) { const double c = tp.ppq / cycQ + set.lfoStart; ph0 = c - std::floor (c); free = ph0; }
+        const double bpm = tp.bpm > 20 ? tp.bpm : 120.0, cycQ = divQuarters (set.div);
+        inc = set.sync ? bpm / 60.0 / cycQ / sr : std::clamp (set.rateHz, 0.01, 40.0) / sr;
+        if (set.sync && tp.has && tp.playing) { const double c = tp.ppq / cycQ + set.lfoStart; ph0 = c - std::floor (c); }
         else ph0 = free;
         free = ph0 + inc * n; free -= std::floor (free);
-
-        const double tSmooth = 1.0 - std::exp (-1.0 / (sr * (0.0005 + 0.02 * set.smooth)));
-        const double eK = 1.0 - std::exp (-1.0 / (0.3 * sr)), pkRel = 1.0 - std::exp (-1.0 / (2.0 * sr));
-        const double gAtt = 1.0 - std::exp (-1.0 / (0.005 * sr)), gRel = 1.0 - std::exp (-1.0 / (0.8 * sr));
-        const double fAtt = 1.0 - std::exp (-1.0 / (0.0005 * sr)), fRel = 1.0 - std::exp (-1.0 / (0.02 * sr)), sAtt = 1.0 - std::exp (-1.0 / (0.03 * sr)), sRel = 1.0 - std::exp (-1.0 / (0.3 * sr));
-        const double dAtt = 1.0 - std::exp (-1.0 / (0.001 * sr)), dRel = 1.0 - std::exp (-1.0 / (std::max (5.0, set.duckReturnMs) * 0.001 * sr));
-        const double sideK = 1.0 - std::exp (-1.0 / (0.05 * sr)), mK = 1.0 - std::exp (-1.0 / (0.5 * sr));
-        const double ms = sr * 0.001;
-
-        for (int i = 0; i < n; ++i)
+        tSmooth = 1.0 - std::exp (-1.0 / (sr * (0.0005 + 0.02 * set.smooth)));
+        perMs = sr * 0.001;
+    }
+    // one sample: x in, the slot's result (dry and wet by its mix) out
+    void run (int i, double xL, double xR, double& eL, double& eR)
+    {
+        double ph = ph0 + inc * i; ph -= std::floor (ph);
+        const double depth = gDepth.at (i), width = gWidth.at (i), mix = gMix.at (i);
+        double wL = xL, wR = xR, m = mix;
+        switch (set.type)
         {
-            const double inL = L[i], inR = stereo ? R[i] : inL;
-            double ph = ph0 + inc * i; ph -= std::floor (ph);
-            // the random shapes take a new value each cycle
-            if (ph < lastPh) { rnd0 = rnd1; rnd1 = noise(); }
-            lastPh = ph;
-            const double depth = gDepth.at (i), width = gWidth.at (i), mix = gMix.at (i);
-
-            // LOW GUARD: the effect hears only what is above lowHz (24 dB / octave); the rest of the input goes round it as it is,
-            // so the output is input + mix x (what the effect makes of the highs - the highs): exact at MIX 0, and the lows untouched
-            double xL = inL, xR = inR;
-            if (set.lowGuard) { xL = lowHp[0][1].run (lowHp[0][0].run (inL)); xR = lowHp[1][1].run (lowHp[1][0].run (inR)); }
-            const double lowL = inL - xL, lowR = inR - xR;
-
-            // the effect: wet (what it adds) and how much of it (mix)
-            double wL = xL, wR = xR, m = mix;
-            switch (set.type)
-            {
-                case Chorus:   chorus (xL, xR, ph, depth, width, ms, i, wL, wR); break;
-                case HyperDim: { double hL, hR; hyper (xL, xR, ph, depth, ms, i, hL, hR); const double hm = gHyperMix.at (i);
-                                 const double yL = xL + hm * (hL - xL), yR = xR + hm * (hR - xR); double dL, dR; dimension (yL, yR, ms, i, dL, dR);
-                                 const double dm = gDimMix.at (i); wL = yL + dm * (dL - yL); wR = yR + dm * (dR - yR); m = 1.0; } break;
-                case Flanger:  flanger (xL, xR, ph, depth, width, ms, i, wL, wR); break;
-                case Phaser:   phaser (xL, xR, ph, depth, width, i, wL, wR); break;
-                default:       trem (xL, xR, ph, depth, width, tSmooth, wL, wR); break;
-            }
-
-            // the wet sound, as the mix will hear it, and the dry
-            double eL = xL + m * (wL - xL), eR = xR + m * (wR - xR);
-
-            // MONO GUARD: the added sound's side is turned down when the result loses more in mono than the input does
-            if (set.monoGuard && stereo)
-            {
-                const double aL = eL - xL, aR = eR - xR, am = 0.5 * (aL + aR), as = 0.5 * (aL - aR) * sideG;
-                eL = xL + am + as; eR = xR + am - as;
-            }
-            // DUCK ON HITS: the added sound steps back while a hit passes
-            {
-                const double a = std::max (std::abs (inL), std::abs (inR));
-                envF += (a > envF ? fAtt : fRel) * (a - envF); envS += (a > envS ? sAtt : sRel) * (a - envS);      // (both follow the peaks: a steady sound gives a ratio near 1)
-                const double amt = gDuckAmt.at (i);
-                const double hit = envS > 1e-6 ? std::clamp ((envF / envS - 1.3) / 0.7, 0.0, 1.0) : 0.0;
-                const double t = 1.0 - amt * hit;
-                duckG += (t < duckG ? dAtt : dRel) * (t - duckG);
-                if (amt > 0 || duckG < 1) { eL = xL + duckG * (eL - xL); eR = xR + duckG * (eR - xR); }
-            }
-
-            double oL = lowL + eL, oR = lowR + eR;
-
-            // MONO GUARD's measure: the input's and the result's loss in mono (0.3 s)
-            if (stereo)
-            {
-                const double mi = 0.5 * (inL + inR), mo = 0.5 * (oL + oR);
-                eMonoIn += eK * (mi * mi - eMonoIn); eStIn += eK * (0.5 * (inL * inL + inR * inR) - eStIn);
-                eMonoOut += eK * (mo * mo - eMonoOut); eStOut += eK * (0.5 * (oL * oL + oR * oR) - eStOut);
-                if ((++ctr & 63) == 0)
-                {
-                    const double lossIn = eStIn > 1e-10 ? 10 * std::log10 ((eMonoIn + 1e-14) / eStIn) : 0, lossOut = eStOut > 1e-10 ? 10 * std::log10 ((eMonoOut + 1e-14) / eStOut) : 0;
-                    extra = std::max (0.0, lossIn - lossOut);
-                    if (set.monoGuard && eStOut > 1e-8) { if (extra > set.monoLimitDb) sideT = std::max (0.0, sideT - 0.03); else if (extra < 0.7 * set.monoLimitDb) sideT = std::min (1.0, sideT + 0.004); }
-                    else sideT = 1;
-                }
-                sideG += sideK * (sideT - sideG);
-            }
-
-            // PEAK GUARD: everything down together when the peaks would rise above the input's (12 dB at most)
-            {
-                const double pi = std::max (std::abs (inL), std::abs (inR)), po = std::max (std::abs (oL), std::abs (oR));
-                pkIn = pi > pkIn ? pi : pkIn + pkRel * (pi - pkIn); pkOut = po > pkOut ? po : pkOut + pkRel * (po - pkOut);
-                const double t = set.peakGuard && pkOut > 1e-6 ? std::clamp (pkIn / pkOut, 0.25, 1.0) : 1.0;
-                guardG += (t < guardG ? gAtt : gRel) * (t - guardG);
-                if (set.peakGuard && po * guardG > pkIn && po > 1e-9) guardG = std::max (0.25, pkIn / po);    // (a peak never gets through above the input's)
-                oL *= guardG; oR *= guardG;
-            }
-
-            // the meters
-            if (stereo) { cross += mK * (oL * oR - cross); cxx += mK * (oL * oL - cxx); cyy += mK * (oR * oR - cyy); }
-            mPkL = std::max (mPkL * 0.99995, std::abs (oL)); mPkR = std::max (mPkR * 0.99995, std::abs (oR));
-
-            L[i] = (float) oL; if (stereo) R[i] = (float) oR;
+            case Chorus:   chorus (xL, xR, ph, depth, width, perMs, i, wL, wR); break;
+            case HyperDim: { double hL, hR; hyper (xL, xR, ph, depth, perMs, i, hL, hR); const double hm = gHyperMix.at (i);
+                             const double yL = xL + hm * (hL - xL), yR = xR + hm * (hR - xR); double dL, dR; dimension (yL, yR, perMs, i, dL, dR);
+                             const double dm = gDimMix.at (i); wL = yL + dm * (dL - yL); wR = yR + dm * (dR - yR); m = 1.0; } break;
+            case Flanger:  flanger (xL, xR, ph, depth, width, perMs, i, wL, wR); break;
+            case Phaser:   phaser (xL, xR, ph, depth, width, i, wL, wR); break;
+            default:       trem (xL, xR, ph, depth, width, tSmooth, wL, wR); break;
         }
-
-        // the meters, once a block
+        eL = xL + m * (wL - xL); eR = xR + m * (wR - xR);
+    }
+    void end()
+    {
         meters.phase.store ((float) free, std::memory_order_relaxed);
         meters.lfoL.store ((float) lastLfoL, std::memory_order_relaxed); meters.lfoR.store ((float) lastLfoR, std::memory_order_relaxed);
-        meters.monoLossDb.store ((float) -extra, std::memory_order_relaxed); meters.monoGuardDb.store ((float) (20 * std::log10 (std::max (1e-3, sideG))), std::memory_order_relaxed);
-        meters.corr.store ((float) (cross / std::sqrt (cxx * cyy + 1e-24)), std::memory_order_relaxed);
-        meters.peakL.store ((float) mPkL, std::memory_order_relaxed); meters.peakR.store ((float) mPkR, std::memory_order_relaxed);
-        meters.guardDb.store ((float) (20 * std::log10 (guardG)), std::memory_order_relaxed); meters.duckDb.store ((float) (20 * std::log10 (std::max (1e-3, duckG))), std::memory_order_relaxed);
         meters.sweepL.store ((float) sweepL, std::memory_order_relaxed); meters.sweepR.store ((float) sweepR, std::memory_order_relaxed);
-
-        // a value that is not finite (it should never happen): silence this block and start again
-        if (! std::isfinite (guardG) || ! std::isfinite (sideG) || ! std::isfinite ((double) L[n - 1]) || (stereo && ! std::isfinite ((double) R[n - 1])))
-        { for (int i = 0; i < n; ++i) { L[i] = 0; if (stereo) R[i] = 0; } reset(); }
     }
 
-    // the delay in samples a chorus / flanger LFO value gives (for tests and the window)
-    double sampleRate() const { return sr; }
-
 private:
+    static constexpr int kKeys = 10;
     double noise() { seed = seed * 1664525u + 1013904223u; return (double) (seed >> 8) / 8388608.0 - 1.0; }
-    double lfo (double ph) const { return shapeOf (set.lfoShape, ph - std::floor (ph), rnd0, rnd1); }
+    // the LFO for one voice or side (key): the random shapes take a new value each time that key's cycle begins, so every voice wanders on its own
+    double lfoK (int key, double p)
+    {
+        p -= std::floor (p);
+        const int k = std::clamp (key, 0, kKeys - 1);
+        if (set.lfoShape == LfoRandom || set.lfoShape == LfoSmoothRandom) { if (p < lastP[k]) { r0[k] = r1[k]; r1[k] = noise(); } lastP[k] = p; }
+        return shapeOf (set.lfoShape, p, r0[k], r1[k]);
+    }
 
     // CHORUS: up to 8 voices, alternately left and right, each a delay that the LFO moves; WIDTH pans them apart
     void chorus (double xL, double xR, double ph, double depth, double width, double ms, int i, double& wL, double& wR)
@@ -303,7 +211,7 @@ private:
         for (int v = 0; v < N; ++v)
         {
             const double p = ph + (double) v / N;
-            double l = set.style == 2 ? shapeOf (LfoTriangle, p - std::floor (p), 0, 0) : lfo (p);
+            double l = set.style == 2 ? shapeOf (LfoTriangle, p - std::floor (p), 0, 0) : lfoK (v, p);
             if (set.style == 0) l = 0.8 * l + 0.2 * std::sin (2 * kPi * 6.7 * p);
             if (set.style == 1) l = 0.7 * l + 3.0 * wow;
             const double dMs = std::max (0.6, base + (N > 1 ? spread * v / (N - 1) : 0.0) + modMs * l);
@@ -366,7 +274,7 @@ private:
         const double x[2] = { xL, xR }; double out[2];
         for (int c = 0; c < 2; ++c)
         {
-            const double l = lfo (ph + (c ? 0.5 * width : 0.0));
+            const double l = lfoK (c, ph + (c ? 0.5 * width : 0.0));
             const double sweep = 0.5 + 0.5 * l;
             const double dMs = tz ? base * sweep * depth + base * (1 - depth) * 0.5 : base * (1.0 - 0.95 * depth * sweep);
             double in = x[c] + fb * flFb[c];
@@ -390,7 +298,7 @@ private:
         const double x[2] = { xL, xR }; double out[2];
         for (int c = 0; c < 2; ++c)
         {
-            const double l = lfo (ph + (c ? 0.5 * width : 0.0));
+            const double l = lfoK (c, ph + (c ? 0.5 * width : 0.0));
             const double fc = std::clamp (std::exp (logF) * std::pow (2.0, 3.0 * depth * l), 20.0, sr * 0.42);
             double y = x[c] + fb * (c ? phFbR : phFbL);
             if (set.style == 0) y = std::tanh (y);
@@ -428,17 +336,156 @@ private:
         lastLfoL = shape (ph); lastLfoR = shape (ph + 0.5 * width);
     }
 
-    Settings set;
-    double sr = 48000;
+    Fx set;
+    double sr = 48000, ph0 = 0, inc = 0, tSmooth = 1, perMs = 48;
     std::array<Delay, 2> dl, dh, dd, df;
-    std::array<std::array<Biquad, 2>, 2> lowHp; std::array<Biquad, 2> tone;
+    std::array<Biquad, 2> tone;
     std::array<std::array<double, kMaxStages>, 2> ap {};
     double fbL = 0, fbR = 0, phFbL = 0, phFbR = 0, tapeLp[2] = { 0, 0 }, flFb[2] = { 0, 0 }, dimPh[2] = { 0, 0.4 };
-    double free = 0, lastPh = 0, rnd0 = 0, rnd1 = 0, wow = 0, wowT = 0;
-    double eMonoIn = 1e-12, eStIn = 1e-12, eMonoOut = 1e-12, eStOut = 1e-12, sideG = 1, sideT = 1, extra = 0; unsigned ctr = 0;
-    double pkIn = 0, pkOut = 0, guardG = 1, envF = 0, envS = 0, duckG = 1, tremG[2] = { 1, 1 };
-    double cross = 1e-12, cxx = 1e-12, cyy = 1e-12, mPkL = 0, mPkR = 0, sweepL = 0, sweepR = 0, lastLfoL = 0, lastLfoR = 0;
-    Glide gDepth, gWidth, gMix, gDelay, gSpread, gChFb, gFlDelay, gFlFb, gPhFreq, gPhFb, gSpreadSt, gHyperMix, gSize, gDimMix, gHyperW, gDuckAmt;
+    double free = 0, wow = 0, wowT = 0, tremG[2] = { 1, 1 }, sweepL = 0, sweepR = 0, lastLfoL = 0, lastLfoR = 0;
+    double lastP[kKeys] {}, r0[kKeys] {}, r1[kKeys] {};
+    Glide gDepth, gWidth, gMix, gDelay, gSpread, gChFb, gFlDelay, gFlFb, gPhFreq, gPhFb, gSpreadSt, gHyperMix, gSize, gDimMix, gHyperW;
     uint32_t seed = 0x2545F491u;
+};
+
+// ---------------------------------------------------------------------------------------------------------------- the engine
+class Engine
+{
+public:
+    // what the window shows (written by the audio thread, read by the window)
+    struct Meters
+    {
+        std::atomic<float> monoLossDb { 0 }, monoGuardDb { 0 };                  // what the result loses in mono beyond the input; what MONO GUARD took off the side
+        std::atomic<float> corr { 1 }, peakL { 0 }, peakR { 0 }, guardDb { 0 }, duckDb { 0 };
+    } meters;
+    std::array<Unit, 2> units;
+
+    void prepare (double sampleRate, int /*maxBlock*/)
+    {
+        sr = sampleRate;
+        for (auto& u : units) u.prepare (sr);
+        reset();
+    }
+    void reset()
+    {
+        for (auto& u : units) u.reset();
+        for (auto& b : lowHp) for (auto& f : b) f.reset();
+        eMonoIn = eStIn = eMonoOut = eStOut = 1e-12; sideG = 1; sideT = 1; extra = 0;
+        pkIn = pkOut = 0; guardG = 1; envF = envS = 0; duckG = 1;
+        cross = cxx = cyy = 1e-12; mPkL = mPkR = 0; gDuckAmt.set = false; bOnG = set.bOn ? 1.0 : 0.0;
+    }
+    void setSettings (const Settings& s) { set = s; units[0].setSettings (s.a); units[1].setSettings (s.b); }
+    const Settings& settings() const { return set; }
+    double sampleRate() const { return sr; }
+
+    void process (float* L, float* R, int n, const Transport& tp)
+    {
+        if (n <= 0) return;
+        const bool stereo = R != nullptr;
+        const double k = 1.0 - std::exp (-n / (0.02 * sr));
+        gDuckAmt.start (set.duck ? set.duckAmount : 0.0, n, k);
+        units[0].begin (n, tp); units[1].begin (n, tp);
+        if (set.lowGuard) for (auto& b : lowHp) { b[0].highpass (sr, set.lowHz, 0.5411961); b[1].highpass (sr, set.lowHz, 1.3065630); }
+
+        const double eK = 1.0 - std::exp (-1.0 / (0.3 * sr)), pkRel = 1.0 - std::exp (-1.0 / (2.0 * sr));
+        const double gAtt = 1.0 - std::exp (-1.0 / (0.005 * sr)), gRel = 1.0 - std::exp (-1.0 / (0.8 * sr));
+        const double fAtt = 1.0 - std::exp (-1.0 / (0.0005 * sr)), fRel = 1.0 - std::exp (-1.0 / (0.02 * sr)), sAtt = 1.0 - std::exp (-1.0 / (0.03 * sr)), sRel = 1.0 - std::exp (-1.0 / (0.3 * sr));
+        const double dAtt = 1.0 - std::exp (-1.0 / (0.001 * sr)), dRel = 1.0 - std::exp (-1.0 / (std::max (5.0, set.duckReturnMs) * 0.001 * sr));
+        const double sideK = 1.0 - std::exp (-1.0 / (0.05 * sr)), mK = 1.0 - std::exp (-1.0 / (0.5 * sr)), bK = 1.0 - std::exp (-1.0 / (0.01 * sr));
+        const double bTarget = set.bOn ? 1.0 : 0.0;
+
+        for (int i = 0; i < n; ++i)
+        {
+            const double inL = L[i], inR = stereo ? R[i] : inL;
+
+            // LOW GUARD: the effects hear only what is above lowHz (24 dB / octave); the rest of the input goes round them as it is,
+            // so the output is input + (what the effects make of the highs - the highs): exact at MIX 0, and the lows untouched
+            double xL = inL, xR = inR;
+            if (set.lowGuard) { xL = lowHp[0][1].run (lowHp[0][0].run (inL)); xR = lowHp[1][1].run (lowHp[1][0].run (inR)); }
+            const double lowL = inL - xL, lowR = inR - xR;
+
+            // slot 1, then slot 2 on slot 1's result (slot 2 fades in and out over 10 ms when it is switched)
+            double eL, eR; units[0].run (i, xL, xR, eL, eR);
+            bOnG += bK * (bTarget - bOnG);
+            if (bOnG > 1e-4) { double fL, fR; units[1].run (i, eL, eR, fL, fR); eL += bOnG * (fL - eL); eR += bOnG * (fR - eR); }
+            else if (bTarget <= 0) bOnG = 0;      // (off: slot 2 does no work)
+
+            // MONO GUARD: the added sound's side is turned down when the result loses more in mono than the input does
+            if (set.monoGuard && stereo)
+            {
+                const double aL = eL - xL, aR = eR - xR, am = 0.5 * (aL + aR), as = 0.5 * (aL - aR) * sideG;
+                eL = xL + am + as; eR = xR + am - as;
+            }
+            // DUCK ON HITS: the added sound steps back while a hit passes
+            {
+                const double a = std::max (std::abs (inL), std::abs (inR));
+                envF += (a > envF ? fAtt : fRel) * (a - envF); envS += (a > envS ? sAtt : sRel) * (a - envS);      // (both follow the peaks: a steady sound gives a ratio near 1)
+                const double amt = gDuckAmt.at (i);
+                const double hit = envS > 1e-6 ? std::clamp ((envF / envS - 1.3) / 0.7, 0.0, 1.0) : 0.0;
+                const double t = 1.0 - amt * hit;
+                duckG += (t < duckG ? dAtt : dRel) * (t - duckG);
+                if (amt > 0 || duckG < 1) { eL = xL + duckG * (eL - xL); eR = xR + duckG * (eR - xR); }
+            }
+
+            double oL = lowL + eL, oR = lowR + eR;
+
+            // MONO GUARD's measure: the input's and the result's loss in mono (0.3 s); the side moves in small steps towards the limit
+            if (stereo)
+            {
+                const double mi = 0.5 * (inL + inR), mo = 0.5 * (oL + oR);
+                eMonoIn += eK * (mi * mi - eMonoIn); eStIn += eK * (0.5 * (inL * inL + inR * inR) - eStIn);
+                eMonoOut += eK * (mo * mo - eMonoOut); eStOut += eK * (0.5 * (oL * oL + oR * oR) - eStOut);
+                if ((++ctr & 63) == 0)
+                {
+                    const double lossIn = eStIn > 1e-10 ? 10 * std::log10 ((eMonoIn + 1e-14) / eStIn) : 0, lossOut = eStOut > 1e-10 ? 10 * std::log10 ((eMonoOut + 1e-14) / eStOut) : 0;
+                    extra = std::max (0.0, lossIn - lossOut);
+                    const double lim = set.monoLimitDb;
+                    if (set.monoGuard && eStOut > 1e-8)
+                    {
+                        if (extra > lim) sideT = std::max (0.0, sideT - 0.012 * (extra - lim + 0.1));
+                        else if (extra < 0.88 * lim) sideT = std::min (1.0, sideT + 0.0015 * (0.88 * lim - extra + 0.1));
+                    }
+                    else sideT = 1;
+                }
+                sideG += sideK * (sideT - sideG);
+            }
+
+            // PEAK GUARD: everything down together when the peaks would rise above the input's (12 dB at most)
+            {
+                const double pi = std::max (std::abs (inL), std::abs (inR)), po = std::max (std::abs (oL), std::abs (oR));
+                pkIn = pi > pkIn ? pi : pkIn + pkRel * (pi - pkIn); pkOut = po > pkOut ? po : pkOut + pkRel * (po - pkOut);
+                const double t = set.peakGuard && pkOut > 1e-6 ? std::clamp (pkIn / pkOut, 0.25, 1.0) : 1.0;
+                guardG += (t < guardG ? gAtt : gRel) * (t - guardG);
+                if (set.peakGuard && po * guardG > pkIn && po > 1e-9) guardG = std::max (0.25, pkIn / po);    // (a peak never gets through above the input's)
+                oL *= guardG; oR *= guardG;
+            }
+
+            // the meters
+            if (stereo) { cross += mK * (oL * oR - cross); cxx += mK * (oL * oL - cxx); cyy += mK * (oR * oR - cyy); }
+            mPkL = std::max (mPkL * 0.99995, std::abs (oL)); mPkR = std::max (mPkR * 0.99995, std::abs (oR));
+
+            L[i] = (float) oL; if (stereo) R[i] = (float) oR;
+        }
+
+        // the meters, once a block
+        units[0].end(); units[1].end();
+        meters.monoLossDb.store ((float) -extra, std::memory_order_relaxed); meters.monoGuardDb.store ((float) (20 * std::log10 (std::max (1e-3, sideG))), std::memory_order_relaxed);
+        meters.corr.store ((float) (cross / std::sqrt (cxx * cyy + 1e-24)), std::memory_order_relaxed);
+        meters.peakL.store ((float) mPkL, std::memory_order_relaxed); meters.peakR.store ((float) mPkR, std::memory_order_relaxed);
+        meters.guardDb.store ((float) (20 * std::log10 (guardG)), std::memory_order_relaxed); meters.duckDb.store ((float) (20 * std::log10 (std::max (1e-3, duckG))), std::memory_order_relaxed);
+
+        // a value that is not finite (it should never happen): silence this block and start again
+        if (! std::isfinite (guardG) || ! std::isfinite (sideG) || ! std::isfinite ((double) L[n - 1]) || (stereo && ! std::isfinite ((double) R[n - 1])))
+        { for (int i = 0; i < n; ++i) { L[i] = 0; if (stereo) R[i] = 0; } reset(); }
+    }
+
+private:
+    Settings set;
+    double sr = 48000;
+    std::array<std::array<Biquad, 2>, 2> lowHp;
+    double eMonoIn = 1e-12, eStIn = 1e-12, eMonoOut = 1e-12, eStOut = 1e-12, sideG = 1, sideT = 1, extra = 0; unsigned ctr = 0;
+    double pkIn = 0, pkOut = 0, guardG = 1, envF = 0, envS = 0, duckG = 1, bOnG = 0;
+    double cross = 1e-12, cxx = 1e-12, cyy = 1e-12, mPkL = 0, mPkR = 0;
+    Glide gDuckAmt;
 };
 } // namespace waver

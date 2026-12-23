@@ -18,10 +18,10 @@ int main (int argc, char** argv)
     // the presets by name, so the pictures follow the list
     auto find = [] (const char* n) { for (int i = 0; i < waver::kNumPresets; ++i) if (juce::String (waver::kPresets[i].name) == n) return i; return 0; };
     const S shots[] = { { find ("WIDE SUPERSAW"), "chorus.png", false }, { find ("THICK LEAD"), "hyperdim.png", false }, { find ("JET SWEEP"), "flanger.png", false },
-                        { find ("SLOW SPIN"), "phaser.png", false }, { find ("GATED PAD"), "trempan.png", false }, { find ("WIDE SUPERSAW"), "drawer.png", true } };
+                        { find ("SLOW SPIN"), "phaser.png", false }, { find ("GATED PAD"), "trempan.png", false }, { find ("WIDE SUPERSAW"), "drawer.png", true }, { find ("WIDE + SWIRL"), "twoeffects.png", false } };
     for (auto& s : shots)
     {
-        p.applyPreset (s.preset); p.setPref ("drawer", s.drawer);
+        p.applyPreset (s.preset); p.setPref ("drawer", s.drawer); p.setPref ("editB", juce::String (s.file) == "twoeffects.png");
         std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); ed->setSize (1200, s.drawer ? 966 : 780); pump (50);
         h.ppq = 132.6; auto L = saws (48000, 3), R = L; run (p, h, L, R); pump (200);
         save (*ed, out.getChildFile (s.file));

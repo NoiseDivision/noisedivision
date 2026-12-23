@@ -32,12 +32,13 @@ int main()
         bool all = true; juce::String bad;
         for (int t = 0; t < waver::kTypes; ++t)
         {
-            Rig r ({ { "type", (float) t }, { "mix", 0 }, { "hyperMix", 0 }, { "dimMix", 0 }, { "depth", 100 }, { "width", 100 } }, true);
+            Rig r ({ { "type", (float) t }, { "mix", 0 }, { "hyperMix", 0 }, { "dimMix", 0 }, { "depth", 100 }, { "width", 100 },
+                     { "bOn", 1 }, { "b_type", (float) ((t + 2) % waver::kTypes) }, { "b_mix", 0 }, { "b_hyperMix", 0 }, { "b_dimMix", 0 }, { "b_depth", 100 } }, true);
             auto x = noise ((int) SR, 0.4f, 3); auto L = x, R = noise ((int) SR, 0.4f, 4); auto R0 = R; run (r.p, r.h, L, R);
             bool same = true; for (size_t i = 0; i < x.size(); ++i) same = same && L[i] == x[i] && R[i] == R0[i];
             if (! same) { all = false; bad << t << " "; }
         }
-        check (all, "MIX 0 (and both mixes 0 on HYPER / DIM) gives the input back bit for bit on every effect, guards on " + bad);
+        check (all, "MIX 0 (both mixes 0 on HYPER / DIM), with a second effect also at MIX 0: the input back bit for bit, every effect, guards on " + bad);
     }
     {   // CHORUS: the voices sit at DELAY and DELAY + SPREAD (DEPTH 0, CLEAN, two voices, left and right)
         Rig r ({ { "type", 0 }, { "chStyle", 3 }, { "voices", 2 }, { "delay", 10 }, { "spread", 4 }, { "depth", 0 }, { "width", 100 }, { "mix", 100 }, { "toneHz", 20000 } });
@@ -59,6 +60,27 @@ int main()
         check (n < -25 && lo > -1 && hi > -1, "PHASER: 2 stages at FREQ 1 kHz: a notch at 1 kHz (" + juce::String (n, 1) + " dB), 100 Hz " + juce::String (lo, 2) + " dB, 10 kHz " + juce::String (hi, 2) + " dB");
         const double six = sineGain ({ { "type", 3 }, { "phStyle", 1 }, { "depth", 0 }, { "phFreq", 1000 }, { "stages", 2 }, { "phFeedback", 0 }, { "mix", 100 } }, 1000 * std::tan (juce::MathConstants<double>::pi / 12) );
         check (six < -20, "PHASER: 6 stages put the first notch where the all-passes reach 180 degrees (" + juce::String (six, 1) + " dB at " + juce::String (1000 * std::tan (juce::MathConstants<double>::pi / 12), 0) + " Hz)");
+    }
+    {   // the second effect plays after the first: a flanger in slot 2 makes its notch; with slot 2 off, no notch
+        const double on = sineGain ({ { "type", 0 }, { "mix", 0 }, { "bOn", 1 }, { "b_type", 2 }, { "b_flStyle", 3 }, { "b_depth", 0 }, { "b_flDelay", 2 }, { "b_flFeedback", 0 }, { "b_mix", 100 }, { "b_toneHz", 20000 } }, 250);
+        const double off = sineGain ({ { "type", 0 }, { "mix", 0 }, { "bOn", 0 }, { "b_type", 2 }, { "b_flStyle", 3 }, { "b_depth", 0 }, { "b_flDelay", 2 }, { "b_flFeedback", 0 }, { "b_mix", 100 } }, 250);
+        check (on < -25 && std::abs (off) < 0.1, "SECOND EFFECT: a flanger in slot 2 notches 250 Hz (" + juce::String (on, 1) + " dB); with slot 2 off the sound is untouched (" + juce::String (off, 2) + " dB)");
+        // in series: a phaser at 1 kHz after a flanger at 250 Hz takes out both
+        const std::initializer_list<std::pair<const char*, float>> both { { "type", 2 }, { "flStyle", 3 }, { "depth", 0 }, { "flDelay", 2 }, { "flFeedback", 0 }, { "mix", 100 }, { "toneHz", 20000 },
+                                                                          { "bOn", 1 }, { "b_type", 3 }, { "b_phStyle", 1 }, { "b_depth", 0 }, { "b_phFreq", 1000 }, { "b_stages", 0 }, { "b_phFeedback", 0 }, { "b_mix", 100 } };
+        const double n1 = sineGain (both, 250), n2 = sineGain (both, 1000);
+        check (n1 < -25 && n2 < -25, "the two slots in series: the flanger's notch at 250 Hz (" + juce::String (n1, 1) + " dB) and the phaser's at 1 kHz (" + juce::String (n2, 1) + " dB)");
+    }
+    {   // RANDOM LFO: each chorus voice wanders on its own
+        Rig r ({ { "type", 0 }, { "chStyle", 3 }, { "voices", 2 }, { "spread", 0 }, { "depth", 100 }, { "mix", 100 }, { "lfoShape", 2 }, { "div", 8 } });
+        juce::MidiBuffer m; double lo = 1e9, hi = -1e9; juce::Random rnd (1);
+        for (int b = 0; b < 400; ++b)
+        {
+            juce::AudioBuffer<float> buf (2, 512); for (int k = 0; k < 512; ++k) { const float v = 0.2f * (rnd.nextFloat() * 2 - 1); buf.setSample (0, k, v); buf.setSample (1, k, v); }
+            r.p.processBlock (buf, m); r.h.ppq += 512 / SR * 2;
+            const double d = r.p.engine.units[0].meters.sweepL.load() - r.p.engine.units[0].meters.sweepR.load(); lo = std::min (lo, d); hi = std::max (hi, d);
+        }
+        check (hi - lo > 1.0, "RANDOM LFO: the two voices wander apart (their delays differ by up to " + juce::String (hi - lo, 2) + " ms, with SPREAD 0)");
     }
     {   // TREM / PAN: TREMOLO 1/4, DEPTH 100, locked to the song: full on the quarter's first half-peak, silent at its trough
         Rig r ({ { "type", 4 }, { "tremMode", 0 }, { "tremShape", 0 }, { "depth", 100 }, { "width", 0 }, { "mix", 100 }, { "smooth", 0 }, { "sync", 1 }, { "div", 5 } });
@@ -103,7 +125,7 @@ int main()
             return 10 * std::log10 (m / s);
         };
         const double on = loss (true), off = loss (false);
-        check (on > -1.5 - 0.4 && off < on - 0.5, "MONO GUARD at 1.5 dB: a wide chorus loses " + juce::String (-on, 2) + " dB in mono (" + juce::String (-off, 2) + " dB without the guard)");
+        check (-on > 1.5 - 0.6 && -on < 1.5 + 0.3 && off < on - 0.5, "MONO GUARD at 1.5 dB: a wide chorus loses " + juce::String (-on, 2) + " dB in mono, close to the limit (" + juce::String (-off, 2) + " dB without the guard)");
     }
     {   // PEAK GUARD: a ringing flanger's peaks stay at the input's
         auto peaks = [] (bool guard)
@@ -146,9 +168,10 @@ int main()
             p.applyPreset (i); int t = 0; for (auto& kv : waver::kPresets[i].set) if (juce::String (kv.first) == "type") t = (int) kv.second;
             auto L = saws ((int) SR, i), R = L; run (p, h, L, R);
             bool fin = true; for (float v : L) fin = fin && std::isfinite (v);
-            if (! fin || juce::roundToInt (p.param ("type")) != t || rms (L, 0, L.size()) < 1e-3) { ok = false; bad << waver::kPresets[i].name << "  "; }
+            bool two = false; for (auto& kv : waver::kPresets[i].set) if (juce::String (kv.first) == "bOn") two = kv.second > 0.5f;
+            if (! fin || juce::roundToInt (p.param ("type")) != t || rms (L, 0, L.size()) < 1e-3 || (p.param ("bOn") > 0.5f) != two) { ok = false; bad << waver::kPresets[i].name << "  "; }
         }
-        check (ok, "all " + juce::String (waver::kNumPresets) + " presets set their effect and play: finite, not silent " + bad);
+        check (ok, "all " + juce::String (waver::kNumPresets) + " presets set their effect (and slot 2 on or off) and play: finite, not silent " + bad);
         p.applyPreset (3); p.setParam ("depth", 77); juce::MemoryBlock st; p.getStateInformation (st);
         WaverProcessor q; q.setStateInformation (st.getData(), (int) st.getSize());
         check (std::abs (q.param ("depth") - 77) < 0.01f && q.presetIndex() == 3, "the project keeps the settings and the preset");
@@ -227,7 +250,7 @@ int main()
                 p.setParam ("type", (float) t); pump (10);
             }
             check (true, "every control on every tab clicked, with the drawer open and closed: no crash");
-            p.setParam ("type", 0); ui->setDrawer (false); pump (20);
+            p.setParam ("bOn", 0); p.setPref ("editB", false); p.setParam ("type", 0); ui->setDrawer (false); pump (20);      // (the clicks above added slot 2)
             wui::WaverUI::Ctl depthKnob; for (auto& c : ui->controls()) if (c.id == "depth") depthKnob = c;
             click (depthKnob.r.getCentre(), {}, 2); pump (30);
             juce::TextEditor* te = nullptr; for (auto* k : ui->getChildren()) if (auto* t = dynamic_cast<juce::TextEditor*> (k)) te = t;
@@ -235,6 +258,19 @@ int main()
             check (te != nullptr && std::abs (p.param ("depth") - 63.5f) < 0.05f, "double-click a knob and type: DEPTH " + juce::String (p.param ("depth"), 1));
             p.applyPreset (5); p.setParam ("depth", 1); click (depthKnob.r.getCentre(), juce::ModifierKeys::commandModifier); pump (20);
             check (std::abs (p.param ("depth") - p.presetValue ("depth")) < 0.05f, "Ctrl / Cmd-click a knob: back to the preset's value");
+            // SECOND EFFECT: add it, the window edits slot 2, a tab click changes slot 2 only
+            p.applyPreset (0); pump (20);
+            for (auto& c : ui->controls()) if (c.label == "ADD2") { click (c.r.getCentre()); break; }
+            pump (20); const int t1 = juce::roundToInt (p.param ("type"));
+            for (auto& c : ui->controls()) if (c.label == "PHASER") { click (c.r.getCentre()); break; }
+            pump (20);
+            check (p.param ("bOn") > 0.5f && juce::roundToInt (p.param ("b_type")) == waver::Phaser && juce::roundToInt (p.param ("type")) == t1,
+                   "SECOND EFFECT: + ADD turns slot 2 on and the window edits it: PHASER goes to slot 2, slot 1 stays " + juce::String (t1));
+            bool knobsB = false; for (auto& c : ui->controls()) if (c.knob && c.id.startsWith ("b_")) knobsB = true;
+            for (auto& c : ui->controls()) if (c.label == "SLOT1") { click (c.r.getCentre()); break; }
+            bool knobsA = true; for (auto& c : ui->controls()) if (c.knob && c.id.startsWith ("b_")) knobsA = false;
+            for (auto& c : ui->controls()) if (c.label == "REMOVE2") { click (c.r.getCentre()); break; }
+            check (knobsB && knobsA && p.param ("bOn") < 0.5f, "the knobs follow the slot being edited, and the x takes slot 2 away");
             juce::Random rr (3);
             for (int i = 0; i < 800; ++i) { juce::Point<float> at (rr.nextFloat() * 1200, rr.nextFloat() * 780); if (juce::Rectangle<float> (560, 26, 312, 52).contains (at)) continue; click (at);      // (not the preset menu: a menu window needs a real display)
                 if (i % 50 == 0) { auto L = saws (2048, i), R = L; run (p, h, L, R); pump (5); } }

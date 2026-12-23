@@ -1,6 +1,7 @@
 #pragma once
 // WAVER's presets: in sections by effect, the lightest first. A preset starts from every control's default and sets
-// the ones it names (the guards stay as they are unless it names them). Names describe the sound.
+// the ones it names (the guards stay as they are unless it names them; the second slot is off unless it names it, "b_" ids).
+// Names describe the sound.
 #include <initializer_list>
 #include <utility>
 
@@ -44,6 +45,12 @@ inline const Preset kPresets[] = {
     { "TREM / PAN", "PAN 1/8", { { "type", 4 }, { "tremMode", 1 }, { "depth", 80 }, { "width", 100 }, { "mix", 100 }, { "div", 8 } } },
     { "TREM / PAN", "CHOP 1/16", { { "type", 4 }, { "tremMode", 0 }, { "tremShape", 2 }, { "smooth", 20 }, { "depth", 100 }, { "width", 0 }, { "mix", 100 }, { "div", 10 } } },
     { "TREM / PAN", "GATED PAD", { { "type", 4 }, { "tremMode", 2 }, { "tremShape", 2 }, { "smooth", 40 }, { "depth", 85 }, { "width", 80 }, { "mix", 100 }, { "div", 8 } } },
+    { "TWO EFFECTS", "WIDE + SWIRL", { { "type", 0 }, { "chStyle", 0 }, { "voices", 4 }, { "depth", 40 }, { "width", 80 }, { "mix", 35 },
+                                       { "bOn", 1 }, { "b_type", 3 }, { "b_phStyle", 1 }, { "b_stages", 1 }, { "b_depth", 45 }, { "b_mix", 30 }, { "b_div", 1 } } },
+    { "TWO EFFECTS", "THICK + SWEEP", { { "type", 1 }, { "unison", 5 }, { "depth", 30 }, { "hyperMix", 55 }, { "size", 50 }, { "dimMix", 35 },
+                                        { "bOn", 1 }, { "b_type", 2 }, { "b_flStyle", 3 }, { "b_depth", 40 }, { "b_flFeedback", 40 }, { "b_mix", 35 }, { "b_div", 1 } } },
+    { "TWO EFFECTS", "CHORUS + PAN", { { "type", 0 }, { "chStyle", 3 }, { "voices", 2 }, { "depth", 25 }, { "width", 70 }, { "mix", 30 },
+                                       { "bOn", 1 }, { "b_type", 4 }, { "b_tremMode", 1 }, { "b_depth", 45 }, { "b_width", 100 }, { "b_mix", 100 }, { "b_div", 2 } } },
 };
 constexpr int kNumPresets = (int) (sizeof (kPresets) / sizeof (kPresets[0]));
 } // namespace waver
