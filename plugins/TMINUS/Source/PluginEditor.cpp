@@ -625,11 +625,13 @@ void Lanes::paint (juce::Graphics& g)
 }
 
 // ============================================================================ the readouts
+static const int kSlopes[] = { 6, 12, 18, 24, 36, 48 };
 static const char* kKeys[] = { "C", "D\xe2\x99\xad", "D", "E\xe2\x99\xad", "E", "F", "F\xe2\x99\xaf", "G", "A\xe2\x99\xad", "A", "B\xe2\x99\xad", "B" };
 void Readout::paint (juce::Graphics& g)
 {
     const juce::String v = paramId == "key" ? juce::String::fromUTF8 (kKeys[juce::jlimit (0, 11, juce::roundToInt (proc.param ("key")))])
                          : paramId == "toneWave" ? juce::String (juce::roundToInt (proc.param ("toneWave")) == 1 ? "SAW" : "SINE")
+                         : paramId == "slope" ? juce::String (kSlopes[juce::jlimit (0, 5, juce::roundToInt (proc.param ("slope")))]) + " dB"
                          : juce::String (juce::roundToInt (proc.param (paramId))) + "%";
     g.setFont (fonts.mono (24.0f)); g.setColour (kYellow); g.drawText (v, 0, 0, getWidth(), 28, juce::Justification::centred);
     g.setFont (fonts.semi (13.0f).withExtraKerningFactor (0.16f)); g.setColour (isMouseOverOrDragging() ? kText : kSoft);
@@ -637,6 +639,14 @@ void Readout::paint (juce::Graphics& g)
 }
 void Readout::mouseDown (const juce::MouseEvent&)
 {
+    if (paramId == "slope")
+    {
+        juce::PopupMenu m; m.addSectionHeader ("THE FILTER'S SLOPE (DB PER OCTAVE)");
+        const int cur = juce::roundToInt (proc.param ("slope"));
+        for (int i = 0; i < 6; ++i) m.addItem (i + 1, juce::String (kSlopes[i]) + " dB" + (i == 3 ? "  (default)" : ""), true, i == cur);
+        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [this] (int r) { if (r > 0) { proc.setParam ("slope", (float) (r - 1)); repaint(); } });
+        return;
+    }
     if (paramId == "toneWave")
     {
         juce::PopupMenu m; m.addSectionHeader ("THE RISER'S TONE");
@@ -659,15 +669,15 @@ void Readout::mouseDown (const juce::MouseEvent&)
 }
 void Readout::mouseDrag (const juce::MouseEvent& e)
 {
-    if (paramId == "key" || paramId == "toneWave" || start < 0) return;
+    if (paramId == "key" || paramId == "toneWave" || paramId == "slope" || start < 0) return;
     if (auto* p = proc.apvts.getParameter (paramId)) p->setValueNotifyingHost (p->convertTo0to1 (juce::jlimit (0.0f, 100.0f, start - (float) e.getDistanceFromDragStartY() * (e.mods.isShiftDown() ? 0.1f : 0.6f))));
     repaint();
 }
-void Readout::mouseUp (const juce::MouseEvent&) { if (paramId != "key" && paramId != "toneWave" && start >= 0) if (auto* p = proc.apvts.getParameter (paramId)) p->endChangeGesture(); repaint(); }
+void Readout::mouseUp (const juce::MouseEvent&) { if (paramId != "key" && paramId != "toneWave" && paramId != "slope" && start >= 0) if (auto* p = proc.apvts.getParameter (paramId)) p->endChangeGesture(); repaint(); }
 // double-click: type the value (Ctrl / Cmd-click: back to the mission's)
 void Readout::mouseDoubleClick (const juce::MouseEvent&)
 {
-    if (paramId == "key" || paramId == "toneWave") return;
+    if (paramId == "key" || paramId == "toneWave" || paramId == "slope") return;
     juce::Component::SafePointer<Readout> me (this);
     typeIn (*this, getLocalBounds().withHeight (28).reduced (2, 0), juce::String (juce::roundToInt (proc.param (paramId))), fonts, [me] (const juce::String& t)
     {
@@ -712,10 +722,11 @@ TMinusUI::TMinusUI (TMinusProcessor& p) : proc (p), scene (p, fonts), list (p, f
     keyR.setTooltip ("KEY: the note the rising layer is built on. Click to choose.");
     noiseR.setTooltip ("NOISE: how loud the riser's white noise is. Drag up or down; double-click: type it; Ctrl / Cmd-click: the mission's.");
     toneR.setTooltip ("TONE: how loud the riser's sine is, gliding up PITCH semitones from the key under the noise. Drag up or down; double-click: type it; Ctrl / Cmd-click: the mission's.");
+    slopeR.setTooltip ("SLOPE: how steep FILTER is, from a gentle 6 dB to a sharp 48 dB per octave (24 is the default). Flat up to the cutoff. Click to choose.");
     waveR.setTooltip ("WAVE: the riser's tone as a sine (soft) or a saw (brighter, buzzier). Click to choose.");
     detuneR.setTooltip ("DETUNE: how far the tone's seven voices spread. Higher is thicker but beats (pulsates); 0 is one steady voice. Drag up or down; double-click: type it; Ctrl / Cmd-click: the mission's.");
     panR.setTooltip ("PAN: how far the riser's white noise swings between the sides, once a quarter note. Only the noise moves. Drag up or down; double-click: type it; Ctrl / Cmd-click: the mission's.");
-    for (auto* rd : { &riseR, &keyR, &noiseR, &toneR, &panR, &waveR, &detuneR }) addAndMakeVisible (rd);
+    for (auto* rd : { &riseR, &keyR, &noiseR, &toneR, &panR, &waveR, &detuneR, &slopeR }) addAndMakeVisible (rd);
     undoB.setTooltip ("UNDO: the last change (markers and settings). Right-click: redo.");
     undoB.onClick = [this] { if (juce::ModifierKeys::currentModifiers.isPopupMenu()) proc.undo.redo(); else proc.undo.undo(); };
     helpB.setTooltip ("Help: hover help, the SET DROP click, reduced motion.");
@@ -850,7 +861,7 @@ void TMinusUI::timerCallback()
     scene.tick (now);
     lanes.thrust = scene.thrust; lanes.mode = scene.modeNow; lanes.repaint();
     abB.setButtonText (proc.isB() ? "B" : "A");
-    for (auto* rd : { &riseR, &keyR, &noiseR, &toneR, &panR, &waveR, &detuneR }) rd->repaint();
+    for (auto* rd : { &riseR, &keyR, &noiseR, &toneR, &panR, &waveR, &detuneR, &slopeR }) rd->repaint();
     repaint (562, 29, 316, 42);
     const bool still = proc.pref ("reducedMotion", false);
     const float f = still ? 0.0f : (float) juce::jlimit (0.0, 1.0, 1.0 - (now - flashStart) / 0.6);
@@ -879,7 +890,7 @@ void TMinusUI::resized()
     missionArea.setBounds (562, 29, 316, 42);
     // the riser, in two rows: its level, key, noise and pan; its tone, wave and detune
     { int i = 0; for (auto* rd : { &riseR, &keyR, &noiseR, &panR }) rd->setBounds (kRightX + i++ * kRightW / 4, 476, kRightW / 4, 46); }
-    { int i = 0; for (auto* rd : { &toneR, &waveR, &detuneR }) rd->setBounds (kRightX + i++ * kRightW / 4, 530, kRightW / 4, 46); }
+    { int i = 0; for (auto* rd : { &slopeR, &toneR, &waveR, &detuneR }) rd->setBounds (kRightX + i++ * kRightW / 4, 530, kRightW / 4, 46); }
 }
 
 void TMinusUI::paint (juce::Graphics& g)

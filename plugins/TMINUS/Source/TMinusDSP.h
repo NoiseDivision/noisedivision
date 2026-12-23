@@ -1,7 +1,7 @@
 // T-MINUS's sound engine. Plain C++ (no JUCE), no allocation after prepare(), no look-ahead, latency 0.
 //
 // THRUST (0..1) drives nine stages, each along its curve (TMinusModel.h) and scaled by its DEPTH:
-//   FILTER  a high-pass that climbs (up to 20 kHz at full depth; its curve sets how late) (FALL: a low-pass that closes; EXIT: both, so the band narrows)
+//   FILTER  a high-pass that climbs (up to 20 kHz at full depth; its curve sets how late), 6 to 48 dB per octave (SLOPE) (FALL: a low-pass that closes; EXIT: both, so the band narrows)
 //   ROLL    beat repeats from the audio itself, mixed under the track (9 % at 1/4 up to 18 % at 1/32): every two beats the first slice repeats
 //   PITCH   how far the riser's tone glides up (up to 60 semitones); the track itself is never pitched
 //   SPACE   a smooth reverb (the input smeared by all-passes, long lines, a tail of 1.2 to 4 s, no plain reflections),
@@ -37,10 +37,35 @@ struct Svf                                         // trapezoidal state-variable
     void reset() { ic1 = ic2 = 0; }
 };
 
+// FILTER's slope: a Butterworth chain (flat to the cutoff) of 6 to 48 dB per octave, for both sides; one set of
+// coefficients a sample, shared by the two channels
+struct Chain
+{
+    Svf s[2][4]; double op[2] = {}, a1 = 0; int n2 = 2, one = 0;
+    void set (double sr, double hz, int slopeDb)
+    {
+        static const double q[9][4] = { {}, {}, { 0.7071 }, { 1.0 }, { 0.5412, 1.3066 }, {}, { 0.5176, 0.7071, 1.9319 }, {}, { 0.5098, 0.6013, 0.9000, 2.5629 } };
+        const int order = std::clamp (slopeDb / 6, 1, 8);
+        n2 = order / 2; one = order % 2;
+        const double g = std::tan (3.14159265358979 * std::clamp (hz, 10.0, sr * 0.45) / sr);
+        for (int k = 0; k < n2; ++k) for (int c = 0; c < 2; ++c)
+        { auto& f = s[c][k]; f.g = g; f.k = 1.0 / q[order][k]; f.a1 = 1.0 / (1.0 + g * (g + f.k)); f.a2 = g * f.a1; f.a3 = g * f.a2; }
+        a1 = g / (1.0 + g);
+    }
+    double run (int c, double x, bool high)
+    {
+        for (int k = 0; k < n2; ++k) x = high ? s[c][k].hp (x) : s[c][k].lp (x);
+        if (one) { const double v = a1 * (x - op[c]), lp = v + op[c]; op[c] = lp + v; x = high ? x - lp : lp; }    // the odd 6 dB: one pole
+        return x;
+    }
+    void reset() { for (auto& ch : s) for (auto& f : ch) f.reset(); op[0] = op[1] = 0; }
+};
+
 struct Settings                                    // the depths (0..1 unless said), set by the window and the presets
 {
     float filter = 1, curve[9] = { 2.5f, 0, 0, -2.5f, 0, 3, -0.6f, 4, 4 }, dryFade = 0, dim = 0, noisePan = 0, noiseFilter = 1, riseStart = 0, echo = 0, detune = 1, pitch = 1, space = 0.7f, width = 0.6f, grit = 0.4f, rise = 0.6f, tone = 0.28f, noise = 0.6f;
-    int rollMax = 4, echoTime = 0, toneWave = 0;   // rollMax: the fastest repeat (0 off .. 4 1/32); echoTime: 0 off, 1 1/16, 2 1/8, 3 3/16, 4 1/4; toneWave: 0 sine, 1 saw
+    int rollMax = 4, echoTime = 0, toneWave = 0, slope = 24;   // slope: FILTER's, in dB per octave (6 .. 48)
+      // rollMax: the fastest repeat (0 off .. 4 1/32); echoTime: 0 off, 1 1/16, 2 1/8, 3 3/16, 4 1/4; toneWave: 0 sine, 1 saw
     int key = 3;                                   // the rise layer's key: 0 C .. 11 B
     bool peakGuard = true, lowGuard = true, power = true;
 };
@@ -68,7 +93,8 @@ public:
         for (auto& b : rollBuf) std::fill (b.begin(), b.end(), 0.0f);
         clearTails();
         rollPos = 0;
-        for (auto* f : { &hp1[0], &hp1[1], &hp2[0], &hp2[1], &lp1[0], &lp1[1], &lp2[0], &lp2[1], &sideLo, &sendHp[0], &sendHp[1], &noiseHp, &noiseHp2, &rHp1[0], &rHp1[1], &rHp2[0], &rHp2[1], &rLp1[0], &rLp1[1], &rLp2[0], &rLp2[1] }) f->reset();
+        for (auto* f : { &sideLo, &sendHp[0], &sendHp[1], &noiseHp, &noiseHp2 }) f->reset();
+        for (auto* c : { &hpC, &lpC, &rHpC, &rLpC }) c->reset();
         xS = 0; dryG = 1; layerG = 1; holdG = 1; wetG = 1; env = 0; pkIn = pkOut = pkDry = pkWet = 0; guardG = guardW = 1; powerG = set.power ? 1 : 0;
         cutLatch = washLatch = false; lastPpq = -1; seed = 0x9E3779B9u; seed2 = 0x85EBCA6Bu; seed3 = 0xC2B2AE35u; panT = 0;
     }
@@ -136,7 +162,7 @@ public:
             if (s == crossS && x1 >= 0.05)
             {
                 cutLatch = crossZero == Cut; washLatch = crossZero == Wash;
-                if (cutLatch) { clearTails(); for (auto* f : { &hp1[0], &hp1[1], &hp2[0], &hp2[1], &lp1[0], &lp1[1], &lp2[0], &lp2[1], &sendHp[0], &sendHp[1] }) f->reset(); layerG = 0; wetG = 0; }
+                if (cutLatch) { clearTails(); for (auto* f : { &sendHp[0], &sendHp[1] }) f->reset(); for (auto* c : { &hpC, &lpC }) c->reset(); layerG = 0; wetG = 0; }
                 if (cutLatch || washLatch) { pkOut = pkDry = pkIn; guardFast = (int) (0.05 * sr); }      // (the guard starts afresh, quickly)
             }
             bool hold = false;
@@ -169,14 +195,12 @@ public:
                 if (! fall && f > 1e-4)
                 {
                     const double hz = filterHz (f, exitM); hpHz = hz;
-                    for (int c = 0; c < 2; ++c) { hp1[c].set (sr, hz, 0.707); hp2[c].set (sr, hz, 0.9); }
-                    l = hp2[0].hp (hp1[0].hp (l)); r = hp2[1].hp (hp1[1].hp (r));
+                    hpC.set (sr, hz, set.slope); l = hpC.run (0, l, true); r = hpC.run (1, r, true);
                 }
                 if ((fall || exitM) && f > 1e-4)
                 {
                     const double hz = 20000.0 * std::pow (fall ? 0.03 : 0.25, f); lpHz = hz;
-                    for (int c = 0; c < 2; ++c) { lp1[c].set (sr, hz, 0.707); lp2[c].set (sr, hz, 0.9); }
-                    l = lp2[0].lp (lp1[0].lp (l)); r = lp2[1].lp (lp1[1].lp (r));
+                    lpC.set (sr, hz, set.slope); l = lpC.run (0, l, false); r = lpC.run (1, r, false);
                 }
             }
             // GRIT
@@ -277,8 +301,8 @@ public:
                     double rl = t + aL * set.noise, rr = t + aR * set.noise;
                     const double follow = std::clamp ((double) set.noiseFilter, 0.0, 1.0);   // NOISE FILTER: how far the riser follows FILTER
                     const double rHp = hpHz > 0 ? 20.0 * std::pow (hpHz / 20.0, follow) : 0, rLp = lpHz > 0 ? 20000.0 * std::pow (lpHz / 20000.0, follow) : 0;
-                    if (rHp > 20.5) { for (int c = 0; c < 2; ++c) { rHp1[c].set (sr, rHp, 0.707); rHp2[c].set (sr, rHp, 0.9); } rl = rHp2[0].hp (rHp1[0].hp (rl)); rr = rHp2[1].hp (rHp1[1].hp (rr)); }
-                    if (rLp > 0 && rLp < 19900) { for (int c = 0; c < 2; ++c) { rLp1[c].set (sr, rLp, 0.707); rLp2[c].set (sr, rLp, 0.9); } rl = rLp2[0].lp (rLp1[0].lp (rl)); rr = rLp2[1].lp (rLp1[1].lp (rr)); }
+                    if (rHp > 20.5) { rHpC.set (sr, rHp, set.slope); rl = rHpC.run (0, rl, true); rr = rHpC.run (1, rr, true); }
+                    if (rLp > 0 && rLp < 19900) { rLpC.set (sr, rLp, set.slope); rl = rLpC.run (0, rl, false); rr = rLpC.run (1, rr, false); }
                     const double lvG = std::sqrt (env + 1e-9) * 2.0 * std::pow (10.0, (-24 + 24 * lv) / 20.0) * layerG;
                     l += rl * lvG; r += rr * lvG;
                 }
@@ -334,7 +358,7 @@ private:
     struct Allpass { std::vector<float> b; int n = 1, p = 0; void prepare (int len) { n = std::max (1, len); b.assign ((size_t) n, 0.0f); p = 0; }
                      double tick (double x) { const double d = b[(size_t) p], y = d - 0.7 * x; b[(size_t) p] = (float) (x + 0.7 * y); p = (p + 1) % n; return y; } void clear() { std::fill (b.begin(), b.end(), 0.0f); p = 0; } };
     Allpass apL[6], apR[6];
-    Svf hp1[2], hp2[2], lp1[2], lp2[2], sideLo, sendHp[2], noiseHp, noiseHp2, rHp1[2], rHp2[2], rLp1[2], rLp2[2];
+    Svf sideLo, sendHp[2], noiseHp, noiseHp2; Chain hpC, lpC, rHpC, rLpC;
     double xS = 0, dryG = 1, layerG = 1, holdG = 1, wetG = 1, env = 0, pkIn = 0, pkOut = 0, pkDry = 0, pkWet = 0, guardG = 1, guardW = 1, powerG = 1, lastPpq = -1;
     int guardFast = 0; bool cutLatch = false, washLatch = false, atRest = false; uint32_t seed = 0x9E3779B9u, seed2 = 0x85EBCA6Bu, seed3 = 0xC2B2AE35u; double tonePh[7] = { 0, 0.31, 0.77, 0.12, 0.58, 0.93, 0.44 }, panT = 0;
     std::array<Marker, kMaxMarkers> marks {}; int nMarkers = 0;

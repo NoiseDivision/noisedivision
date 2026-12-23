@@ -193,6 +193,22 @@ int main()
             double w0, w1, w2; const double sine0 = riser (0, 0, w0), saw0 = riser (1, 0, w1); riser (0, 100, w2);
             check (std::abs (saw0 - sine0) < 1.5 && w0 < 1.0 && w2 > w0, "the riser's tone: the saw within 1.5 dB of the sine (" + juce::String (saw0 - sine0, 2) + "), DETUNE 0 steady (" + juce::String (w0, 2) + " dB), 100 beats (" + juce::String (w2, 2) + " dB)");
         }
+        {   // FILTER's slope: an octave under the cutoff the high-pass is down about 6 dB per 6 dB of slope, and flat above it
+            juce::String got; bool ok = true;
+            for (int db : { 6, 12, 18, 24, 36, 48 })
+            {
+                auto gainAt = [&] (double hz)
+                {
+                    tminus::Chain c; c.reset(); c.set (sr, 1000, db); double e = 0, ein = 0;
+                    for (int i = 0; i < (int) sr; ++i) { const double x = std::sin (2 * 3.14159265358979 * hz * i / sr), y = c.run (0, x, true); if (i > sr / 2) { e += y * y; ein += x * x; } }
+                    return 10 * std::log10 (e / ein);
+                };
+                const double below = gainAt (500), above = gainAt (4000);
+                ok = ok && std::abs (below + db) < 1.5 && std::abs (above) < 0.5;
+                got << db << ": " << juce::String (below, 1) << " / " << juce::String (above, 2) << "  ";
+            }
+            check (ok, "FILTER's slopes, an octave under / two octaves over a 1 kHz cutoff (dB): " + got);
+        }
         {   // CUT, strictly: every stage at full, odd block sizes, the marker mid-block: from the drop's first sample the output is the input
             bool exact = true; double worst = 0;
             for (int trial = 0; trial < 4; ++trial)
