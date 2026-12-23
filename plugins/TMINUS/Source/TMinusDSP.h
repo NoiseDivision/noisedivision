@@ -4,8 +4,8 @@
 //   FILTER  a high-pass that climbs (up to 20 kHz at full depth; its curve sets how late) (FALL: a low-pass that closes; EXIT: both, so the band narrows)
 //   ROLL    beat repeats from the audio itself, mixed under the track (9 % at 1/4 up to 18 % at 1/32): every two beats the first slice repeats
 //   PITCH   how far the riser's tone glides up (up to 60 semitones); the track itself is never pitched
-//   SPACE   a smooth reverb (the input smeared by all-passes, long moving lines, a tail of 1.5 to 6 s) fed by a dotted-eighth
-//           ping-pong echo, which is heard almost only through the reverb (no plain reflections)
+//   SPACE   a smooth reverb (the input smeared by all-passes, long moving lines, a tail of 1.5 to 6 s, no plain reflections),
+//           and in the harder missions a ping-pong ECHO in time (heard, and fed into the reverb)
 //   WIDTH   the sides turned up, above 150 Hz only
 //   GRIT    soft saturation, mixed in parallel under the track
 //   DRY     the dry track turned down late in the build (up to 30 dB), the space keeps going
@@ -38,8 +38,8 @@ struct Svf                                         // trapezoidal state-variable
 
 struct Settings                                    // the depths (0..1 unless said), set by the window and the presets
 {
-    float filter = 1, curve[8] = { 2.5f, 0, 0, -2.5f, 0, 3, -0.6f, 4 }, dryFade = 0, noisePan = 0, noiseFilter = 1, riseStart = 0, pitch = 1, space = 0.7f, width = 0.6f, grit = 0.4f, rise = 0.6f, tone = 0.28f, noise = 0.6f;
-    int rollMax = 4;                               // the fastest repeat: 0 off, 1 1/4, 2 1/8, 3 1/16, 4 1/32
+    float filter = 1, curve[8] = { 2.5f, 0, 0, -2.5f, 0, 3, -0.6f, 4 }, dryFade = 0, noisePan = 0, noiseFilter = 1, riseStart = 0, echo = 0, pitch = 1, space = 0.7f, width = 0.6f, grit = 0.4f, rise = 0.6f, tone = 0.28f, noise = 0.6f;
+    int rollMax = 4, echoTime = 0;                 // echoTime: 0 off, 1 1/16, 2 1/8, 3 3/16 (dotted 1/8), 4 1/4                               // the fastest repeat: 0 off, 1 1/4, 2 1/8, 3 1/16, 4 1/32
     int key = 3;                                   // the rise layer's key: 0 C .. 11 B
     bool peakGuard = true, lowGuard = true, power = true;
 };
@@ -201,16 +201,19 @@ public:
                 const double sdepth = set.space * v[3] * (exitM ? 1.4 : 1.0) * (washLatch ? 0.0 : 1.0);
                 double sL = l * sdepth * kSend, sR = r * sdepth * kSend;
                 sendHp[0].set (sr, set.lowGuard ? 250 : 120, 0.707); sendHp[1].set (sr, set.lowGuard ? 250 : 120, 0.707); sL = sendHp[0].hp (sL); sR = sendHp[1].hp (sR);   // the space stays out of the lows
-                // the echo: dotted eighths, ping-pong; it goes into the reverb (smeared), only a trace of it is heard on its own
-                const double dt = timed || tp.bpm > 20 ? 0.75 * 60.0 / tp.bpm * sr : 0.28 * sr;
+                // the echo (ECHO TIME, off in most missions): ping-pong, heard at ECHO's level and fed into the reverb too
+                static const double beats[] = { 0, 0.25, 0.5, 0.75, 1.0 };
+                const int et = std::clamp (set.echoTime, 0, 4);
+                const double dt = (timed || tp.bpm > 20 ? beats[std::max (1, et)] * 60.0 / tp.bpm : 0.28) * sr;
                 const double rp = dlyPos - std::clamp (dt, 1.0, (double) dlyLen - 2); int i0 = (int) std::floor (rp); const double fr = rp - i0;
                 auto rd = [&] (int c) { const auto& b = dly[(size_t) c]; return (1 - fr) * b[(size_t) (i0 & (dlyLen - 1))] + fr * b[(size_t) ((i0 + 1) & (dlyLen - 1))]; };
                 const double dl = rd (0), dr = rd (1);
-                dly[0][(size_t) dlyPos] = (float) (0.5 * (sL + sR) + dr * 0.3); dly[1][(size_t) dlyPos] = (float) (dl * 0.3);
+                const double eIn = et > 0 ? 0.5 * (sL + sR) : 0.0;
+                dly[0][(size_t) dlyPos] = (float) (eIn + dr * 0.6); dly[1][(size_t) dlyPos] = (float) (dl * 0.6);
                 dlyPos = (dlyPos + 1) & (dlyLen - 1);
-                wl += kEchoDirect * dl; wr += kEchoDirect * dr;
+                wl += set.echo * dl; wr += set.echo * dr;
                 // the reverb's input is smeared first by six all-passes a side (3 to 25 ms), so no single reflection is heard
-                double inL = sL + 0.6 * dl, inR = sR + 0.6 * dr;
+                double inL = sL + 0.5 * dl, inR = sR + 0.5 * dr;
                 for (int k = 0; k < 6; ++k) { inL = apL[k].tick (inL); inR = apR[k].tick (inR); }
                 // the reverb: 8 long lines (53..149 ms), slowly moving, a Hadamard mix, damped; its tail grows with SPACE (1.5 .. 6 s)
                 const double sv = std::clamp (set.space * v[3] * (exitM ? 1.4 : 1.0), 0.0, 1.0), rt = 1.5 + 4.5 * sv;
