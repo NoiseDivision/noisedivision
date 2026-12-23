@@ -4278,8 +4278,8 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "verdict", "name": "VERDICT", "title": "Verdict", "kind": "Resonance and tone balancer", "tagline": "Only what it can prove",
-    "version": "1.0.0",
-    "badge": "New plugin",
+    "version": "1.1.0",
+    "badge": "New: your own depth for each cut",
     "accent": "#ff7466",
     "img": "verdict.webp", "w": 2200, "h": 1493, "shape": "xwide",
     "alt": "VERDICT, a light case-file interface, on its SPECTRUM view. Along the top TRACK TYPE FULL MIX with arrows, A | b, UNDO, a light and dark switch and help. On the left the sound at the playhead as a spectrum, with a flag for every exhibit: A, at 4.56 kHz, is filled, ringing and being cut at this moment, and a thin red line at the top shows the cut. Under it HEAR THE SONG and a box to drop a bounce, then CUT WHEN AT LEAST 75 % SURE, WHAT THE CUTS COST at -1.1 dB, HEAR WHAT IS REMOVED, BYPASS LEVEL-MATCHED and PEAK GUARD. On the right the exhibits: A, a narrow tone that stays at 4.56 kHz for 16 seconds, at 69 % LIKELY and cut STEADY; the others below the line, each with its frequency, note, how sure it is and why.",
@@ -4301,7 +4301,7 @@ PLUGINS = [
     "features": [
         "<b>Hears the whole song</b>, through the DAW or from a dropped bounce, and remembers where each resonance lives",
         "<b>Exhibits</b>: every find with its frequency, its note, how sure it is (SURE, LIKELY, UNSURE) and a reason in plain words",
-        "<b>The line</b>: cut when at least this sure. Lower up high, stricter in the low end. Your own ON or OFF for any exhibit overrules it",
+        "<b>The line</b>: cut when at least this sure. Lower up high, stricter in the low end. Your own ON or OFF for any exhibit overrules it, and with ON you set how deep it cuts",
         "<b>Cuts that fit the ring</b>: WHEN IT RINGS opens only while the band stands out, TAIL ONLY leaves the hit and takes the ring after it, STEADY holds still in its parts of the song. FOLLOW rides a tone that drifts",
         "<b>BALANCE</b>: verdicts on the song's tone (against tonal balance, its parts against the whole, and what its loudest peaks have in common), with EASE, LIFT and TILT to go further",
         "<b>Zero latency, no pre-ringing</b>: nothing changes before a hit, and the low end stays in time",
@@ -4353,6 +4353,7 @@ PLUGINS = [
         ("The cuts", [
             ("CUT WHEN AT LEAST", "30 – 99% · default 75%", "An exhibit is cut when it is at least this sure. Above 4 kHz the line is 15 points lower, below 1 kHz 7 points higher and below 200 Hz 12 points higher."),
             ("CUT", "AUTO · ON · OFF", "AUTO follows the line. ON and OFF are your own decision and stay when the line moves."),
+            ("DEPTH", "0.5 dB up to the limit for that frequency (12 dB up high)", "With CUT: ON, the most that cut takes away. Drag up or down (Alt: finer), double-click to type it, Ctrl-click (Cmd on a Mac) for the verdict's own depth. Kept with the project and when the line moves; with AUTO the verdict's own depth is used again."),
             ("MODE", "AUTO · WHEN IT RINGS · TAIL ONLY · STEADY", "WHEN IT RINGS opens the cut only while its band stands above its neighbours. TAIL ONLY shuts it while a hit passes. STEADY is a fixed cut in the exhibit's parts of the song. AUTO picks one from what was found."),
             ("FOLLOW", "On / Off", "The cut rides a tone that drifts, up to 120 cents either way."),
             ("HEAR IT", "", "Plays only that exhibit's band."),
@@ -4383,6 +4384,7 @@ PLUGINS = [
         "Drop a bounce rather than playing the song: it is faster, and every second of the song is heard exactly.",
         "A mix usually rings up high. Start with the line at 75% and lower it a step at a time while you listen to HEAR WHAT IS REMOVED.",
         "If a cut takes a note you want, set that exhibit OFF: your choice stays when the line moves.",
+        "If a cut is right but too much, set it ON and lower its DEPTH.",
         "On drums, TAIL ONLY keeps the hit whole and takes only the ring after it.",
         "EASE on a bass-heavy mix opens the top without an EQ boost: the level is held.",
         "On a master that is already limited, any cut can lift a peak. Keep PEAK GUARD on, or put VERDICT before the limiter.",

@@ -49,7 +49,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Resonance and tone balancer)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.0.0",
+   "softwareVersion": "1.1.0",
    "image": "https://noisedivision.net/img/verdict.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -198,7 +198,7 @@
           <ul class="features">
             <li><span><b>Hears the whole song</b>, through the DAW or from a dropped bounce, and remembers where each resonance lives</span></li>
             <li><span><b>Exhibits</b>: every find with its frequency, its note, how sure it is (SURE, LIKELY, UNSURE) and a reason in plain words</span></li>
-            <li><span><b>The line</b>: cut when at least this sure. Lower up high, stricter in the low end. Your own ON or OFF for any exhibit overrules it</span></li>
+            <li><span><b>The line</b>: cut when at least this sure. Lower up high, stricter in the low end. Your own ON or OFF for any exhibit overrules it, and with ON you set how deep it cuts</span></li>
             <li><span><b>Cuts that fit the ring</b>: WHEN IT RINGS opens only while the band stands out, TAIL ONLY leaves the hit and takes the ring after it, STEADY holds still in its parts of the song. FOLLOW rides a tone that drifts</span></li>
             <li><span><b>BALANCE</b>: verdicts on the song's tone (against tonal balance, its parts against the whole, and what its loudest peaks have in common), with EASE, LIFT and TILT to go further</span></li>
             <li><span><b>Zero latency, no pre-ringing</b>: nothing changes before a hit, and the low end stays in time</span></li>
@@ -212,7 +212,7 @@
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>Zero</dd></div>
-        <div><dt>Version · Price</dt><dd>1.0.0 · Free</dd></div>
+        <div><dt>Version · Price</dt><dd>1.1.0 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -300,6 +300,7 @@
           <div class="ctl-group"><h3>The cuts</h3>
             <div class="ctl"><span class="n">CUT WHEN AT LEAST</span><span class="r">30 – 99% · default 75%</span><p class="d">An exhibit is cut when it is at least this sure. Above 4 kHz the line is 15 points lower, below 1 kHz 7 points higher and below 200 Hz 12 points higher.</p></div>
             <div class="ctl"><span class="n">CUT</span><span class="r">AUTO · ON · OFF</span><p class="d">AUTO follows the line. ON and OFF are your own decision and stay when the line moves.</p></div>
+            <div class="ctl"><span class="n">DEPTH</span><span class="r">0.5 dB up to the limit for that frequency (12 dB up high)</span><p class="d">With CUT: ON, the most that cut takes away. Drag up or down (Alt: finer), double-click to type it, Ctrl-click (Cmd on a Mac) for the verdict's own depth. Kept with the project and when the line moves; with AUTO the verdict's own depth is used again.</p></div>
             <div class="ctl"><span class="n">MODE</span><span class="r">AUTO · WHEN IT RINGS · TAIL ONLY · STEADY</span><p class="d">WHEN IT RINGS opens the cut only while its band stands above its neighbours. TAIL ONLY shuts it while a hit passes. STEADY is a fixed cut in the exhibit's parts of the song. AUTO picks one from what was found.</p></div>
             <div class="ctl"><span class="n">FOLLOW</span><span class="r">On / Off</span><p class="d">The cut rides a tone that drifts, up to 120 cents either way.</p></div>
             <div class="ctl"><span class="n">HEAR IT</span><span class="r"></span><p class="d">Plays only that exhibit's band.</p></div>
@@ -331,6 +332,7 @@
         <li>Drop a bounce rather than playing the song: it is faster, and every second of the song is heard exactly.</li>
         <li>A mix usually rings up high. Start with the line at 75% and lower it a step at a time while you listen to HEAR WHAT IS REMOVED.</li>
         <li>If a cut takes a note you want, set that exhibit OFF: your choice stays when the line moves.</li>
+        <li>If a cut is right but too much, set it ON and lower its DEPTH.</li>
         <li>On drums, TAIL ONLY keeps the hit whole and takes only the ring after it.</li>
         <li>EASE on a bass-heavy mix opens the top without an EQ boost: the level is held.</li>
         <li>On a master that is already limited, any cut can lift a peak. Keep PEAK GUARD on, or put VERDICT before the limiter.</li>
