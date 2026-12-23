@@ -585,7 +585,7 @@ void WaverUI::paint (juce::Graphics& g)
             card (g, c.r, kPanel, hot ? kEdge2 : kEdge, 8);
             g.setFont (fonts.mono (13.0f)); g.setColour (kMuted); g.drawText ("PRESET", c.r.withTrimmedLeft (14), juce::Justification::centredLeft);
             const auto user = proc.userPresetName(); const int pi = proc.presetIndex();
-            g.setColour (kMint); g.drawText (user.isNotEmpty() ? user : juce::String (waver::kPresets[juce::jlimit (0, waver::kNumPresets - 1, pi)].name), c.r.withTrimmedLeft (78).withTrimmedRight (40), juce::Justification::centredLeft);
+            g.setColour (kText); g.drawText (user.isNotEmpty() ? user : juce::String (waver::kPresets[juce::jlimit (0, waver::kNumPresets - 1, pi)].name), c.r.withTrimmedLeft (78).withTrimmedRight (40), juce::Justification::centredLeft);
             g.setColour (kDim); g.drawText (user.isNotEmpty() ? "USER" : juce::String (pi + 1).paddedLeft ('0', 2), c.r.withTrimmedRight (14), juce::Justification::centredRight);
         }
     }
