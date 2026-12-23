@@ -290,8 +290,11 @@ public:
             if (on)                                  // a last catch for the rare hit that would still pass the input's peak
                 for (int c = 0; c < 2; ++c)
                 {
-                    const double y = ((c ? dryR : dryL) + (c ? wetR : wetL) * guardW) * guardG, lim = pkIn;
-                    if (std::abs (y) > lim) guardG = std::max (0.25, guardG * lim / std::abs (y));
+                    const double d = c ? dryR : dryL, w = c ? wetR : wetL, y = (d + w * guardW) * guardG;
+                    if (std::abs (y) <= pkIn) continue;
+                    if (std::abs (w) > 1e-12) guardW = std::clamp ((std::copysign (pkIn / guardG, y) - d) / w, kWetFloor, guardW);   // the added sound first
+                    const double y2 = (d + w * guardW) * guardG;
+                    if (std::abs (y2) > pkIn) guardG = std::max (0.25, guardG * pkIn / std::abs (y2));                                // then the whole
                 }
             l = (dryL + wetL * guardW) * guardG; r = (dryR + wetR * guardW) * guardG;
             powerG += kSmooth * ((set.power ? 1.0 : 0.0) - powerG);
