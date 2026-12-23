@@ -1,6 +1,6 @@
 // T-MINUS's sound engine. Plain C++ (no JUCE), no allocation after prepare(), no look-ahead, latency 0.
 //
-// THRUST (0..1) drives nine stages, each along its curve (TMinusModel.h) and scaled by its DEPTH:
+// THRUST (0..1) drives eleven stages, each along its curve (TMinusModel.h) and scaled by its DEPTH:
 //   FILTER  a high-pass that climbs (up to 20 kHz at full depth; its curve sets how late), 6 to 48 dB per octave (SLOPE) (FALL: a low-pass that closes; EXIT: both, so the band narrows)
 //   ROLL    beat repeats from the audio itself, mixed under the track (9 % at 1/4 up to 18 % at 1/32): every two beats the first slice repeats
 //   PITCH   how far the riser's tone glides up (up to 60 semitones); the track itself is never pitched
@@ -9,6 +9,8 @@
 //   WIDTH   the sides turned up, above 150 Hz only; a negative depth narrows the build towards mono instead
 //   GRIT    soft saturation, mixed in parallel under the track
 //   DRY     the dry track turned down late in the build (up to 30 dB), the space keeps going
+//   PHASER  a six-stage phaser on the track, its sweep in time and speeding up with THRUST
+//   FLANGER a flanger (0.3 to 4.8 ms, with feedback) on the track, likewise
 //   DIM     everything turned down with THRUST (up to 24 dB), track and room together: volume automation in the build
 //   RISE    the layer T-MINUS adds: white noise panned to and fro (NOISE) and a unison sine gliding up from the KEY (TONE), each with its level,
 //           filtered with the track, its level following the track's own loudness
@@ -63,7 +65,7 @@ struct Chain
 
 struct Settings                                    // the depths (0..1 unless said), set by the window and the presets
 {
-    float filter = 1, curve[9] = { 2.5f, 0, 0, -2.5f, 0, 3, -0.6f, 4, 4 }, dryFade = 0, dim = 0, noisePan = 0, noiseFilter = 1, riseStart = 0, echo = 0, detune = 1, pitch = 1, space = 0.7f, width = 0.6f, grit = 0.4f, rise = 0.6f, tone = 0.28f, noise = 0.6f;
+    float filter = 1, curve[11] = { 2.5f, 0, 0, -2.5f, 0, 3, -0.6f, 4, 4, 1, 1 }, dryFade = 0, dim = 0, phaser = 0, flanger = 0, noisePan = 0, noiseFilter = 1, riseStart = 0, echo = 0, detune = 1, pitch = 1, space = 0.7f, width = 0.6f, grit = 0.4f, rise = 0.6f, tone = 0.28f, noise = 0.6f;
     int rollMax = 4, echoTime = 0, toneWave = 0, slope = 24;   // slope: FILTER's, in dB per octave (6 .. 48)
       // rollMax: the fastest repeat (0 off .. 4 1/32); echoTime: 0 off, 1 1/16, 2 1/8, 3 3/16, 4 1/4; toneWave: 0 sine, 1 saw
     int key = 3;                                   // the rise layer's key: 0 C .. 11 B
@@ -214,6 +216,44 @@ public:
                     l = l + mix * (std::tanh (l * drive) / drive - l); r = r + mix * (std::tanh (r * drive) / drive - r);
                 }
             }
+            // PHASER and FLANGER: on the track (above 150 Hz with LOW GUARD, so the lows stay whole), their sweep speeding
+            // up with THRUST, in time with the song (two beats a sweep at the start, half a beat at the top)
+            {
+                const double ph = set.phaser * v[9], fl = set.flanger * v[10];
+                if (ph > 1e-4 || fl > 1e-4)
+                {
+                    double lo[2] = { 0, 0 }, hi[2] = { l, r };
+                    if (set.lowGuard) { modHp.set (sr, 150, 24); for (int c = 0; c < 2; ++c) { hi[c] = modHp.run (c, c ? r : l, true); lo[c] = (c ? r : l) - hi[c]; } }   // (untouched, the two add back up to the track exactly)
+                    const double bps = (timed || tp.bpm > 20 ? tp.bpm : 120.0) / 60.0;
+                    if (ph > 1e-4)
+                    {
+                        phPh += bps * (0.5 + 1.5 * ph) / sr; phPh -= std::floor (phPh);
+                        for (int c = 0; c < 2; ++c)
+                        {
+                            const double lfo = 0.5 + 0.5 * std::sin (6.283185307 * (phPh + 0.25 * c));          // the sides a quarter apart
+                            const double f = 200.0 * std::pow (20.0, lfo), t = std::tan (3.14159265358979 * std::min (f, sr * 0.45) / sr), a = (t - 1) / (t + 1);
+                            double x = hi[c] + phFb[c] * 0.5 * ph;
+                            for (int k = 0; k < 6; ++k) { const double y = a * x + phZ[c][k]; phZ[c][k] = x - a * y; x = y; }
+                            phFb[c] = x;
+                            hi[c] += 0.5 * ph * (x - hi[c]);                               // up to the classic half-and-half
+                        }
+                    }
+                    if (fl > 1e-4)
+                    {
+                        flPh += bps * (0.25 + 0.75 * fl) / sr; flPh -= std::floor (flPh);
+                        for (int c = 0; c < 2; ++c)
+                        {
+                            const double lfo = 0.5 + 0.5 * std::sin (6.283185307 * (flPh + 0.25 * c));
+                            const double dS = (0.3 + 4.5 * lfo) * 0.001 * sr, rp = flPos - dS; const int i0 = (int) std::floor (rp); const double fr = rp - i0;
+                            const auto& b = flBuf[(size_t) c]; const double tap = (1 - fr) * b[(size_t) (i0 & 2047)] + fr * b[(size_t) ((i0 + 1) & 2047)];
+                            flBuf[(size_t) c][(size_t) (flPos & 2047)] = (float) (hi[c] + 0.55 * fl * tap);
+                            hi[c] += 0.7 * fl * tap;
+                        }
+                        flPos = (flPos + 1) & 2047;
+                    }
+                    l = lo[0] + hi[0]; r = lo[1] + hi[1];
+                }
+            }
             // WIDTH: above 0 the sides turned up (above 150 Hz); below 0 the build narrows towards mono (all of it)
             {
                 const double wdepth = set.width * v[4];
@@ -359,7 +399,7 @@ public:
             chL[s] = (float) oL; if (chR) chR[s] = (float) oR;
         }
     }
-    void clearTails() { for (auto& b : fdn) std::fill (b.begin(), b.end(), 0.0f); for (auto& a : apL) a.clear(); for (auto& a : apR) a.clear(); for (auto& b : dly) std::fill (b.begin(), b.end(), 0.0f); for (auto& d : damp) d = 0; for (auto& p : fdnPos) p = 0; dlyPos = 0; }
+    void clearTails() { for (auto& b : flBuf) std::fill (b.begin(), b.end(), 0.0f); for (auto& c : phZ) for (auto& z : c) z = 0; phFb[0] = phFb[1] = 0; for (auto& b : fdn) std::fill (b.begin(), b.end(), 0.0f); for (auto& a : apL) a.clear(); for (auto& a : apR) a.clear(); for (auto& b : dly) std::fill (b.begin(), b.end(), 0.0f); for (auto& d : damp) d = 0; for (auto& p : fdnPos) p = 0; dlyPos = 0; }
 
 private:
     Settings set; double sr = 48000; int block = 512;
@@ -368,7 +408,8 @@ private:
     struct Allpass { std::vector<float> b; int n = 1, p = 0; void prepare (int len) { n = std::max (1, len); b.assign ((size_t) n, 0.0f); p = 0; }
                      double tick (double x) { const double d = b[(size_t) p], y = d - 0.7 * x; b[(size_t) p] = (float) (x + 0.7 * y); p = (p + 1) % n; return y; } void clear() { std::fill (b.begin(), b.end(), 0.0f); p = 0; } };
     Allpass apL[6], apR[6];
-    Svf sideLo, sendHp[2], noiseHp, noiseHp2; Chain hpC, lpC, rHpC, rLpC;
+    Svf sideLo, sendHp[2], noiseHp, noiseHp2; Chain hpC, lpC, rHpC, rLpC, modHp;
+    double phPh = 0, flPh = 0, phZ[2][6] = {}, phFb[2] = {}; std::array<std::vector<float>, 2> flBuf { std::vector<float> (2048, 0.0f), std::vector<float> (2048, 0.0f) }; int flPos = 0;
     double xS = 0, dryG = 1, layerG = 1, holdG = 1, wetG = 1, env = 0, pkIn = 0, pkOut = 0, pkDry = 0, pkWet = 0, guardG = 1, guardW = 1, powerG = 1, washBoost = 0, lastPpq = -1;
     int guardFast = 0; bool cutLatch = false, washLatch = false, atRest = false; uint32_t seed = 0x9E3779B9u, seed2 = 0x85EBCA6Bu, seed3 = 0xC2B2AE35u; double tonePh[7] = { 0, 0.31, 0.77, 0.12, 0.58, 0.93, 0.44 }, panT = 0;
     std::array<Marker, kMaxMarkers> marks {}; int nMarkers = 0;

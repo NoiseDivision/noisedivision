@@ -127,15 +127,15 @@ inline Scene scene (int mode, double pIn, double z)
 }
 
 // ---- the stages: how much of each the build has at a THRUST (0..1) (first shapes; the engine will refine them)
-constexpr int kStages = 9;
+constexpr int kStages = 11;
 // ROLL's step for THRUST x: off below 40 %, then 1/4, 1/8, 1/16 and 1/32 (from 85 %)
 inline int rollStep (double x) { x = std::clamp (x, 0.0, 1.0); return x < 0.4 ? 0 : 1 + (int) std::floor ((x - 0.4) / 0.6 * 3.999); }
-inline const char* stageName (int i) { static const char* n[] = { "FILTER", "ROLL", "PITCH", "SPACE", "WIDTH", "GRIT", "RISE", "DRY", "DIM" }; return n[i]; }
+inline const char* stageName (int i) { static const char* n[] = { "FILTER", "ROLL", "PITCH", "SPACE", "WIDTH", "GRIT", "RISE", "DRY", "DIM", "PHASER", "FLANGER" }; return n[i]; }
 // Each stage follows THRUST along a bend: 0 evenly, above 0 later (it holds back, then comes in), below 0 earlier.
 // The defaults are each stage's own; FILTER's comes from the mission; Shift-drag in a lane bends it.
 constexpr double kCurveMin = -6, kCurveMax = 6;
-inline const char* curveParamOf (int i) { static const char* p[] = { "filterCurve", "rollCurve", "pitchCurve", "spaceCurve", "widthCurve", "gritCurve", "riseCurve", "dryCurve", "dimCurve" }; return p[i]; }
-inline double defaultCurve (int i) { static const double d[] = { 2.5, 0, 0, -2.5, 0, 3, -0.6, 4, 4 }; return d[i]; }
+inline const char* curveParamOf (int i) { static const char* p[] = { "filterCurve", "rollCurve", "pitchCurve", "spaceCurve", "widthCurve", "gritCurve", "riseCurve", "dryCurve", "dimCurve", "phaserCurve", "flangerCurve" }; return p[i]; }
+inline double defaultCurve (int i) { static const double d[] = { 2.5, 0, 0, -2.5, 0, 3, -0.6, 4, 4, 1, 1 }; return d[i]; }
 inline double bend (double x, double k)
 {
     x = std::clamp (x, 0.0, 1.0); k = std::clamp (k, kCurveMin, kCurveMax);
@@ -143,7 +143,7 @@ inline double bend (double x, double k)
 }
 struct Shape                                       // the bends, and where the riser comes in (0..0.9)
 {
-    double k[9] = { 2.5, 0, 0, -2.5, 0, 3, -0.6, 4, 4 }; double riseStart = 0;
+    double k[11] = { 2.5, 0, 0, -2.5, 0, 3, -0.6, 4, 4, 1, 1 }; double riseStart = 0;
 };
 inline double stageCurve (int i, double x, const Shape& sh = {})
 {
@@ -188,7 +188,8 @@ inline std::string stageText (int i, double x, double depth, int mode, int rollM
         case 5: std::snprintf (b, sizeof (b), "%d%%", (int) std::lround (100 * v)); break;
         case 6: if (v < 0.01) std::snprintf (b, sizeof (b), "OFF"); else std::snprintf (b, sizeof (b), "%ddB", (int) std::lround (-24 + 24 * v)); break;   // (the layer's level against the track)
         case 7: if (v < 0.005) std::snprintf (b, sizeof (b), "OFF"); else std::snprintf (b, sizeof (b), "%.1fdB", -kDryFadeDb * v); break;
-        default: if (v < 0.005) std::snprintf (b, sizeof (b), "OFF"); else std::snprintf (b, sizeof (b), "%.1fdB", -kDimDb * v); break;
+        case 8: if (v < 0.005) std::snprintf (b, sizeof (b), "OFF"); else std::snprintf (b, sizeof (b), "%.1fdB", -kDimDb * v); break;
+        default: if (v < 0.005) std::snprintf (b, sizeof (b), "OFF"); else std::snprintf (b, sizeof (b), "%d%%", (int) std::lround (100 * v)); break;
     }
     return b;
 }

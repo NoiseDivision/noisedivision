@@ -2,12 +2,13 @@
 #pragma once
 namespace tminus
 {
-struct Preset { const char* section; const char* name; float filter, filterCurve; int roll; float pitch, space, width, grit, rise, noise, dryFade, noisePan = 0, noiseFilter = 100, riseStart = 0, tone = 28, echo = 0; int echoTime = 0; float dim = 0; int toneWave = 0; float detune = 100; int slope = 3; };
+struct Preset { const char* section; const char* name; float filter, filterCurve; int roll; float pitch, space, width, grit, rise, noise, dryFade, noisePan = 0, noiseFilter = 100, riseStart = 0, tone = 28, echo = 0; int echoTime = 0; float dim = 0; int toneWave = 0; float detune = 100; int slope = 3; float phaser = 0, flanger = 0; };
 // filter: how far the high-pass climbs (0..100 %: 100 reaches 20 kHz, 90 about 10 kHz, 50 about 600 Hz); filterCurve: how late it climbs (0 evenly, 2.5 late, 4 very late);
 // roll: the fastest repeat (0 off, 1 1/4, 2 1/8, 3 1/16, 4 1/32); pitch: how far the riser's tone glides up, in semitones (0..60);
 // space, width, grit, rise, noise (the riser's noise level), dryFade: 0..100 % (dryFade 100: the dry track 30 dB down at the top, the space stays)
 // noisePan: how far the riser's noise swings between the sides (0..100 %: 30 about 4 dB, 100 all the way; off unless a mission sets it); noiseFilter: how far the riser follows FILTER (100 all the way); riseStart: the THRUST where the riser comes in (0..90 %);
 // echo: the ECHO's level (0..100 %), echoTime: 0 off, 1 1/16, 2 1/8, 3 3/16, 4 1/4 (the hard references echo in eighths);
+// phaser, flanger: their depths (0..100 %; 0 in the missions);
 // slope: FILTER's slope, 0 6, 1 12, 2 18, 3 24 (all the missions), 4 36, 5 48 dB per octave;
 // toneWave: the riser's tone, 0 sine, 1 saw; detune: its seven voices' spread (0..100 %: 0 one steady voice, no beating);
 // dim: DIM's depth (0..100 %: 100 turns everything 24 dB down at the top; 0 in every mission, it's yours to set);

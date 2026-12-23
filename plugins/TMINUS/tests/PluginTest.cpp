@@ -209,6 +209,20 @@ int main()
             }
             check (ok, "FILTER's slopes, an octave under / two octaves over a 1 kHz cutoff (dB): " + got);
         }
+        {   // PHASER and FLANGER: they change the top of the track, and leave the lows alone with LOW GUARD
+            for (auto id : { "phaser", "flanger" })
+            {
+                TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 256);
+                for (auto z : { "filter", "space", "width", "grit", "rise", "dryFade", "dim", "pitch" }) p.setParam (z, 0);
+                p.setParam ("roll", 0); p.setParam ("peakGuard", 0); p.setParam (id, 100);
+                auto lo = sine (60, (int) sr * 4, 0.3f), hi = sine (3000, (int) sr * 4, 0.1f); std::vector<float> x (lo.size()); for (size_t i = 0; i < x.size(); ++i) x[i] = lo[i] + hi[i];
+                auto y = run (p, h, x, 0, [] (int) { return 0.8; });
+                const double low = bandDb (y, 60, 96000, 180000) - bandDb (x, 60, 96000, 180000);
+                double diff = 0, ref = 0; for (size_t i = 96000; i < 180000; ++i) { diff += (double) (y[i] - x[i]) * (y[i] - x[i]); ref += (double) hi[i] * hi[i]; }
+                const double changed = 10 * std::log10 (diff / ref + 1e-20);
+                check (std::abs (low) < 0.5 && changed > -15, juce::String (id).toUpperCase() + ": the top changes (" + juce::String (changed, 1) + " dB of difference), 60 Hz stays (" + juce::String (low, 2) + " dB)");
+            }
+        }
         {   // CUT, strictly: every stage at full, odd block sizes, the marker mid-block: from the drop's first sample the output is the input
             bool exact = true; double worst = 0;
             for (int trial = 0; trial < 4; ++trial)

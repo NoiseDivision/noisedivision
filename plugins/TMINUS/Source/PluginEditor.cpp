@@ -490,7 +490,7 @@ void MarkerList::paint (juce::Graphics& g)
 }
 
 // ============================================================================ the stages
-const char* Lanes::paramOf (int lane) { static const char* p[] = { "filter", "roll", "pitch", "space", "width", "grit", "rise", "dryFade", "dim" }; return p[lane]; }
+const char* Lanes::paramOf (int lane) { static const char* p[] = { "filter", "roll", "pitch", "space", "width", "grit", "rise", "dryFade", "dim", "phaser", "flanger" }; return p[lane]; }
 float Lanes::minOf (int lane) { return lane == 4 ? -100.0f : 0.0f; }     // WIDTH goes below 0: towards mono
 float Lanes::maxOf (int lane) { return lane == 1 ? 4.0f : lane == 2 ? 60.0f : 100.0f; }
 
@@ -517,7 +517,9 @@ juce::String Lanes::getTooltip()
         "GRIT: soft saturation, mixed in under the track. Depth: how much drive.",
         "RISE: the riser T-MINUS adds, white noise and a gliding sine (NOISE, TONE, PAN and KEY beside the markers), filtered with your track and following its level. Depth: how loud it gets at the top.",
         "DRY: your dry track turned down late in the build, up to 30 dB, while the space keeps going. Depth: how far down.",
-        "DIM: the whole build turned down as THRUST rises, track and room together, like volume automation. Depth: how far down at the top, up to 24 dB. Bend it with Shift-drag." };
+        "DIM: the whole build turned down as THRUST rises, track and room together, like volume automation. Depth: how far down at the top, up to 24 dB. Bend it with Shift-drag.",
+        "PHASER: a six-stage phaser on your track, sweeping in time with the song and faster as THRUST rises. The lows stay out of it with LOW GUARD. Depth: how much.",
+        "FLANGER: a jet flanger on your track, sweeping in time and faster as THRUST rises. The lows stay out of it with LOW GUARD. Depth: how much." };
     const int i = laneAt (getMouseXYRelative().x);
     if (i < 0) return {};
     return juce::String (help[i]) + "  Drag: depth. Shift-drag: curve. Alt: finer. Double-click: type it. Ctrl / Cmd-click: the mission's.";
@@ -597,7 +599,7 @@ void Lanes::paint (juce::Graphics& g)
         auto lane = juce::Rectangle<int> (in.getX() + i * (w + gap), in.getY(), w, in.getHeight());
         auto head = lane.removeFromTop (18); lane.removeFromTop (4);
         const bool showDepth = hover == i || dragging == i;
-        g.setFont (fonts.mono (14.0f)); g.setColour (kDim); g.drawText (tminus::stageName (i), head, juce::Justification::centredLeft);
+        g.setFont (fonts.mono (tminus::kStages > 9 ? 12.0f : 14.0f)); g.setColour (kDim); g.drawText (tminus::stageName (i), head, juce::Justification::centredLeft);
         g.setColour (showDepth ? kText : kYellow);
         const double kc = sh.k[i];
         const juce::String val = (showDepth && (bending || (shift && dragging < 0))) ? (std::abs (kc) < 0.05 ? juce::String ("CURVE EVEN") : juce::String (kc > 0 ? "LATER " : "EARLIER ") + juce::String (std::abs (kc), 1))
