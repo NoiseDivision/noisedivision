@@ -29,6 +29,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout TMinusProcessor::layout()
     l.add (std::make_unique<Float> (juce::ParameterID { "filterCurve", 1 }, "Filter curve", juce::NormalisableRange<float> (0.5f, 4.0f, 0.01f), init.filterCurve,
                                     juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return juce::String (v, 2); })));
     l.add (std::make_unique<Float> (juce::ParameterID { "dryFade", 1 }, "Dry fade depth", juce::NormalisableRange<float> (0, 100, 0.1f), init.dryFade, pct));
+    l.add (std::make_unique<Float> (juce::ParameterID { "noisePan", 1 }, "Riser noise pan", juce::NormalisableRange<float> (0, 100, 0.1f), init.noisePan, pct));
+    l.add (std::make_unique<Float> (juce::ParameterID { "noiseFilter", 1 }, "Riser follows filter", juce::NormalisableRange<float> (0, 100, 0.1f), init.noiseFilter, pct));
     l.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "roll", 1 }, "Roll up to", juce::StringArray { "Off", "1/4", "1/8", "1/16", "1/32" }, init.roll));
     l.add (std::make_unique<Float> (juce::ParameterID { "pitch", 1 }, "Riser pitch at the top", juce::NormalisableRange<float> (0, 60, 0.1f), init.pitch,
                                     juce::AudioParameterFloatAttributes().withLabel ("st").withStringFromValueFunction ([] (float v, int) { return juce::String (v, 1) + " st"; })));
@@ -144,7 +146,7 @@ void TMinusProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
 tminus::Settings TMinusProcessor::settings() const
 {
     tminus::Settings s;
-    s.filter = param ("filter") / 100.0f; s.filterCurve = param ("filterCurve"); s.dryFade = param ("dryFade") / 100.0f; s.rollMax = juce::roundToInt (param ("roll")); s.pitch = param ("pitch") / 60.0f;
+    s.filter = param ("filter") / 100.0f; s.filterCurve = param ("filterCurve"); s.dryFade = param ("dryFade") / 100.0f; s.noisePan = param ("noisePan") / 100.0f; s.noiseFilter = param ("noiseFilter") / 100.0f; s.rollMax = juce::roundToInt (param ("roll")); s.pitch = param ("pitch") / 60.0f;
     s.space = param ("space") / 100.0f; s.width = param ("width") / 100.0f; s.grit = param ("grit") / 100.0f;
     s.rise = param ("rise") / 100.0f; s.airTone = param ("airTone") / 100.0f; s.key = juce::roundToInt (param ("key"));
     s.peakGuard = param ("peakGuard") > 0.5f; s.lowGuard = param ("lowGuard") > 0.5f; s.power = param ("power") > 0.5f;
@@ -171,7 +173,7 @@ void TMinusProcessor::applyPreset (int index)
     undo.beginNewTransaction ("Mission");
     setParam ("filter", p.filter); setParam ("roll", (float) p.roll); setParam ("pitch", p.pitch); setParam ("space", p.space);
     setParam ("width", p.width); setParam ("grit", p.grit); setParam ("rise", p.rise); setParam ("airTone", p.airTone);
-    setParam ("filterCurve", p.filterCurve); setParam ("dryFade", p.dryFade);
+    setParam ("filterCurve", p.filterCurve); setParam ("dryFade", p.dryFade); setParam ("noisePan", p.noisePan); setParam ("noiseFilter", p.noiseFilter);
     apvts.state.setProperty ("preset", index, nullptr);
 }
 
@@ -179,7 +181,7 @@ void TMinusProcessor::applyPreset (int index)
 juce::ValueTree TMinusProcessor::snapshot() const
 {
     juce::ValueTree t ("SLOT");
-    for (auto id : { "filter", "filterCurve", "roll", "pitch", "space", "width", "grit", "rise", "airTone", "dryFade", "key", "peakGuard", "lowGuard" })
+    for (auto id : { "filter", "filterCurve", "roll", "pitch", "space", "width", "grit", "rise", "airTone", "dryFade", "noisePan", "noiseFilter", "key", "peakGuard", "lowGuard" })
         t.setProperty (id, param (id), nullptr);
     t.setProperty ("preset", presetIndex(), nullptr);
     return t;

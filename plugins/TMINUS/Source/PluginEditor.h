@@ -153,7 +153,7 @@ private:
     TMinusProcessor& proc;
     tmui::Fonts fonts; tmui::LookAndFeel lnf { fonts };
     tmui::Scene scene; tmui::BigRed bigRed; tmui::MarkerList list; tmui::Lanes lanes;
-    tmui::Readout riseR { proc, fonts, "rise", "RISE" }, keyR { proc, fonts, "key", "KEY" }, airR { proc, fonts, "airTone", "AIR \xc2\xb7 TONE" };
+    tmui::Readout riseR { proc, fonts, "rise", "RISE" }, keyR { proc, fonts, "key", "KEY" }, airR { proc, fonts, "airTone", "AIR \xc2\xb7 TONE" }, panR { proc, fonts, "noisePan", "PAN" };
     juce::Component missionArea;
     void showMissionMenu();
     void mouseUp (const juce::MouseEvent&) override;

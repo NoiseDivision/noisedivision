@@ -37,7 +37,7 @@ struct Svf                                         // trapezoidal state-variable
 
 struct Settings                                    // the depths (0..1 unless said), set by the window and the presets
 {
-    float filter = 1, filterCurve = 2.5f, dryFade = 0, pitch = 1, space = 0.7f, width = 0.6f, grit = 0.4f, rise = 0.6f, airTone = 0.6f;
+    float filter = 1, filterCurve = 2.5f, dryFade = 0, noisePan = 0.3f, noiseFilter = 1, pitch = 1, space = 0.7f, width = 0.6f, grit = 0.4f, rise = 0.6f, airTone = 0.6f;
     int rollMax = 4;                               // the fastest repeat: 0 off, 1 1/4, 2 1/8, 3 1/16, 4 1/32
     int key = 3;                                   // the rise layer's key: 0 C .. 11 B
     bool peakGuard = true, lowGuard = true, power = true;
@@ -233,8 +233,9 @@ public:
                     double aL = noiseHp.hp (n0 + 0.38 * n1), aR = noiseHp2.hp (n0 + 0.38 * n2);
                     noiseHp.set (sr, 120, 0.707); noiseHp2.set (sr, 120, 0.707);
                     const double panPhase = timed ? ppq : (panT += (tp.bpm > 20 ? tp.bpm / 60.0 : 2.0) / sr);   // one swing a quarter note, on the beat while playing
-                    const double pan = std::sin (6.283185307 * (panPhase - std::floor (panPhase))) * 4.2 / 2.0;   // +-4.2 dB between the sides
-                    aL *= std::pow (10.0, -pan / 20.0) * 0.55; aR *= std::pow (10.0, pan / 20.0) * 0.55;
+                    const double pos = std::clamp ((double) set.noisePan, 0.0, 1.0) * std::sin (6.283185307 * (panPhase - std::floor (panPhase)));   // -1 left .. 1 right
+                    const double ang = (pos + 1.0) * 0.78539816;                // equal power; 30 % swings about 4 dB, 100 % all the way
+                    aL *= std::cos (ang) * 1.41421356 * 0.55; aR *= std::sin (ang) * 1.41421356 * 0.55;
                     const double toneHz = tonic * 4.0 * std::pow (2.0, 60.0 * set.pitch * v[2] / 12.0);    // from the key's 4th octave up (FALL: down as THRUST is)
                     double t = 0;                                  // seven detuned voices (+-18 cents), like a unison synth: it sounds pitched, the noise alone can't
                     for (int k = 0; k < 7; ++k)
@@ -244,8 +245,10 @@ public:
                     }
                     t *= 0.05 / 2.6458 * (1 - set.airTone) * (1 - 0.3 * v[2]);     // (a little quieter as it climbs)
                     double rl = t + aL * set.airTone, rr = t + aR * set.airTone;
-                    if (hpHz > 0) { for (int c = 0; c < 2; ++c) { rHp1[c].set (sr, hpHz, 0.707); rHp2[c].set (sr, hpHz, 0.9); } rl = rHp2[0].hp (rHp1[0].hp (rl)); rr = rHp2[1].hp (rHp1[1].hp (rr)); }
-                    if (lpHz > 0) { for (int c = 0; c < 2; ++c) { rLp1[c].set (sr, lpHz, 0.707); rLp2[c].set (sr, lpHz, 0.9); } rl = rLp2[0].lp (rLp1[0].lp (rl)); rr = rLp2[1].lp (rLp1[1].lp (rr)); }
+                    const double follow = std::clamp ((double) set.noiseFilter, 0.0, 1.0);   // NOISE FILTER: how far the riser follows FILTER
+                    const double rHp = hpHz > 0 ? 20.0 * std::pow (hpHz / 20.0, follow) : 0, rLp = lpHz > 0 ? 20000.0 * std::pow (lpHz / 20000.0, follow) : 0;
+                    if (rHp > 20.5) { for (int c = 0; c < 2; ++c) { rHp1[c].set (sr, rHp, 0.707); rHp2[c].set (sr, rHp, 0.9); } rl = rHp2[0].hp (rHp1[0].hp (rl)); rr = rHp2[1].hp (rHp1[1].hp (rr)); }
+                    if (rLp > 0 && rLp < 19900) { for (int c = 0; c < 2; ++c) { rLp1[c].set (sr, rLp, 0.707); rLp2[c].set (sr, rLp, 0.9); } rl = rLp2[0].lp (rLp1[0].lp (rl)); rr = rLp2[1].lp (rLp1[1].lp (rr)); }
                     const double lvG = std::sqrt (env + 1e-9) * 2.0 * std::pow (10.0, (-24 + 24 * lv) / 20.0) * layerG;
                     l += rl * lvG; r += rr * lvG;
                 }
