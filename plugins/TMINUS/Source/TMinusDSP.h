@@ -39,8 +39,8 @@ struct Svf                                         // trapezoidal state-variable
 
 struct Settings                                    // the depths (0..1 unless said), set by the window and the presets
 {
-    float filter = 1, curve[9] = { 2.5f, 0, 0, -2.5f, 0, 3, -0.6f, 4, 4 }, dryFade = 0, dim = 0, noisePan = 0, noiseFilter = 1, riseStart = 0, echo = 0, pitch = 1, space = 0.7f, width = 0.6f, grit = 0.4f, rise = 0.6f, tone = 0.28f, noise = 0.6f;
-    int rollMax = 4, echoTime = 0;                 // echoTime: 0 off, 1 1/16, 2 1/8, 3 3/16 (dotted 1/8), 4 1/4                               // the fastest repeat: 0 off, 1 1/4, 2 1/8, 3 1/16, 4 1/32
+    float filter = 1, curve[9] = { 2.5f, 0, 0, -2.5f, 0, 3, -0.6f, 4, 4 }, dryFade = 0, dim = 0, noisePan = 0, noiseFilter = 1, riseStart = 0, echo = 0, detune = 1, pitch = 1, space = 0.7f, width = 0.6f, grit = 0.4f, rise = 0.6f, tone = 0.28f, noise = 0.6f;
+    int rollMax = 4, echoTime = 0, toneWave = 0;   // rollMax: the fastest repeat (0 off .. 4 1/32); echoTime: 0 off, 1 1/16, 2 1/8, 3 3/16, 4 1/4; toneWave: 0 sine, 1 saw
     int key = 3;                                   // the rise layer's key: 0 C .. 11 B
     bool peakGuard = true, lowGuard = true, power = true;
 };
@@ -257,12 +257,22 @@ public:
                     const double ang = (pos + 1.0) * 0.78539816;                // equal power; 30 % swings about 4 dB, 100 % all the way
                     aL *= std::cos (ang) * 1.41421356 * 0.55; aR *= std::sin (ang) * 1.41421356 * 0.55;
                     const double toneHz = tonic * 4.0 * std::pow (2.0, 60.0 * set.pitch * v[2] / 12.0);    // from the key's 4th octave up (FALL: down as THRUST is)
-                    double t = 0;                                  // seven detuned voices (+-18 cents), like a unison synth: it sounds pitched, the noise alone can't
-                    for (int k = 0; k < 7; ++k)
+                    // seven voices, a sine or a saw, spread by DETUNE (100 %: +-18 cents, like a unison synth; 0: one steady voice,
+                    // no beating). It sounds pitched, which the noise alone can't
+                    const bool saw = set.toneWave == 1; const double spread = std::clamp ((double) set.detune, 0.0, 1.0);
+                    auto voice = [&] (int k, double hz)
                     {
-                        tonePh[k] += std::min (toneHz * std::pow (2.0, (k - 3) * 6.0 / 1200.0), sr * 0.45) / sr; tonePh[k] -= std::floor (tonePh[k]);
-                        t += std::sin (6.283185307 * tonePh[k]);
-                    }
+                        const double dt = std::min (hz, sr * 0.45) / sr;
+                        tonePh[k] += dt; tonePh[k] -= std::floor (tonePh[k]);
+                        if (! saw) return std::sin (6.283185307 * tonePh[k]);
+                        const double p = tonePh[k]; double v2 = 2.0 * p - 1.0;                        // a saw, its jump smoothed (polyBLEP)
+                        if (p < dt) { const double q = p / dt; v2 -= q + q - q * q - 1.0; }
+                        else if (p > 1.0 - dt) { const double q = (p - 1.0) / dt; v2 -= q * q + q + q + 1.0; }
+                        return v2 * 1.2247;                                                            // (the saw at the sine's loudness)
+                    };
+                    double t = 0;
+                    if (spread < 1e-3) t = voice (0, toneHz) * 2.6458;
+                    else for (int k = 0; k < 7; ++k) t += voice (k, toneHz * std::pow (2.0, (k - 3) * 6.0 * spread / 1200.0));
                     t *= 0.8 / 2.6458 * set.tone * set.tone * (1 - 0.3 * v[2]);      // TONE (squared: 28 % is about 19 dB under full noise, 100 % about 4 dB over it; a little quieter as it climbs)
                     double rl = t + aL * set.noise, rr = t + aR * set.noise;
                     const double follow = std::clamp ((double) set.noiseFilter, 0.0, 1.0);   // NOISE FILTER: how far the riser follows FILTER

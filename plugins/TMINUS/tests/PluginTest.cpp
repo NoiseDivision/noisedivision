@@ -179,6 +179,20 @@ int main()
             }
             check (10 * std::log10 (side / mid + 1e-20) < -40, "WIDTH at -100 %: the build is mono at the top (side " + juce::String (10 * std::log10 (side / mid + 1e-20), 1) + " dB under the mid)");
         }
+        {   // the riser's tone: a saw as loud as the sine; DETUNE 0 holds steady (no beating), 100 beats
+            auto riser = [&] (int wave, float detune, double& wobble)
+            {
+                TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 256);
+                for (auto id : { "filter", "space", "width", "grit", "dryFade", "dim", "pitch", "noise" }) p.setParam (id, 0);
+                p.setParam ("roll", 0); p.setParam ("rise", 100); p.setParam ("tone", 100); p.setParam ("toneWave", (float) wave); p.setParam ("detune", detune); p.setParam ("peakGuard", 0);
+                auto x = sine (55, (int) sr * 4, 0.3f); auto y = run (p, h, x, 0, [] (int) { return 0.6; });
+                std::vector<double> lv; for (size_t i = (size_t) sr * 2; i + 2400 < y.size(); i += 2400) { double e = 0; for (size_t k = 0; k < 2400; ++k) e += (double) y[i + k] * y[i + k]; lv.push_back (10 * std::log10 (e / 2400 + 1e-20)); }
+                double lo = 1e9, hi = -1e9, sum = 0; for (auto v : lv) { lo = std::min (lo, v); hi = std::max (hi, v); sum += v; }
+                wobble = hi - lo; return sum / (double) lv.size();
+            };
+            double w0, w1, w2; const double sine0 = riser (0, 0, w0), saw0 = riser (1, 0, w1); riser (0, 100, w2);
+            check (std::abs (saw0 - sine0) < 1.5 && w0 < 1.0 && w2 > w0, "the riser's tone: the saw within 1.5 dB of the sine (" + juce::String (saw0 - sine0, 2) + "), DETUNE 0 steady (" + juce::String (w0, 2) + " dB), 100 beats (" + juce::String (w2, 2) + " dB)");
+        }
         {   // CUT, strictly: every stage at full, odd block sizes, the marker mid-block: from the drop's first sample the output is the input
             bool exact = true; double worst = 0;
             for (int trial = 0; trial < 4; ++trial)
