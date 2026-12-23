@@ -127,15 +127,15 @@ inline Scene scene (int mode, double pIn, double z)
 }
 
 // ---- the stages: how much of each the build has at a THRUST (0..1) (first shapes; the engine will refine them)
-constexpr int kStages = 8;
+constexpr int kStages = 9;
 // ROLL's step for THRUST x: off below 40 %, then 1/4, 1/8, 1/16 and 1/32 (from 85 %)
 inline int rollStep (double x) { x = std::clamp (x, 0.0, 1.0); return x < 0.4 ? 0 : 1 + (int) std::floor ((x - 0.4) / 0.6 * 3.999); }
-inline const char* stageName (int i) { static const char* n[] = { "FILTER", "ROLL", "PITCH", "SPACE", "WIDTH", "GRIT", "RISE", "DRY" }; return n[i]; }
+inline const char* stageName (int i) { static const char* n[] = { "FILTER", "ROLL", "PITCH", "SPACE", "WIDTH", "GRIT", "RISE", "DRY", "DIM" }; return n[i]; }
 // Each stage follows THRUST along a bend: 0 evenly, above 0 later (it holds back, then comes in), below 0 earlier.
 // The defaults are each stage's own; FILTER's comes from the mission; Shift-drag in a lane bends it.
 constexpr double kCurveMin = -6, kCurveMax = 6;
-inline const char* curveParamOf (int i) { static const char* p[] = { "filterCurve", "rollCurve", "pitchCurve", "spaceCurve", "widthCurve", "gritCurve", "riseCurve", "dryCurve" }; return p[i]; }
-inline double defaultCurve (int i) { static const double d[] = { 2.5, 0, 0, -2.5, 0, 3, -0.6, 4 }; return d[i]; }
+inline const char* curveParamOf (int i) { static const char* p[] = { "filterCurve", "rollCurve", "pitchCurve", "spaceCurve", "widthCurve", "gritCurve", "riseCurve", "dryCurve", "dimCurve" }; return p[i]; }
+inline double defaultCurve (int i) { static const double d[] = { 2.5, 0, 0, -2.5, 0, 3, -0.6, 4, 4 }; return d[i]; }
 inline double bend (double x, double k)
 {
     x = std::clamp (x, 0.0, 1.0); k = std::clamp (k, kCurveMin, kCurveMax);
@@ -143,7 +143,7 @@ inline double bend (double x, double k)
 }
 struct Shape                                       // the bends, and where the riser comes in (0..0.9)
 {
-    double k[8] = { 2.5, 0, 0, -2.5, 0, 3, -0.6, 4 }; double riseStart = 0;
+    double k[9] = { 2.5, 0, 0, -2.5, 0, 3, -0.6, 4, 4 }; double riseStart = 0;
 };
 inline double stageCurve (int i, double x, const Shape& sh = {})
 {
@@ -157,6 +157,7 @@ inline double stageCurve (int i, double x, const Shape& sh = {})
 }
 // FILTER's high-pass for an amount v: 20 Hz up to 20 kHz at full (EXIT, with its low-pass too, up to about 3.5 kHz)
 inline double filterHz (double v, bool exitMode = false) { return 20.0 * std::pow (1000.0, v * (exitMode ? 0.75 : 1.0)); }
+constexpr double kDimDb = 24.0;         // DIM at full depth and full THRUST: the whole output, track and room together
 constexpr double kDryFadeDb = 30.0;     // DRY at full depth and full THRUST
 constexpr double kSend = 2.5;           // the space's send level (calibrated against the references)
 constexpr double kEarly = 0.4;          // the immediate, smeared part of SPACE (before the tail)
@@ -167,7 +168,7 @@ constexpr double kWetFloor = 0.125;     // PEAK GUARD turns the added sound down
 inline double stageAmount (int i, double x, double depth, int rollMax = 4, const Shape& sh = {})
 {
     if (i == 1) return std::min (rollMax, rollStep (bend (x, sh.k[1]))) / 4.0;
-    return stageCurve (i, x, sh) * std::clamp (depth, 0.0, 1.0);
+    return stageCurve (i, x, sh) * std::clamp (depth, i == 4 ? -1.0 : 0.0, 1.0);      // (WIDTH can go below 0: towards mono)
 }
 inline std::string stageText (int i, double x, double depth, int mode, int rollMax = 4, const Shape& sh = {})
 {
@@ -180,10 +181,11 @@ inline std::string stageText (int i, double x, double depth, int mode, int rollM
         case 1: { static const char* r[] = { "OFF", "1/4", "1/8", "1/16", "1/32" }; std::snprintf (b, sizeof (b), "%s", mode == Exit ? "OFF" : r[(int) std::lround (v * 4)]); break; }
         case 2: std::snprintf (b, sizeof (b), "%s%d", mode == Fall ? "-" : "+", (int) std::lround (60 * v)); break;
         case 3: std::snprintf (b, sizeof (b), "%d%%", (int) std::lround (100 * v)); break;
-        case 4: std::snprintf (b, sizeof (b), "%d%%", (int) std::lround (100 + 80 * v)); break;
+        case 4: if (v < -0.005) std::snprintf (b, sizeof (b), "MONO %d%%", (int) std::lround (-100 * v)); else std::snprintf (b, sizeof (b), "%d%%", (int) std::lround (100 + 50 * v)); break;
         case 5: std::snprintf (b, sizeof (b), "%d%%", (int) std::lround (100 * v)); break;
         case 6: if (v < 0.01) std::snprintf (b, sizeof (b), "OFF"); else std::snprintf (b, sizeof (b), "%ddB", (int) std::lround (-24 + 24 * v)); break;   // (the layer's level against the track)
-        default: if (v < 0.005) std::snprintf (b, sizeof (b), "OFF"); else std::snprintf (b, sizeof (b), "%.1fdB", -kDryFadeDb * v); break;
+        case 7: if (v < 0.005) std::snprintf (b, sizeof (b), "OFF"); else std::snprintf (b, sizeof (b), "%.1fdB", -kDryFadeDb * v); break;
+        default: if (v < 0.005) std::snprintf (b, sizeof (b), "OFF"); else std::snprintf (b, sizeof (b), "%.1fdB", -kDimDb * v); break;
     }
     return b;
 }

@@ -153,6 +153,32 @@ int main()
             double worst = 0; for (size_t k = off + 256; k < x.size(); ++k) worst = std::max (worst, (double) std::abs (y[k] - x[k]));
             check (worst == 0.0, "THRUST down to 0 after a full build: 100 % dry from the next block, no tails (largest difference " + juce::String (worst, 9) + ")");
         }
+        {   // DIM: everything turned down with THRUST
+            auto level = [&] (float dim, double th)
+            {
+                TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 256);
+                for (auto id : { "filter", "space", "width", "grit", "rise", "dryFade", "pitch" }) p.setParam (id, 0);
+                p.setParam ("roll", 0); p.setParam ("dim", dim); p.setParam ("peakGuard", 0);
+                auto x = sine (1000, (int) sr * 3, 0.3f); auto y = run (p, h, x, 0, [th] (int) { return th; });
+                return bandDb (y, 1000, 96000, 140000);
+            };
+            const double top = level (100, 1.0) - level (0, 1.0), half = level (100, 0.5) - level (0, 0.5);
+            check (std::abs (top + 24) < 0.5 && half < -0.5 && half > -12, "DIM at full depth: -24 dB at the top (" + juce::String (top, 1) + "), less half way (" + juce::String (half, 1) + ")");
+        }
+        {   // WIDTH below 0: towards mono at the top
+            TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 256);
+            for (auto id : { "filter", "space", "grit", "rise", "dryFade", "dim" }) p.setParam (id, 0);
+            p.setParam ("roll", 0); p.setParam ("width", -100);
+            juce::MidiBuffer m; h.playing = true; juce::Random rnd (2); double side = 0, mid = 0;
+            for (int i = 0; i < 400; ++i)
+            {
+                juce::AudioBuffer<float> b (2, 256);
+                for (int k = 0; k < 256; ++k) { b.setSample (0, k, 0.3f * (rnd.nextFloat() - 0.5f)); b.setSample (1, k, 0.3f * (rnd.nextFloat() - 0.5f)); }
+                h.ppq = i * 256 * qps; p.setParam ("thrust", 100); p.processBlock (b, m);
+                if (i > 300) for (int k = 0; k < 256; ++k) { const double l = b.getSample (0, k), r = b.getSample (1, k); side += (l - r) * (l - r); mid += (l + r) * (l + r); }
+            }
+            check (10 * std::log10 (side / mid + 1e-20) < -40, "WIDTH at -100 %: the build is mono at the top (side " + juce::String (10 * std::log10 (side / mid + 1e-20), 1) + " dB under the mid)");
+        }
         {   // CUT, strictly: every stage at full, odd block sizes, the marker mid-block: from the drop's first sample the output is the input
             bool exact = true; double worst = 0;
             for (int trial = 0; trial < 4; ++trial)

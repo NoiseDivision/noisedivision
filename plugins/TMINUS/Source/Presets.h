@@ -2,12 +2,13 @@
 #pragma once
 namespace tminus
 {
-struct Preset { const char* section; const char* name; float filter, filterCurve; int roll; float pitch, space, width, grit, rise, noise, dryFade, noisePan = 0, noiseFilter = 100, riseStart = 0, tone = 28, echo = 0; int echoTime = 0; };
+struct Preset { const char* section; const char* name; float filter, filterCurve; int roll; float pitch, space, width, grit, rise, noise, dryFade, noisePan = 0, noiseFilter = 100, riseStart = 0, tone = 28, echo = 0; int echoTime = 0; float dim = 0; };
 // filter: how far the high-pass climbs (0..100 %: 100 reaches 20 kHz, 90 about 10 kHz, 50 about 600 Hz); filterCurve: how late it climbs (0 evenly, 2.5 late, 4 very late);
 // roll: the fastest repeat (0 off, 1 1/4, 2 1/8, 3 1/16, 4 1/32); pitch: how far the riser's tone glides up, in semitones (0..60);
 // space, width, grit, rise, noise (the riser's noise level), dryFade: 0..100 % (dryFade 100: the dry track 30 dB down at the top, the space stays)
 // noisePan: how far the riser's noise swings between the sides (0..100 %: 30 about 4 dB, 100 all the way; off unless a mission sets it); noiseFilter: how far the riser follows FILTER (100 all the way); riseStart: the THRUST where the riser comes in (0..90 %);
 // echo: the ECHO's level (0..100 %), echoTime: 0 off, 1 1/16, 2 1/8, 3 3/16, 4 1/4 (the hard references echo in eighths);
+// dim: DIM's depth (0..100 %: 100 turns everything 24 dB down at the top; 0 in every mission, it's yours to set);
 // tone: the riser's sine level (0..100 %, squared: 28 about 19 dB under full noise, 100 about 4 dB over it)
 // The sections follow how hard the build is: SOUNDING ROCKETS soft, ORBITAL medium, HEAVY LIFT hard, SUPER HEAVY extreme.
 inline const Preset kPresets[] = {

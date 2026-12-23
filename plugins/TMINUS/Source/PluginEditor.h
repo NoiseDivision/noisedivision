@@ -142,6 +142,7 @@ public:
     double thrust = 0; int mode = 0;
     static const char* paramOf (int lane);
     static float maxOf (int lane);
+    static float minOf (int lane);
 private:
     int laneAt (int x) const;
     TMinusProcessor& proc; const Fonts& fonts;

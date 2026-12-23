@@ -1,14 +1,15 @@
 // T-MINUS's sound engine. Plain C++ (no JUCE), no allocation after prepare(), no look-ahead, latency 0.
 //
-// THRUST (0..1) drives eight stages, each along its curve (TMinusModel.h) and scaled by its DEPTH:
+// THRUST (0..1) drives nine stages, each along its curve (TMinusModel.h) and scaled by its DEPTH:
 //   FILTER  a high-pass that climbs (up to 20 kHz at full depth; its curve sets how late) (FALL: a low-pass that closes; EXIT: both, so the band narrows)
 //   ROLL    beat repeats from the audio itself, mixed under the track (9 % at 1/4 up to 18 % at 1/32): every two beats the first slice repeats
 //   PITCH   how far the riser's tone glides up (up to 60 semitones); the track itself is never pitched
 //   SPACE   a smooth reverb (the input smeared by all-passes, long lines, a tail of 1.2 to 4 s, no plain reflections),
 //           and in the harder missions a ping-pong ECHO in time (heard, and fed into the reverb)
-//   WIDTH   the sides turned up, above 150 Hz only
+//   WIDTH   the sides turned up, above 150 Hz only; a negative depth narrows the build towards mono instead
 //   GRIT    soft saturation, mixed in parallel under the track
 //   DRY     the dry track turned down late in the build (up to 30 dB), the space keeps going
+//   DIM     everything turned down with THRUST (up to 24 dB), track and room together: volume automation in the build
 //   RISE    the layer T-MINUS adds: white noise panned to and fro (NOISE) and a unison sine gliding up from the KEY (TONE), each with its level,
 //           filtered with the track, its level following the track's own loudness
 // At the drop markers: HOLD mutes the last 1/8 or 1/4 bar before a marker; AT ZERO CUT stops everything T-MINUS adds on the
@@ -38,7 +39,7 @@ struct Svf                                         // trapezoidal state-variable
 
 struct Settings                                    // the depths (0..1 unless said), set by the window and the presets
 {
-    float filter = 1, curve[8] = { 2.5f, 0, 0, -2.5f, 0, 3, -0.6f, 4 }, dryFade = 0, noisePan = 0, noiseFilter = 1, riseStart = 0, echo = 0, pitch = 1, space = 0.7f, width = 0.6f, grit = 0.4f, rise = 0.6f, tone = 0.28f, noise = 0.6f;
+    float filter = 1, curve[9] = { 2.5f, 0, 0, -2.5f, 0, 3, -0.6f, 4, 4 }, dryFade = 0, dim = 0, noisePan = 0, noiseFilter = 1, riseStart = 0, echo = 0, pitch = 1, space = 0.7f, width = 0.6f, grit = 0.4f, rise = 0.6f, tone = 0.28f, noise = 0.6f;
     int rollMax = 4, echoTime = 0;                 // echoTime: 0 off, 1 1/16, 2 1/8, 3 3/16 (dotted 1/8), 4 1/4                               // the fastest repeat: 0 off, 1 1/4, 2 1/8, 3 1/16, 4 1/32
     int key = 3;                                   // the rise layer's key: 0 C .. 11 B
     bool peakGuard = true, lowGuard = true, power = true;
@@ -187,12 +188,12 @@ public:
                     l = l + mix * (std::tanh (l * drive) / drive - l); r = r + mix * (std::tanh (r * drive) / drive - r);
                 }
             }
-            // WIDTH (above 150 Hz)
+            // WIDTH: above 0 the sides turned up (above 150 Hz); below 0 the build narrows towards mono (all of it)
             {
                 const double wdepth = set.width * v[4];
                 double m = 0.5 * (l + r), sd = 0.5 * (l - r);
                 double sl, sb, sh; sideLo.set (sr, 150, 0.707); sideLo.tick (sd, sl, sb, sh);
-                sd = sl + (sd - sl) * (1.0 + 0.5 * wdepth);
+                sd = wdepth >= 0 ? sl + (sd - sl) * (1.0 + 0.5 * wdepth) : sd * (1.0 + wdepth);
                 l = m + sd; r = m - sd;
             }
             // SPACE: the sends, the reverb and the delay
@@ -302,6 +303,8 @@ public:
                     if (std::abs (y) > pkIn) guardG = std::max (0.25, guardG * pkIn / std::abs (y));          // everything together, so the room keeps its place
                 }
             l = (dryL + wetL * guardW) * guardG; r = (dryR + wetR * guardW) * guardG;
+            // DIM: the whole build turned down with THRUST (track and room together), as volume automation would
+            { const double dv = set.dim * v[8]; if (dv > 1e-5) { const double g = std::pow (10.0, -kDimDb * dv / 20.0); l *= g; r *= g; } }
             powerG += kSmooth * ((set.power ? 1.0 : 0.0) - powerG);
             // CUT: from the marker's sample on, the output is the input, exactly (nothing T-MINUS made carries into the drop)
             // THRUST at 0: 100 % dry (the last half percent of THRUST fades the effects out, so nothing clicks)

@@ -490,7 +490,8 @@ void MarkerList::paint (juce::Graphics& g)
 }
 
 // ============================================================================ the stages
-const char* Lanes::paramOf (int lane) { static const char* p[] = { "filter", "roll", "pitch", "space", "width", "grit", "rise", "dryFade" }; return p[lane]; }
+const char* Lanes::paramOf (int lane) { static const char* p[] = { "filter", "roll", "pitch", "space", "width", "grit", "rise", "dryFade", "dim" }; return p[lane]; }
+float Lanes::minOf (int lane) { return lane == 4 ? -100.0f : 0.0f; }     // WIDTH goes below 0: towards mono
 float Lanes::maxOf (int lane) { return lane == 1 ? 4.0f : lane == 2 ? 60.0f : 100.0f; }
 
 int Lanes::laneAt (int x) const
@@ -512,10 +513,11 @@ juce::String Lanes::getTooltip()
         "ROLL: beat repeats from your track, mixed under it: every two beats the first slice repeats, faster as THRUST rises. Depth: the fastest repeat. Needs the host's tempo; off in EXIT.",
         "PITCH: how far the riser's sine glides up as THRUST rises (FALL: down), in semitones. Your track itself is never pitched.",
         "SPACE: a reverb and a dotted-eighth ping-pong delay, fed from the build and kept out of the lows. Depth: how much.",
-        "WIDTH: the sides turned up, above 150 Hz only. Depth: how much wider.",
+        "WIDTH: the sides turned up, above 150 Hz only. Depth: how much wider. Below 0 (drag down past zero, or type a minus value) it narrows the build towards mono instead, a classic move before a drop.",
         "GRIT: soft saturation, mixed in under the track. Depth: how much drive.",
         "RISE: the riser T-MINUS adds, white noise and a gliding sine (NOISE, TONE, PAN and KEY beside the markers), filtered with your track and following its level. Depth: how loud it gets at the top.",
-        "DRY: your dry track turned down late in the build, up to 30 dB, while the space keeps going. Depth: how far down." };
+        "DRY: your dry track turned down late in the build, up to 30 dB, while the space keeps going. Depth: how far down.",
+        "DIM: the whole build turned down as THRUST rises, track and room together, like volume automation. Depth: how far down at the top, up to 24 dB. Bend it with Shift-drag." };
     const int i = laneAt (getMouseXYRelative().x);
     if (i < 0) return {};
     return juce::String (help[i]) + "  Drag: depth. Shift-drag: curve. Alt: finer. Double-click: type it. Ctrl / Cmd-click: the mission's.";
@@ -543,7 +545,7 @@ void Lanes::mouseDrag (const juce::MouseEvent& e)
     const char* id = bending ? tminus::curveParamOf (dragging) : paramOf (dragging);
     float v;
     if (bending) v = juce::jlimit ((float) tminus::kCurveMin, (float) tminus::kCurveMax, dragStart + dy * 6.0f);
-    else { const float range = maxOf (dragging); v = juce::jlimit (0.0f, range, dragStart - dy * range); if (dragging == 1) v = std::round (v); }
+    else { const float range = maxOf (dragging); v = juce::jlimit (minOf (dragging), range, dragStart - dy * range); if (dragging == 1) v = std::round (v); }
     if (auto* p = proc.apvts.getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 (v));
     repaint();
 }
@@ -576,7 +578,7 @@ void Lanes::mouseDoubleClick (const juce::MouseEvent& e)
             if (s.startsWith ("off")) v = 0; else if (s == "1/4") v = 1; else if (s == "1/8") v = 2; else if (s == "1/16") v = 3; else if (s == "1/32") v = 4;
             p.setParam ("roll", (float) juce::jlimit (0, 4, v));
         }
-        else p.setParam (paramOf (i), juce::jlimit (0.0f, maxOf (i), typedNumber (t)));
+        else p.setParam (paramOf (i), juce::jlimit (minOf (i), maxOf (i), typedNumber (t)));
         me->repaint();
     });
 }
@@ -610,7 +612,7 @@ void Lanes::paint (juce::Graphics& g)
         for (int k = 0; k <= 60; ++k)
         {
             const double x = k / 60.0, v = tminus::stageAmount (i, x, depth, rollMax, sh);
-            const float px = box.getX() + (float) x * box.getWidth(), py = box.getBottom() - 4 - (float) v * (box.getHeight() - 10);
+            const float px = box.getX() + (float) x * box.getWidth(), py = box.getBottom() - 4 - (float) std::abs (v) * (box.getHeight() - 10);     // (WIDTH towards mono draws as its size)
             if (k == 0) c.startNewSubPath (px, py); else c.lineTo (px, py);
         }
         juce::Path f (c); f.lineTo (box.getRight(), box.getBottom()); f.lineTo (box.getX(), box.getBottom()); f.closeSubPath();
