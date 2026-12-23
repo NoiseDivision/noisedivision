@@ -159,6 +159,9 @@ inline double stageCurve (int i, double x, const Shape& sh = {})
 inline double filterHz (double v, bool exitMode = false) { return 20.0 * std::pow (1000.0, v * (exitMode ? 0.75 : 1.0)); }
 constexpr double kDryFadeDb = 30.0;     // DRY at full depth and full THRUST
 constexpr double kSend = 2.5;           // the space's send level (calibrated against the references)
+constexpr double kEarly = 0.4;          // the immediate, smeared part of SPACE (before the tail)
+constexpr double kGuardRoom = 1.0;      // PEAK GUARD's target: the input's own peak level times this
+constexpr double kShareAll = 0.5;       // PEAK GUARD lowers everything together by up to 6 dB before it touches the added sound alone
 constexpr double kWetFloor = 0.125;     // PEAK GUARD turns the added sound down at most this far (-18 dB), smoothly; the rest comes off everything
 // the stage's amount at THRUST x with its DEPTH (0..1; ROLL: the fastest repeat 0..4), as the engine uses it
 inline double stageAmount (int i, double x, double depth, int rollMax = 4, const Shape& sh = {})

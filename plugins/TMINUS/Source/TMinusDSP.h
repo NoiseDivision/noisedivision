@@ -215,6 +215,7 @@ public:
                 // the reverb's input is smeared first by six all-passes a side (3 to 25 ms), so no single reflection is heard
                 double inL = sL + 0.5 * dl, inR = sR + 0.5 * dr;
                 for (int k = 0; k < 6; ++k) { inL = apL[k].tick (inL); inR = apR[k].tick (inR); }
+                wl += kEarly * inL; wr += kEarly * inR;      // the smeared send itself: the room answers at once, not only as the tail builds
                 // the reverb: 8 long lines (53..149 ms), a Hadamard mix, damped; its tail grows with SPACE (1.2 .. 4 s)
                 const double sv = std::clamp (set.space * v[3] * (exitM ? 1.4 : 1.0), 0.0, 1.0), rt = 1.2 + 2.8 * sv;
                 double o[8];
@@ -277,24 +278,28 @@ public:
             const double wetL = l - dryL, wetR = r - dryR;
             auto follow = [&] (double& pk, double v) { pk = v > pk ? v : pk + pkRel * (v - pk); };
             follow (pkOut, std::max (std::abs (l), std::abs (r))); follow (pkDry, std::max (std::abs (dryL), std::abs (dryR))); follow (pkWet, std::max (std::abs (wetL), std::abs (wetR)));
-            // PEAK GUARD rides the levels slowly, from the peaks of the last two seconds: the added sound answers for the overshoot
-            // it causes (never below -18 dB), the track only for its own (GRIT, WIDTH, the filter). Slow on purpose: a guard that
-            // grabs every transient makes the build pump. A single hit can pass the input's peak by a little.
+            // PEAK GUARD rides the levels slowly, from the peaks of the last two seconds. It lowers everything together, the
+            // track and the room alike, by up to 6 dB, so the room keeps its place against the track; only past that does it
+            // take from the added sound alone (never below -18 dB). The track's own overshoot (GRIT, WIDTH, the filter) always comes off everything. Slow on purpose:
+            // a guard that grabs every hit makes the build pump, or makes the room vanish when a louder part starts.
             const bool on = set.peakGuard && pkIn > 1e-6;
-            const double fromWet = std::max (0.0, pkOut - std::max (pkIn, pkDry));
-            const double wantW = on ? std::clamp (1.0 - fromWet / std::max (pkWet, 1e-9), kWetFloor, 1.0) : 1.0;
-            const double want = on && pkDry > pkIn ? std::max (0.25, pkIn / pkDry) : 1.0;
+            const double pkLim = pkIn * kGuardRoom;
+            double want = 1.0, wantW = 1.0;
+            if (on)
+            {
+                if (pkOut > pkLim) want = std::max (kShareAll, pkLim / pkOut);
+                if (pkDry > pkLim) want = std::min (want, std::max (0.25, pkLim / pkDry));
+                const double left = pkOut * want - pkLim;
+                if (left > 0) wantW = std::clamp (1.0 - left / std::max (pkWet * want, 1e-9), kWetFloor, 1.0);
+            }
             guardW += (wantW < guardW ? slowAtt : slowRel) * (wantW - guardW);
             guardG += (want < guardG ? slowAtt : (guardFast > 0 ? guardFastRate : slowRel)) * (want - guardG);
             if (guardFast > 0) --guardFast;
             if (on)                                  // a last catch for the rare hit that would still pass the input's peak
                 for (int c = 0; c < 2; ++c)
                 {
-                    const double d = c ? dryR : dryL, w = c ? wetR : wetL, y = (d + w * guardW) * guardG;
-                    if (std::abs (y) <= pkIn) continue;
-                    if (std::abs (w) > 1e-12) guardW = std::clamp ((std::copysign (pkIn / guardG, y) - d) / w, kWetFloor, guardW);   // the added sound first
-                    const double y2 = (d + w * guardW) * guardG;
-                    if (std::abs (y2) > pkIn) guardG = std::max (0.25, guardG * pkIn / std::abs (y2));                                // then the whole
+                    const double y = ((c ? dryR : dryL) + (c ? wetR : wetL) * guardW) * guardG;
+                    if (std::abs (y) > pkIn) guardG = std::max (0.25, guardG * pkIn / std::abs (y));          // everything together, so the room keeps its place
                 }
             l = (dryL + wetL * guardW) * guardG; r = (dryR + wetR * guardW) * guardG;
             powerG += kSmooth * ((set.power ? 1.0 : 0.0) - powerG);

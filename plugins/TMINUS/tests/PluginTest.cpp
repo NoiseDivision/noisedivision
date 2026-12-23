@@ -109,8 +109,8 @@ int main()
             for (size_t i = 0; i < x.size(); ++i) x[i] = tone[i] + ((i / 6000) % 4 == 0 && i % 6000 < 300 ? 0.5f * (rnd.nextFloat() * 2 - 1) : 0.0f);   // a tone and noise hits
             auto y = run (p, h, x, 0, [] (int) { return 0.7; });
             float pin = 0, pout = 0; for (size_t i = 48000; i < x.size(); ++i) { pin = std::max (pin, std::abs (x[i])); pout = std::max (pout, std::abs (y[i])); }
-            const double kept = p.guardDb();      // what the guard takes from the track itself (the added sound takes the rest)
-            check (pout <= pin * 1.12f && kept > -0.5, "PEAK GUARD with the space and the rise at full: peaks " + juce::String (juce::Decibels::gainToDecibels (pout / pin), 2) + " dB, the track itself turned down " + juce::String (kept, 2) + " dB");
+            const double all = p.guardDb();       // the guard lowers the track and the room together (so the room keeps its place)
+            check (pout <= pin * 1.12f && all > -7.0, "PEAK GUARD with the space and the rise at full: peaks " + juce::String (juce::Decibels::gainToDecibels (pout / pin), 2) + " dB, everything together " + juce::String (all, 2) + " dB");
         }
         {   // the rise layer: sound where the track has none
             TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 256);
