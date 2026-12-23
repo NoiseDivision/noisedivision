@@ -27,6 +27,7 @@ int main (int argc, char** argv)
         play (p, h, part, 512, from); pump (300); save (*ed, out.getChildFile (look ? "map-dark.png" : "map-light.png"));
         ve->showSpectrum (true); play (p, h, part, 512, from); pump (300); save (*ed, out.getChildFile (look ? "spectrum-dark.png" : "spectrum-light.png"));
         if (look == 0) { ve->showView (0); ve->select (0); ve->selectAlso (1); ve->selectAlso (3); pump (100); save (*ed, out.getChildFile ("several-light.png")); ve->select (0); ve->showView (2); ve->showHelp (true, { 420.0f, 606.0f }); pump (100); save (*ed, out.getChildFile ("help-light.png")); ve->showHelp (false, {}); ve->showView (0); ve->showDrawer (true); pump (100); save (*ed, out.getChildFile ("drawer-light.png")); ve->showDrawer (false); }
+        if (look == 0) { ve->showView (0); ve->select (0); p.setChoice (0, 1); p.setChoice (1, 1); p.setDepth (1, 4.5f); play (p, h, part, 512, from); pump (300); save (*ed, out.getChildFile ("depth-light.png")); p.setChoice (0, 0); p.setChoice (1, 0); p.setDepth (1, -1.0f); pump (200); }
         ve->showView (2); play (p, h, part, 512, from); pump (300); save (*ed, out.getChildFile (look ? "balance-dark.png" : "balance-light.png"));
     }
     p.setDarkLook (false); return 0;

@@ -61,15 +61,27 @@ void VerdictProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, j
 void VerdictProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
     juce::ScopedNoDenormals noDenormals; nd::cleanInput (buffer);
-    const int n = buffer.getNumSamples(), ins = getTotalNumInputChannels(), outs = getTotalNumOutputChannels(); if (n <= 0 || buffer.getNumChannels() < 1) return;
-    if ((int) monoScratch.size() < n * 2) return;      // a block bigger than announced, far beyond the reserve: leave the sound alone
-    float* L = buffer.getWritePointer (0); float* R = buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : monoScratch.data() + n;
-    if (ins < 2 || buffer.getNumChannels() < 2) std::memcpy (R, L, sizeof (float) * (size_t) n);      // a mono track: both sides alike
+    const int all = buffer.getNumSamples(), ins = getTotalNumInputChannels(), outs = getTotalNumOutputChannels(); if (all <= 0 || buffer.getNumChannels() < 1 || monoScratch.size() < 2) return;
 
     // where in the song?
-    bool play = false; double pos = posNow.load();
-    if (auto* ph = getPlayHead()) if (auto p = ph->getPosition()) { play = p->getIsPlaying(); if (auto t = p->getTimeInSamples()) pos = (double) *t / sr; else if (auto s = p->getTimeInSeconds()) pos = *s; }
-    playing.store (play); if (play) posNow.store (pos + n / sr);
+    bool play = false; double pos0 = posNow.load();
+    if (auto* ph = getPlayHead()) if (auto p = ph->getPosition()) { play = p->getIsPlaying(); if (auto t = p->getTimeInSamples()) pos0 = (double) *t / sr; else if (auto s = p->getTimeInSeconds()) pos0 = *s; }
+    playing.store (play); if (play) posNow.store (pos0 + all / sr);
+
+    // a block bigger than announced is taken in pieces that fit the reserve (nothing is allocated here)
+    const int most = (int) monoScratch.size() / 2;
+    for (int off = 0; off < all; off += most)
+    {
+        const int n = std::min (most, all - off); const double pos = pos0 + off / sr;
+        float* L = buffer.getWritePointer (0) + off; float* R = buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) + off : monoScratch.data() + n;
+        if (ins < 2 || buffer.getNumChannels() < 2) std::memcpy (R, L, sizeof (float) * (size_t) n);      // a mono track: both sides alike
+        processPiece (L, R, n, play, pos);
+    }
+    for (int c = std::max (2, ins); c < outs && c < buffer.getNumChannels(); ++c) buffer.clear (c, 0, all);
+}
+
+void VerdictProcessor::processPiece (float* L, float* R, int n, bool play, double pos)
+{
 
     // hand the sound to the analysis (mono), with its place in the song
     float* mono = monoScratch.data(); for (int i = 0; i < n; ++i) mono[i] = 0.5f * (L[i] + R[i]);
@@ -91,7 +103,6 @@ void VerdictProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     cutter.process (L, R, n, play ? pos : -1.0);
 
     { int p = scopePos.load (std::memory_order_relaxed); for (int i = 0; i < n; ++i) scopeOut[(p + i) & (kScope - 1)] = 0.5f * (L[i] + R[i]); scopePos.store ((p + n) & (kScope - 1), std::memory_order_relaxed); }
-    for (int c = std::max (2, ins); c < outs && c < buffer.getNumChannels(); ++c) buffer.clear (c, 0, n);
 }
 
 // ---------------------------------------------------------------------------------------------------------- analysis thread
@@ -111,7 +122,7 @@ void VerdictProcessor::takeVerdict()
     for (auto& e : found)
     {
         Item it; it.e = e;
-        for (auto& o : old) if (std::abs (1200.0 * std::log2 (o.e.freq / e.freq)) < 50.0) { it.choice = o.choice; it.mode = o.mode; it.follow = o.follow; break; }      // the user's own choices stay
+        for (auto& o : old) if (std::abs (1200.0 * std::log2 (o.e.freq / e.freq)) < 50.0) { it.choice = o.choice; it.mode = o.mode; it.follow = o.follow; it.depth = o.depth; break; }      // the user's own choices stay
         next.push_back (std::move (it));
     }
     // the tone: the song against the range, its parts against the song, and what the loudest peaks have in common
@@ -192,6 +203,13 @@ bool VerdictProcessor::isMade (const ToneItem& t) const
     if (t.f.gainDb == 0.0f || t.choice == 2) return false; if (t.choice == 1) return true;
     return t.f.confidence >= (float) verdict::lineFor (t.f.hz, param ("line") / 100.0);
 }
+float VerdictProcessor::maxDepth (const Item& it) { return verdict::maxDepthAt (it.e.freq); }
+float VerdictProcessor::depthOf (const Item& it) const
+{
+    if (it.choice == 1 && it.depth >= 0) return juce::jlimit (0.5f, maxDepth (it), it.depth);      // the user's own depth counts with CUT: ON (and is remembered otherwise)
+    return juce::jlimit (3.0f, std::min (9.0f, maxDepth (it)), it.e.cutDb);
+}
+void VerdictProcessor::setDepth (int i, float db) { { const juce::ScopedLock l (itemLock); if (i < 0 || i >= (int) list.size()) return; list[(size_t) i].depth = db < 0 ? -1.0f : juce::jlimit (0.5f, maxDepth (list[(size_t) i]), db); } seenVersion = -1; }
 void VerdictProcessor::setFollow (int i, bool on) { { const juce::ScopedLock l (itemLock); if (i < 0 || i >= (int) list.size()) return; list[(size_t) i].follow = on; } seenVersion = -1; }
 
 void VerdictProcessor::rebuildCuts()
@@ -200,7 +218,7 @@ void VerdictProcessor::rebuildCuts()
     for (int i = 0; i < (int) all.size() && i < verdict::kMaxCuts; ++i)
     {
         const auto& it = all[(size_t) i]; auto& c = set.c[i]; c.on = isCut (it); c.freq = it.e.freq; c.q = juce::jlimit (4.0f, verdict::maxQAt (it.e.freq), it.e.q);
-        c.depthDb = juce::jlimit (3.0f, std::min (9.0f, verdict::maxDepthAt (it.e.freq)), it.e.cutDb); c.mode = modeOf (it); c.follow = it.follow;
+        c.depthDb = depthOf (it); c.mode = modeOf (it); c.follow = it.follow;
         // its parts of the song, with half a second to spare either side (16 at most; any more are joined at the end)
         for (auto& s : it.e.sections) { if (c.parts < verdict::kMaxParts) { c.from[c.parts] = s.from - 0.5f; c.to[c.parts] = s.to + 0.5f; ++c.parts; } else c.to[verdict::kMaxParts - 1] = s.to + 0.5f; }
     }
@@ -232,7 +250,7 @@ juce::ValueTree VerdictProcessor::itemsToTree() const
         juce::ValueTree v ("X"); const auto& e = it.e; juce::String parts; for (auto& s : e.sections) parts << s.from << "-" << s.to << ";";
         v.setProperty ("f", e.freq, nullptr); v.setProperty ("q", e.q, nullptr); v.setProperty ("w", e.widthCents, nullptr); v.setProperty ("g", e.prominenceDb, nullptr); v.setProperty ("c", e.confidence, nullptr); v.setProperty ("k", e.kind, nullptr);
         v.setProperty ("hi", e.high, nullptr); v.setProperty ("lo", e.loose, nullptr); v.setProperty ("cut", e.cutDb, nullptr); v.setProperty ("n", e.contexts, nullptr); v.setProperty ("s", e.seconds, nullptr); v.setProperty ("ring", e.ringSeconds, nullptr);
-        v.setProperty ("why", juce::String (e.reason), nullptr); v.setProperty ("parts", parts, nullptr); v.setProperty ("choice", it.choice, nullptr); v.setProperty ("mode", it.mode, nullptr); v.setProperty ("follow", it.follow, nullptr); t.appendChild (v, nullptr);
+        v.setProperty ("why", juce::String (e.reason), nullptr); v.setProperty ("parts", parts, nullptr); v.setProperty ("choice", it.choice, nullptr); v.setProperty ("mode", it.mode, nullptr); v.setProperty ("follow", it.follow, nullptr); v.setProperty ("depth", it.depth, nullptr); t.appendChild (v, nullptr);
     }
     juce::String cv; { std::array<float, verdict::kToneBands> c; if (toneCurve (c)) for (float v : c) cv << juce::String (v, 2) << ";"; } t.setProperty ("curve", cv, nullptr);
     for (auto& it : toneItems())
@@ -263,7 +281,7 @@ void VerdictProcessor::itemsFromTree (const juce::ValueTree& t)
         e.high = (bool) v["hi"]; e.loose = (bool) v["lo"]; e.cutDb = juce::jlimit (0.0f, 12.0f, (float) v["cut"]); e.contexts = (int) v["n"]; e.seconds = (float) v["s"]; e.ringSeconds = (float) v["ring"]; e.reason = v["why"].toString().substring (0, 300).toStdString();
         juce::StringArray parts; parts.addTokens (v["parts"].toString(), ";", ""); for (auto& p : parts) { const int d = p.indexOfChar (1, '-'); if (d > 0 && e.sections.size() < 64) { const float a = p.substring (0, d).getFloatValue(), b = p.substring (d + 1).getFloatValue(); if (std::isfinite (a) && std::isfinite (b) && b > a) e.sections.push_back ({ a, b }); } }
         if (! std::isfinite (e.freq) || ! std::isfinite (e.confidence)) continue;
-        it.choice = juce::jlimit (0, 2, (int) v["choice"]); it.mode = juce::jlimit (-1, 2, (int) v["mode"]); it.follow = (bool) v["follow"]; next.push_back (std::move (it));
+        it.choice = juce::jlimit (0, 2, (int) v["choice"]); it.mode = juce::jlimit (-1, 2, (int) v["mode"]); it.follow = (bool) v["follow"]; it.depth = v.hasProperty ("depth") ? juce::jlimit (-1.0f, 24.0f, (float) v["depth"]) : -1.0f; next.push_back (std::move (it));
     }
     const double song = (double) t.getProperty ("song", 0.0), heard = (double) t.getProperty ("heard", 0.0), pin = (double) t.getProperty ("pkin", 0.0), pout = (double) t.getProperty ("pkout", 0.0);
     songSeconds.store (std::isfinite (song) ? juce::jlimit (0.0, 3600.0, song) : 0.0); heardSeconds.store (std::isfinite (heard) ? juce::jlimit (0.0, 3600.0, heard) : 0.0);

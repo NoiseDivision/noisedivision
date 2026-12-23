@@ -12,6 +12,7 @@ public:
     void resized() override;
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
+    void mouseDoubleClick (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
     bool isInterestedInFileDrag (const juce::StringArray&) override { return true; }
@@ -44,7 +45,8 @@ private:
     void clickSelect (int index, const juce::ModifierKeys&, bool toneList); bool isSel (int i) const { return selSet.count (i) > 0; } bool isToneSel (int i) const { return toneSet.count (i) > 0; }
     const char* dragId = nullptr; juce::Rectangle<float> dragRect; int selected = 0, view = 0, seenVerdict = -1; juce::Point<float> hover; bool hovering = false; bool ready = false, drawer = false, help = false, dropHover = false, dragLine = false; float scroll = 0;
     juce::Typeface::Ptr tfSans[3], tfMono[2]; juce::Path logo; std::unique_ptr<juce::FileChooser> chooser;
-    std::vector<std::pair<juce::Rectangle<float>, int>> mapHits, cardHits;
+    std::vector<std::pair<juce::Rectangle<float>, int>> mapHits, cardHits, depthHits;
+    int depthDrag = -1; float depthStart = 0, depthY = 0; int depthAt (juce::Point<float>) const;
     verdict::FFT fft; std::vector<std::complex<float>> fbuf; std::vector<float> specIn, specOut; juce::Rectangle<float> plot;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VerdictEditor)
 };

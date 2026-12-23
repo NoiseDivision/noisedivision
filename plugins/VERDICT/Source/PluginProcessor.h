@@ -17,6 +17,7 @@ struct Item                                   // one exhibit, with what the user
     int choice = 0;                           // 0 the plugin decides (by the line), 1 cut, 2 leave alone
     int mode = -1;                            // -1 the plugin's own (see modeOf), 0 when it rings, 1 tail only, 2 steady (in its parts of the song)
     bool follow = false;
+    float depth = -1;                         // -1 the verdict's own depth; else the user's (dB taken away at most, set when CUT is ON)
 };
 
 struct ToneItem                               // one verdict on the song's tone (the balance stage), with what the user decided about it
@@ -57,7 +58,9 @@ public:
 
     // --- the exhibits (message thread)
     std::vector<Item> items() const { const juce::ScopedLock l (itemLock); return list; }
-    void setChoice (int i, int choice); void setMode (int i, int mode); void setFollow (int i, bool on);
+    void setChoice (int i, int choice); void setMode (int i, int mode); void setFollow (int i, bool on); void setDepth (int i, float db);
+    float depthOf (const Item&) const;                                // the depth the cut uses: the user's when set, else the verdict's
+    static float maxDepth (const Item&);
     bool isCut (const Item&) const;                                   // by the line, or by the user's own choice
     // the plugin's own choice: tail only for a ring after hits; a steady cut for a thin tone that stays (a detector would hardly see it,
     // and a cut that does not move adds nothing of its own); else only while it rings. All of them only in the exhibit's parts of the song.
@@ -87,6 +90,7 @@ public:
     bool darkLook() const { return dark; } void setDarkLook (bool);
     void swapAB(); bool onB() const { return isB; }
     int backlog() const { return sampleFifo.getNumReady(); }           // (tests) sound still on its way to the analysis
+    void processPiece (float* L, float* R, int n, bool play, double pos);      // (the audio thread) one piece of a block, at most half the reserve
     void pushCutsNow();                                                // (tests) decide the cuts at once, not at the next timer tick
 
 private:

@@ -49,6 +49,32 @@ int main()
         p.setParam ("line", 99); pump (200); int at99 = 0; for (auto& g : p.items()) at99 += p.isCut (g); p.setParam ("line", 30); pump (200); int at30 = 0; for (auto& g : p.items()) at30 += p.isCut (g);
         check (at99 <= cuts && at30 >= cuts && at30 > at99, "moving the line: " + juce::String (at99) + " cut at 99 %, " + juce::String (cuts) + " at 75 %, " + juce::String (at30) + " at 30 %");
         p.setParam ("line", 75); p.setChoice (0, 2); bool off = ! p.isCut (p.items()[0]); p.setChoice (0, 1); p.setParam ("line", 99); bool on = p.isCut (p.items()[0]); check (off && on, "the user's own choice for an exhibit overrules the line"); p.setChoice (0, 0); p.setParam ("line", 75); pump (200);
+        {   // the depth of a cut set to ON is the user's to set
+            int k = -1; auto all = p.items(); for (int i = 0; i < (int) all.size() && i < verdict::kMaxCuts; ++i) if (all[(size_t) i].e.freq > 300 && VerdictProcessor::maxDepth (all[(size_t) i]) >= 8) { k = i; break; }
+            check (k >= 0, "an exhibit to set the depth on"); if (k >= 0)
+            {
+                const double hz = all[(size_t) k].e.freq; const float own = p.depthOf (all[(size_t) k]);
+                p.setChoice (k, 1); p.setMode (k, 2);
+                float most = 0; auto at = [&] (float db) { p.setDepth (k, db); p.pushCutsNow(); play (p, h, c.x); most = 0; std::vector<float> y; for (size_t s0 = 0; s0 < c.x.size(); s0 += 24000) { auto part = play (p, h, std::vector<float> (c.x.begin() + (long) s0, c.x.begin() + (long) std::min (c.x.size(), s0 + 24000)), 512, (juce::int64) s0); y.insert (y.end(), part.begin(), part.end()); most = std::min (most, p.cutter.meters.cutDb[k].load()); } return bandDb (y, hz) - bandDb (c.x, hz); };
+                const double shallow = at (1.0f); const float m1 = most; const double deep = at (8.0f); const float m8 = most;
+                check (m1 > -1.05f && m1 < -0.5f && m8 < -7.0f && m8 > -8.05f && deep < shallow * 3.0, "DEPTH: the cut at " + juce::String (hz, 0) + " Hz takes at most " + juce::String (-m1, 1) + " dB when set to 1 dB, " + juce::String (-m8, 1) + " dB when set to 8 (its band " + juce::String (shallow, 1) + " / " + juce::String (deep, 1) + " dB)");
+                p.setDepth (k, 99.0f); check (std::abs (p.depthOf (p.items()[(size_t) k]) - VerdictProcessor::maxDepth (p.items()[(size_t) k])) < 1e-4f, "DEPTH: a typed depth past the limit stops at the limit for that frequency (" + juce::String (VerdictProcessor::maxDepth (p.items()[(size_t) k]), 1) + " dB)");
+                p.setDepth (k, 4.5f); juce::MemoryBlock st; p.getStateInformation (st); VerdictProcessor w; FakeHead h3; w.setPlayHead (&h3); w.prepareToPlay (48000, 512); w.setStateInformation (st.getData(), (int) st.getSize()); pump (300);
+                float got = -2; for (auto& x : w.items()) if (std::abs (1200 * std::log2 (x.e.freq / hz)) < 5) got = x.depth; check (std::abs (got - 4.5f) < 0.01f, "DEPTH: kept in the saved project (" + juce::String (got, 2) + " dB)");
+                p.setParam ("line", 50); pump (200); bool kept = false; for (auto& x : p.items()) if (std::abs (1200 * std::log2 (x.e.freq / hz)) < 5) kept = std::abs (x.depth - 4.5f) < 0.01f; p.setParam ("line", 75); pump (200);
+                check (kept, "DEPTH: kept when the line moves");
+                p.setChoice (k, 0); const bool autoOwn = std::abs (p.depthOf (p.items()[(size_t) k]) - own) < 1e-4f; p.setChoice (k, 1); const bool back = std::abs (p.depthOf (p.items()[(size_t) k]) - 4.5f) < 1e-4f;
+                check (autoOwn && back, "DEPTH: with CUT: AUTO the verdict's own depth is used; back to ON, the user's depth returns");
+                {   // a host block far bigger than announced (prepared for 512) is still cut, the same as in small blocks
+                    p.setDepth (k, 8.0f); p.pushCutsNow(); const size_t big = 48000; std::vector<float> seg (c.x.begin() + 480000, c.x.begin() + 480000 + (long) big);
+                    play (p, h, seg, 512, 480000); auto small = play (p, h, seg, 512, 480000); play (p, h, seg, (int) big, 480000); auto large = play (p, h, seg, (int) big, 480000);
+                    double diff = 0, moved = 0; for (size_t i = 0; i < big; ++i) { diff = std::max (diff, (double) std::abs (small[i] - large[i])); moved = std::max (moved, (double) std::abs (large[i] - seg[i])); }
+                    check (moved > 1e-4 && diff < 0.02, "a 48,000-sample block (prepared for 512) is processed in pieces: the cuts still work (largest change " + juce::String (20 * std::log10 (std::max (1e-9, moved)), 1) + " dBFS), close to small blocks (largest difference " + juce::String (20 * std::log10 (std::max (1e-9, diff)), 1) + " dBFS)");
+                }
+                p.setDepth (k, -1.0f); check (std::abs (p.depthOf (p.items()[(size_t) k]) - own) < 1e-4f, "DEPTH: Ctrl / Cmd-click gives back the verdict's own depth (" + juce::String (own, 1) + " dB)");
+                p.setChoice (k, 0); p.setMode (k, -1); pump (200);
+            }
+        }
         // hear what is removed + level-matched bypass
         p.pushCutsNow(); auto a = play (p, h, c.x); p.cutter.hear.store (1); play (p, h, std::vector<float> (c.x.begin(), c.x.begin() + 48000)); auto d = play (p, h, c.x); p.cutter.hear.store (0); play (p, h, std::vector<float> (c.x.begin(), c.x.begin() + 48000));
         check (rms (d, 96000, d.size()) < rms (a, 96000, a.size()) * 0.5 && rms (d, 96000, d.size()) > 0, "HEAR WHAT IS REMOVED plays only the difference (" + juce::String (20 * std::log10 (rms (d, 96000, d.size()) / rms (a, 96000, a.size())), 1) + " dB under the result)");
@@ -108,7 +134,7 @@ int main()
                 const int n = r.nextInt (10) == 0 ? r.nextInt (bs) + 1 : bs; juce::AudioBuffer<float> buf (2, n); for (int ch = 0; ch < 2; ++ch) for (int i = 0; i < n; ++i) buf.setSample (ch, i, r.nextFloat() * 2 - 1);
                 const int evil = r.nextInt (40); if (evil == 0) buf.setSample (0, 0, std::numeric_limits<float>::quiet_NaN()); if (evil == 1) buf.setSample (1, n - 1, std::numeric_limits<float>::infinity()); if (evil == 2) buf.applyGain (1e6f); if (evil == 3) buf.clear(); if (evil == 4) buf.applyGain (1e-30f);
                 if (r.nextInt (50) == 0) h2.at = r.nextInt (5000000); if (r.nextInt (80) == 0) h2.playing = ! h2.playing; if (r.nextInt (30) == 0) q.setParam ("line", 30.0f + r.nextFloat() * 69.0f); if (r.nextInt (60) == 0) q.setParam ("track", (float) r.nextInt (9));
-                if (r.nextInt (70) == 0) q.cutter.hear.store (r.nextInt (18)); if (r.nextInt (90) == 0) q.setParam ("compare", (float) r.nextInt (2)); if (r.nextInt (90) == 0 && q.numItems() > 0) { q.setChoice (r.nextInt (q.numItems()), r.nextInt (3)); q.setMode (r.nextInt (q.numItems()), r.nextInt (4) - 1); q.setFollow (r.nextInt (q.numItems()), r.nextBool()); q.pushCutsNow(); }
+                if (r.nextInt (70) == 0) q.cutter.hear.store (r.nextInt (18)); if (r.nextInt (90) == 0) q.setParam ("compare", (float) r.nextInt (2)); if (r.nextInt (90) == 0 && q.numItems() > 0) { q.setChoice (r.nextInt (q.numItems()), r.nextInt (3)); q.setMode (r.nextInt (q.numItems()), r.nextInt (4) - 1); q.setFollow (r.nextInt (q.numItems()), r.nextBool()); q.setDepth (r.nextInt (q.numItems()), r.nextFloat() * 30.0f - 5.0f); q.pushCutsNow(); }
                 q.processBlock (buf, midi); h2.at += n; for (int ch = 0; ch < 2; ++ch) for (int i = 0; i < n; ++i) finite = finite && std::isfinite (buf.getSample (ch, i));
             }
         }

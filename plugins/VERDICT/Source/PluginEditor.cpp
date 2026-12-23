@@ -229,7 +229,7 @@ void VerdictEditor::drawCards (juce::Graphics& g, const Pal& c)
     const auto ord = order(); int cutCount = 0; for (auto& it : items) cutCount += p.isCut (it);
     g.setColour (c.muted); g.setFont (mono (11.0f, 1)); g.drawText ("EXHIBITS", R (728, 74, 100, 18), juce::Justification::centredLeft);
     g.setFont (sans (12.0f)); g.drawText (juce::String ((int) items.size()) + U (" found \xc2\xb7 ") + juce::String (cutCount) + (selSet.size() > 1 ? U (" cut \xc2\xb7 ") + juce::String ((int) selSet.size()) + " selected" : U (" cut \xc2\xb7 most sure first")), R (828, 74, 272, 18), juce::Justification::centredRight);
-    cardHits.clear(); g.saveState(); g.reduceClipRegion (kCards.toNearestInt()); float y = kCards.getY() - scroll; bool divided = false;
+    cardHits.clear(); depthHits.clear(); g.saveState(); g.reduceClipRegion (kCards.toNearestInt()); float y = kCards.getY() - scroll; bool divided = false;
     for (int n = 0; n < (int) ord.size(); ++n)
     {
         const int i = ord[(size_t) n]; const auto& it = items[(size_t) i]; const bool cut = p.isCut (it);
@@ -238,7 +238,8 @@ void VerdictEditor::drawCards (juce::Graphics& g, const Pal& c)
             divided = true; const juce::String t = "BELOW THE LINE: NOT ENOUGH EVIDENCE"; g.setFont (mono (11.0f, 1)); const float tw = 264.0f; g.setColour (c.ink);
             g.fillRect (R (728, y + 9, (372 - tw) / 2 - 6, 1.5f)); g.fillRect (R (728 + (372 + tw) / 2 + 6, y + 9, (372 - tw) / 2 - 6, 1.5f)); g.drawText (t, R (728 + (372 - tw) / 2, y, tw, 20), juce::Justification::centred); y += 26;
         }
-        const float h = cut ? 82.0f : 66.0f; const R r (728, y, 372, h); cardHits.push_back ({ r, i });
+        const bool mine = cut && it.choice == 1;         // CUT: ON: the depth is the user's to set
+        const float h = mine ? 102.0f : cut ? 82.0f : 66.0f; const R r (728, y, 372, h); cardHits.push_back ({ r, i });
         if (cut) { g.setColour (c.card); g.fillRoundedRectangle (r, 3.0f); g.setColour (isSel (i) ? c.ink : c.line); g.drawRoundedRectangle (r.reduced (0.5f), 3.0f, 1.0f); }
         else { juce::Path o, d; o.addRoundedRectangle (r.reduced (0.5f), 3.0f); const float dash[2] = { 4.0f, 3.0f }; juce::PathStrokeType (1.0f).createDashedStroke (d, o, dash, 2); g.setColour (i == selected ? c.ink : c.edge); g.fillPath (d); }
         if (isSel (i)) { g.setColour (c.ink); g.fillRect (R (r.getX(), r.getY() + 2, i == selected ? 4.0f : 3.0f, h - 4)); }
@@ -252,6 +253,16 @@ void VerdictEditor::drawCards (juce::Graphics& g, const Pal& c)
         {
             g.setColour (c.muted); g.setFont (mono (11.0f)); g.drawText (juce::String (modeName (p.modeOf (it))) + (it.follow ? U (" \xc2\xb7 FOLLOW") : juce::String()) + (it.choice == 1 ? U (" \xc2\xb7 YOUR CHOICE") : juce::String()), R (r.getX() + 34, y + 61, 220, 16), juce::Justification::centredLeft);
             g.setColour (c.ink); g.drawText (i < verdict::kMaxCuts ? "costs " + dbText (p.cutter.meters.costDb[i].load()) : juce::String(), R (r.getRight() - 132, y + 61, 120, 16), juce::Justification::centredRight);
+            if (mine)
+            {   // the depth: drag up or down, double-click to type, Ctrl / Cmd-click for the verdict's own
+                const R box (r.getX() + 34, y + 79, 200, 18); depthHits.push_back ({ box, i });
+                const bool own = it.depth >= 0; const float d = p.depthOf (it);
+                g.setColour (own ? c.ink : c.line); g.drawRoundedRectangle (box.reduced (0.5f), 2.0f, 1.0f);
+                g.setColour (c.muted); g.setFont (mono (10.0f, 1)); g.drawText ("DEPTH", box.withWidth (52).translated (6, 0), juce::Justification::centredLeft);
+                g.setColour (own ? c.ink : c.muted); g.setFont (mono (11.0f, 1));
+                g.drawText (juce::String (d, 1) + " dB" + (own ? juce::String() : U (" \xc2\xb7 ITS OWN")), box.withTrimmedLeft (54), juce::Justification::centredLeft);
+                g.setColour (c.muted); g.setFont (mono (10.0f)); g.drawText (U ("up to ") + juce::String (VerdictProcessor::maxDepth (it), 0) + " dB", R (box.getRight() + 8, y + 79, 110, 18), juce::Justification::centredLeft);
+            }
         }
         else if (it.choice == 2) { g.setColour (c.muted); g.setFont (mono (11.0f)); g.drawText ("YOUR CHOICE", R (r.getRight() - 132, y + 46, 120, 16), juce::Justification::centredRight); }
         y += h + 6;
@@ -303,12 +314,43 @@ void VerdictEditor::mouseDown (const juce::MouseEvent& e)
     else if (has && kBtn[1].contains (m)) { const int next = (items[(size_t) selected].choice + 1) % 3; for (int i : selSet) p.setChoice (i, next); }      // (all that are selected follow the one clicked last)
     else if (has && kBtn[2].contains (m)) { const int cur = items[(size_t) selected].mode, next = cur >= 2 ? -1 : cur + 1; for (int i : selSet) p.setMode (i, next); }
     else if (has && kBtn[3].contains (m)) { const bool next = ! items[(size_t) selected].follow; for (int i : selSet) p.setFollow (i, next); }
+    else if (view != 2 && kCards.contains (m) && depthAt (m) >= 0)
+    {
+        const int i = depthAt (m);
+        if (e.mods.isCommandDown()) p.setDepth (i, -1.0f);                                   // back to the verdict's own
+        else { depthDrag = i; depthStart = p.depthOf (items[(size_t) i]); depthY = m.y; }
+    }
     else if (kCards.contains (m)) { for (auto& h : cardHits) if (h.first.contains (m)) { if (p.cutter.hear.load() >= 2) p.cutter.hear.store (0); clickSelect (h.second, e.mods, false); break; } }
     else if (plot.expanded (4).contains (m)) { for (auto& h : mapHits) if (h.first.contains (m)) { clickSelect (h.second, e.mods, false); break; } }
     items = p.items(); tone = p.toneItems(); repaint();
 }
+int VerdictEditor::depthAt (juce::Point<float> m) const { for (auto& h : depthHits) if (h.first.contains (m) && kCards.contains (m)) return h.second; return -1; }
+void VerdictEditor::mouseDoubleClick (const juce::MouseEvent& e)
+{
+    const auto m = local (e); const int i = view != 2 ? depthAt (m) : -1; if (i < 0 || i >= (int) items.size()) return;
+    depthDrag = -1;
+    R box; for (auto& h : depthHits) if (h.second == i) box = h.first;
+    const float s = (float) getWidth() / (float) kW;
+    auto* ed = new juce::TextEditor(); addAndMakeVisible (ed); ed->setBounds ((box.withTrimmedLeft (50) * s).toNearestInt());
+    ed->setFont (juce::FontOptions (12.0f * s)); ed->setJustification (juce::Justification::centredLeft); ed->setText (juce::String (p.depthOf (items[(size_t) i]), 1), false); ed->selectAll();
+    auto done = std::make_shared<bool> (false); juce::Component::SafePointer<juce::TextEditor> safe (ed); juce::Component::SafePointer<VerdictEditor> me (this);
+    auto finish = [safe, me, done, i] (bool take)
+    {
+        if (*done || safe == nullptr) return; *done = true;
+        const auto t = safe->getText().retainCharacters ("0123456789.,").replaceCharacter (',', '.');
+        juce::MessageManager::callAsync ([safe] { delete safe.getComponent(); });
+        if (take && me != nullptr && t.isNotEmpty()) { me->p.setDepth (i, t.getFloatValue()); me->items = me->p.items(); me->repaint(); }
+    };
+    ed->onReturnKey = [finish] { finish (true); }; ed->onEscapeKey = [finish] { finish (false); }; ed->onFocusLost = [finish] { finish (true); };
+    ed->grabKeyboardFocus();
+}
 void VerdictEditor::mouseDrag (const juce::MouseEvent& e)
 {
+    if (depthDrag >= 0 && depthDrag < (int) items.size())
+    {   // 8 pixels a dB (Alt: a quarter of that), in tenths
+        const auto m = local (e); const float step = e.mods.isAltDown() ? 32.0f : 8.0f;
+        p.setDepth (depthDrag, std::round ((depthStart - (m.y - depthY) / step) * 10.0f) / 10.0f); items = p.items(); repaint(); return;
+    }
     if (dragId != nullptr)
     {
         const auto m = local (e); if (auto* q = p.apvts.getParameter (dragId)) { const auto range = p.apvts.getParameterRange (dragId); const float v = range.start + (range.end - range.start) * juce::jlimit (0.0f, 1.0f, (m.x - dragRect.getX()) / dragRect.getWidth()); q->setValueNotifyingHost (q->convertTo0to1 (std::abs (v) < 3.0f && range.start < 0 ? 0.0f : std::round (v))); }
@@ -317,10 +359,10 @@ void VerdictEditor::mouseDrag (const juce::MouseEvent& e)
     if (! dragLine) return; const auto m = local (e); const R lr = lineRect(); const float v = 30.0f + 69.0f * juce::jlimit (0.0f, 1.0f, (m.x - lr.getX()) / lr.getWidth());
     if (auto* q = p.apvts.getParameter ("line")) q->setValueNotifyingHost (q->convertTo0to1 (std::round (v))); repaint();
 }
-void VerdictEditor::mouseUp (const juce::MouseEvent&) { if (dragId != nullptr) { if (auto* q = p.apvts.getParameter (dragId)) q->endChangeGesture(); dragId = nullptr; } if (dragLine) { dragLine = false; if (auto* q = p.apvts.getParameter ("line")) q->endChangeGesture(); } }
+void VerdictEditor::mouseUp (const juce::MouseEvent&) { depthDrag = -1; if (dragId != nullptr) { if (auto* q = p.apvts.getParameter (dragId)) q->endChangeGesture(); dragId = nullptr; } if (dragLine) { dragLine = false; if (auto* q = p.apvts.getParameter ("line")) q->endChangeGesture(); } }
 void VerdictEditor::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w)
 {
-    if (! kCards.contains (local (e))) return; float total = 26.0f; if (view == 2) total += 102.0f * (float) tone.size(); else for (auto& it : items) total += (p.isCut (it) ? 88.0f : 72.0f);
+    if (! kCards.contains (local (e))) return; float total = 26.0f; if (view == 2) total += 102.0f * (float) tone.size(); else for (auto& it : items) total += (p.isCut (it) ? (it.choice == 1 ? 108.0f : 88.0f) : 72.0f);
     scroll = juce::jlimit (0.0f, std::max (0.0f, total - kCards.getHeight()), scroll - w.deltaY * 120.0f); repaint();
 }
 
@@ -510,6 +552,7 @@ juce::String VerdictEditor::tipAt (juce::Point<float> m) const
         if (kBtn[1].contains (m)) return "CUT: AUTO follows the line. ON and OFF are your own decision and stay when the line moves. With several exhibits selected it sets them all.";
         if (kBtn[2].contains (m)) return "MODE: WHEN IT RINGS opens the cut only while its band stands above its neighbours. TAIL ONLY shuts it while a hit passes. STEADY is a fixed cut in the exhibit's parts of the song. AUTO chooses.";
         if (kBtn[3].contains (m)) return "FOLLOW: the cut rides a tone that drifts, up to 120 cents either way.";
+        if (depthAt (m) >= 0) return "DEPTH: the most this cut takes away (with CUT: ON). Drag up or down (Alt: finer), double-click to type, Ctrl / Cmd-click for the verdict's own depth.";
         if (kCards.contains (m)) return "An exhibit: a resonance that was found, how sure that is, and why. Click to select; Ctrl-click adds or removes one, Shift-click takes all between.";
         if (juce::Rectangle<float> (356, 548, 170, 120).contains (m)) return "WHAT THE CUTS COST: how much of the level has been taken, at the strongest moment so far.";
         if (kPlot.contains (m)) return view == 0 ? "Each bar is a resonance, where it lives in the song. Red: being cut. Dashed: left alone. Fainter means less sure. Click a bar to select its exhibit."
