@@ -310,7 +310,7 @@ void tmui::Scene::paintRocket (juce::Graphics& g, const tminus::Scene& s, float 
         { juce::Path p; p.startNewSubPath (14, 230); p.lineTo (0, 290); p.lineTo (14, 280); p.closeSubPath(); p.startNewSubPath (50, 230); p.lineTo (64, 290); p.lineTo (50, 280); p.closeSubPath(); fill (p, kOrange, B); }
         { juce::Path p; p.startNewSubPath (20, 280); p.lineTo (44, 280); p.lineTo (48, 302); p.lineTo (16, 302); p.closeSubPath(); fill (p, juce::Colour (0xff59636f), B); }
         {
-            juce::GlyphArrangement ga; ga.addFittedText (fonts.stencil (13.0f), "T\xe2\x80\x93MINUS", 0, 0, 80, 14, juce::Justification::centred, 1);
+            juce::GlyphArrangement ga; ga.addFittedText (fonts.stencil (13.0f), juce::String::fromUTF8 ("T\xe2\x80\x93MINUS"), 0, 0, 80, 14, juce::Justification::centred, 1);
             juce::Path p; ga.createPath (p);
             fill (p, juce::Colour (0xff1a1f26), juce::AffineTransform::translation (-40, -7).rotated (-juce::MathConstants<float>::halfPi).translated (32, 215).followedBy (B));
         }
@@ -380,9 +380,9 @@ MarkerRow::MarkerRow (TMinusProcessor& p, const Fonts& f, MarkerList& l) : proc 
     modeB[1].setTooltip ("EXIT: send the track out into deep space, for the way out of a section. At the drop it's gone.");
     modeB[2].setTooltip ("FALL: bring it back down after a drop. The marker is where the landing ends.");
     for (int k = 0; k < 3; ++k) holdB[k].setTooltip ("HOLD: a breath of silence right before the drop: off, the last 1/8 or the last 1/4 of the bar.");
-    zeroB[0].setTooltip ("AT ZERO \xc2\xb7 CUT: everything T-MINUS adds stops on the downbeat, even if the automation comes down late.");
-    zeroB[1].setTooltip ("AT ZERO \xc2\xb7 WASH: the dry sound stops at the drop; the space and the rise ring on.");
-    zeroB[2].setTooltip ("AT ZERO \xc2\xb7 CARRY: nothing happens at the drop; THRUST decides.");
+    zeroB[0].setTooltip (juce::String::fromUTF8 ("AT ZERO \xc2\xb7 CUT: everything T-MINUS adds stops on the downbeat, even if the automation comes down late."));
+    zeroB[1].setTooltip (juce::String::fromUTF8 ("AT ZERO \xc2\xb7 WASH: the dry sound stops at the drop; the space and the rise ring on."));
+    zeroB[2].setTooltip (juce::String::fromUTF8 ("AT ZERO \xc2\xb7 CARRY: nothing happens at the drop; THRUST decides."));
     remove.getProperties().set ("fh", 13.0); remove.setTooltip ("Remove this drop marker (UNDO brings it back).");
     remove.onClick = [this] { proc.removeMarker (index); };
     addChildComponent (remove);
@@ -808,7 +808,7 @@ void TMinusUI::setDrop()
     flashStart = now; messageUntil = now + 2.2;
     switch (res)
     {
-        case TMinusProcessor::SetResult::Added:      message = "MARKER SET \xc2\xb7 BAR " + juce::String (pos.barNumber (where), std::abs (pos.barNumber (where) - std::round (pos.barNumber (where))) > 1e-3 ? 2 : 0); messageColour = kGreen; break;
+        case TMinusProcessor::SetResult::Added:      message = juce::String::fromUTF8 ("MARKER SET \xc2\xb7 BAR ") + juce::String (pos.barNumber (where), std::abs (pos.barNumber (where) - std::round (pos.barNumber (where))) > 1e-3 ? 2 : 0); messageColour = kGreen; break;
         case TMinusProcessor::SetResult::Taken:      message = "THAT BAR HAS A MARKER ALREADY"; messageColour = kYellow; break;
         case TMinusProcessor::SetResult::Full:       message = "ALL 8 MARKERS ARE IN USE"; messageColour = kYellow; break;
         case TMinusProcessor::SetResult::NoPosition: message = "NO SONG POSITION: PRESS PLAY FOR A MOMENT"; messageColour = kYellow; break;
