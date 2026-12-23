@@ -127,44 +127,51 @@ inline Scene scene (int mode, double pIn, double z)
 }
 
 // ---- the stages: how much of each the build has at a THRUST (0..1) (first shapes; the engine will refine them)
-constexpr int kStages = 7;
+constexpr int kStages = 8;
 // ROLL's step for THRUST x: off below 40 %, then 1/4, 1/8, 1/16 and 1/32 (from 85 %)
 inline int rollStep (double x) { x = std::clamp (x, 0.0, 1.0); return x < 0.4 ? 0 : 1 + (int) std::floor ((x - 0.4) / 0.6 * 3.999); }
-inline const char* stageName (int i) { static const char* n[] = { "FILTER", "ROLL", "PITCH", "SPACE", "WIDTH", "GRIT", "RISE" }; return n[i]; }
-inline double stageCurve (int i, double x)
+inline const char* stageName (int i) { static const char* n[] = { "FILTER", "ROLL", "PITCH", "SPACE", "WIDTH", "GRIT", "RISE", "DRY" }; return n[i]; }
+// filterCurve: how late FILTER climbs (0 evenly, 2.5 late, 5 very late; below 0 early); DRY turns the dry track down late in the build
+inline double stageCurve (int i, double x, double filterCurve = 2.5)
 {
     x = std::clamp (x, 0.0, 1.0);
     switch (i)
     {
-        case 0: return std::pow (x, 2.2);
+        case 0: { const double k = std::clamp (filterCurve, -2.0, 6.0); return std::abs (k) < 1e-3 ? x : (std::exp (k * x) - 1) / (std::exp (k) - 1); }
         case 1: return rollStep (x) / 4.0;
         case 2: return std::pow (x, 1.5);
-        case 3: return x * x * (3 - 2 * x);
+        case 3: return std::pow (std::min (1.0, x / 0.6), 0.8);          // the space is all there by 60 %
         case 4: return x;
         case 5: return std::pow (std::max (0.0, (x - 0.3) / 0.7), 1.5);
-        default: return std::pow (x, 0.8);
+        case 6: return std::pow (x, 0.8);
+        default: return std::pow (x, 3.5);
     }
 }
+// FILTER's high-pass for an amount v: 20 Hz up to 20 kHz at full (EXIT, with its low-pass too, up to about 3.5 kHz)
+inline double filterHz (double v, bool exitMode = false) { return 20.0 * std::pow (1000.0, v * (exitMode ? 0.75 : 1.0)); }
+constexpr double kDryFadeDb = 30.0;     // DRY at full depth and full THRUST
+constexpr double kSend = 2.5;           // the space's send level (calibrated against the references)
 // the stage's amount at THRUST x with its DEPTH (0..1; ROLL: the fastest repeat 0..4), as the engine uses it
-inline double stageAmount (int i, double x, double depth, int rollMax = 4)
+inline double stageAmount (int i, double x, double depth, int rollMax = 4, double filterCurve = 2.5)
 {
     if (i == 1) return std::min (rollMax, rollStep (x)) / 4.0;
-    return stageCurve (i, x) * std::clamp (depth, 0.0, 1.0);
+    return stageCurve (i, x, filterCurve) * std::clamp (depth, 0.0, 1.0);
 }
-inline std::string stageText (int i, double x, double depth, int mode, int rollMax = 4)
+inline std::string stageText (int i, double x, double depth, int mode, int rollMax = 4, double filterCurve = 2.5)
 {
-    const double v = stageAmount (i, x, depth, rollMax); char b[32];
+    const double v = stageAmount (i, x, depth, rollMax, filterCurve); char b[32];
     switch (i)
     {
         case 0: if (v < 1e-4) std::snprintf (b, sizeof (b), "OFF");
                 else if (mode == Fall) std::snprintf (b, sizeof (b), "LP %dk", (int) std::lround (20 * std::pow (0.03, v)));
-                else std::snprintf (b, sizeof (b), "HP %d", (int) std::lround (20 * std::pow (60.0, v))); break;
+                else { const double hz = filterHz (v, mode == Exit); if (hz < 1000) std::snprintf (b, sizeof (b), "HP %d", (int) std::lround (hz)); else std::snprintf (b, sizeof (b), "HP %.1fk", hz / 1000); } break;
         case 1: { static const char* r[] = { "OFF", "1/4", "1/8", "1/16", "1/32" }; std::snprintf (b, sizeof (b), "%s", mode == Exit ? "OFF" : r[(int) std::lround (v * 4)]); break; }
         case 2: std::snprintf (b, sizeof (b), "%s%d", mode == Fall ? "-" : "+", (int) std::lround (60 * v)); break;
         case 3: std::snprintf (b, sizeof (b), "%d%%", (int) std::lround (100 * v)); break;
         case 4: std::snprintf (b, sizeof (b), "%d%%", (int) std::lround (100 + 80 * v)); break;
         case 5: std::snprintf (b, sizeof (b), "%d%%", (int) std::lround (100 * v)); break;
-        default: if (v < 0.01) std::snprintf (b, sizeof (b), "OFF"); else std::snprintf (b, sizeof (b), "%ddB", (int) std::lround (-24 + 24 * v)); break;
+        case 6: if (v < 0.01) std::snprintf (b, sizeof (b), "OFF"); else std::snprintf (b, sizeof (b), "%ddB", (int) std::lround (-24 + 24 * v)); break;
+        default: if (v < 0.005) std::snprintf (b, sizeof (b), "OFF"); else std::snprintf (b, sizeof (b), "%.1fdB", -kDryFadeDb * v); break;
     }
     return b;
 }

@@ -1,18 +1,20 @@
 // T-MINUS's sound engine. Plain C++ (no JUCE), no allocation after prepare(), no look-ahead, latency 0.
 //
-// THRUST (0..1) drives seven stages, each along its curve (TMinusModel.h) and scaled by its DEPTH:
-//   FILTER  a high-pass that climbs (FALL: a low-pass that closes; EXIT: both, so the band narrows)
-//   ROLL    beat repeats from the audio itself, mixed under the track (15 % at 1/4 up to 36 % at 1/32): every two beats the first slice repeats
+// THRUST (0..1) drives eight stages, each along its curve (TMinusModel.h) and scaled by its DEPTH:
+//   FILTER  a high-pass that climbs (up to 20 kHz at full depth; its curve sets how late) (FALL: a low-pass that closes; EXIT: both, so the band narrows)
+//   ROLL    beat repeats from the audio itself, mixed under the track (9 % at 1/4 up to 18 % at 1/32): every two beats the first slice repeats
 //   PITCH   how far the noise riser climbs (up to 60 semitones); the track itself is never pitched
 //   SPACE   a diffuse reverb and a dotted-eighth ping-pong delay, sent from the processed sound
 //   WIDTH   the sides turned up, above 150 Hz only
 //   GRIT    soft saturation, mixed in parallel under the track
+//   DRY     the dry track turned down late in the build (up to 30 dB), the space keeps going
 //   RISE    the layer T-MINUS adds: an endless Shepard rise in the KEY (FALL: falling) and swept noise, AIR <-> TONE,
 //           its level following the track's own loudness
 // At the drop markers: HOLD mutes the last 1/8 or 1/4 bar before a marker; AT ZERO CUT stops everything T-MINUS adds on the
 // downbeat (until THRUST comes down), WASH stops the dry sound and lets the space ring on.
-// PEAK GUARD: the output's peaks follow the input's: it pulls down at once and comes back smoothly (never a clipper). LOW GUARD: below 150 Hz nothing is
-// sent to the space or widened.
+// PEAK GUARD: the output's peaks follow the input's, taken from the added sound first so the track keeps its level;
+// it pulls down at once and comes back smoothly (never a clipper). LOW GUARD: nothing below 250 Hz goes to the
+// space (120 Hz without it) and nothing below 150 Hz is widened.
 #pragma once
 #include "TMinusModel.h"
 #include <array>
@@ -35,7 +37,7 @@ struct Svf                                         // trapezoidal state-variable
 
 struct Settings                                    // the depths (0..1 unless said), set by the window and the presets
 {
-    float filter = 1, pitch = 1, space = 0.7f, width = 0.6f, grit = 0.4f, rise = 0.6f, airTone = 0.6f;
+    float filter = 1, filterCurve = 2.5f, dryFade = 0, pitch = 1, space = 0.7f, width = 0.6f, grit = 0.4f, rise = 0.6f, airTone = 0.6f;
     int rollMax = 4;                               // the fastest repeat: 0 off, 1 1/4, 2 1/8, 3 1/16, 4 1/32
     int key = 3;                                   // the rise layer's key: 0 C .. 11 B
     bool peakGuard = true, lowGuard = true, power = true;
@@ -62,15 +64,16 @@ public:
         for (auto& b : rollBuf) std::fill (b.begin(), b.end(), 0.0f);
         clearTails();
         rollPos = 0; shepPhase = 0;
-        for (auto* f : { &hp1[0], &hp1[1], &hp2[0], &hp2[1], &lp1[0], &lp1[1], &lp2[0], &lp2[1], &sideLo, &sendHp[0], &sendHp[1], &noiseBp, &noiseHp }) f->reset();
-        xS = 0; dryG = 1; layerG = 1; holdG = 1; wetG = 1; env = 0; pkIn = pkOut = 0; guardG = 1; powerG = set.power ? 1 : 0;
-        cutLatch = washLatch = false; lastPpq = -1; seed = 0x9E3779B9u;
+        for (auto* f : { &hp1[0], &hp1[1], &hp2[0], &hp2[1], &lp1[0], &lp1[1], &lp2[0], &lp2[1], &sideLo, &sendHp[0], &sendHp[1], &noiseBp, &noiseHp, &noiseBp2, &noiseHp2 }) f->reset();
+        xS = 0; dryG = 1; layerG = 1; holdG = 1; wetG = 1; env = 0; pkIn = pkOut = pkDry = pkWet = 0; guardG = guardW = 1; powerG = set.power ? 1 : 0;
+        cutLatch = washLatch = false; lastPpq = -1; seed = 0x9E3779B9u; seed2 = 0x85EBCA6Bu;
     }
     void setSettings (const Settings& s) { set = s; }
     void setMarkers (const Marker* m, int n) { nMarkers = std::clamp (n, 0, kMaxMarkers); for (int i = 0; i < nMarkers; ++i) marks[(size_t) i] = m[i]; }
 
     // what the window shows
-    float guardDb() const { return 20.0f * std::log10 (std::max (1e-4, guardG)); }
+    float guardDb() const { return 20.0f * std::log10 (std::max (1e-4, guardG)); }            // what the track itself is turned down
+    float guardWetDb() const { return 20.0f * std::log10 (std::max (1e-4, guardW)); }         // what the added sound is turned down
     bool holding() const { return holdG < 0.5; }
     int latch() const { return cutLatch ? 1 : washLatch ? 2 : 0; }
 
@@ -97,7 +100,7 @@ public:
         lastPpq = timed ? tp.ppq + n * qps : -1;
         if (x1 < 0.05) cutLatch = washLatch = false;                      // the automation has come down: back to normal
         if (x0 <= 0 && x1 <= 0 && ! atRest)                                // THRUST rests at 0: nothing rings on, and the guard starts afresh
-        { clearTails(); layerG = 1; wetG = 1; guardG = 1; pkOut = pkIn; atRest = true; }
+        { clearTails(); layerG = 1; wetG = 1; guardG = guardW = 1; pkOut = pkDry = pkIn; pkWet = 0; atRest = true; }
         if (x1 > 0) atRest = false;
         int holdIdx = -1; double holdLen = 0;
         if (timed) for (int i = 0; i < nMarkers; ++i) if (marks[(size_t) i].ppq > tp.ppq - 1e-9 && marks[(size_t) i].hold != HoldOff) { holdIdx = i; break; }
@@ -108,7 +111,7 @@ public:
         const double rate[5] = { 0, 1.0, 0.5, 0.25, 0.125 };
         const bool fall = mode == Fall, exitM = mode == Exit;
         // the stages at the block's ends (linear in between)
-        auto stages = [&] (double x, double* v) { for (int i = 0; i < kStages; ++i) v[i] = stageCurve (i, x); };
+        auto stages = [&] (double x, double* v) { for (int i = 0; i < kStages; ++i) v[i] = stageCurve (i, x, set.filterCurve); };
         double v0[kStages], v1[kStages]; stages (cutLatch ? 0.0 : x0, v0); stages (cutLatch ? 0.0 : x1, v1);
         const int rollIdx = std::min (set.rollMax, rollStep (x1));
         const double L = rate[std::clamp (cutLatch || washLatch || exitM ? 0 : rollIdx, 0, 4)];
@@ -129,7 +132,7 @@ public:
             {
                 cutLatch = crossZero == Cut; washLatch = crossZero == Wash;
                 if (cutLatch) { clearTails(); for (auto* f : { &hp1[0], &hp1[1], &hp2[0], &hp2[1], &lp1[0], &lp1[1], &lp2[0], &lp2[1], &sendHp[0], &sendHp[1] }) f->reset(); layerG = 0; wetG = 0; }
-                if (cutLatch || washLatch) { pkOut = pkIn; guardFast = (int) (0.05 * sr); }      // (the guard starts afresh, quickly)
+                if (cutLatch || washLatch) { pkOut = pkDry = pkIn; guardFast = (int) (0.05 * sr); }      // (the guard starts afresh, quickly)
             }
             bool hold = false;
             if (holdIdx >= 0) { const double left = marks[(size_t) holdIdx].ppq - ppq; hold = left > 0 && left <= holdLen; }
@@ -149,7 +152,7 @@ public:
                     const double fade = std::min (1.0, std::min (qr, L - qr) / (0.004 / (60.0 / tp.bpm)));   // 4 ms at each seam
                     const double rp = rollPos - back; int i0 = (int) std::floor (rp); const double fr = rp - i0;
                     auto rd = [&] (int c) { const auto& b = rollBuf[(size_t) c]; return (1 - fr) * b[(size_t) (i0 & (rollLen - 1))] + fr * b[(size_t) ((i0 + 1) & (rollLen - 1))]; };
-                    const double wet = (0.08 + 0.07 * L0) * fade;      // 15 % at 1/4 .. 36 % at 1/32: the track stays on top
+                    const double wet = (0.06 + 0.03 * L0) * fade;      // 9 % at 1/4 .. 18 % at 1/32: always under the track
                     l = l * (1 - wet) + rd (0) * wet; r = r * (1 - wet) + rd (1) * wet;
                 }
             }
@@ -159,7 +162,7 @@ public:
                 const double f = set.filter * v[0];
                 if (! fall && f > 1e-4)
                 {
-                    const double hz = 20.0 * std::pow (60.0, f);
+                    const double hz = filterHz (f, exitM);
                     for (int c = 0; c < 2; ++c) { hp1[c].set (sr, hz, 0.707); hp2[c].set (sr, hz, 0.9); }
                     l = hp2[0].hp (hp1[0].hp (l)); r = hp2[1].hp (hp1[1].hp (r));
                 }
@@ -191,8 +194,8 @@ public:
             double wl = 0, wr = 0;
             {
                 const double sdepth = set.space * v[3] * (exitM ? 1.4 : 1.0) * (washLatch ? 0.0 : 1.0);
-                double sL = l * sdepth * 0.35, sR = r * sdepth * 0.35;
-                if (set.lowGuard) { sendHp[0].set (sr, 150, 0.707); sendHp[1].set (sr, 150, 0.707); sL = sendHp[0].hp (sL); sR = sendHp[1].hp (sR); }
+                double sL = l * sdepth * kSend, sR = r * sdepth * kSend;
+                sendHp[0].set (sr, set.lowGuard ? 250 : 120, 0.707); sendHp[1].set (sr, set.lowGuard ? 250 : 120, 0.707); sL = sendHp[0].hp (sL); sR = sendHp[1].hp (sR);   // the space stays out of the lows
                 // the reverb: 8 lines, a Hadamard mix, damped; longer as SPACE grows
                 const double decay = 0.78 + 0.14 * std::clamp (set.space * v[3], 0.0, 1.0);
                 double o[8]; for (int i = 0; i < 8; ++i) o[i] = fdn[(size_t) i][(size_t) fdnPos[i]];
@@ -214,6 +217,9 @@ public:
                 dlyPos = (dlyPos + 1) & (dlyLen - 1);
                 wl += 0.4 * dl; wr += 0.4 * dr;
             }
+            // DRY: the track itself turned down late in the build (the space was sent before, so it keeps its level)
+            { const double dv = set.dryFade * v[7]; if (dv > 1e-5) { const double g = std::pow (10.0, -kDryFadeDb * dv / 20.0); l *= g; r *= g; } }
+            const double dryL = l, dryR = r;                                   // the track's part; all that follows is added on top
             l += wl * wetG; r += wr * wetG;
             // RISE: the Shepard rise (TONE) and the swept noise (AIR), at a level that follows the track
             {
@@ -234,18 +240,38 @@ public:
                     const double white = (double) (int32_t) seed / 2147483648.0;
                     const double climb = 5.0 * set.pitch * v[2], centre = std::min (16000.0, 250.0 * std::pow (2.0, climb));    // octaves up (FALL: they come down as THRUST does)
                     noiseBp.set (sr, centre, 1.2); noiseHp.set (sr, 120, 0.707);
-                    const double air = noiseHp.hp (noiseBp.bp (white)) * 2.2;
-                    const double layer = (tone * 0.12 * (1 - set.airTone) + air * set.airTone) * std::sqrt (env + 1e-9) * 2.0 * std::pow (10.0, (-32 + 22 * lv) / 20.0) * layerG;
-                    l += layer; r += layer;
+                    seed2 ^= seed2 << 13; seed2 ^= seed2 >> 17; seed2 ^= seed2 << 5;
+                    const double white2 = (double) (int32_t) seed2 / 2147483648.0;
+                    noiseBp2.set (sr, centre, 1.2); noiseHp2.set (sr, 120, 0.707);
+                    const double airL = noiseHp.hp (noiseBp.bp (white)) * 2.2, airR = noiseHp2.hp (noiseBp2.bp (white2)) * 2.2;   // wide: its own noise on each side
+                    const double lvG = std::sqrt (env + 1e-9) * 2.0 * std::pow (10.0, (-32 + 22 * lv) / 20.0) * layerG, t = tone * 0.12 * (1 - set.airTone);
+                    l += (t + airL * set.airTone) * lvG; r += (t + airR * set.airTone) * lvG;
                 }
             }
             // HOLD, PEAK GUARD, POWER
-            const double pOut = std::max (std::abs (l), std::abs (r)); pkOut = pOut > pkOut ? pOut : pkOut + pkRel * (pOut - pkOut);
-            const double want = set.peakGuard && pkOut > pkIn && pkOut > 1e-6 ? std::max (0.25, pkIn / pkOut) : 1.0;
+            // PEAK GUARD takes what it must from the added sound first (the space and the rise), so the track keeps its level;
+            // only if the track's own part is over the input's peaks (GRIT, WIDTH) does it turn everything down
+            const double wetL = l - dryL, wetR = r - dryR;
+            auto follow = [&] (double& pk, double v) { pk = v > pk ? v : pk + pkRel * (v - pk); };
+            follow (pkOut, std::max (std::abs (l), std::abs (r))); follow (pkDry, std::max (std::abs (dryL), std::abs (dryR))); follow (pkWet, std::max (std::abs (wetL), std::abs (wetR)));
+            const bool over = set.peakGuard && pkOut > pkIn && pkOut > 1e-6;
+            const double wantW = over ? std::clamp (1.0 - (pkOut - pkIn) / std::max (pkWet, 1e-9), 0.0, 1.0) : 1.0;
+            const double want = set.peakGuard && pkDry > pkIn && pkDry > 1e-6 ? std::max (0.25, pkIn / pkDry) : 1.0;
             // down at once (a sharp transient would get past any attack time: there is no look-ahead), up smoothly
-            if (want < guardG) guardG = want; else guardG += (guardFast > 0 ? guardFastRate : guardRel) * (want - guardG);
+            const double rate = guardFast > 0 ? guardFastRate : guardRel;
+            if (wantW < guardW) guardW = wantW; else guardW += rate * (wantW - guardW);
+            if (want < guardG) guardG = want; else guardG += rate * (want - guardG);
             if (guardFast > 0) --guardFast;
-            l *= guardG; r *= guardG;
+            if (set.peakGuard && pkIn > 1e-6)       // and exactly on this sample, if the followers are still catching up
+                for (int c = 0; c < 2; ++c)
+                {
+                    const double d = c ? dryR : dryL, w = c ? wetR : wetL, y = (d + w * guardW) * guardG;
+                    if (std::abs (y) <= pkIn) continue;
+                    if (std::abs (w) > 1e-12) guardW = std::clamp ((std::copysign (pkIn / guardG, y) - d) / w, 0.0, guardW);
+                    const double y2 = (d + w * guardW) * guardG;
+                    if (std::abs (y2) > pkIn) guardG = std::max (0.25, guardG * pkIn / std::abs (y2));
+                }
+            l = (dryL + wetL * guardW) * guardG; r = (dryR + wetR * guardW) * guardG;
             powerG += kSmooth * ((set.power ? 1.0 : 0.0) - powerG);
             // CUT: from the marker's sample on, the output is the input, exactly (nothing T-MINUS made carries into the drop)
             // THRUST at 0: 100 % dry (the last half percent of THRUST fades the effects out, so nothing clicks)
@@ -262,9 +288,9 @@ private:
     Settings set; double sr = 48000; int block = 512;
     std::array<std::vector<float>, 2> rollBuf, dly; int rollLen = 1, rollPos = 0, dlyLen = 1, dlyPos = 0;
     std::array<std::vector<float>, 8> fdn; int fdnLen[8] = {}, fdnPos[8] = {}; double damp[8] = {};
-    Svf hp1[2], hp2[2], lp1[2], lp2[2], sideLo, sendHp[2], noiseBp, noiseHp;
-    double xS = 0, dryG = 1, layerG = 1, holdG = 1, wetG = 1, env = 0, pkIn = 0, pkOut = 0, guardG = 1, powerG = 1, shepPhase = 0, shepOsc[8] = {}, lastPpq = -1;
-    int guardFast = 0; bool cutLatch = false, washLatch = false, atRest = false; uint32_t seed = 0x9E3779B9u;
+    Svf hp1[2], hp2[2], lp1[2], lp2[2], sideLo, sendHp[2], noiseBp, noiseHp, noiseBp2, noiseHp2;
+    double xS = 0, dryG = 1, layerG = 1, holdG = 1, wetG = 1, env = 0, pkIn = 0, pkOut = 0, pkDry = 0, pkWet = 0, guardG = 1, guardW = 1, powerG = 1, shepPhase = 0, shepOsc[8] = {}, lastPpq = -1;
+    int guardFast = 0; bool cutLatch = false, washLatch = false, atRest = false; uint32_t seed = 0x9E3779B9u, seed2 = 0x85EBCA6Bu;
     std::array<Marker, kMaxMarkers> marks {}; int nMarkers = 0;
 };
 }

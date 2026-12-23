@@ -490,8 +490,8 @@ void MarkerList::paint (juce::Graphics& g)
 }
 
 // ============================================================================ the stages
-const char* Lanes::paramOf (int lane) { static const char* p[] = { "filter", "roll", "pitch", "space", "width", "grit", "rise" }; return p[lane]; }
-float Lanes::maxOf (int lane) { return lane == 1 ? 4.0f : lane == 2 ? 12.0f : 100.0f; }
+const char* Lanes::paramOf (int lane) { static const char* p[] = { "filter", "roll", "pitch", "space", "width", "grit", "rise", "dryFade" }; return p[lane]; }
+float Lanes::maxOf (int lane) { return lane == 1 ? 4.0f : lane == 2 ? 60.0f : 100.0f; }
 
 int Lanes::laneAt (int x) const
 {
@@ -527,7 +527,7 @@ void Lanes::mouseDoubleClick (const juce::MouseEvent& e)
 {
     const int i = laneAt (e.x); if (i < 0) return;
     const auto& pr = tminus::kPresets[juce::jlimit (0, tminus::kNumPresets - 1, proc.presetIndex())];
-    const float v[] = { pr.filter, (float) pr.roll, pr.pitch, pr.space, pr.width, pr.grit, pr.rise };
+    const float v[] = { pr.filter, (float) pr.roll, pr.pitch, pr.space, pr.width, pr.grit, pr.rise, pr.dryFade };
     proc.setParam (paramOf (i), v[i]);
 }
 
@@ -537,7 +537,7 @@ void Lanes::paint (juce::Graphics& g)
     g.setColour (kPanel); g.fillRoundedRectangle (r, 10); g.setColour (kLine); g.drawRoundedRectangle (r.reduced (0.5f), 10, 1);
     auto in = getLocalBounds().reduced (14, 10);
     const int gap = 10, w = (in.getWidth() - gap * (tminus::kStages - 1)) / tminus::kStages;
-    const int rollMax = juce::roundToInt (proc.param ("roll"));
+    const int rollMax = juce::roundToInt (proc.param ("roll")); const double fc = proc.param ("filterCurve");
     for (int i = 0; i < tminus::kStages; ++i)
     {
         const double depth = proc.param (paramOf (i)) / maxOf (i);
@@ -548,7 +548,7 @@ void Lanes::paint (juce::Graphics& g)
         g.setColour (showDepth ? kText : kYellow);
         const juce::String val = showDepth ? (i == 1 ? juce::String ("UP TO ") + str (tminus::stageText (1, 1.0, 1.0, tminus::Build, rollMax))
                                                      : i == 2 ? juce::String (juce::roundToInt (proc.param ("pitch"))) + " st" : juce::String (juce::roundToInt (depth * 100)) + "%")
-                                           : str (tminus::stageText (i, thrust, depth, mode, rollMax));
+                                           : str (tminus::stageText (i, thrust, depth, mode, rollMax, fc));
         g.drawText (val, head, juce::Justification::centredRight);
         auto box = lane.toFloat();
         g.setColour (juce::Colour (showDepth ? 0xff121a22 : 0xff0d1218)); g.fillRoundedRectangle (box, 4);
@@ -556,7 +556,7 @@ void Lanes::paint (juce::Graphics& g)
         juce::Path c;
         for (int k = 0; k <= 60; ++k)
         {
-            const double x = k / 60.0, v = tminus::stageAmount (i, x, depth, rollMax);
+            const double x = k / 60.0, v = tminus::stageAmount (i, x, depth, rollMax, fc);
             const float px = box.getX() + (float) x * box.getWidth(), py = box.getBottom() - 4 - (float) v * (box.getHeight() - 10);
             if (k == 0) c.startNewSubPath (px, py); else c.lineTo (px, py);
         }

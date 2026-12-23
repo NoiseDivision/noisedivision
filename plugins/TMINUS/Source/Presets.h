@@ -2,26 +2,30 @@
 #pragma once
 namespace tminus
 {
-struct Preset { const char* section; const char* name; float filter; int roll; float pitch, space, width, grit, rise, airTone; };
-// filter, space, width, grit, rise, airTone: 0..100 %; roll: the fastest repeat (0 off, 1 1/4, 2 1/8, 3 1/16, 4 1/32); pitch: how far the noise riser climbs, in semitones (0..60)
+struct Preset { const char* section; const char* name; float filter, filterCurve; int roll; float pitch, space, width, grit, rise, airTone, dryFade; };
+// filter: how far the high-pass climbs (0..100 %: 100 reaches 20 kHz, 90 about 10 kHz, 50 about 600 Hz); filterCurve: how late it climbs (0 evenly, 2.5 late, 4 very late);
+// roll: the fastest repeat (0 off, 1 1/4, 2 1/8, 3 1/16, 4 1/32); pitch: how far the noise riser climbs, in semitones (0..60);
+// space, width, grit, rise, airTone, dryFade: 0..100 % (dryFade 100: the dry track 30 dB down at the top, the space stays)
+// The sections follow how hard the build is: SOUNDING ROCKETS soft, ORBITAL medium, HEAVY LIFT hard, SUPER HEAVY extreme.
 inline const Preset kPresets[] = {
-    { "",                 "INIT",                 100, 4, 28, 60, 60, 30, 55, 60 },
-    { "SOUNDING ROCKETS", "LIGHT LIFT",            55, 2,  8, 35, 30,  0, 35, 70 },
-    { "SOUNDING ROCKETS", "FILTER CLIMB",         100, 0, 12, 25, 20,  0, 20, 80 },
-    { "SOUNDING ROCKETS", "VOCAL LIFT",            70, 0, 12, 55, 40, 10, 30, 50 },
-    { "SOUNDING ROCKETS", "TOP LOOP TENSION",      80, 3,  8, 30, 50, 20, 25, 90 },
-    { "ORBITAL",          "CLUB CLIMB",            85, 3, 20, 55, 50, 25, 50, 60 },
-    { "ORBITAL",          "HOUSE BUILD",           90, 3, 16, 60, 55, 20, 45, 70 },
-    { "ORBITAL",          "SNARE ROLL RISE",       70, 4, 12, 45, 40, 30, 45, 50 },
-    { "ORBITAL",          "WIDE OPEN",             75, 2, 16, 75, 90, 15, 50, 65 },
-    { "HEAVY LIFT",       "FESTIVAL CLIMB",       100, 4, 28, 75, 70, 40, 65, 55 },
-    { "HEAVY LIFT",       "BIG ROOM",             100, 4, 36, 80, 75, 55, 70, 45 },
-    { "HEAVY LIFT",       "TRANCE ASCENT",         90, 3, 28, 90, 80, 25, 75, 35 },
-    { "HEAVY LIFT",       "BASS HOUSE PRESSURE",  100, 4, 20, 60, 60, 70, 60, 60 },
-    { "SUPER HEAVY",      "FULL THRUST",          100, 4, 48, 100, 100, 80, 90, 50 },
-    { "SUPER HEAVY",      "MAXIMUM PRESSURE",     100, 4, 40, 85, 90, 100, 85, 60 },
-    { "SUPER HEAVY",      "HARD RAMP",            100, 4, 48, 70, 80, 90, 80, 40 },
-    { "SUPER HEAVY",      "DEEP SPACE LAUNCH",     90, 3, 48, 100, 100, 50, 100, 30 },
+    //                                              filter curve roll pitch space width grit rise air  dry
+    { "",                 "INIT",                   90,   1.0f, 0, 16,  35,  50,  10,  45, 60,   0 },
+    { "SOUNDING ROCKETS", "LIGHT LIFT",             50,  4.0f, 0,  8,  85,  40,   0,  35, 70,  65 },
+    { "SOUNDING ROCKETS", "SOFT GLOW",              50,  4.0f, 0, 12,  70,  20,   0,  45, 60,  10 },
+    { "SOUNDING ROCKETS", "VOCAL LIFT",             45,  4.5f, 0,  8,  90,  50,   0,  30, 50,  70 },
+    { "SOUNDING ROCKETS", "HAZE",                   50,  4.0f, 0, 10, 100,  60,   0,  40, 80,  80 },
+    { "ORBITAL",          "CLUB CLIMB",             90,   1.0f, 0, 16,  35,  50,  10,  45, 60,   0 },
+    { "ORBITAL",          "HOUSE BUILD",            88,   1.0f, 0, 14,  32,  45,   5,  40, 70,   0 },
+    { "ORBITAL",          "BRIGHT CLIMB",           92,  0.6f, 0, 20,  40,  60,  10,  50, 65,   0 },
+    { "ORBITAL",          "WIDE OPEN",              85,   1.0f, 0, 16,  45,  90,   5,  45, 65,  15 },
+    { "HEAVY LIFT",       "FESTIVAL CLIMB",        100,  2.5f, 1, 28,  85,  80,  20,  55, 55,  45 },
+    { "HEAVY LIFT",       "BIG ROOM",              100,  2.5f, 2, 32,  85,  80,  30,  60, 45,  50 },
+    { "HEAVY LIFT",       "TRANCE ASCENT",         100,  2.8f, 1, 28,  95,  90,  15,  65, 35,  55 },
+    { "HEAVY LIFT",       "BASS HOUSE PRESSURE",   100,  2.3f, 2, 24,  75,  70,  40,  50, 60,  40 },
+    { "SUPER HEAVY",      "FULL THRUST",           100,  2.5f, 2, 40, 100, 100,  40,  65, 50,  55 },
+    { "SUPER HEAVY",      "MAXIMUM PRESSURE",      100,  2.3f, 2, 36,  90, 100,  60,  60, 60,  60 },
+    { "SUPER HEAVY",      "HARD RAMP",             100,  2.2f, 2, 40,  85,  90,  50,  60, 40,  50 },
+    { "SUPER HEAVY",      "DEEP SPACE LAUNCH",     100,  2.8f, 1, 48, 100, 100,  30,  75, 30,  60 },
 };
 constexpr int kNumPresets = (int) (sizeof (kPresets) / sizeof (kPresets[0]));
 inline const char* kSections[] = { "SOUNDING ROCKETS", "ORBITAL", "HEAVY LIFT", "SUPER HEAVY" };

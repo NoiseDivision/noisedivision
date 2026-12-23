@@ -91,6 +91,16 @@ int main()
             check (pout <= pin * 1.12f, "PEAK GUARD: the build's peaks stay near the track's own (" + juce::String (juce::Decibels::gainToDecibels (pout / pin), 2) + " dB)");
             bool finite = true; for (auto v : y) finite = finite && std::isfinite (v); check (finite, "always finite");
         }
+        {   // PEAK GUARD takes from the space and the rise first: the track keeps its level
+            TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 256);
+            p.setParam ("filter", 0); p.setParam ("space", 100); p.setParam ("rise", 100); p.setParam ("dryFade", 0); p.setParam ("grit", 0); p.setParam ("width", 0);
+            juce::Random rnd (5); std::vector<float> x ((size_t) sr * 4); auto tone = sine (2000, (int) x.size(), 0.25f);
+            for (size_t i = 0; i < x.size(); ++i) x[i] = tone[i] + ((i / 6000) % 4 == 0 && i % 6000 < 300 ? 0.5f * (rnd.nextFloat() * 2 - 1) : 0.0f);   // a tone and noise hits
+            auto y = run (p, h, x, 0, [] (int) { return 0.7; });
+            float pin = 0, pout = 0; for (size_t i = 48000; i < x.size(); ++i) { pin = std::max (pin, std::abs (x[i])); pout = std::max (pout, std::abs (y[i])); }
+            const double kept = p.guardDb();      // what the guard takes from the track itself (the added sound takes the rest)
+            check (pout <= pin * 1.12f && kept > -0.5, "PEAK GUARD with the space and the rise at full: peaks " + juce::String (juce::Decibels::gainToDecibels (pout / pin), 2) + " dB, the track itself turned down " + juce::String (kept, 2) + " dB");
+        }
         {   // the rise layer: sound where the track has none
             TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 256);
             auto x = sine (110, (int) sr * 3, 0.3f); auto y = run (p, h, x, 0, [] (int) { return 1.0; });
@@ -117,7 +127,7 @@ int main()
             auto y0 = run (p, h, x, 0, [] (int) { return 1.0; });
             double e0 = 0; for (size_t i = mk + 2400; i < mk + 24000; ++i) e0 += (double) y0[i] * y0[i];
             TMinusProcessor q; FakeHead hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 256); hq.ppq = barPpq (3); block (q); q.setDropAtCursor (true); q.setMarkerField (0, "zero", tminus::Wash); q.setMarkerField (0, "hold", tminus::HoldOff);
-            q.setParam ("space", 100);
+            q.setParam ("space", 100); q.setParam ("filter", 0);     // (no high-pass, so the 1 kHz tone reaches the space)
             auto y1 = run (q, hq, x, 0, [] (int) { return 1.0; });
             double e1 = 0; for (size_t i = mk + 2400; i < mk + 24000; ++i) e1 += (double) y1[i] * y1[i];
             const double db0 = 10 * std::log10 (e0 / 21600 + 1e-20), db1 = 10 * std::log10 (e1 / 21600 + 1e-20);
