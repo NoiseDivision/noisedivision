@@ -4,7 +4,7 @@
 //   FILTER  a high-pass that climbs (up to 20 kHz at full depth; its curve sets how late) (FALL: a low-pass that closes; EXIT: both, so the band narrows)
 //   ROLL    beat repeats from the audio itself, mixed under the track (9 % at 1/4 up to 18 % at 1/32): every two beats the first slice repeats
 //   PITCH   how far the riser's tone glides up (up to 60 semitones); the track itself is never pitched
-//   SPACE   a smooth reverb (the input smeared by all-passes, long moving lines, a tail of 1.5 to 6 s, no plain reflections),
+//   SPACE   a smooth reverb (the input smeared by all-passes, long lines, a tail of 1.2 to 4 s, no plain reflections),
 //           and in the harder missions a ping-pong ECHO in time (heard, and fed into the reverb)
 //   WIDTH   the sides turned up, above 150 Hz only
 //   GRIT    soft saturation, mixed in parallel under the track
@@ -13,8 +13,8 @@
 //           filtered with the track, its level following the track's own loudness
 // At the drop markers: HOLD mutes the last 1/8 or 1/4 bar before a marker; AT ZERO CUT stops everything T-MINUS adds on the
 // downbeat (until THRUST comes down), WASH stops the dry sound and lets the space ring on.
-// PEAK GUARD: the output's peaks follow the input's, taken from the added sound first so the track keeps its level;
-// it pulls down at once and comes back smoothly (never a clipper). LOW GUARD: nothing below 250 Hz goes to the
+// PEAK GUARD: a slow rider (60 ms down, 0.8 s back) that keeps the build's peak level at the input's, taking it from the
+// added sound first so the track keeps its level (never a clipper); a rare hit it can't ride in time is caught on its own sample. LOW GUARD: nothing below 250 Hz goes to the
 // space (120 Hz without it) and nothing below 150 Hz is widened.
 #pragma once
 #include "TMinusModel.h"
@@ -120,7 +120,7 @@ public:
         const int rollIdx = std::min (set.rollMax, rollStep (x1));
         const double L = rate[std::clamp (cutLatch || washLatch || exitM ? 0 : rollIdx, 0, 4)];
         const double L0 = std::clamp (cutLatch || washLatch || exitM ? 0 : rollIdx, 0, 4);
-        const double guardRel = 1.0 - std::exp (-1.0 / (0.15 * sr)), guardFastRate = 1.0 - std::exp (-1.0 / (0.005 * sr)), pkRel = 1.0 - std::exp (-1.0 / (2.0 * sr));
+        const double guardFastRate = 1.0 - std::exp (-1.0 / (0.005 * sr)), slowAtt = 1.0 - std::exp (-1.0 / (0.06 * sr)), slowRel = 1.0 - std::exp (-1.0 / (0.8 * sr)), pkRel = 1.0 - std::exp (-1.0 / (2.0 * sr));
         const double tonic = 65.406 * std::pow (2.0, std::clamp (set.key, 0, 11) / 12.0);        // C2 .. B2
         for (int s = 0; s < n; ++s)
         {
@@ -215,13 +215,13 @@ public:
                 // the reverb's input is smeared first by six all-passes a side (3 to 25 ms), so no single reflection is heard
                 double inL = sL + 0.5 * dl, inR = sR + 0.5 * dr;
                 for (int k = 0; k < 6; ++k) { inL = apL[k].tick (inL); inR = apR[k].tick (inR); }
-                // the reverb: 8 long lines (53..149 ms), slowly moving, a Hadamard mix, damped; its tail grows with SPACE (1.5 .. 6 s)
-                const double sv = std::clamp (set.space * v[3] * (exitM ? 1.4 : 1.0), 0.0, 1.0), rt = 1.5 + 4.5 * sv;
+                // the reverb: 8 long lines (53..149 ms), a Hadamard mix, damped; its tail grows with SPACE (1.2 .. 4 s)
+                const double sv = std::clamp (set.space * v[3] * (exitM ? 1.4 : 1.0), 0.0, 1.0), rt = 1.2 + 2.8 * sv;
                 double o[8];
                 for (int i = 0; i < 8; ++i)
                 {
                     lfoPh[i] += lfoRate[i] / sr; lfoPh[i] -= std::floor (lfoPh[i]);
-                    const double back = fdnLen[i] - 14.0 * (1.0 + std::sin (6.283185307 * lfoPh[i]));        // +-0.3 ms of movement
+                    const double back = fdnLen[i];          // (no movement: moving lines made the wash's level waver)
                     const double rp2 = fdnPos[i] - back + fdnSize[i]; const int j0 = (int) std::floor (rp2); const double f2 = rp2 - j0;
                     const auto& b = fdn[(size_t) i]; o[i] = (1 - f2) * b[(size_t) (j0 % fdnSize[i])] + f2 * b[(size_t) ((j0 + 1) % fdnSize[i])];
                 }
@@ -277,22 +277,21 @@ public:
             const double wetL = l - dryL, wetR = r - dryR;
             auto follow = [&] (double& pk, double v) { pk = v > pk ? v : pk + pkRel * (v - pk); };
             follow (pkOut, std::max (std::abs (l), std::abs (r))); follow (pkDry, std::max (std::abs (dryL), std::abs (dryR))); follow (pkWet, std::max (std::abs (wetL), std::abs (wetR)));
-            const bool over = set.peakGuard && pkOut > pkIn && pkOut > 1e-6;
-            const double wantW = over ? std::clamp (1.0 - (pkOut - pkIn) / std::max (pkWet, 1e-9), 0.0, 1.0) : 1.0;
-            const double want = set.peakGuard && pkDry > pkIn && pkDry > 1e-6 ? std::max (0.25, pkIn / pkDry) : 1.0;
-            // down at once (a sharp transient would get past any attack time: there is no look-ahead), up smoothly
-            const double rate = guardFast > 0 ? guardFastRate : guardRel;
-            if (wantW < guardW) guardW = wantW; else guardW += rate * (wantW - guardW);
-            if (want < guardG) guardG = want; else guardG += rate * (want - guardG);
+            // PEAK GUARD rides the levels slowly, from the peaks of the last two seconds: the added sound answers for the overshoot
+            // it causes (never below -18 dB), the track only for its own (GRIT, WIDTH, the filter). Slow on purpose: a guard that
+            // grabs every transient makes the build pump. A single hit can pass the input's peak by a little.
+            const bool on = set.peakGuard && pkIn > 1e-6;
+            const double fromWet = std::max (0.0, pkOut - std::max (pkIn, pkDry));
+            const double wantW = on ? std::clamp (1.0 - fromWet / std::max (pkWet, 1e-9), kWetFloor, 1.0) : 1.0;
+            const double want = on && pkDry > pkIn ? std::max (0.25, pkIn / pkDry) : 1.0;
+            guardW += (wantW < guardW ? slowAtt : slowRel) * (wantW - guardW);
+            guardG += (want < guardG ? slowAtt : (guardFast > 0 ? guardFastRate : slowRel)) * (want - guardG);
             if (guardFast > 0) --guardFast;
-            if (set.peakGuard && pkIn > 1e-6)       // and exactly on this sample, if the followers are still catching up
+            if (on)                                  // a last catch for the rare hit that would still pass the input's peak
                 for (int c = 0; c < 2; ++c)
                 {
-                    const double d = c ? dryR : dryL, w = c ? wetR : wetL, y = (d + w * guardW) * guardG;
-                    if (std::abs (y) <= pkIn) continue;
-                    if (std::abs (w) > 1e-12) guardW = std::clamp ((std::copysign (pkIn / guardG, y) - d) / w, 0.0, guardW);
-                    const double y2 = (d + w * guardW) * guardG;
-                    if (std::abs (y2) > pkIn) guardG = std::max (0.25, guardG * pkIn / std::abs (y2));
+                    const double y = ((c ? dryR : dryL) + (c ? wetR : wetL) * guardW) * guardG, lim = pkIn;
+                    if (std::abs (y) > lim) guardG = std::max (0.25, guardG * lim / std::abs (y));
                 }
             l = (dryL + wetL * guardW) * guardG; r = (dryR + wetR * guardW) * guardG;
             powerG += kSmooth * ((set.power ? 1.0 : 0.0) - powerG);
