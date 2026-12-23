@@ -222,7 +222,7 @@ public:
             { const double dv = set.dryFade * v[7]; if (dv > 1e-5) { const double g = std::pow (10.0, -kDryFadeDb * dv / 20.0); l *= g; r *= g; } }
             const double dryL = l, dryR = r;                                   // the track's part; all that follows is added on top
             l += wl * wetG; r += wr * wetG;
-            // RISE: white noise, mostly in the middle and panned to and fro (every 1/2-note triplet), with a quiet tone gliding up
+            // RISE: white noise, mostly in the middle and panned to and fro (every quarter note), with a quiet tone gliding up
             // PITCH semitones inside it (TONE); both go through the same FILTER as the track, so the riser thins out with it
             {
                 const double lv = set.rise * v[6];
@@ -232,7 +232,7 @@ public:
                     const double n0 = rnd (seed), n1 = rnd (seed2), n2 = rnd (seed3);
                     double aL = noiseHp.hp (n0 + 0.38 * n1), aR = noiseHp2.hp (n0 + 0.38 * n2);
                     noiseHp.set (sr, 120, 0.707); noiseHp2.set (sr, 120, 0.707);
-                    const double panPhase = timed ? ppq / (4.0 / 3.0) : (panT += 1.0 / (0.46 * sr));
+                    const double panPhase = timed ? ppq : (panT += 1.0 / (0.46 * sr));        // one swing a quarter note
                     const double pan = std::sin (6.283185307 * (panPhase - std::floor (panPhase))) * 4.2 / 2.0;   // +-4.2 dB between the sides
                     aL *= std::pow (10.0, -pan / 20.0) * 0.55; aR *= std::pow (10.0, pan / 20.0) * 0.55;
                     const double toneHz = tonic * 4.0 * std::pow (2.0, 60.0 * set.pitch * v[2] / 12.0);    // from the key's 4th octave up (FALL: down as THRUST is)
