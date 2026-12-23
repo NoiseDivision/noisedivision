@@ -2,11 +2,11 @@
 #pragma once
 namespace tminus
 {
-struct Preset { const char* section; const char* name; float filter, filterCurve; int roll; float pitch, space, width, grit, rise, noise, dryFade, noisePan = 30, noiseFilter = 100, riseStart = 0, tone = 28; };
+struct Preset { const char* section; const char* name; float filter, filterCurve; int roll; float pitch, space, width, grit, rise, noise, dryFade, noisePan = 0, noiseFilter = 100, riseStart = 0, tone = 28; };
 // filter: how far the high-pass climbs (0..100 %: 100 reaches 20 kHz, 90 about 10 kHz, 50 about 600 Hz); filterCurve: how late it climbs (0 evenly, 2.5 late, 4 very late);
 // roll: the fastest repeat (0 off, 1 1/4, 2 1/8, 3 1/16, 4 1/32); pitch: how far the riser's tone glides up, in semitones (0..60);
 // space, width, grit, rise, noise (the riser's noise level), dryFade: 0..100 % (dryFade 100: the dry track 30 dB down at the top, the space stays)
-// noisePan: how far the riser's noise swings between the sides (0..100 %: 30 about 4 dB, 100 all the way); noiseFilter: how far the riser follows FILTER (100 all the way); riseStart: the THRUST where the riser comes in (0..90 %);
+// noisePan: how far the riser's noise swings between the sides (0..100 %: 30 about 4 dB, 100 all the way; off unless a mission sets it); noiseFilter: how far the riser follows FILTER (100 all the way); riseStart: the THRUST where the riser comes in (0..90 %);
 // tone: the riser's sine level (0..100 %, squared: 28 about 19 dB under full noise, 100 about 4 dB over it)
 // The sections follow how hard the build is: SOUNDING ROCKETS soft, ORBITAL medium, HEAVY LIFT hard, SUPER HEAVY extreme.
 inline const Preset kPresets[] = {
@@ -20,7 +20,7 @@ inline const Preset kPresets[] = {
     { "ORBITAL",          "HOUSE BUILD",            88,   1.0f, 0, 14,  32,  45,   5,  40, 70,   0 },
     { "ORBITAL",          "BRIGHT CLIMB",           92,  0.6f, 0, 20,  40,  60,  10,  50, 65,   0 },
     { "ORBITAL",          "WIDE OPEN",              85,   1.0f, 0, 16,  45,  90,   5,  45, 65,  15 },
-    { "HEAVY LIFT",       "FESTIVAL CLIMB",        100,  2.5f, 1, 24,  85,  80,  20,  55, 55,  45 },
+    { "HEAVY LIFT",       "FESTIVAL CLIMB",        100,  2.5f, 1, 24,  85,  80,  20,  55, 55,  45,  30 },    // (its riser after the BROKEN TEETH reference: panned)
     { "HEAVY LIFT",       "BIG ROOM",              100,  2.5f, 2, 24,  85,  80,  30,  60, 45,  50 },
     { "HEAVY LIFT",       "TRANCE ASCENT",         100,  2.8f, 1, 24,  95,  90,  15,  65, 35,  55 },
     { "HEAVY LIFT",       "BASS HOUSE PRESSURE",   100,  2.3f, 2, 24,  75,  70,  40,  50, 60,  40 },

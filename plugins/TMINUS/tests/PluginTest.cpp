@@ -212,6 +212,35 @@ int main()
         TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (48000, 512); h.ppq = barPpq (9); block (p); p.setDropAtCursor (true);
         { std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); pump (300); h.give = false; block (p); pump (200); check (ed != nullptr, "the window opens and runs with and without a song position"); }
     }
+    {   // typing values: double-click the NOISE readout, a lane and THRUST, type, Return
+        TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (48000, 512); p.setPref ("drawer", true);
+        std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); pump (200);
+        std::function<juce::Component* (juce::Component*, std::function<bool (juce::Component*)>)> find = [&] (juce::Component* c, std::function<bool (juce::Component*)> want) -> juce::Component*
+        { if (want (c)) return c; for (auto* k : c->getChildren()) if (auto* f = find (k, want)) return f; return nullptr; };
+        auto typeInto = [&] (juce::Component* target, juce::Point<int> at, juce::ModifierKeys mods, const juce::String& text)
+        {
+            juce::MouseEvent e (juce::Desktop::getInstance().getMainMouseSource(), at.toFloat(), mods, 1.0f, 0, 0, 0, 0, target, target, juce::Time::getCurrentTime(), at.toFloat(), juce::Time::getCurrentTime(), 2, false);
+            target->mouseDoubleClick (e);
+            auto* te = dynamic_cast<juce::TextEditor*> (find (target, [] (juce::Component* c) { return dynamic_cast<juce::TextEditor*> (c) != nullptr; }));
+            if (te == nullptr) return false;
+            te->setText (text); if (te->onReturnKey) te->onReturnKey(); pump (50); return true;
+        };
+        auto* noise = find (ed.get(), [] (juce::Component* c) { auto* r = dynamic_cast<tmui::Readout*> (c); return r != nullptr && r->getTooltip().startsWith ("NOISE"); });
+        auto* lanes = find (ed.get(), [] (juce::Component* c) { return dynamic_cast<tmui::Lanes*> (c) != nullptr; });
+        const bool a = noise != nullptr && typeInto (noise, { 20, 10 }, {}, "42 %") && std::abs (p.param ("noise") - 42) < 0.05f;
+        const bool b = lanes != nullptr && typeInto (lanes, { 30, 40 }, {}, "64") && std::abs (p.param ("filter") - 64) < 0.05f;
+        const bool c = lanes != nullptr && typeInto (lanes, { 30, 40 }, juce::ModifierKeys::shiftModifier, "-1.5") && std::abs (p.param ("filterCurve") + 1.5f) < 0.02f;
+        auto* ui = find (ed.get(), [] (juce::Component* c) { return dynamic_cast<juce::Slider*> (c) != nullptr; });
+        bool d = false;
+        if (ui != nullptr) if (auto* parent = ui->getParentComponent())
+        {
+            juce::MouseEvent e (juce::Desktop::getInstance().getMainMouseSource(), {}, {}, 1.0f, 0, 0, 0, 0, ui, ui, juce::Time::getCurrentTime(), {}, juce::Time::getCurrentTime(), 2, false);
+            parent->mouseDoubleClick (e);
+            if (auto* te = dynamic_cast<juce::TextEditor*> (find (parent, [] (juce::Component* k) { return dynamic_cast<juce::TextEditor*> (k) != nullptr; })))
+            { te->setText ("37.5"); te->onReturnKey(); pump (50); d = std::abs (p.param ("thrust") - 37.5f) < 0.05f; }
+        }
+        check (a && b && c && d, "typing values: NOISE, a stage's depth, its curve (Shift) and THRUST (" + juce::String ((int) a) + juce::String ((int) b) + juce::String ((int) c) + juce::String ((int) d) + ")");
+    }
     std::printf (fails == 0 ? "ALL OK\n" : "%d FAILED\n", fails);
     return fails == 0 ? 0 : 1;
 }

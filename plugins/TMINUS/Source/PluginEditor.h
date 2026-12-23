@@ -19,6 +19,34 @@ struct Fonts
     juce::Typeface::Ptr stencilTf, monoTf, semiTf, boldTf;
 };
 
+// double-click a value to type it: a small field over it; Return or clicking away sets it, Escape leaves it
+inline void typeIn (juce::Component& host, juce::Rectangle<int> area, const juce::String& now, const Fonts& f, std::function<void (const juce::String&)> done)
+{
+    auto* ed = new juce::TextEditor();
+    host.addAndMakeVisible (ed); ed->setBounds (area);
+    ed->setFont (f.mono (17.0f)); ed->setJustification (juce::Justification::centred);
+    ed->setColour (juce::TextEditor::backgroundColourId, juce::Colour (0xff0d1218)); ed->setColour (juce::TextEditor::textColourId, juce::Colour (0xffffc21a));
+    ed->setColour (juce::TextEditor::outlineColourId, juce::Colour (0xffff8a3c)); ed->setColour (juce::TextEditor::focusedOutlineColourId, juce::Colour (0xffff8a3c));
+    ed->setColour (juce::TextEditor::highlightColourId, juce::Colour (0x66ff6a1a));
+    ed->setText (now, false); ed->selectAll();
+    auto finished = std::make_shared<bool> (false);
+    juce::Component::SafePointer<juce::TextEditor> safe (ed);
+    auto finish = [safe, finished, done] (bool take)
+    {
+        if (*finished || safe == nullptr) return;
+        *finished = true;
+        const auto text = safe->getText();
+        juce::MessageManager::callAsync ([safe] { delete safe.getComponent(); });
+        if (take) done (text);
+    };
+    ed->onReturnKey = [finish] { finish (true); };
+    ed->onEscapeKey = [finish] { finish (false); };
+    ed->onFocusLost = [finish] { finish (true); };
+    ed->grabKeyboardFocus();
+}
+// the number in what was typed ("72 %", "-3.5", "+24 st")
+inline float typedNumber (const juce::String& t) { return t.retainCharacters ("0123456789.,-").replaceCharacter (',', '.').getFloatValue(); }
+
 class LookAndFeel : public juce::LookAndFeel_V4
 {
 public:
@@ -162,6 +190,7 @@ private:
     void showMissionMenu();
     void saveUserPreset();
     void mouseUp (const juce::MouseEvent&) override;
+    void mouseDoubleClick (const juce::MouseEvent&) override;
     juce::Slider thrust; std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> thrustAtt;
     juce::TextButton preview { "PREVIEW ZERO" }, prevB { "<" }, nextB { ">" }, abB { "A" }, undoB { "UNDO" }, helpB { "?" }, peakB { "PEAK GUARD" }, lowB { "LOW GUARD" }, powerB;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> peakAtt, lowAtt, powerAtt;

@@ -37,7 +37,7 @@ struct Svf                                         // trapezoidal state-variable
 
 struct Settings                                    // the depths (0..1 unless said), set by the window and the presets
 {
-    float filter = 1, curve[8] = { 2.5f, 0, 0, -2.5f, 0, 3, -0.6f, 4 }, dryFade = 0, noisePan = 0.3f, noiseFilter = 1, riseStart = 0, pitch = 1, space = 0.7f, width = 0.6f, grit = 0.4f, rise = 0.6f, tone = 0.28f, noise = 0.6f;
+    float filter = 1, curve[8] = { 2.5f, 0, 0, -2.5f, 0, 3, -0.6f, 4 }, dryFade = 0, noisePan = 0, noiseFilter = 1, riseStart = 0, pitch = 1, space = 0.7f, width = 0.6f, grit = 0.4f, rise = 0.6f, tone = 0.28f, noise = 0.6f;
     int rollMax = 4;                               // the fastest repeat: 0 off, 1 1/4, 2 1/8, 3 1/16, 4 1/32
     int key = 3;                                   // the rise layer's key: 0 C .. 11 B
     bool peakGuard = true, lowGuard = true, power = true;

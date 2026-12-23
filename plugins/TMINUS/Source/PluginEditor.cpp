@@ -510,6 +510,12 @@ void Lanes::modifierKeysChanged (const juce::ModifierKeys&) { if (hover >= 0 || 
 void Lanes::mouseDown (const juce::MouseEvent& e)
 {
     dragging = laneAt (e.x); if (dragging < 0) return;
+    if (e.mods.isCommandDown())          // Ctrl / Cmd-click: back to the mission's (or the user preset's) depth and curve
+    {
+        proc.setParam (paramOf (dragging), proc.missionValue (paramOf (dragging)));
+        proc.setParam (tminus::curveParamOf (dragging), proc.missionValue (tminus::curveParamOf (dragging)));
+        dragging = -1; repaint(); return;
+    }
     bending = e.mods.isShiftDown();
     const char* id = bending ? tminus::curveParamOf (dragging) : paramOf (dragging);
     dragStart = proc.param (id);
@@ -531,11 +537,33 @@ void Lanes::mouseUp (const juce::MouseEvent&)
     if (dragging >= 0) if (auto* p = proc.apvts.getParameter (bending ? tminus::curveParamOf (dragging) : paramOf (dragging))) p->endChangeGesture();
     dragging = -1; bending = false; repaint();
 }
+// double-click: type the depth (Shift: the curve, -6 earlier .. 6 later)
 void Lanes::mouseDoubleClick (const juce::MouseEvent& e)
 {
     const int i = laneAt (e.x); if (i < 0) return;
-    proc.setParam (paramOf (i), proc.missionValue (paramOf (i)));
-    proc.setParam (tminus::curveParamOf (i), proc.missionValue (tminus::curveParamOf (i)));
+    dragging = -1;
+    const bool curve = e.mods.isShiftDown();
+    const int w = (getWidth() - 28 - 10 * (tminus::kStages - 1)) / tminus::kStages;
+    const auto area = juce::Rectangle<int> (14 + i * (w + 10), 6, w, 26);
+    juce::String now;
+    if (curve) now = juce::String (proc.param (tminus::curveParamOf (i)), 1);
+    else if (i == 1) { static const char* r[] = { "OFF", "1/4", "1/8", "1/16", "1/32" }; now = r[juce::jlimit (0, 4, juce::roundToInt (proc.param ("roll")))]; }
+    else now = juce::String (juce::roundToInt (proc.param (paramOf (i))));
+    juce::Component::SafePointer<Lanes> me (this);
+    typeIn (*this, area, now, fonts, [me, i, curve] (const juce::String& t)
+    {
+        if (me == nullptr) return;
+        auto& p = me->proc;
+        if (curve) p.setParam (tminus::curveParamOf (i), juce::jlimit ((float) tminus::kCurveMin, (float) tminus::kCurveMax, typedNumber (t)));
+        else if (i == 1)
+        {
+            const auto s = t.trim().toLowerCase(); int v = juce::roundToInt (typedNumber (t));
+            if (s.startsWith ("off")) v = 0; else if (s == "1/4") v = 1; else if (s == "1/8") v = 2; else if (s == "1/16") v = 3; else if (s == "1/32") v = 4;
+            p.setParam ("roll", (float) juce::jlimit (0, 4, v));
+        }
+        else p.setParam (paramOf (i), juce::jlimit (0.0f, maxOf (i), typedNumber (t)));
+        me->repaint();
+    });
 }
 
 void Lanes::paint (juce::Graphics& g)
@@ -598,20 +626,26 @@ void Readout::mouseDown (const juce::MouseEvent&)
         m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [this] (int r) { if (r > 0) proc.setParam ("key", (float) (r - 1)); });
         return;
     }
+    if (juce::ModifierKeys::currentModifiers.isCommandDown()) { proc.setParam (paramId, proc.missionValue (paramId)); start = -1; return; }
     start = proc.param (paramId);
     if (auto* p = proc.apvts.getParameter (paramId)) p->beginChangeGesture();
 }
 void Readout::mouseDrag (const juce::MouseEvent& e)
 {
-    if (paramId == "key") return;
+    if (paramId == "key" || start < 0) return;
     if (auto* p = proc.apvts.getParameter (paramId)) p->setValueNotifyingHost (p->convertTo0to1 (juce::jlimit (0.0f, 100.0f, start - (float) e.getDistanceFromDragStartY() * (e.mods.isShiftDown() ? 0.1f : 0.6f))));
     repaint();
 }
-void Readout::mouseUp (const juce::MouseEvent&) { if (paramId != "key") if (auto* p = proc.apvts.getParameter (paramId)) p->endChangeGesture(); repaint(); }
+void Readout::mouseUp (const juce::MouseEvent&) { if (paramId != "key" && start >= 0) if (auto* p = proc.apvts.getParameter (paramId)) p->endChangeGesture(); repaint(); }
+// double-click: type the value (Ctrl / Cmd-click: back to the mission's)
 void Readout::mouseDoubleClick (const juce::MouseEvent&)
 {
     if (paramId == "key") return;
-    proc.setParam (paramId, proc.missionValue (paramId));
+    juce::Component::SafePointer<Readout> me (this);
+    typeIn (*this, getLocalBounds().withHeight (28).reduced (2, 0), juce::String (juce::roundToInt (proc.param (paramId))), fonts, [me] (const juce::String& t)
+    {
+        if (me != nullptr) { me->proc.setParam (me->paramId, juce::jlimit (0.0f, 100.0f, typedNumber (t))); me->repaint(); }
+    });
 }
 
 // ============================================================================ the window
@@ -623,8 +657,8 @@ TMinusUI::TMinusUI (TMinusProcessor& p) : proc (p), scene (p, fonts), list (p, f
 
     thrust.setSliderStyle (juce::Slider::LinearHorizontal); thrust.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
     thrustAtt = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (proc.apvts, "thrust", thrust);
-    thrust.setTooltip ("THRUST: how far into the build you are. Automate it up towards each drop marker in your DAW; the stages, the rising layer and the launch follow it.");
-    thrust.setDoubleClickReturnValue (true, 0.0);
+    thrust.setTooltip ("THRUST: how far into the build you are. Automate it up towards each drop marker in your DAW; the stages, the rising layer and the launch follow it. Double-click to type it.");
+    thrust.setDoubleClickReturnValue (false, 0.0); thrust.addMouseListener (this, false);     // double-click: type THRUST
     addAndMakeVisible (thrust);
 
     preview.setTooltip ("PREVIEW ZERO: see the open marker's zero animation (liftoff, deep space or touchdown) without playing the song.");
@@ -643,16 +677,16 @@ TMinusUI::TMinusUI (TMinusProcessor& p) : proc (p), scene (p, fonts), list (p, f
     missionArea.setMouseCursor (juce::MouseCursor::PointingHandCursor);
     missionArea.addMouseListener (this, false);
     addAndMakeVisible (missionArea);
-    lanes.setTooltip ("The stages: each curve shows how much of it THRUST brings in. Drag up or down: its depth. Shift-drag: bend the curve (up: earlier, down: later). Alt: finer. Double-click: the mission's.");
+    lanes.setTooltip ("The stages: each curve shows how much of it THRUST brings in. Drag up or down: its depth. Shift-drag: bend the curve (up: earlier, down: later). Alt: finer. Double-click: type the depth (Shift-double-click: the curve). Ctrl / Cmd-click: the mission's.");
     addAndMakeVisible (drawerB); drawerB.onClick = [this] { setDrawer (! proc.pref ("drawer", false)); };
     drawerB.setTooltip ("The stages behind THRUST: open to set each one's depth and curve. Closed, THRUST is the one control.");
     lanes.setVisible (proc.pref ("drawer", false));
     drawerB.setButtonText (juce::String::fromUTF8 (proc.pref ("drawer", false) ? "STAGES  \xe2\x96\xb4" : "STAGES  \xe2\x96\xbe"));
-    riseR.setTooltip ("RISE: how loud the rising layer gets at the top of the build, under your track. Drag up or down; double-click: the mission's.");
+    riseR.setTooltip ("RISE: how loud the rising layer gets at the top of the build, under your track. Drag up or down; double-click: type it; Ctrl / Cmd-click: the mission's.");
     keyR.setTooltip ("KEY: the note the rising layer is built on. Click to choose.");
-    noiseR.setTooltip ("NOISE: how loud the riser's white noise is. Drag up or down; double-click: the mission's.");
-    toneR.setTooltip ("TONE: how loud the riser's sine is, gliding up PITCH semitones from the key under the noise. Drag up or down; double-click: the mission's.");
-    panR.setTooltip ("PAN: how far the riser's white noise swings between the sides, once a quarter note. Only the noise moves. Drag up or down; double-click: the mission's.");
+    noiseR.setTooltip ("NOISE: how loud the riser's white noise is. Drag up or down; double-click: type it; Ctrl / Cmd-click: the mission's.");
+    toneR.setTooltip ("TONE: how loud the riser's sine is, gliding up PITCH semitones from the key under the noise. Drag up or down; double-click: type it; Ctrl / Cmd-click: the mission's.");
+    panR.setTooltip ("PAN: how far the riser's white noise swings between the sides, once a quarter note. Only the noise moves. Drag up or down; double-click: type it; Ctrl / Cmd-click: the mission's.");
     for (auto* rd : { &riseR, &keyR, &noiseR, &toneR, &panR }) addAndMakeVisible (rd);
     undoB.setTooltip ("UNDO: the last change (markers and settings). Right-click: redo.");
     undoB.onClick = [this] { if (juce::ModifierKeys::currentModifiers.isPopupMenu()) proc.undo.redo(); else proc.undo.undo(); };
@@ -753,6 +787,15 @@ void TMinusUI::saveUserPreset()
 void TMinusUI::mouseUp (const juce::MouseEvent& e)
 {
     if (e.eventComponent == &missionArea) showMissionMenu();
+}
+void TMinusUI::mouseDoubleClick (const juce::MouseEvent& e)
+{
+    if (e.eventComponent != &thrust) return;
+    juce::Component::SafePointer<TMinusUI> me (this);
+    typeIn (*this, thrust.getBounds().withSizeKeepingCentre (96, 30), juce::String (proc.param ("thrust"), 1), fonts, [me] (const juce::String& t)
+    {
+        if (me != nullptr) me->proc.setParam ("thrust", juce::jlimit (0.0f, 100.0f, typedNumber (t)));
+    });
 }
 
 void TMinusUI::setDrop()
