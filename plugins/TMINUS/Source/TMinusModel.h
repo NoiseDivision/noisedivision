@@ -132,7 +132,7 @@ constexpr int kStages = 8;
 inline int rollStep (double x) { x = std::clamp (x, 0.0, 1.0); return x < 0.4 ? 0 : 1 + (int) std::floor ((x - 0.4) / 0.6 * 3.999); }
 inline const char* stageName (int i) { static const char* n[] = { "FILTER", "ROLL", "PITCH", "SPACE", "WIDTH", "GRIT", "RISE", "DRY" }; return n[i]; }
 // filterCurve: how late FILTER climbs (0 evenly, 2.5 late, 5 very late; below 0 early); DRY turns the dry track down late in the build
-inline double stageCurve (int i, double x, double filterCurve = 2.5)
+inline double stageCurve (int i, double x, double filterCurve = 2.5, double riseStart = 0)
 {
     x = std::clamp (x, 0.0, 1.0);
     switch (i)
@@ -143,7 +143,7 @@ inline double stageCurve (int i, double x, double filterCurve = 2.5)
         case 3: return std::pow (std::min (1.0, x / 0.6), 0.8);          // the space is all there by 60 %
         case 4: return x;
         case 5: return std::pow (std::max (0.0, (x - 0.3) / 0.7), 1.5);
-        case 6: return std::pow (x, 0.8);
+        case 6: { const double s = std::clamp (riseStart, 0.0, 0.9); return x <= s ? 0.0 : std::pow ((x - s) / (1 - s), 0.8); }   // the riser from RISE START on
         default: return std::pow (x, 3.5);
     }
 }
@@ -152,14 +152,14 @@ inline double filterHz (double v, bool exitMode = false) { return 20.0 * std::po
 constexpr double kDryFadeDb = 30.0;     // DRY at full depth and full THRUST
 constexpr double kSend = 2.5;           // the space's send level (calibrated against the references)
 // the stage's amount at THRUST x with its DEPTH (0..1; ROLL: the fastest repeat 0..4), as the engine uses it
-inline double stageAmount (int i, double x, double depth, int rollMax = 4, double filterCurve = 2.5)
+inline double stageAmount (int i, double x, double depth, int rollMax = 4, double filterCurve = 2.5, double riseStart = 0)
 {
     if (i == 1) return std::min (rollMax, rollStep (x)) / 4.0;
-    return stageCurve (i, x, filterCurve) * std::clamp (depth, 0.0, 1.0);
+    return stageCurve (i, x, filterCurve, riseStart) * std::clamp (depth, 0.0, 1.0);
 }
-inline std::string stageText (int i, double x, double depth, int mode, int rollMax = 4, double filterCurve = 2.5)
+inline std::string stageText (int i, double x, double depth, int mode, int rollMax = 4, double filterCurve = 2.5, double riseStart = 0)
 {
-    const double v = stageAmount (i, x, depth, rollMax, filterCurve); char b[32];
+    const double v = stageAmount (i, x, depth, rollMax, filterCurve, riseStart); char b[32];
     switch (i)
     {
         case 0: if (v < 1e-4) std::snprintf (b, sizeof (b), "OFF");

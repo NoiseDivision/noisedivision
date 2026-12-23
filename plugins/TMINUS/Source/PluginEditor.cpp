@@ -537,7 +537,7 @@ void Lanes::paint (juce::Graphics& g)
     g.setColour (kPanel); g.fillRoundedRectangle (r, 10); g.setColour (kLine); g.drawRoundedRectangle (r.reduced (0.5f), 10, 1);
     auto in = getLocalBounds().reduced (14, 10);
     const int gap = 10, w = (in.getWidth() - gap * (tminus::kStages - 1)) / tminus::kStages;
-    const int rollMax = juce::roundToInt (proc.param ("roll")); const double fc = proc.param ("filterCurve");
+    const int rollMax = juce::roundToInt (proc.param ("roll")); const double fc = proc.param ("filterCurve"), rs = proc.param ("riseStart") / 100.0;
     for (int i = 0; i < tminus::kStages; ++i)
     {
         const double depth = proc.param (paramOf (i)) / maxOf (i);
@@ -548,7 +548,7 @@ void Lanes::paint (juce::Graphics& g)
         g.setColour (showDepth ? kText : kYellow);
         const juce::String val = showDepth ? (i == 1 ? juce::String ("UP TO ") + str (tminus::stageText (1, 1.0, 1.0, tminus::Build, rollMax))
                                                      : i == 2 ? juce::String (juce::roundToInt (proc.param ("pitch"))) + " st" : juce::String (juce::roundToInt (depth * 100)) + "%")
-                                           : str (tminus::stageText (i, thrust, depth, mode, rollMax, fc));
+                                           : str (tminus::stageText (i, thrust, depth, mode, rollMax, fc, rs));
         g.drawText (val, head, juce::Justification::centredRight);
         auto box = lane.toFloat();
         g.setColour (juce::Colour (showDepth ? 0xff121a22 : 0xff0d1218)); g.fillRoundedRectangle (box, 4);
@@ -556,7 +556,7 @@ void Lanes::paint (juce::Graphics& g)
         juce::Path c;
         for (int k = 0; k <= 60; ++k)
         {
-            const double x = k / 60.0, v = tminus::stageAmount (i, x, depth, rollMax, fc);
+            const double x = k / 60.0, v = tminus::stageAmount (i, x, depth, rollMax, fc, rs);
             const float px = box.getX() + (float) x * box.getWidth(), py = box.getBottom() - 4 - (float) v * (box.getHeight() - 10);
             if (k == 0) c.startNewSubPath (px, py); else c.lineTo (px, py);
         }

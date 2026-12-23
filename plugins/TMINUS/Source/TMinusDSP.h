@@ -37,7 +37,7 @@ struct Svf                                         // trapezoidal state-variable
 
 struct Settings                                    // the depths (0..1 unless said), set by the window and the presets
 {
-    float filter = 1, filterCurve = 2.5f, dryFade = 0, noisePan = 0.3f, noiseFilter = 1, pitch = 1, space = 0.7f, width = 0.6f, grit = 0.4f, rise = 0.6f, airTone = 0.6f;
+    float filter = 1, filterCurve = 2.5f, dryFade = 0, noisePan = 0.3f, noiseFilter = 1, riseStart = 0, pitch = 1, space = 0.7f, width = 0.6f, grit = 0.4f, rise = 0.6f, airTone = 0.6f;
     int rollMax = 4;                               // the fastest repeat: 0 off, 1 1/4, 2 1/8, 3 1/16, 4 1/32
     int key = 3;                                   // the rise layer's key: 0 C .. 11 B
     bool peakGuard = true, lowGuard = true, power = true;
@@ -111,7 +111,7 @@ public:
         const double rate[5] = { 0, 1.0, 0.5, 0.25, 0.125 };
         const bool fall = mode == Fall, exitM = mode == Exit;
         // the stages at the block's ends (linear in between)
-        auto stages = [&] (double x, double* v) { for (int i = 0; i < kStages; ++i) v[i] = stageCurve (i, x, set.filterCurve); };
+        auto stages = [&] (double x, double* v) { for (int i = 0; i < kStages; ++i) v[i] = stageCurve (i, x, set.filterCurve, set.riseStart); };
         double v0[kStages], v1[kStages]; stages (cutLatch ? 0.0 : x0, v0); stages (cutLatch ? 0.0 : x1, v1);
         const int rollIdx = std::min (set.rollMax, rollStep (x1));
         const double L = rate[std::clamp (cutLatch || washLatch || exitM ? 0 : rollIdx, 0, 4)];

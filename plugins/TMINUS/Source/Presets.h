@@ -2,11 +2,11 @@
 #pragma once
 namespace tminus
 {
-struct Preset { const char* section; const char* name; float filter, filterCurve; int roll; float pitch, space, width, grit, rise, airTone, dryFade, noisePan = 30, noiseFilter = 100; };
+struct Preset { const char* section; const char* name; float filter, filterCurve; int roll; float pitch, space, width, grit, rise, airTone, dryFade, noisePan = 30, noiseFilter = 100, riseStart = 0; };
 // filter: how far the high-pass climbs (0..100 %: 100 reaches 20 kHz, 90 about 10 kHz, 50 about 600 Hz); filterCurve: how late it climbs (0 evenly, 2.5 late, 4 very late);
 // roll: the fastest repeat (0 off, 1 1/4, 2 1/8, 3 1/16, 4 1/32); pitch: how far the riser's tone glides up, in semitones (0..60);
 // space, width, grit, rise, airTone, dryFade: 0..100 % (dryFade 100: the dry track 30 dB down at the top, the space stays)
-// noisePan: how far the riser's noise swings between the sides (0..100 %: 30 about 4 dB, 100 all the way); noiseFilter: how far the riser follows FILTER (100 all the way)
+// noisePan: how far the riser's noise swings between the sides (0..100 %: 30 about 4 dB, 100 all the way); noiseFilter: how far the riser follows FILTER (100 all the way); riseStart: the THRUST where the riser comes in (0..90 %)
 // The sections follow how hard the build is: SOUNDING ROCKETS soft, ORBITAL medium, HEAVY LIFT hard, SUPER HEAVY extreme.
 inline const Preset kPresets[] = {
     //                                              filter curve roll pitch space width grit rise air  dry
@@ -27,7 +27,7 @@ inline const Preset kPresets[] = {
     { "SUPER HEAVY",      "MAXIMUM PRESSURE",      100,  2.3f, 2, 30,  90, 100,  60,  60, 60,  60 },
     { "SUPER HEAVY",      "HARD RAMP",             100,  2.2f, 2, 34,  85,  90,  50,  60, 40,  50 },
     { "SUPER HEAVY",      "DEEP SPACE LAUNCH",     100,  2.8f, 1, 36, 100, 100,  30,  75, 30,  60 },
-    { "SUPER HEAVY",      "WHITEOUT",              100,  2.5f, 2, 36, 100, 100,  35, 100, 90,  60, 100, 55 },
+    { "SUPER HEAVY",      "WHITEOUT",              100,  2.5f, 2, 36, 100, 100,  35,  80, 80,  55, 100, 85, 50 },
 };
 constexpr int kNumPresets = (int) (sizeof (kPresets) / sizeof (kPresets[0]));
 inline const char* kSections[] = { "SOUNDING ROCKETS", "ORBITAL", "HEAVY LIFT", "SUPER HEAVY" };
