@@ -232,7 +232,7 @@ public:
                     const double n0 = rnd (seed), n1 = rnd (seed2), n2 = rnd (seed3);
                     double aL = noiseHp.hp (n0 + 0.38 * n1), aR = noiseHp2.hp (n0 + 0.38 * n2);
                     noiseHp.set (sr, 120, 0.707); noiseHp2.set (sr, 120, 0.707);
-                    const double panPhase = timed ? ppq : (panT += 1.0 / (0.46 * sr));        // one swing a quarter note
+                    const double panPhase = timed ? ppq : (panT += (tp.bpm > 20 ? tp.bpm / 60.0 : 2.0) / sr);   // one swing a quarter note, on the beat while playing
                     const double pan = std::sin (6.283185307 * (panPhase - std::floor (panPhase))) * 4.2 / 2.0;   // +-4.2 dB between the sides
                     aL *= std::pow (10.0, -pan / 20.0) * 0.55; aR *= std::pow (10.0, pan / 20.0) * 0.55;
                     const double toneHz = tonic * 4.0 * std::pow (2.0, 60.0 * set.pitch * v[2] / 12.0);    // from the key's 4th octave up (FALL: down as THRUST is)
