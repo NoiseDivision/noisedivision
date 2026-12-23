@@ -34,7 +34,7 @@ public:
 
     juce::UndoManager undo;
     juce::AudioProcessorValueTreeState apvts;
-    float param (const juce::String& id) const { return apvts.getRawParameterValue (id)->load(); }
+    float param (juce::StringRef id) const { return apvts.getRawParameterValue (id)->load(); }    // (by StringRef: no allocation on the audio thread)
 
     // ---- the song position, as the host last reported it (written by the audio thread)
     tminus::Position position() const;

@@ -96,7 +96,7 @@ public:
         clearTails();
         rollPos = 0;
         for (auto* f : { &sideLo, &sendHp[0], &sendHp[1], &noiseHp, &noiseHp2 }) f->reset();
-        for (auto* c : { &hpC, &lpC, &rHpC, &rLpC }) c->reset();
+        for (auto* c : { &hpC, &lpC, &rHpC, &rLpC, &modHp }) c->reset();
         xS = 0; dryG = 1; layerG = 1; holdG = 1; wetG = 1; washBoost = 0; env = 0; pkIn = pkOut = pkDry = pkWet = 0; guardG = guardW = 1; powerG = set.power ? 1 : 0;
         cutLatch = washLatch = false; lastPpq = -1; seed = 0x9E3779B9u; seed2 = 0x85EBCA6Bu; seed3 = 0xC2B2AE35u; panT = 0;
     }
@@ -324,8 +324,8 @@ public:
                 {
                     auto rnd = [] (uint32_t& z) { z ^= z << 13; z ^= z >> 17; z ^= z << 5; return (double) (int32_t) z / 2147483648.0; };
                     const double n0 = rnd (seed), n1 = rnd (seed2), n2 = rnd (seed3);
-                    double aL = noiseHp.hp (n0 + 0.38 * n1), aR = noiseHp2.hp (n0 + 0.38 * n2);
                     noiseHp.set (sr, 120, 0.707); noiseHp2.set (sr, 120, 0.707);
+                    double aL = noiseHp.hp (n0 + 0.38 * n1), aR = noiseHp2.hp (n0 + 0.38 * n2);
                     const double panPhase = timed ? ppq : (panT += (tp.bpm > 20 ? tp.bpm / 60.0 : 2.0) / sr);   // one swing a quarter note, on the beat while playing
                     const double pos = std::clamp ((double) set.noisePan, 0.0, 1.0) * std::sin (6.283185307 * (panPhase - std::floor (panPhase)));   // -1 left .. 1 right
                     const double ang = (pos + 1.0) * 0.78539816;                // equal power; 30 % swings about 4 dB, 100 % all the way
@@ -357,16 +357,14 @@ public:
                     l += rl * lvG; r += rr * lvG;
                 }
             }
-            // HOLD, PEAK GUARD, POWER
-            // PEAK GUARD takes what it must from the added sound first (the space and the rise), so the track keeps its level;
-            // only if the track's own part is over the input's peaks (GRIT, WIDTH) does it turn everything down
+            // PEAK GUARD, DIM, POWER, CUT and HOLD
             const double wetL = l - dryL, wetR = r - dryR;
             auto follow = [&] (double& pk, double v) { pk = v > pk ? v : pk + pkRel * (v - pk); };
             follow (pkOut, std::max (std::abs (l), std::abs (r))); follow (pkDry, std::max (std::abs (dryL), std::abs (dryR))); follow (pkWet, std::max (std::abs (wetL), std::abs (wetR)));
             // PEAK GUARD rides the levels slowly, from the peaks of the last two seconds. It lowers everything together, the
             // track and the room alike, by up to 6 dB, so the room keeps its place against the track; only past that does it
-            // take from the added sound alone (never below -18 dB). The track's own overshoot (GRIT, WIDTH, the filter) always comes off everything. Slow on purpose:
-            // a guard that grabs every hit makes the build pump, or makes the room vanish when a louder part starts.
+            // take from the added sound alone (never below -18 dB). The track's own overshoot (GRIT, WIDTH, the filter) always
+            // comes off everything. Slow on purpose: a guard that grabs every hit makes the build pump, or makes the room vanish when a louder part starts.
             const bool on = set.peakGuard && pkIn > 1e-6;
             const double pkLim = pkIn * kGuardRoom;
             double want = 1.0, wantW = 1.0;
@@ -397,6 +395,13 @@ public:
             else if (cutPpq >= 0) k *= std::clamp ((cutPpq - ppq) / qps / cutFade, 0.0, 1.0);
             const double oL = (inL + k * (l - inL)) * holdG, oR = (inR + k * (r - inR)) * holdG;      // HOLD silences whichever it is
             chL[s] = (float) oL; if (chR) chR[s] = (float) oR;
+        }
+        // a last safety: if anything went non-finite (bad input that got past the host's cleaning), the block goes silent
+        // and every state starts afresh, so it can't stay stuck in the filters and the reverb
+        if (! std::isfinite (env) || ! std::isfinite (pkOut) || ! std::isfinite (guardG) || ! std::isfinite ((double) chL[n - 1]) || (chR && ! std::isfinite ((double) chR[n - 1])))
+        {
+            for (int s = 0; s < n; ++s) { chL[s] = 0; if (chR) chR[s] = 0; }
+            reset();
         }
     }
     void clearTails() { for (auto& b : flBuf) std::fill (b.begin(), b.end(), 0.0f); for (auto& c : phZ) for (auto& z : c) z = 0; phFb[0] = phFb[1] = 0; for (auto& b : fdn) std::fill (b.begin(), b.end(), 0.0f); for (auto& a : apL) a.clear(); for (auto& a : apR) a.clear(); for (auto& b : dly) std::fill (b.begin(), b.end(), 0.0f); for (auto& d : damp) d = 0; for (auto& p : fdnPos) p = 0; dlyPos = 0; }

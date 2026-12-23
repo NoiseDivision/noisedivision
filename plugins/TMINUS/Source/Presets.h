@@ -17,7 +17,7 @@ struct Preset { const char* section; const char* name; float filter, filterCurve
 // within each section the lightest comes first.
 inline const Preset kPresets[] = {
     //                                              filter curve roll pitch space width grit rise air  dry
-    { "",                 "INIT",                   90,   1.0f, 0, 16,  35,  50,  10,  45, 60,   0 },
+    { "",                 "INIT",                   50,  4.0f, 0, 12,  70,  20,   0,  45, 60,  10 },    // (the same as SOFT GLOW: a gentle start to build up from)
     { "SOUNDING ROCKETS", "SOFT FOCUS",             50,  4.0f, 0, 12,  70, -20,   0,  45, 60,  10,   0, 100, 0, 28,  0, 0, 5 },    // (SOFT GLOW, a little narrower and dimmed into the drop)
     { "SOUNDING ROCKETS", "SOFT GLOW",              50,  4.0f, 0, 12,  70,  20,   0,  45, 60,  10 },
     { "SOUNDING ROCKETS", "LIGHT LIFT",             50,  4.0f, 0,  8,  85,  40,   0,  35, 70,  65 },

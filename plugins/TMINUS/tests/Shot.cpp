@@ -26,6 +26,7 @@ int main (int argc, char** argv)
             p.setMarkerField (2, "mode", tminus::Fall); p.setMarkerField (2, "hold", 0); p.setMarkerField (2, "zero", tminus::Carry);
         }
         p.setOpenMarker (pc.open); p.setPref ("drawer", juce::String (pc.name) == "stages");
+        if (juce::String (pc.name) == "stages") { p.setParam ("phaser", 60); p.setParam ("flanger", 45); p.setParam ("dim", 20); p.setParam ("width", -30); }   // (the newer stages shown working)
         if (auto* t = p.apvts.getParameter ("thrust")) t->setValueNotifyingHost (t->convertTo0to1 ((float) pc.thrust));
         h.ppq = pc.ppq; h.playing = pc.playing; block (p);
         std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor());
