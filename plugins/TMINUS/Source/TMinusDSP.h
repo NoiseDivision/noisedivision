@@ -8,7 +8,7 @@
 //   WIDTH   the sides turned up, above 150 Hz only
 //   GRIT    soft saturation, mixed in parallel under the track
 //   DRY     the dry track turned down late in the build (up to 30 dB), the space keeps going
-//   RISE    the layer T-MINUS adds: white noise panned to and fro (AIR) and a quiet unison sine gliding up from the KEY (TONE),
+//   RISE    the layer T-MINUS adds: white noise panned to and fro (NOISE) and a unison sine gliding up from the KEY (TONE), each with its level,
 //           filtered with the track, its level following the track's own loudness
 // At the drop markers: HOLD mutes the last 1/8 or 1/4 bar before a marker; AT ZERO CUT stops everything T-MINUS adds on the
 // downbeat (until THRUST comes down), WASH stops the dry sound and lets the space ring on.
@@ -37,7 +37,7 @@ struct Svf                                         // trapezoidal state-variable
 
 struct Settings                                    // the depths (0..1 unless said), set by the window and the presets
 {
-    float filter = 1, filterCurve = 2.5f, dryFade = 0, noisePan = 0.3f, noiseFilter = 1, riseStart = 0, pitch = 1, space = 0.7f, width = 0.6f, grit = 0.4f, rise = 0.6f, airTone = 0.6f;
+    float filter = 1, filterCurve = 2.5f, dryFade = 0, noisePan = 0.3f, noiseFilter = 1, riseStart = 0, pitch = 1, space = 0.7f, width = 0.6f, grit = 0.4f, rise = 0.6f, tone = 0.28f, noise = 0.6f;
     int rollMax = 4;                               // the fastest repeat: 0 off, 1 1/4, 2 1/8, 3 1/16, 4 1/32
     int key = 3;                                   // the rise layer's key: 0 C .. 11 B
     bool peakGuard = true, lowGuard = true, power = true;
@@ -243,8 +243,8 @@ public:
                         tonePh[k] += std::min (toneHz * std::pow (2.0, (k - 3) * 6.0 / 1200.0), sr * 0.45) / sr; tonePh[k] -= std::floor (tonePh[k]);
                         t += std::sin (6.283185307 * tonePh[k]);
                     }
-                    t *= 0.05 / 2.6458 * (1 - set.airTone) * (1 - 0.3 * v[2]);     // (a little quieter as it climbs)
-                    double rl = t + aL * set.airTone, rr = t + aR * set.airTone;
+                    t *= 0.8 / 2.6458 * set.tone * set.tone * (1 - 0.3 * v[2]);      // TONE (squared: 28 % is about 19 dB under full noise, 100 % about 4 dB over it; a little quieter as it climbs)
+                    double rl = t + aL * set.noise, rr = t + aR * set.noise;
                     const double follow = std::clamp ((double) set.noiseFilter, 0.0, 1.0);   // NOISE FILTER: how far the riser follows FILTER
                     const double rHp = hpHz > 0 ? 20.0 * std::pow (hpHz / 20.0, follow) : 0, rLp = lpHz > 0 ? 20000.0 * std::pow (lpHz / 20000.0, follow) : 0;
                     if (rHp > 20.5) { for (int c = 0; c < 2; ++c) { rHp1[c].set (sr, rHp, 0.707); rHp2[c].set (sr, rHp, 0.9); } rl = rHp2[0].hp (rHp1[0].hp (rl)); rr = rHp2[1].hp (rHp1[1].hp (rr)); }

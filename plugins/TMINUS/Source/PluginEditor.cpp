@@ -602,7 +602,7 @@ void Readout::mouseDoubleClick (const juce::MouseEvent&)
 {
     if (paramId == "key") return;
     const auto& pr = tminus::kPresets[juce::jlimit (0, tminus::kNumPresets - 1, proc.presetIndex())];
-    proc.setParam (paramId, paramId == "rise" ? pr.rise : paramId == "noisePan" ? pr.noisePan : pr.airTone);
+    proc.setParam (paramId, paramId == "rise" ? pr.rise : paramId == "noisePan" ? pr.noisePan : paramId == "tone" ? pr.tone : pr.noise);
 }
 
 // ============================================================================ the window
@@ -637,9 +637,10 @@ TMinusUI::TMinusUI (TMinusProcessor& p) : proc (p), scene (p, fonts), list (p, f
     lanes.setTooltip ("The seven stages: each curve shows how much of it THRUST brings in. Drag a lane up or down for its depth (Shift: finer); double-click: the mission's.");
     riseR.setTooltip ("RISE: how loud the rising layer gets at the top of the build, under your track. Drag up or down; double-click: the mission's.");
     keyR.setTooltip ("KEY: the note the rising layer is built on. Click to choose.");
-    airR.setTooltip (juce::String::fromUTF8 ("AIR \xc2\xb7 TONE: the rising layer from pure tone (a unison sine gliding up from the key) to pure air (white noise). Drag up or down."));
+    noiseR.setTooltip ("NOISE: how loud the riser's white noise is. Drag up or down; double-click: the mission's.");
+    toneR.setTooltip ("TONE: how loud the riser's sine is, gliding up PITCH semitones from the key under the noise. Drag up or down; double-click: the mission's.");
     panR.setTooltip ("PAN: how far the riser's white noise swings between the sides, once a quarter note. Only the noise moves. Drag up or down; double-click: the mission's.");
-    for (auto* rd : { &riseR, &keyR, &airR, &panR }) addAndMakeVisible (rd);
+    for (auto* rd : { &riseR, &keyR, &noiseR, &toneR, &panR }) addAndMakeVisible (rd);
     undoB.setTooltip ("UNDO: the last change (markers and settings). Right-click: redo.");
     undoB.onClick = [this] { if (juce::ModifierKeys::currentModifiers.isPopupMenu()) proc.undo.redo(); else proc.undo.undo(); };
     helpB.setTooltip ("Help: hover help, the SET DROP click, reduced motion.");
@@ -725,7 +726,7 @@ void TMinusUI::timerCallback()
     scene.tick (now);
     lanes.thrust = scene.thrust; lanes.mode = scene.modeNow; lanes.repaint();
     abB.setButtonText (proc.isB() ? "B" : "A");
-    for (auto* rd : { &riseR, &keyR, &airR, &panR }) rd->repaint();
+    for (auto* rd : { &riseR, &keyR, &noiseR, &toneR, &panR }) rd->repaint();
     repaint (562, 29, 316, 42);
     const bool still = proc.pref ("reducedMotion", false);
     const float f = still ? 0.0f : (float) juce::jlimit (0.0, 1.0, 1.0 - (now - flashStart) / 0.6);
@@ -751,7 +752,7 @@ void TMinusUI::resized()
     list.setBounds (kRightX, 240, kRightW, 264);
     peakB.setBounds (kRightX, 590, 155, 32); lowB.setBounds (kRightX + 161, 590, 155, 32);
     missionArea.setBounds (562, 29, 316, 42);
-    { int i = 0; for (auto* rd : { &riseR, &keyR, &airR, &panR }) rd->setBounds (kRightX + i++ * kRightW / 4, 522, kRightW / 4, 46); }
+    { int i = 0; for (auto* rd : { &riseR, &keyR, &noiseR, &toneR, &panR }) rd->setBounds (kRightX + i++ * kRightW / 5, 522, kRightW / 5, 46); }
 }
 
 void TMinusUI::paint (juce::Graphics& g)
