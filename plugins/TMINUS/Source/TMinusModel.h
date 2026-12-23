@@ -139,7 +139,7 @@ inline double stageCurve (int i, double x, double filterCurve = 2.5)
     {
         case 0: { const double k = std::clamp (filterCurve, -2.0, 6.0); return std::abs (k) < 1e-3 ? x : (std::exp (k * x) - 1) / (std::exp (k) - 1); }
         case 1: return rollStep (x) / 4.0;
-        case 2: return std::pow (x, 1.5);
+        case 2: return x;                                                   // the riser's tone glides evenly with THRUST
         case 3: return std::pow (std::min (1.0, x / 0.6), 0.8);          // the space is all there by 60 %
         case 4: return x;
         case 5: return std::pow (std::max (0.0, (x - 0.3) / 0.7), 1.5);
@@ -170,7 +170,7 @@ inline std::string stageText (int i, double x, double depth, int mode, int rollM
         case 3: std::snprintf (b, sizeof (b), "%d%%", (int) std::lround (100 * v)); break;
         case 4: std::snprintf (b, sizeof (b), "%d%%", (int) std::lround (100 + 80 * v)); break;
         case 5: std::snprintf (b, sizeof (b), "%d%%", (int) std::lround (100 * v)); break;
-        case 6: if (v < 0.01) std::snprintf (b, sizeof (b), "OFF"); else std::snprintf (b, sizeof (b), "%ddB", (int) std::lround (-24 + 24 * v)); break;
+        case 6: if (v < 0.01) std::snprintf (b, sizeof (b), "OFF"); else std::snprintf (b, sizeof (b), "%ddB", (int) std::lround (-24 + 24 * v)); break;   // (the layer's level against the track)
         default: if (v < 0.005) std::snprintf (b, sizeof (b), "OFF"); else std::snprintf (b, sizeof (b), "%.1fdB", -kDryFadeDb * v); break;
     }
     return b;

@@ -3,13 +3,13 @@
 // THRUST (0..1) drives eight stages, each along its curve (TMinusModel.h) and scaled by its DEPTH:
 //   FILTER  a high-pass that climbs (up to 20 kHz at full depth; its curve sets how late) (FALL: a low-pass that closes; EXIT: both, so the band narrows)
 //   ROLL    beat repeats from the audio itself, mixed under the track (9 % at 1/4 up to 18 % at 1/32): every two beats the first slice repeats
-//   PITCH   how far the noise riser climbs (up to 60 semitones); the track itself is never pitched
+//   PITCH   how far the riser's tone glides up (up to 60 semitones); the track itself is never pitched
 //   SPACE   a diffuse reverb and a dotted-eighth ping-pong delay, sent from the processed sound
 //   WIDTH   the sides turned up, above 150 Hz only
 //   GRIT    soft saturation, mixed in parallel under the track
 //   DRY     the dry track turned down late in the build (up to 30 dB), the space keeps going
-//   RISE    the layer T-MINUS adds: an endless Shepard rise in the KEY (FALL: falling) and swept noise, AIR <-> TONE,
-//           its level following the track's own loudness
+//   RISE    the layer T-MINUS adds: white noise panned to and fro (AIR) and a quiet unison sine gliding up from the KEY (TONE),
+//           filtered with the track, its level following the track's own loudness
 // At the drop markers: HOLD mutes the last 1/8 or 1/4 bar before a marker; AT ZERO CUT stops everything T-MINUS adds on the
 // downbeat (until THRUST comes down), WASH stops the dry sound and lets the space ring on.
 // PEAK GUARD: the output's peaks follow the input's, taken from the added sound first so the track keeps its level;
@@ -63,10 +63,10 @@ public:
     {
         for (auto& b : rollBuf) std::fill (b.begin(), b.end(), 0.0f);
         clearTails();
-        rollPos = 0; shepPhase = 0;
-        for (auto* f : { &hp1[0], &hp1[1], &hp2[0], &hp2[1], &lp1[0], &lp1[1], &lp2[0], &lp2[1], &sideLo, &sendHp[0], &sendHp[1], &noiseBp, &noiseHp, &noiseBp2, &noiseHp2 }) f->reset();
+        rollPos = 0;
+        for (auto* f : { &hp1[0], &hp1[1], &hp2[0], &hp2[1], &lp1[0], &lp1[1], &lp2[0], &lp2[1], &sideLo, &sendHp[0], &sendHp[1], &noiseHp, &noiseHp2, &rHp1[0], &rHp1[1], &rHp2[0], &rHp2[1], &rLp1[0], &rLp1[1], &rLp2[0], &rLp2[1] }) f->reset();
         xS = 0; dryG = 1; layerG = 1; holdG = 1; wetG = 1; env = 0; pkIn = pkOut = pkDry = pkWet = 0; guardG = guardW = 1; powerG = set.power ? 1 : 0;
-        cutLatch = washLatch = false; lastPpq = -1; seed = 0x9E3779B9u; seed2 = 0x85EBCA6Bu;
+        cutLatch = washLatch = false; lastPpq = -1; seed = 0x9E3779B9u; seed2 = 0x85EBCA6Bu; seed3 = 0xC2B2AE35u; panT = 0;
     }
     void setSettings (const Settings& s) { set = s; }
     void setMarkers (const Marker* m, int n) { nMarkers = std::clamp (n, 0, kMaxMarkers); for (int i = 0; i < nMarkers; ++i) marks[(size_t) i] = m[i]; }
@@ -157,18 +157,19 @@ public:
                 }
             }
             rollPos = (rollPos + 1) & (rollLen - 1);
-            // FILTER: BUILD a high-pass that climbs, FALL a low-pass that closes, EXIT both
+            // FILTER: BUILD a high-pass that climbs, FALL a low-pass that closes, EXIT both (the riser gets the same, below)
+            double hpHz = 0, lpHz = 0;
             {
                 const double f = set.filter * v[0];
                 if (! fall && f > 1e-4)
                 {
-                    const double hz = filterHz (f, exitM);
+                    const double hz = filterHz (f, exitM); hpHz = hz;
                     for (int c = 0; c < 2; ++c) { hp1[c].set (sr, hz, 0.707); hp2[c].set (sr, hz, 0.9); }
                     l = hp2[0].hp (hp1[0].hp (l)); r = hp2[1].hp (hp1[1].hp (r));
                 }
                 if ((fall || exitM) && f > 1e-4)
                 {
-                    const double hz = 20000.0 * std::pow (fall ? 0.03 : 0.25, f);
+                    const double hz = 20000.0 * std::pow (fall ? 0.03 : 0.25, f); lpHz = hz;
                     for (int c = 0; c < 2; ++c) { lp1[c].set (sr, hz, 0.707); lp2[c].set (sr, hz, 0.9); }
                     l = lp2[0].lp (lp1[0].lp (l)); r = lp2[1].lp (lp1[1].lp (r));
                 }
@@ -221,31 +222,32 @@ public:
             { const double dv = set.dryFade * v[7]; if (dv > 1e-5) { const double g = std::pow (10.0, -kDryFadeDb * dv / 20.0); l *= g; r *= g; } }
             const double dryL = l, dryR = r;                                   // the track's part; all that follows is added on top
             l += wl * wetG; r += wr * wetG;
-            // RISE: the Shepard rise (TONE) and the swept noise (AIR), at a level that follows the track
+            // RISE: white noise, mostly in the middle and panned to and fro (every 1/2-note triplet), with a quiet tone gliding up
+            // PITCH semitones inside it (TONE); both go through the same FILTER as the track, so the riser thins out with it
             {
                 const double lv = set.rise * v[6];
                 if (lv > 1e-4)
                 {
-                    const double speed = (0.05 + 0.3 * v[6]) * (fall ? -1.0 : 1.0);            // octaves a second
-                    shepPhase += speed / sr; shepPhase -= std::floor (shepPhase);
-                    double tone = 0;
-                    for (int k = 0; k < 8; ++k)
+                    auto rnd = [] (uint32_t& z) { z ^= z << 13; z ^= z >> 17; z ^= z << 5; return (double) (int32_t) z / 2147483648.0; };
+                    const double n0 = rnd (seed), n1 = rnd (seed2), n2 = rnd (seed3);
+                    double aL = noiseHp.hp (n0 + 0.38 * n1), aR = noiseHp2.hp (n0 + 0.38 * n2);
+                    noiseHp.set (sr, 120, 0.707); noiseHp2.set (sr, 120, 0.707);
+                    const double panPhase = timed ? ppq / (4.0 / 3.0) : (panT += 1.0 / (0.46 * sr));
+                    const double pan = std::sin (6.283185307 * (panPhase - std::floor (panPhase))) * 4.2 / 2.0;   // +-4.2 dB between the sides
+                    aL *= std::pow (10.0, -pan / 20.0) * 0.55; aR *= std::pow (10.0, pan / 20.0) * 0.55;
+                    const double toneHz = tonic * 4.0 * std::pow (2.0, 60.0 * set.pitch * v[2] / 12.0);    // from the key's 4th octave up (FALL: down as THRUST is)
+                    double t = 0;                                  // seven detuned voices (+-18 cents), like a unison synth: it sounds pitched, the noise alone can't
+                    for (int k = 0; k < 7; ++k)
                     {
-                        const double oct = k + shepPhase, f = tonic * std::pow (2.0, oct - 1.0), lg = std::log2 (f / 600.0);
-                        const double amp = std::exp (-lg * lg / (2 * 1.3 * 1.3));
-                        shepOsc[k] += f / sr; shepOsc[k] -= std::floor (shepOsc[k]);
-                        tone += amp * std::sin (6.283185307 * shepOsc[k]);
+                        tonePh[k] += std::min (toneHz * std::pow (2.0, (k - 3) * 6.0 / 1200.0), sr * 0.45) / sr; tonePh[k] -= std::floor (tonePh[k]);
+                        t += std::sin (6.283185307 * tonePh[k]);
                     }
-                    seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5;
-                    const double white = (double) (int32_t) seed / 2147483648.0;
-                    const double climb = 5.0 * set.pitch * v[2], centre = std::min (16000.0, 250.0 * std::pow (2.0, climb));    // octaves up (FALL: they come down as THRUST does)
-                    noiseBp.set (sr, centre, 1.2); noiseHp.set (sr, 120, 0.707);
-                    seed2 ^= seed2 << 13; seed2 ^= seed2 >> 17; seed2 ^= seed2 << 5;
-                    const double white2 = (double) (int32_t) seed2 / 2147483648.0;
-                    noiseBp2.set (sr, centre, 1.2); noiseHp2.set (sr, 120, 0.707);
-                    const double airL = noiseHp.hp (noiseBp.bp (white)) * 2.2, airR = noiseHp2.hp (noiseBp2.bp (white2)) * 2.2;   // wide: its own noise on each side
-                    const double lvG = std::sqrt (env + 1e-9) * 2.0 * std::pow (10.0, (-32 + 22 * lv) / 20.0) * layerG, t = tone * 0.12 * (1 - set.airTone);
-                    l += (t + airL * set.airTone) * lvG; r += (t + airR * set.airTone) * lvG;
+                    t *= 0.05 / 2.6458 * (1 - set.airTone) * (1 - 0.3 * v[2]);     // (a little quieter as it climbs)
+                    double rl = t + aL * set.airTone, rr = t + aR * set.airTone;
+                    if (hpHz > 0) { for (int c = 0; c < 2; ++c) { rHp1[c].set (sr, hpHz, 0.707); rHp2[c].set (sr, hpHz, 0.9); } rl = rHp2[0].hp (rHp1[0].hp (rl)); rr = rHp2[1].hp (rHp1[1].hp (rr)); }
+                    if (lpHz > 0) { for (int c = 0; c < 2; ++c) { rLp1[c].set (sr, lpHz, 0.707); rLp2[c].set (sr, lpHz, 0.9); } rl = rLp2[0].lp (rLp1[0].lp (rl)); rr = rLp2[1].lp (rLp1[1].lp (rr)); }
+                    const double lvG = std::sqrt (env + 1e-9) * 2.0 * std::pow (10.0, (-24 + 24 * lv) / 20.0) * layerG;
+                    l += rl * lvG; r += rr * lvG;
                 }
             }
             // HOLD, PEAK GUARD, POWER
@@ -282,15 +284,15 @@ public:
             chL[s] = (float) oL; if (chR) chR[s] = (float) oR;
         }
     }
-    void clearTails() { for (auto& b : fdn) std::fill (b.begin(), b.end(), 0.0f); for (auto& b : dly) std::fill (b.begin(), b.end(), 0.0f); for (auto& d : damp) d = 0; for (auto& p : fdnPos) p = 0; dlyPos = 0; for (auto& o : shepOsc) o = 0; }
+    void clearTails() { for (auto& b : fdn) std::fill (b.begin(), b.end(), 0.0f); for (auto& b : dly) std::fill (b.begin(), b.end(), 0.0f); for (auto& d : damp) d = 0; for (auto& p : fdnPos) p = 0; dlyPos = 0; }
 
 private:
     Settings set; double sr = 48000; int block = 512;
     std::array<std::vector<float>, 2> rollBuf, dly; int rollLen = 1, rollPos = 0, dlyLen = 1, dlyPos = 0;
     std::array<std::vector<float>, 8> fdn; int fdnLen[8] = {}, fdnPos[8] = {}; double damp[8] = {};
-    Svf hp1[2], hp2[2], lp1[2], lp2[2], sideLo, sendHp[2], noiseBp, noiseHp, noiseBp2, noiseHp2;
-    double xS = 0, dryG = 1, layerG = 1, holdG = 1, wetG = 1, env = 0, pkIn = 0, pkOut = 0, pkDry = 0, pkWet = 0, guardG = 1, guardW = 1, powerG = 1, shepPhase = 0, shepOsc[8] = {}, lastPpq = -1;
-    int guardFast = 0; bool cutLatch = false, washLatch = false, atRest = false; uint32_t seed = 0x9E3779B9u, seed2 = 0x85EBCA6Bu;
+    Svf hp1[2], hp2[2], lp1[2], lp2[2], sideLo, sendHp[2], noiseHp, noiseHp2, rHp1[2], rHp2[2], rLp1[2], rLp2[2];
+    double xS = 0, dryG = 1, layerG = 1, holdG = 1, wetG = 1, env = 0, pkIn = 0, pkOut = 0, pkDry = 0, pkWet = 0, guardG = 1, guardW = 1, powerG = 1, lastPpq = -1;
+    int guardFast = 0; bool cutLatch = false, washLatch = false, atRest = false; uint32_t seed = 0x9E3779B9u, seed2 = 0x85EBCA6Bu, seed3 = 0xC2B2AE35u; double tonePh[7] = { 0, 0.31, 0.77, 0.12, 0.58, 0.93, 0.44 }, panT = 0;
     std::array<Marker, kMaxMarkers> marks {}; int nMarkers = 0;
 };
 }
