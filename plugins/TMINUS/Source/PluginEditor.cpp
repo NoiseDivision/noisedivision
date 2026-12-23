@@ -505,6 +505,21 @@ void Lanes::mouseMove (const juce::MouseEvent& e)
     const int h = laneAt (e.x);
     if (h != hover) { hover = h; repaint(); setMouseCursor (h >= 0 ? juce::MouseCursor::UpDownResizeCursor : juce::MouseCursor::NormalCursor); }
 }
+juce::String Lanes::getTooltip()
+{
+    static const char* help[] = {
+        "FILTER: a high-pass that climbs with THRUST and thins the track out (FALL: a low-pass that closes; EXIT: both). Depth: how high it climbs, up to 20 kHz.",
+        "ROLL: beat repeats from your track, mixed under it: every two beats the first slice repeats, faster as THRUST rises. Depth: the fastest repeat. Needs the host's tempo; off in EXIT.",
+        "PITCH: how far the riser's sine glides up as THRUST rises (FALL: down), in semitones. Your track itself is never pitched.",
+        "SPACE: a reverb and a dotted-eighth ping-pong delay, fed from the build and kept out of the lows. Depth: how much.",
+        "WIDTH: the sides turned up, above 150 Hz only. Depth: how much wider.",
+        "GRIT: soft saturation, mixed in under the track. Depth: how much drive.",
+        "RISE: the riser T-MINUS adds, white noise and a gliding sine (NOISE, TONE, PAN and KEY beside the markers), filtered with your track and following its level. Depth: how loud it gets at the top.",
+        "DRY: your dry track turned down late in the build, up to 30 dB, while the space keeps going. Depth: how far down." };
+    const int i = laneAt (getMouseXYRelative().x);
+    if (i < 0) return {};
+    return juce::String (help[i]) + "  Drag: depth. Shift-drag: curve. Alt: finer. Double-click: type it. Ctrl / Cmd-click: the mission's.";
+}
 void Lanes::modifierKeysChanged (const juce::ModifierKeys&) { if (hover >= 0 || dragging >= 0) repaint(); }
 // drag: the depth; Shift-drag: the bend (up: earlier, down: later); Alt: finer
 void Lanes::mouseDown (const juce::MouseEvent& e)
@@ -677,7 +692,6 @@ TMinusUI::TMinusUI (TMinusProcessor& p) : proc (p), scene (p, fonts), list (p, f
     missionArea.setMouseCursor (juce::MouseCursor::PointingHandCursor);
     missionArea.addMouseListener (this, false);
     addAndMakeVisible (missionArea);
-    lanes.setTooltip ("The stages: each curve shows how much of it THRUST brings in. Drag up or down: its depth. Shift-drag: bend the curve (up: earlier, down: later). Alt: finer. Double-click: type the depth (Shift-double-click: the curve). Ctrl / Cmd-click: the mission's.");
     addAndMakeVisible (drawerB); drawerB.onClick = [this] { setDrawer (! proc.pref ("drawer", false)); };
     drawerB.setTooltip ("The stages behind THRUST: open to set each one's depth and curve. Closed, THRUST is the one control.");
     lanes.setVisible (proc.pref ("drawer", false));
@@ -721,19 +735,19 @@ void TMinusUI::setDrawer (bool open)
 
 void TMinusUI::applyPrefs()
 {
-    tips.setMillisecondsBeforeTipAppears (proc.pref ("hoverHelp", true) ? 700 : 100000000);
+    tips.setMillisecondsBeforeTipAppears (proc.pref ("hoverHelp", false) ? 700 : 100000000);
 }
 
 void TMinusUI::showHelpMenu()
 {
     juce::PopupMenu m;
     m.addSectionHeader ("T-MINUS");
-    m.addItem (1, "Hover help", true, proc.pref ("hoverHelp", true));
+    m.addItem (1, "Hover help", true, proc.pref ("hoverHelp", false));
     m.addItem (2, "Click sound on SET DROP", true, proc.pref ("clickSound", true));
     m.addItem (3, "Reduced motion", true, proc.pref ("reducedMotion", false));
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&helpB), [this] (int r)
     {
-        if (r == 1) proc.setPref ("hoverHelp", ! proc.pref ("hoverHelp", true));
+        if (r == 1) proc.setPref ("hoverHelp", ! proc.pref ("hoverHelp", false));
         if (r == 2) proc.setPref ("clickSound", ! proc.pref ("clickSound", true));
         if (r == 3) proc.setPref ("reducedMotion", ! proc.pref ("reducedMotion", false));
         applyPrefs();

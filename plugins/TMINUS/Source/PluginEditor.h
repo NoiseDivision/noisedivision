@@ -138,6 +138,7 @@ public:
     void mouseMove (const juce::MouseEvent&) override;
     void mouseExit (const juce::MouseEvent&) override { hover = -1; repaint(); }
     void modifierKeysChanged (const juce::ModifierKeys&) override;
+    juce::String getTooltip() override;            // each stage its own help (so it also shows again moving from one stage to the next)
     double thrust = 0; int mode = 0;
     static const char* paramOf (int lane);
     static float maxOf (int lane);
