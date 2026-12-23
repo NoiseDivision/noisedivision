@@ -131,20 +131,28 @@ constexpr int kStages = 8;
 // ROLL's step for THRUST x: off below 40 %, then 1/4, 1/8, 1/16 and 1/32 (from 85 %)
 inline int rollStep (double x) { x = std::clamp (x, 0.0, 1.0); return x < 0.4 ? 0 : 1 + (int) std::floor ((x - 0.4) / 0.6 * 3.999); }
 inline const char* stageName (int i) { static const char* n[] = { "FILTER", "ROLL", "PITCH", "SPACE", "WIDTH", "GRIT", "RISE", "DRY" }; return n[i]; }
-// filterCurve: how late FILTER climbs (0 evenly, 2.5 late, 5 very late; below 0 early); DRY turns the dry track down late in the build
-inline double stageCurve (int i, double x, double filterCurve = 2.5, double riseStart = 0)
+// Each stage follows THRUST along a bend: 0 evenly, above 0 later (it holds back, then comes in), below 0 earlier.
+// The defaults are each stage's own; FILTER's comes from the mission; Shift-drag in a lane bends it.
+constexpr double kCurveMin = -6, kCurveMax = 6;
+inline const char* curveParamOf (int i) { static const char* p[] = { "filterCurve", "rollCurve", "pitchCurve", "spaceCurve", "widthCurve", "gritCurve", "riseCurve", "dryCurve" }; return p[i]; }
+inline double defaultCurve (int i) { static const double d[] = { 2.5, 0, 0, -2.5, 0, 3, -0.6, 4 }; return d[i]; }
+inline double bend (double x, double k)
+{
+    x = std::clamp (x, 0.0, 1.0); k = std::clamp (k, kCurveMin, kCurveMax);
+    return std::abs (k) < 1e-3 ? x : (std::exp (k * x) - 1) / (std::exp (k) - 1);
+}
+struct Shape                                       // the bends, and where the riser comes in (0..0.9)
+{
+    double k[8] = { 2.5, 0, 0, -2.5, 0, 3, -0.6, 4 }; double riseStart = 0;
+};
+inline double stageCurve (int i, double x, const Shape& sh = {})
 {
     x = std::clamp (x, 0.0, 1.0);
     switch (i)
     {
-        case 0: { const double k = std::clamp (filterCurve, -2.0, 6.0); return std::abs (k) < 1e-3 ? x : (std::exp (k * x) - 1) / (std::exp (k) - 1); }
-        case 1: return rollStep (x) / 4.0;
-        case 2: return x;                                                   // the riser's tone glides evenly with THRUST
-        case 3: return std::pow (std::min (1.0, x / 0.6), 0.8);          // the space is all there by 60 %
-        case 4: return x;
-        case 5: return std::pow (std::max (0.0, (x - 0.3) / 0.7), 1.5);
-        case 6: { const double s = std::clamp (riseStart, 0.0, 0.9); return x <= s ? 0.0 : std::pow ((x - s) / (1 - s), 0.8); }   // the riser from RISE START on
-        default: return std::pow (x, 3.5);
+        case 1: return rollStep (bend (x, sh.k[1])) / 4.0;
+        case 6: { const double s = std::clamp (sh.riseStart, 0.0, 0.9); return x <= s ? 0.0 : bend ((x - s) / (1 - s), sh.k[6]); }   // the riser from RISE START on
+        default: return bend (x, sh.k[i]);
     }
 }
 // FILTER's high-pass for an amount v: 20 Hz up to 20 kHz at full (EXIT, with its low-pass too, up to about 3.5 kHz)
@@ -152,14 +160,14 @@ inline double filterHz (double v, bool exitMode = false) { return 20.0 * std::po
 constexpr double kDryFadeDb = 30.0;     // DRY at full depth and full THRUST
 constexpr double kSend = 2.5;           // the space's send level (calibrated against the references)
 // the stage's amount at THRUST x with its DEPTH (0..1; ROLL: the fastest repeat 0..4), as the engine uses it
-inline double stageAmount (int i, double x, double depth, int rollMax = 4, double filterCurve = 2.5, double riseStart = 0)
+inline double stageAmount (int i, double x, double depth, int rollMax = 4, const Shape& sh = {})
 {
-    if (i == 1) return std::min (rollMax, rollStep (x)) / 4.0;
-    return stageCurve (i, x, filterCurve, riseStart) * std::clamp (depth, 0.0, 1.0);
+    if (i == 1) return std::min (rollMax, rollStep (bend (x, sh.k[1]))) / 4.0;
+    return stageCurve (i, x, sh) * std::clamp (depth, 0.0, 1.0);
 }
-inline std::string stageText (int i, double x, double depth, int mode, int rollMax = 4, double filterCurve = 2.5, double riseStart = 0)
+inline std::string stageText (int i, double x, double depth, int mode, int rollMax = 4, const Shape& sh = {})
 {
-    const double v = stageAmount (i, x, depth, rollMax, filterCurve, riseStart); char b[32];
+    const double v = stageAmount (i, x, depth, rollMax, sh); char b[32];
     switch (i)
     {
         case 0: if (v < 1e-4) std::snprintf (b, sizeof (b), "OFF");

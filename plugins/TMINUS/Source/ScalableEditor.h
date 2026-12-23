@@ -26,12 +26,24 @@ public:
                          juce::roundToInt (designW * kMaxScale), juce::roundToInt (designH * kMaxScale));
         setSize (juce::roundToInt (designW * scale), juce::roundToInt (designH * scale));
         ready = true;
+        ui.onSizeChange = [this] { refit(); };      // (T-MINUS: the STAGES drawer changes the design height)
+    }
+
+    // the UI's design size changed: keep the scale, take the new proportions
+    void refit()
+    {
+        const double scale = (double) getWidth() / (double) designW;
+        designW = juce::jmax (1, ui.getWidth()); designH = juce::jmax (1, ui.getHeight());
+        getConstrainer()->setFixedAspectRatio ((double) designW / (double) designH);
+        setResizeLimits (juce::roundToInt (designW * kMinScale), juce::roundToInt (designH * kMinScale),
+                         juce::roundToInt (designW * kMaxScale), juce::roundToInt (designH * kMaxScale));
+        setSize (juce::roundToInt (designW * scale), juce::roundToInt (designH * scale));
     }
 
     void resized() override
     {
         const float scale = (float) getWidth() / (float) designW;
-        ui.setBounds (0, 0, designW, designH);
+        ui.setBounds (0, 0, designW, designH);   // (ui.setSize from the UI itself changes designH first, through refit)
         ui.setTransform (juce::AffineTransform::scale (scale));
         if (ready)                       // don't save the sizes the window passes through while opening
             state.setProperty ("uiScale", scale, nullptr);

@@ -4,9 +4,9 @@ using namespace tmui;
 
 namespace
 {
-constexpr int kW = 1200, kH = 780;
+constexpr int kW = 1200, kHClosed = 680, kHOpen = 816;           // the STAGES drawer closed or open
 // the layout (in the window's own units)
-const juce::Rectangle<int> kScene { 30, 84, 808, 538 }, kLanes { 30, 636, 1140, 124 };
+const juce::Rectangle<int> kScene { 30, 84, 808, 538 }, kLanes { 30, 676, 1140, 124 };
 constexpr int kRightX = 854, kRightW = 316;
 double rnd (int i, int k) { const double v = std::sin (i * 12.9898 + k * 78.233) * 43758.5453; return v - std::floor (v); }
 double frac (double x) { return x - std::floor (x); }
@@ -407,13 +407,13 @@ void MarkerRow::set (int i, const tminus::Marker& mk, bool o, const tminus::Posi
 
 void MarkerRow::resized()
 {
-    auto r = getLocalBounds().reduced (10, 0).withTrimmedTop (38).withTrimmedBottom (8);
+    auto r = getLocalBounds().reduced (10, 0).withTrimmedTop (36).withTrimmedBottom (10);     // three rows of 24 with 5 between: inside the frame
     if (! open) return;
     auto row = [&] (Seg* b, int lead)
     {
-        auto line = r.removeFromTop (26); r.removeFromTop (6); line.removeFromLeft (lead);
+        auto line = r.removeFromTop (24); r.removeFromTop (5); line.removeFromLeft (lead);
         const int w = (line.getWidth() - 10) / 3;
-        for (int k = 0; k < 3; ++k) b[k].setBounds (line.getX() + k * (w + 5), line.getY(), w, 26);
+        for (int k = 0; k < 3; ++k) b[k].setBounds (line.getX() + k * (w + 5), line.getY(), w, 24);
     };
     row (modeB, 0); row (holdB, 46); row (zeroB, 46);
     remove.setBounds (getWidth() - 10 - 70, 8, 70, 22);
@@ -433,8 +433,8 @@ void MarkerRow::paint (juce::Graphics& g)
     {
         g.setFont (fonts.mono (14.0f)); g.setColour (kDim); g.drawText (timeText, 142, (int) cy - 10, 90, 20, juce::Justification::centredLeft);
         g.setFont (fonts.semi (12.0f).withExtraKerningFactor (0.16f));
-        g.drawText ("HOLD", 10, 38 + 32, 44, 26, juce::Justification::centredLeft);
-        g.drawText ("AT 0", 10, 38 + 64, 44, 26, juce::Justification::centredLeft);
+        g.drawText ("HOLD", 10, 36 + 29, 44, 24, juce::Justification::centredLeft);
+        g.drawText ("AT 0", 10, 36 + 58, 44, 24, juce::Justification::centredLeft);
     }
     else
     {
@@ -505,30 +505,37 @@ void Lanes::mouseMove (const juce::MouseEvent& e)
     const int h = laneAt (e.x);
     if (h != hover) { hover = h; repaint(); setMouseCursor (h >= 0 ? juce::MouseCursor::UpDownResizeCursor : juce::MouseCursor::NormalCursor); }
 }
+void Lanes::modifierKeysChanged (const juce::ModifierKeys&) { if (hover >= 0 || dragging >= 0) repaint(); }
+// drag: the depth; Shift-drag: the bend (up: earlier, down: later); Alt: finer
 void Lanes::mouseDown (const juce::MouseEvent& e)
 {
     dragging = laneAt (e.x); if (dragging < 0) return;
-    dragStart = proc.param (paramOf (dragging));
-    if (auto* p = proc.apvts.getParameter (paramOf (dragging))) p->beginChangeGesture();
+    bending = e.mods.isShiftDown();
+    const char* id = bending ? tminus::curveParamOf (dragging) : paramOf (dragging);
+    dragStart = proc.param (id);
+    if (auto* p = proc.apvts.getParameter (id)) p->beginChangeGesture();
 }
 void Lanes::mouseDrag (const juce::MouseEvent& e)
 {
     if (dragging < 0) return;
-    const float range = maxOf (dragging), v = juce::jlimit (0.0f, range, dragStart - (float) e.getDistanceFromDragStartY() / 90.0f * range * (e.mods.isShiftDown() ? 0.2f : 1.0f));
-    if (auto* p = proc.apvts.getParameter (paramOf (dragging))) p->setValueNotifyingHost (p->convertTo0to1 (dragging == 1 ? std::round (v) : v));
+    const float fine = e.mods.isAltDown() ? 0.15f : 1.0f, dy = (float) e.getDistanceFromDragStartY() / 90.0f * fine;
+    const char* id = bending ? tminus::curveParamOf (dragging) : paramOf (dragging);
+    float v;
+    if (bending) v = juce::jlimit ((float) tminus::kCurveMin, (float) tminus::kCurveMax, dragStart + dy * 6.0f);
+    else { const float range = maxOf (dragging); v = juce::jlimit (0.0f, range, dragStart - dy * range); if (dragging == 1) v = std::round (v); }
+    if (auto* p = proc.apvts.getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 (v));
     repaint();
 }
 void Lanes::mouseUp (const juce::MouseEvent&)
 {
-    if (dragging >= 0) if (auto* p = proc.apvts.getParameter (paramOf (dragging))) p->endChangeGesture();
-    dragging = -1;
+    if (dragging >= 0) if (auto* p = proc.apvts.getParameter (bending ? tminus::curveParamOf (dragging) : paramOf (dragging))) p->endChangeGesture();
+    dragging = -1; bending = false; repaint();
 }
 void Lanes::mouseDoubleClick (const juce::MouseEvent& e)
 {
     const int i = laneAt (e.x); if (i < 0) return;
-    const auto& pr = tminus::kPresets[juce::jlimit (0, tminus::kNumPresets - 1, proc.presetIndex())];
-    const float v[] = { pr.filter, (float) pr.roll, pr.pitch, pr.space, pr.width, pr.grit, pr.rise, pr.dryFade };
-    proc.setParam (paramOf (i), v[i]);
+    proc.setParam (paramOf (i), proc.missionValue (paramOf (i)));
+    proc.setParam (tminus::curveParamOf (i), proc.missionValue (tminus::curveParamOf (i)));
 }
 
 void Lanes::paint (juce::Graphics& g)
@@ -537,7 +544,8 @@ void Lanes::paint (juce::Graphics& g)
     g.setColour (kPanel); g.fillRoundedRectangle (r, 10); g.setColour (kLine); g.drawRoundedRectangle (r.reduced (0.5f), 10, 1);
     auto in = getLocalBounds().reduced (14, 10);
     const int gap = 10, w = (in.getWidth() - gap * (tminus::kStages - 1)) / tminus::kStages;
-    const int rollMax = juce::roundToInt (proc.param ("roll")); const double fc = proc.param ("filterCurve"), rs = proc.param ("riseStart") / 100.0;
+    const int rollMax = juce::roundToInt (proc.param ("roll")); tminus::Shape sh; for (int k = 0; k < tminus::kStages; ++k) sh.k[k] = proc.param (tminus::curveParamOf (k)); sh.riseStart = proc.param ("riseStart") / 100.0;
+    const bool shift = juce::ModifierKeys::currentModifiers.isShiftDown();
     for (int i = 0; i < tminus::kStages; ++i)
     {
         const double depth = proc.param (paramOf (i)) / maxOf (i);
@@ -546,9 +554,11 @@ void Lanes::paint (juce::Graphics& g)
         const bool showDepth = hover == i || dragging == i;
         g.setFont (fonts.mono (14.0f)); g.setColour (kDim); g.drawText (tminus::stageName (i), head, juce::Justification::centredLeft);
         g.setColour (showDepth ? kText : kYellow);
-        const juce::String val = showDepth ? (i == 1 ? juce::String ("UP TO ") + str (tminus::stageText (1, 1.0, 1.0, tminus::Build, rollMax))
+        const double kc = sh.k[i];
+        const juce::String val = (showDepth && (bending || (shift && dragging < 0))) ? (std::abs (kc) < 0.05 ? juce::String ("CURVE EVEN") : juce::String (kc > 0 ? "LATER " : "EARLIER ") + juce::String (std::abs (kc), 1))
+                               : showDepth ? (i == 1 ? juce::String ("UP TO ") + str (tminus::stageText (1, 1.0, 1.0, tminus::Build, rollMax))
                                                      : i == 2 ? juce::String (juce::roundToInt (proc.param ("pitch"))) + " st" : juce::String (juce::roundToInt (depth * 100)) + "%")
-                                           : str (tminus::stageText (i, thrust, depth, mode, rollMax, fc, rs));
+                                           : str (tminus::stageText (i, thrust, depth, mode, rollMax, sh));
         g.drawText (val, head, juce::Justification::centredRight);
         auto box = lane.toFloat();
         g.setColour (juce::Colour (showDepth ? 0xff121a22 : 0xff0d1218)); g.fillRoundedRectangle (box, 4);
@@ -556,7 +566,7 @@ void Lanes::paint (juce::Graphics& g)
         juce::Path c;
         for (int k = 0; k <= 60; ++k)
         {
-            const double x = k / 60.0, v = tminus::stageAmount (i, x, depth, rollMax, fc, rs);
+            const double x = k / 60.0, v = tminus::stageAmount (i, x, depth, rollMax, sh);
             const float px = box.getX() + (float) x * box.getWidth(), py = box.getBottom() - 4 - (float) v * (box.getHeight() - 10);
             if (k == 0) c.startNewSubPath (px, py); else c.lineTo (px, py);
         }
@@ -601,15 +611,14 @@ void Readout::mouseUp (const juce::MouseEvent&) { if (paramId != "key") if (auto
 void Readout::mouseDoubleClick (const juce::MouseEvent&)
 {
     if (paramId == "key") return;
-    const auto& pr = tminus::kPresets[juce::jlimit (0, tminus::kNumPresets - 1, proc.presetIndex())];
-    proc.setParam (paramId, paramId == "rise" ? pr.rise : paramId == "noisePan" ? pr.noisePan : paramId == "tone" ? pr.tone : pr.noise);
+    proc.setParam (paramId, proc.missionValue (paramId));
 }
 
 // ============================================================================ the window
 TMinusUI::TMinusUI (TMinusProcessor& p) : proc (p), scene (p, fonts), list (p, fonts), lanes (p, fonts)
 {
     setLookAndFeel (&lnf);
-    setSize (kW, kH);
+    setSize (kW, proc.pref ("drawer", false) ? kHOpen : kHClosed);
     addAndMakeVisible (scene); addAndMakeVisible (bigRed); addAndMakeVisible (list); addAndMakeVisible (lanes);
 
     thrust.setSliderStyle (juce::Slider::LinearHorizontal); thrust.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
@@ -634,7 +643,11 @@ TMinusUI::TMinusUI (TMinusProcessor& p) : proc (p), scene (p, fonts), list (p, f
     missionArea.setMouseCursor (juce::MouseCursor::PointingHandCursor);
     missionArea.addMouseListener (this, false);
     addAndMakeVisible (missionArea);
-    lanes.setTooltip ("The seven stages: each curve shows how much of it THRUST brings in. Drag a lane up or down for its depth (Shift: finer); double-click: the mission's.");
+    lanes.setTooltip ("The stages: each curve shows how much of it THRUST brings in. Drag up or down: its depth. Shift-drag: bend the curve (up: earlier, down: later). Alt: finer. Double-click: the mission's.");
+    addAndMakeVisible (drawerB); drawerB.onClick = [this] { setDrawer (! proc.pref ("drawer", false)); };
+    drawerB.setTooltip ("The stages behind THRUST: open to set each one's depth and curve. Closed, THRUST is the one control.");
+    lanes.setVisible (proc.pref ("drawer", false));
+    drawerB.setButtonText (juce::String::fromUTF8 (proc.pref ("drawer", false) ? "STAGES  \xe2\x96\xb4" : "STAGES  \xe2\x96\xbe"));
     riseR.setTooltip ("RISE: how loud the rising layer gets at the top of the build, under your track. Drag up or down; double-click: the mission's.");
     keyR.setTooltip ("KEY: the note the rising layer is built on. Click to choose.");
     noiseR.setTooltip ("NOISE: how loud the riser's white noise is. Drag up or down; double-click: the mission's.");
@@ -662,6 +675,15 @@ TMinusUI::TMinusUI (TMinusProcessor& p) : proc (p), scene (p, fonts), list (p, f
 }
 
 TMinusUI::~TMinusUI() { proc.apvts.state.removeListener (this); setLookAndFeel (nullptr); }
+
+void TMinusUI::setDrawer (bool open)
+{
+    proc.setPref ("drawer", open);
+    lanes.setVisible (open);
+    drawerB.setButtonText (juce::String::fromUTF8 (open ? "STAGES  \xe2\x96\xb4" : "STAGES  \xe2\x96\xbe"));
+    setSize (kW, open ? kHOpen : kHClosed);
+    if (onSizeChange) onSizeChange();
+}
 
 void TMinusUI::applyPrefs()
 {
@@ -694,7 +716,38 @@ void TMinusUI::showMissionMenu()
         for (int i = 1; i < tminus::kNumPresets; ++i)
             if (juce::String (tminus::kPresets[i].section) == tminus::kSections[sct]) m.addItem (i + 1, tminus::kPresets[i].name, true, cur == i);
     }
-    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&missionArea), [this] (int r) { if (r > 0) proc.applyPreset (r - 1); });
+    // the user's own
+    const auto mine = proc.userPresets(); const auto curUser = proc.userPresetName();
+    m.addSectionHeader ("USER PRESETS");
+    for (int i = 0; i < mine.size(); ++i) m.addItem (1000 + i, mine[i], true, mine[i] == curUser);
+    m.addItem (900, juce::String::fromUTF8 ("Save current as\xe2\x80\xa6"));
+    if (! mine.isEmpty()) { juce::PopupMenu del; for (int i = 0; i < mine.size(); ++i) del.addItem (2000 + i, mine[i]); m.addSubMenu ("Delete", del); }
+    m.addItem (901, "Show the presets folder");
+    m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&missionArea), [this, mine] (int r)
+    {
+        if (r >= 2000 && r - 2000 < mine.size()) { proc.deleteUser (mine[r - 2000]); repaint(); }
+        else if (r >= 1000 && r - 1000 < mine.size()) { proc.loadUser (mine[r - 1000]); repaint(); }
+        else if (r == 900) saveUserPreset();
+        else if (r == 901) { const auto d = TMinusProcessor::userFolder(); d.createDirectory(); d.revealToUser(); }
+        else if (r > 0 && r < 900) proc.applyPreset (r - 1);
+    });
+}
+
+void TMinusUI::saveUserPreset()
+{
+    auto* w = new juce::AlertWindow ("Save preset", "A name for these settings (the stages, the riser and the guards; not the drops or THRUST):", juce::MessageBoxIconType::NoIcon, this);
+    const auto cur = proc.userPresetName();
+    w->addTextEditor ("name", cur.isNotEmpty() ? cur : juce::String ("MY MISSION"));
+    w->addButton ("Save", 1, juce::KeyPress (juce::KeyPress::returnKey)); w->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    juce::Component::SafePointer<TMinusUI> safe (this);
+    w->enterModalState (true, juce::ModalCallbackFunction::create ([safe, w] (int r)
+    {
+        if (r == 1 && safe != nullptr)
+        {
+            if (! safe->proc.saveUser (w->getTextEditorContents ("name"))) { safe->message = "COULD NOT SAVE THE PRESET"; safe->messageColour = kOrange; safe->messageUntil = juce::Time::getMillisecondCounterHiRes() / 1000.0 + 3; }
+            safe->repaint();
+        }
+    }), true);
 }
 
 void TMinusUI::mouseUp (const juce::MouseEvent& e)
@@ -744,6 +797,7 @@ void TMinusUI::resized()
     scene.setBounds (kScene);
     thrust.setBounds (kScene.getX() + 100, kScene.getBottom() - 52, 520, 32);
     preview.setBounds (kScene.getRight() - 22 - 140, kScene.getBottom() - 54, 140, 36);
+    drawerB.setBounds (30, 636, 1140, 28);
     lanes.setBounds (kLanes);
     // the header
     prevB.setBounds (514, 30, 40, 40); nextB.setBounds (892, 30, 40, 40); abB.setBounds (946, 30, 44, 40); undoB.setBounds (1004, 30, 68, 40); helpB.setBounds (1086, 30, 40, 40); powerB.setBounds (1134, 24, 40, 40);
@@ -757,7 +811,7 @@ void TMinusUI::resized()
 
 void TMinusUI::paint (juce::Graphics& g)
 {
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff171b21), 0, 0, juce::Colour (0xff0c0f13), 0, (float) kH, false)); g.fillAll();
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff171b21), 0, 0, juce::Colour (0xff0c0f13), 0, (float) getHeight(), false)); g.fillAll();
     // the hazard stripe along the top
     for (int x = -24; x < kW + 24; x += 24) { juce::Path s; s.addQuadrilateral ((float) x, 6, (float) x + 12, 6, (float) x + 18, 0, (float) x + 6, 0); g.setColour (kYellow); g.fillPath (s); }
     // the name
@@ -781,9 +835,10 @@ void TMinusUI::paint (juce::Graphics& g)
         g.setColour (kPanel); g.fillRoundedRectangle (d, 5); g.setColour (kLine); g.drawRoundedRectangle (d, 5, 1);
         g.setFont (fonts.mono (17.0f)); g.setColour (kAmber);
         const int pi = juce::jlimit (0, tminus::kNumPresets - 1, proc.presetIndex()); const auto& pr = tminus::kPresets[pi];
-        g.drawText (pi == 0 ? juce::String::fromUTF8 ("MISSION \xc2\xb7 INIT") : juce::String (pr.section) + juce::String::fromUTF8 (" \xc2\xb7 ") + pr.name,
+        const auto user = proc.userPresetName();
+        g.drawText (user.isNotEmpty() ? juce::String::fromUTF8 ("USER \xc2\xb7 ") + user : pi == 0 ? juce::String::fromUTF8 ("MISSION \xc2\xb7 INIT") : juce::String (pr.section) + juce::String::fromUTF8 (" \xc2\xb7 ") + pr.name,
                     d.reduced (14, 0).withTrimmedRight (30).toNearestInt(), juce::Justification::centredLeft, true);
-        g.setColour (kDim); g.drawText (juce::String (pi + 1).paddedLeft ('0', 2), d.reduced (14, 0).toNearestInt(), juce::Justification::centredRight);
+        g.setColour (kDim); g.drawText (user.isNotEmpty() ? juce::String ("--") : juce::String (pi + 1).paddedLeft ('0', 2), d.reduced (14, 0).toNearestInt(), juce::Justification::centredRight);
     }
     // POWER lamp
     {

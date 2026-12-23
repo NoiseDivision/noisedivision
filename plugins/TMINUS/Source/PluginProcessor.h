@@ -77,6 +77,16 @@ private:
     void valueTreePropertyChanged (juce::ValueTree& t, const juce::Identifier&) override { if (t.hasType ("MARKER")) pushMarkers(); }
     void valueTreeRedirected (juce::ValueTree&) override { pushMarkers(); }
     juce::ValueTree snapshot() const;
+public:
+    // user presets: the sound settings (not the markers, not THRUST), in Documents/Noise Division/T-MINUS/Presets
+    static juce::File userFolder();
+    juce::StringArray userPresets() const;
+    bool saveUser (const juce::String& name);
+    bool loadUser (const juce::String& name);
+    bool deleteUser (const juce::String& name);
+    juce::String userPresetName() const { return apvts.state.getProperty ("userPreset").toString(); }
+    float missionValue (const juce::String& id) const;      // what double-click goes back to: the mission's, or the user preset's
+private:
     void restore (const juce::ValueTree&);
     void renderClick (juce::AudioBuffer<float>&, int channels);
 

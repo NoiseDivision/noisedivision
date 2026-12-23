@@ -109,13 +109,14 @@ public:
     void mouseDoubleClick (const juce::MouseEvent&) override;
     void mouseMove (const juce::MouseEvent&) override;
     void mouseExit (const juce::MouseEvent&) override { hover = -1; repaint(); }
+    void modifierKeysChanged (const juce::ModifierKeys&) override;
     double thrust = 0; int mode = 0;
     static const char* paramOf (int lane);
     static float maxOf (int lane);
 private:
     int laneAt (int x) const;
     TMinusProcessor& proc; const Fonts& fonts;
-    int hover = -1, dragging = -1; float dragStart = 0;
+    int hover = -1, dragging = -1; float dragStart = 0; bool bending = false;
 };
 
 // a readout under the right column: drag up or down to change it (KEY: click for the list)
@@ -140,8 +141,11 @@ public:
     ~TMinusUI() override;
     void paint (juce::Graphics&) override;
     void resized() override;
+    std::function<void()> onSizeChange;           // the editor around it rescales when the drawer opens or closes
 private:
     void timerCallback() override;
+    void setDrawer (bool open);
+    juce::TextButton drawerB;
     void valueTreeChildAdded (juce::ValueTree&, juce::ValueTree&) override { listDirty = true; }
     void valueTreeChildRemoved (juce::ValueTree&, juce::ValueTree&, int) override { listDirty = true; }
     void valueTreePropertyChanged (juce::ValueTree& t, const juce::Identifier& id) override { if (t.hasType ("MARKER") || id == juce::Identifier ("openMarker")) listDirty = true; }
@@ -156,6 +160,7 @@ private:
     tmui::Readout riseR { proc, fonts, "rise", "RISE" }, keyR { proc, fonts, "key", "KEY" }, noiseR { proc, fonts, "noise", "NOISE" }, toneR { proc, fonts, "tone", "TONE" }, panR { proc, fonts, "noisePan", "PAN" };
     juce::Component missionArea;
     void showMissionMenu();
+    void saveUserPreset();
     void mouseUp (const juce::MouseEvent&) override;
     juce::Slider thrust; std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> thrustAtt;
     juce::TextButton preview { "PREVIEW ZERO" }, prevB { "<" }, nextB { ">" }, abB { "A" }, undoB { "UNDO" }, helpB { "?" }, peakB { "PEAK GUARD" }, lowB { "LOW GUARD" }, powerB;

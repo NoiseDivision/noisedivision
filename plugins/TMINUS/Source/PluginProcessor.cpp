@@ -26,8 +26,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout TMinusProcessor::layout()
     auto pct = juce::AudioParameterFloatAttributes().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v)) + " %"; });
     const auto& init = tminus::kPresets[0];
     l.add (std::make_unique<Float> (juce::ParameterID { "filter", 1 }, "Filter depth", juce::NormalisableRange<float> (0, 100, 0.1f), init.filter, pct));
-    l.add (std::make_unique<Float> (juce::ParameterID { "filterCurve", 1 }, "Filter curve", juce::NormalisableRange<float> (0.5f, 4.0f, 0.01f), init.filterCurve,
-                                    juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return juce::String (v, 2); })));
+    // each stage's bend (FILTER's from the mission, the others their own defaults)
+    for (int i = 0; i < tminus::kStages; ++i)
+        l.add (std::make_unique<Float> (juce::ParameterID { tminus::curveParamOf (i), 1 }, juce::String (tminus::stageName (i)) + " curve", juce::NormalisableRange<float> ((float) tminus::kCurveMin, (float) tminus::kCurveMax, 0.01f),
+                                        i == 0 ? init.filterCurve : (float) tminus::defaultCurve (i),
+                                        juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return std::abs (v) < 0.05f ? juce::String ("even") : (v > 0 ? "later " : "earlier ") + juce::String (std::abs (v), 1); })));
     l.add (std::make_unique<Float> (juce::ParameterID { "dryFade", 1 }, "Dry fade depth", juce::NormalisableRange<float> (0, 100, 0.1f), init.dryFade, pct));
     l.add (std::make_unique<Float> (juce::ParameterID { "noisePan", 1 }, "Riser noise pan", juce::NormalisableRange<float> (0, 100, 0.1f), init.noisePan, pct));
     l.add (std::make_unique<Float> (juce::ParameterID { "noiseFilter", 1 }, "Riser follows filter", juce::NormalisableRange<float> (0, 100, 0.1f), init.noiseFilter, pct));
@@ -148,7 +151,7 @@ void TMinusProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
 tminus::Settings TMinusProcessor::settings() const
 {
     tminus::Settings s;
-    s.filter = param ("filter") / 100.0f; s.filterCurve = param ("filterCurve"); s.dryFade = param ("dryFade") / 100.0f; s.noisePan = param ("noisePan") / 100.0f; s.noiseFilter = param ("noiseFilter") / 100.0f; s.riseStart = param ("riseStart") / 100.0f; s.rollMax = juce::roundToInt (param ("roll")); s.pitch = param ("pitch") / 60.0f;
+    s.filter = param ("filter") / 100.0f; for (int i = 0; i < tminus::kStages; ++i) s.curve[i] = param (tminus::curveParamOf (i)); s.dryFade = param ("dryFade") / 100.0f; s.noisePan = param ("noisePan") / 100.0f; s.noiseFilter = param ("noiseFilter") / 100.0f; s.riseStart = param ("riseStart") / 100.0f; s.rollMax = juce::roundToInt (param ("roll")); s.pitch = param ("pitch") / 60.0f;
     s.space = param ("space") / 100.0f; s.width = param ("width") / 100.0f; s.grit = param ("grit") / 100.0f;
     s.rise = param ("rise") / 100.0f; s.noise = param ("noise") / 100.0f; s.tone = param ("tone") / 100.0f; s.key = juce::roundToInt (param ("key"));
     s.peakGuard = param ("peakGuard") > 0.5f; s.lowGuard = param ("lowGuard") > 0.5f; s.power = param ("power") > 0.5f;
@@ -175,18 +178,63 @@ void TMinusProcessor::applyPreset (int index)
     undo.beginNewTransaction ("Mission");
     setParam ("filter", p.filter); setParam ("roll", (float) p.roll); setParam ("pitch", p.pitch); setParam ("space", p.space);
     setParam ("width", p.width); setParam ("grit", p.grit); setParam ("rise", p.rise); setParam ("noise", p.noise); setParam ("tone", p.tone);
-    setParam ("filterCurve", p.filterCurve); setParam ("dryFade", p.dryFade); setParam ("noisePan", p.noisePan); setParam ("noiseFilter", p.noiseFilter); setParam ("riseStart", p.riseStart);
-    apvts.state.setProperty ("preset", index, nullptr);
+    setParam ("filterCurve", p.filterCurve); for (int i = 1; i < tminus::kStages; ++i) setParam (tminus::curveParamOf (i), (float) tminus::defaultCurve (i)); setParam ("dryFade", p.dryFade); setParam ("noisePan", p.noisePan); setParam ("noiseFilter", p.noiseFilter); setParam ("riseStart", p.riseStart);
+    apvts.state.setProperty ("preset", index, nullptr); apvts.state.setProperty ("userPreset", "", nullptr);
 }
 
 // A / B: the sound settings (not the markers, not THRUST)
 juce::ValueTree TMinusProcessor::snapshot() const
 {
     juce::ValueTree t ("SLOT");
-    for (auto id : { "filter", "filterCurve", "roll", "pitch", "space", "width", "grit", "rise", "noise", "tone", "dryFade", "noisePan", "noiseFilter", "riseStart", "key", "peakGuard", "lowGuard" })
+    for (auto id : { "filter", "filterCurve", "rollCurve", "pitchCurve", "spaceCurve", "widthCurve", "gritCurve", "riseCurve", "dryCurve", "roll", "pitch", "space", "width", "grit", "rise", "noise", "tone", "dryFade", "noisePan", "noiseFilter", "riseStart", "key", "peakGuard", "lowGuard" })
         t.setProperty (id, param (id), nullptr);
-    t.setProperty ("preset", presetIndex(), nullptr);
+    t.setProperty ("preset", presetIndex(), nullptr); t.setProperty ("userPreset", userPresetName(), nullptr);
     return t;
+}
+
+juce::File TMinusProcessor::userFolder() { return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Noise Division").getChildFile ("T-MINUS").getChildFile ("Presets"); }
+juce::StringArray TMinusProcessor::userPresets() const
+{
+    juce::StringArray a; for (auto& f : userFolder().findChildFiles (juce::File::findFiles, false, "*.tminus")) a.add (f.getFileNameWithoutExtension()); a.sortNatural(); return a;
+}
+bool TMinusProcessor::saveUser (const juce::String& name)
+{
+    const auto clean = juce::File::createLegalFileName (name.trim()).toUpperCase(); if (clean.isEmpty()) return false;
+    const auto dir = userFolder(); if (! dir.createDirectory()) return false;
+    apvts.state.setProperty ("userPreset", clean, nullptr); apvts.state.setProperty ("preset", -1, nullptr);
+    auto t = snapshot(); t.removeProperty ("preset", nullptr); t.removeProperty ("userPreset", nullptr);
+    auto u = apvts.state.getChildWithName ("USER"); if (u.isValid()) apvts.state.removeChild (u, nullptr);
+    { juce::ValueTree k ("USER"); k.copyPropertiesFrom (t, nullptr); k.setProperty ("name", clean, nullptr); apvts.state.appendChild (k, nullptr); }
+    if (auto xml = t.createXml()) return xml->writeTo (dir.getChildFile (clean + ".tminus"));
+    return false;
+}
+bool TMinusProcessor::loadUser (const juce::String& name)
+{
+    const auto f = userFolder().getChildFile (juce::File::createLegalFileName (name) + ".tminus"); if (! f.existsAsFile()) return false;
+    auto xml = juce::parseXML (f); if (xml == nullptr || ! xml->hasTagName ("SLOT")) return false;
+    auto t = juce::ValueTree::fromXml (*xml); t.removeProperty ("preset", nullptr); t.removeProperty ("userPreset", nullptr);
+    undo.beginNewTransaction ("Preset");
+    restore (t);
+    apvts.state.setProperty ("preset", -1, nullptr); apvts.state.setProperty ("userPreset", name, nullptr);
+    auto u = apvts.state.getChildWithName ("USER"); if (u.isValid()) apvts.state.removeChild (u, nullptr);
+    { juce::ValueTree k ("USER"); k.copyPropertiesFrom (t, nullptr); k.setProperty ("name", name, nullptr); apvts.state.appendChild (k, nullptr); }   // (what double-click goes back to)
+    return true;
+}
+bool TMinusProcessor::deleteUser (const juce::String& name)
+{
+    const auto f = userFolder().getChildFile (juce::File::createLegalFileName (name) + ".tminus");
+    return f.existsAsFile() && (f.moveToTrash() || f.deleteFile());      // (to the bin where there is one)
+}
+float TMinusProcessor::missionValue (const juce::String& id) const
+{
+    if (userPresetName().isNotEmpty()) { auto u = apvts.state.getChildWithName ("USER"); if (u.isValid() && u.hasProperty (id)) return (float) u.getProperty (id); }
+    const auto& p = tminus::kPresets[juce::jlimit (0, tminus::kNumPresets - 1, presetIndex())];
+    if (id == "filter") return p.filter; if (id == "filterCurve") return p.filterCurve; if (id == "roll") return (float) p.roll; if (id == "pitch") return p.pitch;
+    if (id == "space") return p.space; if (id == "width") return p.width; if (id == "grit") return p.grit; if (id == "rise") return p.rise; if (id == "noise") return p.noise;
+    if (id == "tone") return p.tone; if (id == "dryFade") return p.dryFade; if (id == "noisePan") return p.noisePan; if (id == "noiseFilter") return p.noiseFilter; if (id == "riseStart") return p.riseStart;
+    for (int i = 1; i < tminus::kStages; ++i) if (id == tminus::curveParamOf (i)) return (float) tminus::defaultCurve (i);
+    if (auto* prm = apvts.getParameter (id)) return prm->convertFrom0to1 (prm->getDefaultValue());
+    return 0;
 }
 
 void TMinusProcessor::restore (const juce::ValueTree& t)
@@ -194,7 +242,7 @@ void TMinusProcessor::restore (const juce::ValueTree& t)
     for (int i = 0; i < t.getNumProperties(); ++i)
     {
         const auto id = t.getPropertyName (i).toString();
-        if (id == "preset") apvts.state.setProperty ("preset", t.getProperty ("preset"), nullptr);
+        if (id == "preset" || id == "userPreset") apvts.state.setProperty (id, t.getProperty (id), nullptr);
         else if (apvts.getParameter (id) != nullptr) setParam (id, (float) t.getProperty (id));
     }
 }

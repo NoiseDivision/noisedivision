@@ -91,6 +91,17 @@ int main()
             check (pout <= pin * 1.12f, "PEAK GUARD: the build's peaks stay near the track's own (" + juce::String (juce::Decibels::gainToDecibels (pout / pin), 2) + " dB)");
             bool finite = true; for (auto v : y) finite = finite && std::isfinite (v); check (finite, "always finite");
         }
+        {   // user presets: save, change, load back, delete (a throwaway name, removed again)
+            TMinusProcessor p; p.applyPreset (9); p.setParam ("space", 12); p.setParam ("spaceCurve", 1.5f);
+            const juce::String name ("ZZ TEST PRESET");
+            const bool saved = p.saveUser (name);
+            p.applyPreset (2); const bool changed = std::abs (p.param ("space") - 12) > 1;
+            const bool loaded = p.loadUser (name) && std::abs (p.param ("space") - 12) < 0.05f && std::abs (p.param ("spaceCurve") - 1.5f) < 0.02f && p.userPresetName() == name;
+            p.setParam ("space", 50); const bool back = std::abs (p.missionValue ("space") - 12) < 0.05f;
+            const bool listed = p.userPresets().contains (name);
+            const bool gone = p.deleteUser (name) && ! p.userPresets().contains (name);
+            check (saved && changed && loaded && back && listed && gone, "user presets: saved, listed, loaded back (with the curves), double-click goes back to them, deleted (" + juce::String ((int) saved) + juce::String ((int) changed) + juce::String ((int) loaded) + juce::String ((int) back) + juce::String ((int) listed) + juce::String ((int) gone) + ")");
+        }
         {   // PEAK GUARD takes from the space and the rise first: the track keeps its level
             TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 256);
             p.setParam ("filter", 0); p.setParam ("space", 100); p.setParam ("rise", 100); p.setParam ("dryFade", 0); p.setParam ("grit", 0); p.setParam ("width", 0);

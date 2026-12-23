@@ -28,7 +28,7 @@ inline const Preset kPresets[] = {
     { "SUPER HEAVY",      "MAXIMUM PRESSURE",      100,  2.3f, 2, 30,  90, 100,  60,  60, 60,  60 },
     { "SUPER HEAVY",      "HARD RAMP",             100,  2.2f, 2, 34,  85,  90,  50,  60, 40,  50 },
     { "SUPER HEAVY",      "DEEP SPACE LAUNCH",     100,  2.8f, 1, 36, 100, 100,  30,  75, 30,  60 },
-    { "SUPER HEAVY",      "WHITEOUT",              100,  2.5f, 2, 36, 100, 100,  35,  80, 80,  55, 100, 85, 50, 20 },
+    { "SUPER HEAVY",      "WHITEOUT",              100,  2.5f, 2, 48, 100, 100,  35,  75, 25,  60,  50, 55,  0, 22 },    // (tuned by ear in the DAW)
 };
 constexpr int kNumPresets = (int) (sizeof (kPresets) / sizeof (kPresets[0]));
 inline const char* kSections[] = { "SOUNDING ROCKETS", "ORBITAL", "HEAVY LIFT", "SUPER HEAVY" };
