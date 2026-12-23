@@ -159,6 +159,7 @@ inline double stageCurve (int i, double x, const Shape& sh = {})
 inline double filterHz (double v, bool exitMode = false) { return 20.0 * std::pow (1000.0, v * (exitMode ? 0.75 : 1.0)); }
 constexpr double kDryFadeDb = 30.0;     // DRY at full depth and full THRUST
 constexpr double kSend = 2.5;           // the space's send level (calibrated against the references)
+constexpr double kEchoDirect = 0.08;    // how much of the echo is heard on its own (the rest goes through the reverb)
 // the stage's amount at THRUST x with its DEPTH (0..1; ROLL: the fastest repeat 0..4), as the engine uses it
 inline double stageAmount (int i, double x, double depth, int rollMax = 4, const Shape& sh = {})
 {

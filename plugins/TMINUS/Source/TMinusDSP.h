@@ -4,7 +4,8 @@
 //   FILTER  a high-pass that climbs (up to 20 kHz at full depth; its curve sets how late) (FALL: a low-pass that closes; EXIT: both, so the band narrows)
 //   ROLL    beat repeats from the audio itself, mixed under the track (9 % at 1/4 up to 18 % at 1/32): every two beats the first slice repeats
 //   PITCH   how far the riser's tone glides up (up to 60 semitones); the track itself is never pitched
-//   SPACE   a diffuse reverb and a dotted-eighth ping-pong delay, sent from the processed sound
+//   SPACE   a smooth reverb (the input smeared by all-passes, long moving lines, a tail of 1.5 to 6 s) fed by a dotted-eighth
+//           ping-pong echo, which is heard almost only through the reverb (no plain reflections)
 //   WIDTH   the sides turned up, above 150 Hz only
 //   GRIT    soft saturation, mixed in parallel under the track
 //   DRY     the dry track turned down late in the build (up to 30 dB), the space keeps going
@@ -53,8 +54,10 @@ public:
         sr = sampleRate; block = std::max (1, maxBlock);
         rollLen = 1; while (rollLen < (int) (sr * 8.0)) rollLen <<= 1;      // 8 s: two beats at 15 BPM
         rollBuf[0].assign ((size_t) rollLen, 0.0f); rollBuf[1].assign ((size_t) rollLen, 0.0f);
-        static const int base[8] = { 1117, 1301, 1493, 1621, 1787, 1949, 2083, 2269 };
-        for (int i = 0; i < 8; ++i) { fdnLen[i] = (int) (base[i] * sr / 48000.0) + 1; fdn[i].assign ((size_t) fdnLen[i], 0.0f); }
+        static const int base[8] = { 2557, 3001, 3463, 3907, 4441, 5011, 5689, 7159 };           // 53 .. 149 ms at 48 kHz
+        for (int i = 0; i < 8; ++i) { fdnLen[i] = (int) (base[i] * sr / 48000.0) + 1; fdnSize[i] = fdnLen[i] + 64; fdn[i].assign ((size_t) fdnSize[i], 0.0f); lfoRate[i] = 0.07 + 0.045 * i; }
+        static const double apMs[2][6] = { { 3.1, 4.7, 7.3, 11.3, 16.9, 23.3 }, { 3.4, 5.2, 7.9, 12.1, 17.8, 24.7 } };
+        for (int k = 0; k < 6; ++k) { apL[k].prepare ((int) (apMs[0][k] * sr / 1000.0)); apR[k].prepare ((int) (apMs[1][k] * sr / 1000.0)); }
         dlyLen = 1; while (dlyLen < (int) (sr * 2.5)) dlyLen <<= 1;
         dly[0].assign ((size_t) dlyLen, 0.0f); dly[1].assign ((size_t) dlyLen, 0.0f);
         reset();
@@ -198,26 +201,37 @@ public:
                 const double sdepth = set.space * v[3] * (exitM ? 1.4 : 1.0) * (washLatch ? 0.0 : 1.0);
                 double sL = l * sdepth * kSend, sR = r * sdepth * kSend;
                 sendHp[0].set (sr, set.lowGuard ? 250 : 120, 0.707); sendHp[1].set (sr, set.lowGuard ? 250 : 120, 0.707); sL = sendHp[0].hp (sL); sR = sendHp[1].hp (sR);   // the space stays out of the lows
-                // the reverb: 8 lines, a Hadamard mix, damped; longer as SPACE grows
-                const double decay = 0.78 + 0.14 * std::clamp (set.space * v[3], 0.0, 1.0);
-                double o[8]; for (int i = 0; i < 8; ++i) o[i] = fdn[(size_t) i][(size_t) fdnPos[i]];
-                double h[8]; std::memcpy (h, o, sizeof (h));
-                for (int len = 1; len < 8; len <<= 1) for (int i = 0; i < 8; i += 2 * len) for (int j = i; j < i + len; ++j) { const double p = h[j], q2 = h[j + len]; h[j] = p + q2; h[j + len] = p - q2; }
-                for (int i = 0; i < 8; ++i)
-                {
-                    damp[i] += 0.35 * (h[i] * 0.35355339 * decay - damp[i]);
-                    fdn[(size_t) i][(size_t) fdnPos[i]] = (float) (damp[i] + (i % 2 ? sR : sL) * 0.5);
-                    fdnPos[i] = (fdnPos[i] + 1) % fdnLen[i];
-                }
-                wl += 0.5 * (o[0] - o[2] + o[4] - o[6]); wr += 0.5 * (o[1] - o[3] + o[5] - o[7]);
-                // the delay: dotted eighths, ping-pong
+                // the echo: dotted eighths, ping-pong; it goes into the reverb (smeared), only a trace of it is heard on its own
                 const double dt = timed || tp.bpm > 20 ? 0.75 * 60.0 / tp.bpm * sr : 0.28 * sr;
                 const double rp = dlyPos - std::clamp (dt, 1.0, (double) dlyLen - 2); int i0 = (int) std::floor (rp); const double fr = rp - i0;
                 auto rd = [&] (int c) { const auto& b = dly[(size_t) c]; return (1 - fr) * b[(size_t) (i0 & (dlyLen - 1))] + fr * b[(size_t) ((i0 + 1) & (dlyLen - 1))]; };
                 const double dl = rd (0), dr = rd (1);
-                dly[0][(size_t) dlyPos] = (float) (0.5 * (sL + sR) + dr * 0.35); dly[1][(size_t) dlyPos] = (float) (dl * 0.35);
+                dly[0][(size_t) dlyPos] = (float) (0.5 * (sL + sR) + dr * 0.3); dly[1][(size_t) dlyPos] = (float) (dl * 0.3);
                 dlyPos = (dlyPos + 1) & (dlyLen - 1);
-                wl += 0.4 * dl; wr += 0.4 * dr;
+                wl += kEchoDirect * dl; wr += kEchoDirect * dr;
+                // the reverb's input is smeared first by six all-passes a side (3 to 25 ms), so no single reflection is heard
+                double inL = sL + 0.6 * dl, inR = sR + 0.6 * dr;
+                for (int k = 0; k < 6; ++k) { inL = apL[k].tick (inL); inR = apR[k].tick (inR); }
+                // the reverb: 8 long lines (53..149 ms), slowly moving, a Hadamard mix, damped; its tail grows with SPACE (1.5 .. 6 s)
+                const double sv = std::clamp (set.space * v[3] * (exitM ? 1.4 : 1.0), 0.0, 1.0), rt = 1.5 + 4.5 * sv;
+                double o[8];
+                for (int i = 0; i < 8; ++i)
+                {
+                    lfoPh[i] += lfoRate[i] / sr; lfoPh[i] -= std::floor (lfoPh[i]);
+                    const double back = fdnLen[i] - 14.0 * (1.0 + std::sin (6.283185307 * lfoPh[i]));        // +-0.3 ms of movement
+                    const double rp2 = fdnPos[i] - back + fdnSize[i]; const int j0 = (int) std::floor (rp2); const double f2 = rp2 - j0;
+                    const auto& b = fdn[(size_t) i]; o[i] = (1 - f2) * b[(size_t) (j0 % fdnSize[i])] + f2 * b[(size_t) ((j0 + 1) % fdnSize[i])];
+                }
+                double h[8]; std::memcpy (h, o, sizeof (h));
+                for (int len = 1; len < 8; len <<= 1) for (int i = 0; i < 8; i += 2 * len) for (int j = i; j < i + len; ++j) { const double p = h[j], q2 = h[j + len]; h[j] = p + q2; h[j + len] = p - q2; }
+                for (int i = 0; i < 8; ++i)
+                {
+                    const double g = std::pow (10.0, -3.0 * fdnLen[i] / (rt * sr));
+                    damp[i] += 0.45 * (h[i] * 0.35355339 * g - damp[i]);
+                    fdn[(size_t) i][(size_t) fdnPos[i]] = (float) (damp[i] + (i % 2 ? inR : inL) * 0.5);
+                    fdnPos[i] = (fdnPos[i] + 1) % fdnSize[i];
+                }
+                wl += 0.35 * (o[0] - o[2] + o[4] - o[6] + o[1] - o[5]); wr += 0.35 * (o[1] - o[3] + o[5] - o[7] + o[2] - o[6]);
             }
             // DRY: the track itself turned down late in the build (the space was sent before, so it keeps its level)
             { const double dv = set.dryFade * v[7]; if (dv > 1e-5) { const double g = std::pow (10.0, -kDryFadeDb * dv / 20.0); l *= g; r *= g; } }
@@ -288,12 +302,15 @@ public:
             chL[s] = (float) oL; if (chR) chR[s] = (float) oR;
         }
     }
-    void clearTails() { for (auto& b : fdn) std::fill (b.begin(), b.end(), 0.0f); for (auto& b : dly) std::fill (b.begin(), b.end(), 0.0f); for (auto& d : damp) d = 0; for (auto& p : fdnPos) p = 0; dlyPos = 0; }
+    void clearTails() { for (auto& b : fdn) std::fill (b.begin(), b.end(), 0.0f); for (auto& a : apL) a.clear(); for (auto& a : apR) a.clear(); for (auto& b : dly) std::fill (b.begin(), b.end(), 0.0f); for (auto& d : damp) d = 0; for (auto& p : fdnPos) p = 0; dlyPos = 0; }
 
 private:
     Settings set; double sr = 48000; int block = 512;
     std::array<std::vector<float>, 2> rollBuf, dly; int rollLen = 1, rollPos = 0, dlyLen = 1, dlyPos = 0;
-    std::array<std::vector<float>, 8> fdn; int fdnLen[8] = {}, fdnPos[8] = {}; double damp[8] = {};
+    std::array<std::vector<float>, 8> fdn; int fdnLen[8] = {}, fdnSize[8] = {}, fdnPos[8] = {}; double damp[8] = {}, lfoPh[8] = {}, lfoRate[8] = {};
+    struct Allpass { std::vector<float> b; int n = 1, p = 0; void prepare (int len) { n = std::max (1, len); b.assign ((size_t) n, 0.0f); p = 0; }
+                     double tick (double x) { const double d = b[(size_t) p], y = d - 0.7 * x; b[(size_t) p] = (float) (x + 0.7 * y); p = (p + 1) % n; return y; } void clear() { std::fill (b.begin(), b.end(), 0.0f); p = 0; } };
+    Allpass apL[6], apR[6];
     Svf hp1[2], hp2[2], lp1[2], lp2[2], sideLo, sendHp[2], noiseHp, noiseHp2, rHp1[2], rHp2[2], rLp1[2], rLp2[2];
     double xS = 0, dryG = 1, layerG = 1, holdG = 1, wetG = 1, env = 0, pkIn = 0, pkOut = 0, pkDry = 0, pkWet = 0, guardG = 1, guardW = 1, powerG = 1, lastPpq = -1;
     int guardFast = 0; bool cutLatch = false, washLatch = false, atRest = false; uint32_t seed = 0x9E3779B9u, seed2 = 0x85EBCA6Bu, seed3 = 0xC2B2AE35u; double tonePh[7] = { 0, 0.31, 0.77, 0.12, 0.58, 0.93, 0.44 }, panT = 0;
