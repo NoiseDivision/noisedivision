@@ -95,7 +95,7 @@ public:
         rollPos = 0;
         for (auto* f : { &sideLo, &sendHp[0], &sendHp[1], &noiseHp, &noiseHp2 }) f->reset();
         for (auto* c : { &hpC, &lpC, &rHpC, &rLpC }) c->reset();
-        xS = 0; dryG = 1; layerG = 1; holdG = 1; wetG = 1; env = 0; pkIn = pkOut = pkDry = pkWet = 0; guardG = guardW = 1; powerG = set.power ? 1 : 0;
+        xS = 0; dryG = 1; layerG = 1; holdG = 1; wetG = 1; washBoost = 0; env = 0; pkIn = pkOut = pkDry = pkWet = 0; guardG = guardW = 1; powerG = set.power ? 1 : 0;
         cutLatch = washLatch = false; lastPpq = -1; seed = 0x9E3779B9u; seed2 = 0x85EBCA6Bu; seed3 = 0xC2B2AE35u; panT = 0;
     }
     void setSettings (const Settings& s) { set = s; }
@@ -123,7 +123,8 @@ public:
                 if (at >= 0 && at < n && (crossS < 0 || at < crossS)) { crossS = at; crossZero = m.zero; }   // crossed in this block: latch on that very sample
             }
         // CUT ahead: the sound goes back to the dry track over the last 2 ms before the marker, so the drop itself is the track alone
-        double cutPpq = -1;
+        double cutPpq = -1, washPpq = -1;
+        if (timed) for (int i = 0; i < nMarkers; ++i) if (marks[(size_t) i].zero == Wash && marks[(size_t) i].ppq > tp.ppq - 1e-9) { washPpq = marks[(size_t) i].ppq; break; }
         if (timed) for (int i = 0; i < nMarkers; ++i) if (marks[(size_t) i].zero == Cut && marks[(size_t) i].ppq > tp.ppq - 1e-9) { cutPpq = marks[(size_t) i].ppq; break; }
         const double cutFade = 0.002 * sr;
         if (! timed) cutLatch = washLatch = false;
@@ -188,6 +189,7 @@ public:
                 }
             }
             rollPos = (rollPos + 1) & (rollLen - 1);
+            const double preL = l, preR = r;          // (before FILTER: what a WASH throws into the space)
             // FILTER: BUILD a high-pass that climbs, FALL a low-pass that closes, EXIT both (the riser gets the same, below)
             double hpHz = 0, lpHz = 0;
             {
@@ -223,26 +225,34 @@ public:
             // SPACE: the sends, the reverb and the delay
             double wl = 0, wr = 0;
             {
-                const double sdepth = set.space * v[3] * (exitM ? 1.4 : 1.0) * (washLatch ? 0.0 : 1.0);
-                double sL = l * sdepth * kSend, sR = r * sdepth * kSend;
+                // WASH: over the last bar before a WASH marker the space and the echo are thrown harder, so the drop is left
+                // ringing: after the marker the echo keeps repeating and the reverb's tail grows long
+                const double throwAmt = washPpq >= 0 && ! washLatch ? std::clamp (1.0 - (washPpq - ppq) / 4.0, 0.0, 1.0) : 0.0;
+                washBoost += kSlow * ((washLatch ? 1.0 : 0.0) - washBoost);
+                const double sdepth = set.space * v[3] * (exitM ? 1.4 : 1.0) * (washLatch ? 0.0 : 1.0) * (1.0 + kWashThrow * throwAmt);
+                const double fromPre = 0.7 * throwAmt;     // the throw takes the sound from before FILTER, so even a thin top still rings
+                double sL = (l + fromPre * (preL - l)) * sdepth * kSend, sR = (r + fromPre * (preR - r)) * sdepth * kSend;
                 sendHp[0].set (sr, set.lowGuard ? 250 : 120, 0.707); sendHp[1].set (sr, set.lowGuard ? 250 : 120, 0.707); sL = sendHp[0].hp (sL); sR = sendHp[1].hp (sR);   // the space stays out of the lows
                 // the echo (ECHO TIME, off in most missions): ping-pong, heard at ECHO's level and fed into the reverb too
                 static const double beats[] = { 0, 0.25, 0.5, 0.75, 1.0 };
-                const int et = std::clamp (set.echoTime, 0, 4);
+                const int et0 = std::clamp (set.echoTime, 0, 4);
+                const bool echoOn = et0 > 0 || throwAmt > 0 || washLatch;
+                const int et = et0 > 0 ? et0 : 3;                    // (a WASH without its own echo rings in dotted eighths)
                 const double dt = (timed || tp.bpm > 20 ? beats[std::max (1, et)] * 60.0 / tp.bpm : 0.28) * sr;
                 const double rp = dlyPos - std::clamp (dt, 1.0, (double) dlyLen - 2); int i0 = (int) std::floor (rp); const double fr = rp - i0;
                 auto rd = [&] (int c) { const auto& b = dly[(size_t) c]; return (1 - fr) * b[(size_t) (i0 & (dlyLen - 1))] + fr * b[(size_t) ((i0 + 1) & (dlyLen - 1))]; };
                 const double dl = rd (0), dr = rd (1);
-                const double eIn = et > 0 ? 0.5 * (sL + sR) : 0.0;
-                dly[0][(size_t) dlyPos] = (float) (eIn + dr * 0.6); dly[1][(size_t) dlyPos] = (float) (dl * 0.6);
+                const double eIn = echoOn ? 0.5 * (sL + sR) : 0.0, fb = washLatch ? 0.65 : 0.6;
+                dly[0][(size_t) dlyPos] = (float) (eIn + dr * fb); dly[1][(size_t) dlyPos] = (float) (dl * fb);
                 dlyPos = (dlyPos + 1) & (dlyLen - 1);
-                wl += set.echo * dl; wr += set.echo * dr;
+                const double echoLevel = std::max ((double) set.echo, kWashEcho * std::max (throwAmt, washBoost));
+                wl += echoLevel * dl; wr += echoLevel * dr;
                 // the reverb's input is smeared first by six all-passes a side (3 to 25 ms), so no single reflection is heard
                 double inL = sL + 0.5 * dl, inR = sR + 0.5 * dr;
                 for (int k = 0; k < 6; ++k) { inL = apL[k].tick (inL); inR = apR[k].tick (inR); }
                 wl += kEarly * inL; wr += kEarly * inR;      // the smeared send itself: the room answers at once, not only as the tail builds
                 // the reverb: 8 long lines (53..149 ms), a Hadamard mix, damped; its tail grows with SPACE (1.2 .. 4 s)
-                const double sv = std::clamp (set.space * v[3] * (exitM ? 1.4 : 1.0), 0.0, 1.0), rt = 1.2 + 2.8 * sv;
+                const double sv = std::clamp (set.space * v[3] * (exitM ? 1.4 : 1.0), 0.0, 1.0), rt = std::max (1.2 + 2.8 * sv, kWashTail * washBoost);
                 double o[8];
                 for (int i = 0; i < 8; ++i)
                 {
@@ -260,7 +270,7 @@ public:
                     fdn[(size_t) i][(size_t) fdnPos[i]] = (float) (damp[i] + (i % 2 ? inR : inL) * 0.5);
                     fdnPos[i] = (fdnPos[i] + 1) % fdnSize[i];
                 }
-                wl += 0.35 * (o[0] - o[2] + o[4] - o[6] + o[1] - o[5]); wr += 0.35 * (o[1] - o[3] + o[5] - o[7] + o[2] - o[6]);
+                { const double rg = 0.35 * (1.0 + 0.5 * washBoost); wl += rg * (o[0] - o[2] + o[4] - o[6] + o[1] - o[5]); wr += rg * (o[1] - o[3] + o[5] - o[7] + o[2] - o[6]); }   // (WASH: the tail a little louder)
             }
             // DRY: the track itself turned down late in the build (the space was sent before, so it keeps its level)
             { const double dv = set.dryFade * v[7]; if (dv > 1e-5) { const double g = std::pow (10.0, -kDryFadeDb * dv / 20.0); l *= g; r *= g; } }
@@ -359,7 +369,7 @@ private:
                      double tick (double x) { const double d = b[(size_t) p], y = d - 0.7 * x; b[(size_t) p] = (float) (x + 0.7 * y); p = (p + 1) % n; return y; } void clear() { std::fill (b.begin(), b.end(), 0.0f); p = 0; } };
     Allpass apL[6], apR[6];
     Svf sideLo, sendHp[2], noiseHp, noiseHp2; Chain hpC, lpC, rHpC, rLpC;
-    double xS = 0, dryG = 1, layerG = 1, holdG = 1, wetG = 1, env = 0, pkIn = 0, pkOut = 0, pkDry = 0, pkWet = 0, guardG = 1, guardW = 1, powerG = 1, lastPpq = -1;
+    double xS = 0, dryG = 1, layerG = 1, holdG = 1, wetG = 1, env = 0, pkIn = 0, pkOut = 0, pkDry = 0, pkWet = 0, guardG = 1, guardW = 1, powerG = 1, washBoost = 0, lastPpq = -1;
     int guardFast = 0; bool cutLatch = false, washLatch = false, atRest = false; uint32_t seed = 0x9E3779B9u, seed2 = 0x85EBCA6Bu, seed3 = 0xC2B2AE35u; double tonePh[7] = { 0, 0.31, 0.77, 0.12, 0.58, 0.93, 0.44 }, panT = 0;
     std::array<Marker, kMaxMarkers> marks {}; int nMarkers = 0;
 };
