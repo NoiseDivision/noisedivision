@@ -165,6 +165,39 @@ int main()
             const double top = level (100, 1.0) - level (0, 1.0), half = level (100, 0.5) - level (0, 0.5);
             check (std::abs (top + 24) < 0.5 && half < -0.5 && half > -12, "DIM at full depth: -24 dB at the top (" + juce::String (top, 1) + "), less half way (" + juce::String (half, 1) + ")");
         }
+        {   // a depth moved while the sound runs glides over about 20 ms (no step from one block to the next)
+            TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 512);
+            for (auto id : { "filter", "space", "width", "grit", "rise", "dryFade", "pitch", "dim" }) p.setParam (id, 0);
+            p.setParam ("roll", 0); p.setParam ("peakGuard", 0); p.setParam ("thrust", 100);
+            juce::MidiBuffer m; h.playing = true; std::vector<float> out; const int blocks = (int) (sr * 1.0 / 512);
+            for (int i = 0; i < blocks * 2; ++i)
+            {
+                if (i == blocks) p.setParam ("dim", 100);
+                juce::AudioBuffer<float> b (2, 512); for (int k = 0; k < 512; ++k) { const float v = 0.3f * (float) std::sin (2 * juce::MathConstants<double>::pi * 1000.0 * (i * 512 + k) / sr); b.setSample (0, k, v); b.setSample (1, k, v); }
+                p.processBlock (b, m); h.ppq += 512 / sr * h.bpm / 60.0; for (int k = 0; k < 512; ++k) out.push_back (b.getSample (0, k));
+            }
+            auto pk = [&] (size_t a, size_t n) { double mx = 0; for (size_t k = a; k < a + n; ++k) mx = std::max (mx, (double) std::abs (out[k])); return 20 * std::log10 (std::max (1e-9, mx / 0.3)); };
+            const size_t at = (size_t) blocks * 512; const double first = pk (at, 48), later = pk (at + (size_t) (sr * 0.3), 480);
+            check (first > -1.5 && later < -22.0, "DIM moved from 0 to 100 % while playing: the first millisecond is still at " + juce::String (first, 1) + " dB, 0.3 s later " + juce::String (later, 1) + " dB (a glide, not a step)");
+        }
+        {   // back from bypass: what rang before (the echo and the room) does not come back
+            auto tail = [&] (bool bypassed)
+            {
+                TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 512);
+                for (auto id : { "filter", "grit", "rise", "noise", "tone", "dryFade", "pitch", "dim" }) p.setParam (id, 0);
+                p.setParam ("roll", 0); p.setParam ("space", 100); p.setParam ("echo", 100); p.setParam ("echoTime", 2); p.setParam ("thrust", 100);
+                juce::MidiBuffer m; h.playing = true; juce::Random rnd (5); double e = 0;
+                for (int i = 0; i < 400; ++i)
+                {
+                    juce::AudioBuffer<float> b (2, 512); for (int k = 0; k < 512; ++k) { const float v = i < 100 ? 0.3f * (rnd.nextFloat() * 2 - 1) : 0.0f; b.setSample (0, k, v); b.setSample (1, k, v); }
+                    if (bypassed && i >= 100 && i < 110) p.processBlockBypassed (b, m); else p.processBlock (b, m);
+                    h.ppq += 512 / sr * h.bpm / 60.0; if (i >= 110 && i < 150) for (int k = 0; k < 512; ++k) e += (double) b.getSample (0, k) * b.getSample (0, k);
+                }
+                return 10 * std::log10 (std::max (1e-20, e / (40 * 512)));
+            };
+            const double on = tail (false), back = tail (true);
+            check (on > -60 && back < -100, "back from bypass: no old echo or room (" + juce::String (back, 0) + " dB, against " + juce::String (on, 0) + " dB had it not been bypassed)");
+        }
         {   // WIDTH below 0: towards mono at the top
             TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 256);
             for (auto id : { "filter", "space", "grit", "rise", "dryFade", "dim" }) p.setParam (id, 0);
@@ -300,6 +333,14 @@ int main()
         const bool a = noise != nullptr && typeInto (noise, { 20, 10 }, {}, "42 %") && std::abs (p.param ("noise") - 42) < 0.05f;
         const bool b = lanes != nullptr && typeInto (lanes, { 30, 40 }, {}, "64") && std::abs (p.param ("filter") - 64) < 0.05f;
         const bool c = lanes != nullptr && typeInto (lanes, { 30, 40 }, juce::ModifierKeys::shiftModifier, "-1.5") && std::abs (p.param ("filterCurve") + 1.5f) < 0.02f;
+        {   // the row under the lanes: RISER START (up to 90 %), FOLLOWS FILTER, ECHO and ECHO TIME
+            auto byTip = [&] (const char* t) { return find (ed.get(), [t] (juce::Component* c) { auto* r = dynamic_cast<tmui::Readout*> (c); return r != nullptr && r->getTooltip().startsWith (t) && r->isVisible(); }); };
+            auto* st = byTip ("RISER START"); auto* fo = byTip ("FOLLOWS FILTER"); auto* ec = byTip ("ECHO:"); auto* et = byTip ("ECHO TIME");
+            const bool s1 = st != nullptr && typeInto (st, { 20, 10 }, {}, "95") && std::abs (p.param ("riseStart") - 90) < 0.05f;
+            const bool s2 = fo != nullptr && typeInto (fo, { 20, 10 }, {}, "35") && std::abs (p.param ("noiseFilter") - 35) < 0.05f;
+            const bool s3 = ec != nullptr && typeInto (ec, { 20, 10 }, {}, "60") && std::abs (p.param ("echo") - 60) < 0.05f;
+            check (s1 && s2 && s3 && et != nullptr, "the drawer's RISER and ECHO row: typed values arrive (RISER START stops at 90 %), and ECHO TIME is there");
+        }
         auto* ui = find (ed.get(), [] (juce::Component* c) { return dynamic_cast<juce::Slider*> (c) != nullptr; });
         bool d = false;
         if (ui != nullptr) if (auto* parent = ui->getParentComponent())

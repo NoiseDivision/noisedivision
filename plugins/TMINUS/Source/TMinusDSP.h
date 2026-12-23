@@ -72,6 +72,8 @@ struct Settings                                    // the depths (0..1 unless sa
     bool peakGuard = true, lowGuard = true, power = true;
 };
 
+#define TM_FLOATS(X) X(filter) X(dryFade) X(dim) X(phaser) X(flanger) X(noisePan) X(noiseFilter) X(riseStart) X(echo) X(detune) X(pitch) X(space) X(width) X(grit) X(rise) X(tone) X(noise)
+
 struct Transport { bool has = false, playing = false; double ppq = 0, bpm = 120; int num = 4, den = 4; };
 
 class Engine
@@ -97,10 +99,20 @@ public:
         rollPos = 0;
         for (auto* f : { &sideLo, &sendHp[0], &sendHp[1], &noiseHp, &noiseHp2 }) f->reset();
         for (auto* c : { &hpC, &lpC, &rHpC, &rLpC, &modHp }) c->reset();
+        set = target; fresh = true; gliding = false;
         xS = 0; dryG = 1; layerG = 1; holdG = 1; wetG = 1; washBoost = 0; env = 0; pkIn = pkOut = pkDry = pkWet = 0; guardG = guardW = 1; powerG = set.power ? 1 : 0;
         cutLatch = washLatch = false; lastPpq = -1; seed = 0x9E3779B9u; seed2 = 0x85EBCA6Bu; seed3 = 0xC2B2AE35u; panT = 0;
     }
-    void setSettings (const Settings& s) { set = s; }
+    // the depths glide to new values over about 20 ms (no steps from block to block while a lane is dragged or automated);
+    // the switches, menus and curves take effect at once
+    void setSettings (const Settings& s)
+    {
+        if (fresh) { set = target = s; fresh = false; return; }
+        target = s; const Settings keep = set; set = s;
+        #define TM_KEEP(f) set.f = keep.f; if (target.f != set.f) gliding = true;
+        TM_FLOATS (TM_KEEP)
+        #undef TM_KEEP
+    }
     void setMarkers (const Marker* m, int n) { nMarkers = std::clamp (n, 0, kMaxMarkers); for (int i = 0; i < nMarkers; ++i) marks[(size_t) i] = m[i]; }
 
     // what the window shows
@@ -111,6 +123,28 @@ public:
 
     // thrust: 0..1 at the end of the block (the start is the last call's); mode: the next marker's (or the one just passed)
     void process (float* chL, float* chR, int n, double thrust, int mode, const Transport& tp)
+    {
+        if (! gliding) { run (chL, chR, n, thrust, mode, tp); return; }
+        // a depth is on its way to a new value: the block in pieces of 16 samples, the depths a step nearer before each
+        // (THRUST still moves in a straight line over the whole block, and the song position goes on piece by piece)
+        const double x0 = xS, x1 = std::clamp (thrust, 0.0, 1.0), qps = tp.bpm / 60.0 / sr;
+        for (int off = 0; off < n; off += 16)
+        {
+            const int m = std::min (16, n - off); const float k = (float) (1.0 - std::exp (-m / (0.02 * sr)));
+            #define TM_GLIDE(f) set.f += k * (target.f - set.f);
+            TM_FLOATS (TM_GLIDE)
+            #undef TM_GLIDE
+            Transport t = tp; t.ppq = tp.ppq + off * qps;
+            run (chL + off, chR ? chR + off : nullptr, m, x0 + (x1 - x0) * (off + m) / n, mode, t);
+        }
+        bool near = true;      // close enough: there, and the glide rests until the next change
+        #define TM_NEAR(f) near = near && std::abs (target.f - set.f) < 1e-5f;
+        TM_FLOATS (TM_NEAR)
+        #undef TM_NEAR
+        if (near) { set = target; gliding = false; }
+    }
+private:
+    void run (float* chL, float* chR, int n, double thrust, int mode, const Transport& tp)
     {
         int crossS = -1, crossZero = Carry;
         const double x0 = xS, x1 = std::clamp (thrust, 0.0, 1.0); xS = x1;
@@ -407,7 +441,7 @@ public:
     void clearTails() { for (auto& b : flBuf) std::fill (b.begin(), b.end(), 0.0f); for (auto& c : phZ) for (auto& z : c) z = 0; phFb[0] = phFb[1] = 0; for (auto& b : fdn) std::fill (b.begin(), b.end(), 0.0f); for (auto& a : apL) a.clear(); for (auto& a : apR) a.clear(); for (auto& b : dly) std::fill (b.begin(), b.end(), 0.0f); for (auto& d : damp) d = 0; for (auto& p : fdnPos) p = 0; dlyPos = 0; }
 
 private:
-    Settings set; double sr = 48000; int block = 512;
+    Settings set, target; bool fresh = true, gliding = false; double sr = 48000; int block = 512;
     std::array<std::vector<float>, 2> rollBuf, dly; int rollLen = 1, rollPos = 0, dlyLen = 1, dlyPos = 0;
     std::array<std::vector<float>, 8> fdn; int fdnLen[8] = {}, fdnSize[8] = {}, fdnPos[8] = {}; double damp[8] = {}, lfoPh[8] = {}, lfoRate[8] = {};
     struct Allpass { std::vector<float> b; int n = 1, p = 0; void prepare (int len) { n = std::max (1, len); b.assign ((size_t) n, 0.0f); p = 0; }

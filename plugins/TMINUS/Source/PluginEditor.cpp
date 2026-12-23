@@ -4,9 +4,9 @@ using namespace tmui;
 
 namespace
 {
-constexpr int kW = 1200, kHClosed = 680, kHOpen = 816;           // the STAGES drawer closed or open
+constexpr int kW = 1200, kHClosed = 680, kHOpen = 872;           // the STAGES drawer closed or open
 // the layout (in the window's own units)
-const juce::Rectangle<int> kScene { 30, 84, 808, 538 }, kLanes { 30, 676, 1140, 124 };
+const juce::Rectangle<int> kScene { 30, 84, 808, 538 }, kLanes { 30, 676, 1140, 124 }, kMore { 30, 808, 1140, 52 };      // (kMore: the riser's start and follow, and the echo, under the lanes)
 constexpr int kRightX = 854, kRightW = 316;
 double rnd (int i, int k) { const double v = std::sin (i * 12.9898 + k * 78.233) * 43758.5453; return v - std::floor (v); }
 double frac (double x) { return x - std::floor (x); }
@@ -628,12 +628,16 @@ void Lanes::paint (juce::Graphics& g)
 
 // ============================================================================ the readouts
 static const int kSlopes[] = { 6, 12, 18, 24, 36, 48 };
+static const char* kEchoTimes[] = { "OFF", "1/16", "1/8", "3/16", "1/4" };
+static bool isMenu (const juce::String& id) { return id == "key" || id == "toneWave" || id == "slope" || id == "echoTime"; }
 static const char* kKeys[] = { "C", "D\xe2\x99\xad", "D", "E\xe2\x99\xad", "E", "F", "F\xe2\x99\xaf", "G", "A\xe2\x99\xad", "A", "B\xe2\x99\xad", "B" };
+static float topOf (const juce::String& id) { return id == "riseStart" ? 90.0f : 100.0f; }      // (RISER START stops at 90 %)
 void Readout::paint (juce::Graphics& g)
 {
     const juce::String v = paramId == "key" ? juce::String::fromUTF8 (kKeys[juce::jlimit (0, 11, juce::roundToInt (proc.param ("key")))])
                          : paramId == "toneWave" ? juce::String (juce::roundToInt (proc.param ("toneWave")) == 1 ? "SAW" : "SINE")
                          : paramId == "slope" ? juce::String (kSlopes[juce::jlimit (0, 5, juce::roundToInt (proc.param ("slope")))]) + " dB"
+                         : paramId == "echoTime" ? juce::String (kEchoTimes[juce::jlimit (0, 4, juce::roundToInt (proc.param ("echoTime")))])
                          : juce::String (juce::roundToInt (proc.param (paramId))) + "%";
     g.setFont (fonts.mono (24.0f)); g.setColour (kYellow); g.drawText (v, 0, 0, getWidth(), 28, juce::Justification::centred);
     g.setFont (fonts.semi (13.0f).withExtraKerningFactor (0.16f)); g.setColour (isMouseOverOrDragging() ? kText : kSoft);
@@ -647,6 +651,14 @@ void Readout::mouseDown (const juce::MouseEvent&)
         const int cur = juce::roundToInt (proc.param ("slope"));
         for (int i = 0; i < 6; ++i) m.addItem (i + 1, juce::String (kSlopes[i]) + " dB" + (i == 3 ? "  (default)" : ""), true, i == cur);
         m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [this] (int r) { if (r > 0) { proc.setParam ("slope", (float) (r - 1)); repaint(); } });
+        return;
+    }
+    if (paramId == "echoTime")
+    {
+        juce::PopupMenu m; m.addSectionHeader ("THE ECHO'S TIME");
+        const int cur = juce::roundToInt (proc.param ("echoTime"));
+        for (int i = 0; i < 5; ++i) m.addItem (i + 1, kEchoTimes[i], true, i == cur);
+        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this), [this] (int r) { if (r > 0) { proc.setParam ("echoTime", (float) (r - 1)); repaint(); } });
         return;
     }
     if (paramId == "toneWave")
@@ -671,19 +683,19 @@ void Readout::mouseDown (const juce::MouseEvent&)
 }
 void Readout::mouseDrag (const juce::MouseEvent& e)
 {
-    if (paramId == "key" || paramId == "toneWave" || paramId == "slope" || start < 0) return;
-    if (auto* p = proc.apvts.getParameter (paramId)) p->setValueNotifyingHost (p->convertTo0to1 (juce::jlimit (0.0f, 100.0f, start - (float) e.getDistanceFromDragStartY() * (e.mods.isShiftDown() ? 0.1f : 0.6f))));
+    if (isMenu (paramId) || start < 0) return;
+    if (auto* p = proc.apvts.getParameter (paramId)) p->setValueNotifyingHost (p->convertTo0to1 (juce::jlimit (0.0f, topOf (paramId), start - (float) e.getDistanceFromDragStartY() * (e.mods.isShiftDown() ? 0.1f : 0.6f))));
     repaint();
 }
-void Readout::mouseUp (const juce::MouseEvent&) { if (paramId != "key" && paramId != "toneWave" && paramId != "slope" && start >= 0) if (auto* p = proc.apvts.getParameter (paramId)) p->endChangeGesture(); repaint(); }
+void Readout::mouseUp (const juce::MouseEvent&) { if (! isMenu (paramId) && start >= 0) if (auto* p = proc.apvts.getParameter (paramId)) p->endChangeGesture(); repaint(); }
 // double-click: type the value (Ctrl / Cmd-click: back to the mission's)
 void Readout::mouseDoubleClick (const juce::MouseEvent&)
 {
-    if (paramId == "key" || paramId == "toneWave" || paramId == "slope") return;
+    if (isMenu (paramId)) return;
     juce::Component::SafePointer<Readout> me (this);
     typeIn (*this, getLocalBounds().withHeight (28).reduced (2, 0), juce::String (juce::roundToInt (proc.param (paramId))), fonts, [me] (const juce::String& t)
     {
-        if (me != nullptr) { me->proc.setParam (me->paramId, juce::jlimit (0.0f, 100.0f, typedNumber (t))); me->repaint(); }
+        if (me != nullptr) { me->proc.setParam (me->paramId, juce::jlimit (0.0f, topOf (me->paramId), typedNumber (t))); me->repaint(); }
     });
 }
 
@@ -729,6 +741,11 @@ TMinusUI::TMinusUI (TMinusProcessor& p) : proc (p), scene (p, fonts), list (p, f
     detuneR.setTooltip ("DETUNE: how far the tone's seven voices spread. Higher is thicker but beats (pulsates); 0 is one steady voice. Drag up or down; double-click: type it; Ctrl / Cmd-click: the mission's.");
     panR.setTooltip ("PAN: how far the riser's white noise swings between the sides, once a quarter note. Only the noise moves. Drag up or down; double-click: type it; Ctrl / Cmd-click: the mission's.");
     for (auto* rd : { &riseR, &keyR, &noiseR, &toneR, &panR, &waveR, &detuneR, &slopeR }) addAndMakeVisible (rd);
+    startR.setTooltip ("RISER START: how far into THRUST the rising layer stays silent before it comes in (0: from the start). Drag up or down; double-click: type it; Ctrl / Cmd-click: the mission's.");
+    followR.setTooltip ("FOLLOWS FILTER: how far the rising layer (noise and tone) follows FILTER's cutoff (100: the same as the track; 0: it stays open). Drag up or down; double-click: type it; Ctrl / Cmd-click: the mission's.");
+    echoR.setTooltip ("ECHO: how loud the ping-pong echo is that feeds SPACE (it needs an ECHO TIME). Drag up or down; double-click: type it; Ctrl / Cmd-click: the mission's.");
+    echoTimeR.setTooltip ("ECHO TIME: the echo's step, in time with the song, or OFF. A WASH throw uses dotted eighths when this is OFF. Click to choose.");
+    for (auto* rd : { &startR, &followR, &echoR, &echoTimeR }) { addChildComponent (rd); rd->setVisible (proc.pref ("drawer", false)); }
     undoB.setTooltip ("UNDO: the last change (markers and settings). Right-click: redo.");
     undoB.onClick = [this] { if (juce::ModifierKeys::currentModifiers.isPopupMenu()) proc.undo.redo(); else proc.undo.undo(); };
     helpB.setTooltip ("Help: hover help, the SET DROP click, reduced motion.");
@@ -754,7 +771,7 @@ TMinusUI::~TMinusUI() { proc.apvts.state.removeListener (this); setLookAndFeel (
 void TMinusUI::setDrawer (bool open)
 {
     proc.setPref ("drawer", open);
-    lanes.setVisible (open);
+    lanes.setVisible (open); for (auto* rd : { &startR, &followR, &echoR, &echoTimeR }) rd->setVisible (open);
     drawerB.setButtonText (juce::String::fromUTF8 (open ? "STAGES  \xe2\x96\xb4" : "STAGES  \xe2\x96\xbe"));
     setSize (kW, open ? kHOpen : kHClosed);
     if (onSizeChange) onSizeChange();
@@ -863,7 +880,7 @@ void TMinusUI::timerCallback()
     scene.tick (now);
     lanes.thrust = scene.thrust; lanes.mode = scene.modeNow; lanes.repaint();
     abB.setButtonText (proc.isB() ? "B" : "A");
-    for (auto* rd : { &riseR, &keyR, &noiseR, &toneR, &panR, &waveR, &detuneR, &slopeR }) rd->repaint();
+    for (auto* rd : { &riseR, &keyR, &noiseR, &toneR, &panR, &waveR, &detuneR, &slopeR, &startR, &followR, &echoR, &echoTimeR }) rd->repaint();
     repaint (562, 29, 316, 42);
     const bool still = proc.pref ("reducedMotion", false);
     const float f = still ? 0.0f : (float) juce::jlimit (0.0, 1.0, 1.0 - (now - flashStart) / 0.6);
@@ -893,6 +910,9 @@ void TMinusUI::resized()
     // the riser, in two rows: its level, key, noise and pan; its tone, wave and detune
     { int i = 0; for (auto* rd : { &riseR, &keyR, &noiseR, &panR }) rd->setBounds (kRightX + i++ * kRightW / 4, 476, kRightW / 4, 46); }
     { int i = 0; for (auto* rd : { &slopeR, &toneR, &waveR, &detuneR }) rd->setBounds (kRightX + i++ * kRightW / 4, 530, kRightW / 4, 46); }
+    // in the drawer, under the lanes: the riser's start and how it follows FILTER; the echo
+    { int i = 0; for (auto* rd : { &startR, &followR }) rd->setBounds (kMore.getX() + 150 + i++ * 160, kMore.getY() + 4, 160, 46); }
+    { int i = 0; for (auto* rd : { &echoR, &echoTimeR }) rd->setBounds (kMore.getX() + 700 + i++ * 160, kMore.getY() + 4, 160, 46); }
 }
 
 void TMinusUI::paint (juce::Graphics& g)
@@ -950,4 +970,12 @@ void TMinusUI::paint (juce::Graphics& g)
     g.setColour (kDim); g.drawText ("DROP MARKERS", kRightX + 15, 216, 200, 18, juce::Justification::centredLeft);
     g.setFont (fonts.mono (14.0f)); g.drawText (juce::String ((int) proc.markers().size()) + " / 8", kRightX + kRightW - 60, 216, 60, 18, juce::Justification::centredRight);
     g.setColour (kLine); g.drawHorizontalLine (469, (float) kRightX, (float) kRightX + kRightW);
+    if (proc.pref ("drawer", false))
+    {   // the row under the lanes
+        const auto r = kMore.toFloat(); g.setColour (kPanel); g.fillRoundedRectangle (r, 10); g.setColour (kLine); g.drawRoundedRectangle (r.reduced (0.5f), 10, 1);
+        g.setFont (fonts.semi (13.0f).withExtraKerningFactor (0.28f)); g.setColour (kDim);
+        g.drawText ("RISER", kMore.getX() + 24, kMore.getY(), 180, kMore.getHeight(), juce::Justification::centredLeft);
+        g.drawText ("ECHO", kMore.getX() + 600, kMore.getY(), 180, kMore.getHeight(), juce::Justification::centredLeft);
+        g.setColour (kLine); g.drawVerticalLine (kMore.getX() + 570, r.getY() + 10, r.getBottom() - 10);
+    }
 }

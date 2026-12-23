@@ -121,6 +121,7 @@ void TMinusProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, ju
     ::nd::cleanInput (buffer);
     readPosition();
     bypass.bypass (buffer, getMainBusNumInputChannels(), getTotalNumOutputChannels(), 0);
+    wasBypassed = true;      // (the tails left from before are dropped when the plugin comes back)
 }
 
 void TMinusProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -149,6 +150,7 @@ void TMinusProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
         else if (markAudioN > 0) mode = markAudio[(size_t) (markAudioN - 1)].mode;
     }
     modeNow.store (mode);
+    if (wasBypassed) { engine.reset(); wasBypassed = false; }      // back from bypass: no old echoes, rolls or guard state
     engine.setSettings (settings());
     const int ch = juce::jmin (ins, buffer.getNumChannels());
     if (ch > 0) engine.process (buffer.getWritePointer (0), ch > 1 ? buffer.getWritePointer (1) : nullptr, buffer.getNumSamples(), param ("thrust") / 100.0, mode, tp);

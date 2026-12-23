@@ -153,7 +153,7 @@ private:
 class Readout : public juce::Component, public juce::SettableTooltipClient
 {
 public:
-    Readout (TMinusProcessor& p, const Fonts& f, const char* id, const char* label) : proc (p), fonts (f), paramId (id), name (juce::String::fromUTF8 (label)) { setMouseCursor (paramId == "key" || paramId == "toneWave" || paramId == "slope" ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::UpDownResizeCursor); }
+    Readout (TMinusProcessor& p, const Fonts& f, const char* id, const char* label) : proc (p), fonts (f), paramId (id), name (juce::String::fromUTF8 (label)) { setMouseCursor (paramId == "key" || paramId == "toneWave" || paramId == "slope" || paramId == "echoTime" ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::UpDownResizeCursor); }
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
@@ -187,7 +187,8 @@ private:
     TMinusProcessor& proc;
     tmui::Fonts fonts; tmui::LookAndFeel lnf { fonts };
     tmui::Scene scene; tmui::BigRed bigRed; tmui::MarkerList list; tmui::Lanes lanes;
-    tmui::Readout riseR { proc, fonts, "rise", "RISE" }, keyR { proc, fonts, "key", "KEY" }, noiseR { proc, fonts, "noise", "NOISE" }, toneR { proc, fonts, "tone", "TONE" }, panR { proc, fonts, "noisePan", "PAN" }, waveR { proc, fonts, "toneWave", "WAVE" }, detuneR { proc, fonts, "detune", "DETUNE" }, slopeR { proc, fonts, "slope", "SLOPE" };
+    tmui::Readout riseR { proc, fonts, "rise", "RISE" }, keyR { proc, fonts, "key", "KEY" }, noiseR { proc, fonts, "noise", "NOISE" }, toneR { proc, fonts, "tone", "TONE" }, panR { proc, fonts, "noisePan", "PAN" }, waveR { proc, fonts, "toneWave", "WAVE" }, detuneR { proc, fonts, "detune", "DETUNE" }, slopeR { proc, fonts, "slope", "SLOPE" },
+                   startR { proc, fonts, "riseStart", "RISER START" }, followR { proc, fonts, "noiseFilter", "FOLLOWS FILTER" }, echoR { proc, fonts, "echo", "ECHO" }, echoTimeR { proc, fonts, "echoTime", "ECHO TIME" };
     juce::Component missionArea;
     void showMissionMenu();
     void saveUserPreset();
