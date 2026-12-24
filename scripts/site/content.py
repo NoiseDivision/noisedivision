@@ -265,7 +265,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "shear", "name": "SHEAR", "title": "Shear", "kind": "Split distortion", "tagline": "Split distortion",
-    "version": "1.1.1", "badge": "New: EQ, OTT glue and a REJECT filter",
+    "version": "1.2.0", "badge": "New: LINEAR PHASE for the BAND split",
     "accent": "#4aa8ff",
     "img": "shear.webp", "w": 2000, "h": 1433, "shape": "xwide",
     "alt": "SHEAR: a dark steel-blue interface with a display that cuts a bass into four frequency slices, a scope showing one cycle through the selected slice, four slice panels each with a distortion type, DRIVE, CHARACTER, BIAS and MIX knobs, a FILTER and RESONATE section on the right, and OUTPUT and LFO sections along the bottom",
@@ -299,7 +299,7 @@ PLUGINS = [
         "<b>108 factory presets</b> for bass, reese, 808, drums, vocals, pads, FX and the mix bus",
     ],
     "uses": ["Bass, reese and 808", "Drums and drum bus", "Vocals and leads", "Sound design and FX", "Mix and master bus colour"],
-    "latency": "From under 1 ms to about 43 ms at 48 kHz, depending on the split and the types (TEXTURE and the SPECTRAL types are the slowest). Compensated by your DAW; LOW latency oversampling is the quickest",
+    "latency": "From under 1 ms to about 43 ms at 48 kHz, depending on the split and the types (TEXTURE and the SPECTRAL types are the slowest); LINEAR PHASE adds about 53 ms. Compensated by your DAW; LOW latency oversampling is the quickest",
     "latency_text": "SHEAR keeps every slice in time with the others: slices with different latencies (oversampling, spectral frames, FM) are delayed to the slowest one, and your DAW is told the total. BAND, POLARITY, TIME and MID/SIDE with ANALOG and SHAPE types stay within a few milliseconds. TEXTURE, the SPECTRAL types (HARMONICS, CLIP, CRUSH, SMEAR, SCRAMBLE, WARP) and CYCLE need about 43 ms. The oversampling menu at the top: 2x, 4x (default), 8x, or LOW for the lowest latency when playing live.",
     "quick": [
         "Pick a preset from the list at the top, or start from INIT (three bands: the sub clean, TRIODE on the body, SOFT CLIP on the top).",
@@ -471,6 +471,7 @@ PLUGINS = [
             ("DYNAMICS", "−100 – +100%", "More (+) or fewer (−) of the attacks."),
             ("GLUE", "0 – 100% · BUS or OTT", "Holds the distorted sound together. BUS: one bus compressor, the value shows how much it squeezes. OTT: three bands (88 Hz, 2.5 kHz), loud parts pulled down and quiet parts lifted up (at most +24 dB, never the silence); GLUE is how deep, the value shows the cut and the lift."),
             ("MIX · OUTPUT", "0 – 100% · −24 – +12 dB", "Blend with the dry sound (kept in time) and the final level."),
+            ("LINEAR PHASE", "On / Off · default Off", "SHEAR BY BAND only: the cuts between the slices in linear phase. Nothing in the split turns the phase, so a bass or a voice comes out with no peaks raised for nothing before a limiter. Adds about 53 ms of latency, which your DAW makes up for. Leave it off on drums: a linear-phase split rings before the hits."),
             ("LEVEL MATCH · CLIP", "On / Off · both on by default", "LEVEL MATCH keeps the loudness of the input, so you judge the sound and not the volume. CLIP catches peaks at −0.1 dBFS."),
         ]),
         ("Top bar", [
@@ -3586,7 +3587,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "alloy", "name": "ALLOY", "title": "Alloy", "kind": "Analog-digital EQ", "tagline": "Old iron, new tricks",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "badge": "New: FIND with confidence, two guards",
     "accent": "#ff9a3c",
     "img": "alloy.webp", "w": 2200, "h": 1375, "shape": "xwide",
@@ -3936,7 +3937,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "bassyncer", "name": "BASSYNCER", "title": "Bassyncer", "kind": "Bass layering", "tagline": "Basses as one",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "badge": "New plugin",
     "accent": "#3d9bff",
     "img": "bassyncer.webp", "w": 2560, "h": 1600, "shape": "xwide",
@@ -3964,7 +3965,7 @@ PLUGINS = [
         "<b>LINK</b> one instance per bass track, or <b>SC</b> up to four basses into one, with shared roles for layered sounds",
         "<b>TUNE</b>: each track's spectrum with its harmonics, an EQ that follows the note and its balance in the role",
         "<b>EVEN NOTES</b>, <b>FOLLOW</b> (the main bass's envelope on the sub), <b>MONO BELOW</b> and <b>GLUE</b>",
-        "<b>FOCUS</b>: the low end of a mix or master, with region SOLO, soft edges, GAIN MATCH, DELTA and 13 presets",
+        "<b>FOCUS</b>: the low end of a mix or master, with region SOLO, soft edges, GAIN MATCH, DELTA and 10 presets",
     ],
     "uses": ["Layered bass stacks (sub + growl + top)", "808 with a mid bass", "Reese and neuro basses", "The low end of a mix or master (FOCUS)", "Drum and bass, dubstep, trap, house"],
     "latency": "MIX: 0 (LIVE) or 40 ms (HQ). FOCUS: 47 ms (HQ: 87 ms). Compensated by your DAW",
@@ -4102,9 +4103,6 @@ PLUGINS = [
         ("Even", "FOCUS: contrast −29, gain −1.8, 20-140 Hz, smooth"),
         ("Sub", "FOCUS: 20-49 Hz only"),
         ("Blend", "FOCUS: contrast −51, 38-239 Hz, smooth"),
-        ("Kick revive", "FOCUS: contrast +25, transient +2, 20-112 Hz"),
-        ("Snare control", "FOCUS: contrast −46, gain +3.8, 120-300 Hz"),
-        ("Snare punch", "FOCUS: contrast +60, gain +3.8, 120-300 Hz"),
         ("Pop", "FOCUS: contrast +43, 30-210 Hz"),
     ],
     "preset_dir": "BASSYNCER",
@@ -4129,8 +4127,8 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "tare", "name": "TARE", "title": "Tare", "kind": "Gain and stereo utility", "tagline": "Weigh it, then set it",
-    "version": "1.0.0",
-    "badge": "New plugin",
+    "version": "1.1.0",
+    "badge": "New: SHELF, and bass mono that leaves mono sound alone",
     "accent": "#ff7a4d",
     "img": "tare.webp", "w": 1920, "h": 1336, "shape": "xwide",
     "alt": "TARE: a light interface in three columns. WEIGH on the left: PEAK, VU and LUFS, a dial with TARGET at the top, a dark display reading -24.3 LUFS and 6.3 under, a framed TARGET of -18.0 and the orange TARE button, with IN and OUT meters and TRIM IN and GAIN OUT under them. BALANCE in the middle: a pair of scales for left and right, PAN, WIDTH and the IN PHASE spirit level, the polarity, SWAP, MONO, MUTE and DC buttons, then BASS MONO with SUM, LEFT, RIGHT, ALIGNED and HEAR, and LOW CUT, HIGH CUT and DELAY. MONITOR on the right: LEFT, RIGHT, MONO, SIDE and DIM, FLIP CHECK with APPLY, MATCH PAIR with OFF, BEFORE and AFTER, HOLD and MUTE ON STOP.",
@@ -4151,7 +4149,7 @@ PLUGINS = [
         "<b>TARE</b>: press it, play the loudest part, and TRIM is set so the track sits on <b>TARGET</b>, read as <b>PEAK</b>, <b>VU</b> or <b>LUFS</b>. Press it again at any time: TRIM goes back to 0 first and the track is weighed afresh",
         "<b>BALANCE</b> or <b>STEREO PAN</b>: turn the far side down, or move its sound across so nothing is lost. <b>WIDTH</b> from mono to twice as wide",
         "<b>IN PHASE</b>: a spirit level for mono. The bubble sits between the marks while left and right agree",
-        "<b>BASS MONO</b> below a frequency you choose, from the sum, from one side, or <b>ALIGNED</b>: lows that are opposed are turned round first, so the bass keeps its level. <b>HEAR</b> plays only the lows",
+        "<b>BASS MONO</b> below a frequency you choose. <b>SUM</b> takes the stereo part away and <b>SHELF</b> turns it down by a DEPTH you set; both leave the middle untouched, so mono sound is never phase-turned and no peak is raised. Or from one side, or <b>ALIGNED</b>: lows that are opposed are turned round first, so the bass keeps its level. <b>HEAR</b> plays only the lows",
         "<b>FLIP CHECK</b>: send another track to the sidechain and TARE finds the polarity and timing that give the fullest sum. <b>APPLY</b> sets them",
         "<b>MATCH PAIR</b>: one TARE before a chain, one after. The second plays the chain back as loud as it went in",
         "<b>MONITOR</b>: hear LEFT, RIGHT, MONO or SIDE on both speakers, or DIM by 12 dB. Never saved, so they never end up in a bounce",
@@ -4195,7 +4193,7 @@ PLUGINS = [
         ("Ø LEFT · Ø RIGHT · SWAP", "Polarity per side; left and right swapped."),
         ("MONO · MUTE · DC", "Both sides as their sum; silence; no standing offset."),
         ("BASS MONO", "The frequency, and on or off."),
-        ("SUM · LEFT · RIGHT · ALIGNED · HEAR", "Where the mono lows come from; hear only them."),
+        ("SUM · LEFT · RIGHT · ALIGNED · SHELF · HEAR", "How the lows are made mono; hear only them."),
         ("LOW CUT · HIGH CUT · DELAY", "Filters, and the track earlier or later."),
         ("MONITOR", "Hear left, right, mono or side on both speakers, or dim."),
         ("FLIP CHECK", "Polarity and timing against the sidechain."),
@@ -4220,11 +4218,12 @@ PLUGINS = [
             ("SWAP", "On / Off", "Left becomes right and right becomes left."),
             ("MONO", "On / Off", "Both sides become their sum. Saved with the project, unlike MONITOR MONO."),
             ("MUTE", "On / Off", "Silence, with a short fade."),
-            ("DC", "On / Off", "Removes a standing offset (everything under 5 Hz)."),
+            ("DC", "On / Off", "Removes a standing offset, gently enough that the bass keeps its phase."),
         ]),
         ("BASS MONO, filters, delay", [
             ("BASS MONO", "40 – 400 Hz · default 120 Hz · Off", "Everything under the frequency becomes one signal in the middle."),
-            ("SUM · LEFT · RIGHT · ALIGNED", "default SUM", "SUM: the lows of both sides added; if they are opposed they cancel. LEFT or RIGHT: one side's lows on both sides. ALIGNED: the sum, but lows that are opposed are turned round first, and the bass keeps the level it had."),
+            ("SUM · LEFT · RIGHT · ALIGNED · SHELF", "default SUM", "SUM: the stereo part (the side) under the frequency is taken away; the middle passes untouched, so mono sound comes out exactly as it went in. If the two sides' lows are opposed, they cancel. LEFT or RIGHT: one side's lows on both sides. ALIGNED: the sum, but lows that are opposed are turned round first, and the bass keeps the level it had. SHELF: the stereo part under the frequency is turned down by DEPTH instead of taken away, so the lows get narrower and keep a little width."),
+            ("DEPTH", "0 – -24 dB · default -12 dB", "SHELF only: how far the stereo part under the frequency is turned down."),
             ("HEAR", "", "Only what is under the frequency. Never saved."),
             ("LOW CUT", "15 – 500 Hz · default off", "Removes what is under the frequency, 12 dB per octave. All the way down is off."),
             ("HIGH CUT", "1 – 21 kHz · default off", "Removes what is over the frequency, 12 dB per octave. All the way up is off."),
