@@ -12,6 +12,8 @@
 #   latency    the reported latency against the measured delay, at 40 settings
 #   transport  tempo 0 to 999, jumps, a position before zero, stop and start
 #   editor     the window opened, painted and closed while audio runs
+#   phase      (only when asked: TESTS=phase) the headroom lost to phase at the default settings: the plugin's measured response
+#              against the same curve in linear phase, on a kick, kick + bass, a saw bass and music; PHASE above 0.5 dB
 #   threads    audio on its own thread while the window opens and closes, knobs move and states are saved and loaded
 #              (VITALS is left out: fed faster than real time its analysis never catches up)
 # Three findings are by design: TARE's negative DELAY reports latency (that is how it moves a track earlier); TRANSPLANT never saves HEAR ON (a loaded project always hears the studio), and AZIMOTH's
@@ -31,5 +33,5 @@ for p in $P; do
     [ $rc -ne 0 ] && echo "STOPPED rc=$rc in '$t' (124 = ran out of time)" >> "$B/logs/$p.log"
     grep -E "^SUMMARY: AddressSanitizer" "$B/logs/$p.$t.err" | sed -E 's/\(BuildId[^)]*\)//' | sort | uniq -c | sed 's/^/MEMORY /' | cut -c1-260 >> "$B/logs/$p.log"
   done
-  echo "$p: $(grep -c '^ok ' "$B/logs/$p.log") ok, $(grep -c '^BUG\|^MEMORY\|^STOPPED' "$B/logs/$p.log") finding(s)"
+  echo "$p: $(grep -c '^ok ' "$B/logs/$p.log") ok, $(grep -c '^BUG\|^MEMORY\|^STOPPED\|^PHASE' "$B/logs/$p.log") finding(s)"
 done
