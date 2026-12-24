@@ -28,7 +28,10 @@ int main (int argc, char** argv)
         { "16-lane-time-light.png",  "TAPE STOP",    3, 0, true,  false, false, 0, {}, 0 },
         { "17-smooth-gate.png",      "ANTHEM CHOPS", 0, 0, false, false, false, 0, {}, 0 },
         { "18-smooth-gate-zoom.png", "ANTHEM CHOPS", 0, 0, false, false, false, 1, {}, 0 },
-        { "19-smooth-filter-light.png", "FILTER WALK", 2, 0, true, false, false, 0, {}, 0 } };
+        { "19-smooth-filter-light.png", "FILTER WALK", 2, 0, true, false, false, 0, {}, 0 },
+        { "20-preset-wobble.png",    "HALF-TIME WOBBLE", 2, 0, false, false, false, 0, {}, 0 },
+        { "21-preset-kick-lows.png", "KICK CLEARS THE LOWS", 1, 1, false, false, false, 0, {}, 0 },
+        { "22-preset-slow-tide-light.png", "SLOW TIDE", 0, 0, true, false, false, 0, {}, 0 } };
     for (auto& s : shots)
     {
         AlligaterProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (48000, 512);

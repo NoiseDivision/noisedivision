@@ -265,6 +265,48 @@ int main()
             r.go (L, R, &sc); for (auto x : L) fine = fine && std::isfinite (x) && std::abs (x) < 4;
         }
         check (fine, "every factory preset plays (finite output)", (double) ag::presets().size());
+        // each one does something: the output differs from the input over four bars
+        int idle = 0; juce::String which;
+        for (int i = 0; i < (int) ag::presets().size(); ++i)
+        {
+            Rig r (i); r.set ("mix", 100); auto L = saws (48000 * 8, 3), R = L; const auto L0 = L;
+            juce::MidiBuffer m; m.addEvent (juce::MidiMessage::noteOn (1, 37, (juce::uint8) 100), 0);
+            std::vector<float> sc ((size_t) L.size(), 0.0f); for (size_t k = 0; k < sc.size(); k += 24000) for (int j = 0; j < 400; ++j) sc[k + (size_t) j] = 0.9f * (float) std::sin (j * 0.02);
+            r.go (L, R, &sc, &m); double diff = 0; for (size_t k = 0; k < L.size(); ++k) diff = std::max (diff, (double) std::abs (L[k] - L0[k]));
+            if (diff < 0.01) { ++idle; which << ag::presets()[(size_t) i].name << " "; }
+        }
+        if (idle) std::printf ("   (no change: %s)\n", which.toRawUTF8());
+        check (idle == 0, "every factory preset changes the sound", (double) idle);
+    }
+    // ---- second batch: the jobs they are for
+    {   // KICK CLEARS THE LOWS: a 60 Hz bass ducks on each kick, a 5 kHz tone in the same sound does not
+        Rig r (presetNamed ("KICK CLEARS THE LOWS")); r.set ("levelGuard", 0);
+        auto L = sine (60, beat * 4, 0.3f), hi = sine (5000, beat * 4, 0.3f); for (size_t k = 0; k < L.size(); ++k) L[k] += hi[k]; auto R = L;
+        std::vector<float> sc ((size_t) L.size(), 0.0f); for (size_t k = 0; k < sc.size(); k += (size_t) beat) for (int j = 0; j < 2000; ++j) sc[k + (size_t) j] = 0.9f * (float) std::sin (j * 0.015);
+        r.go (L, R, &sc);
+        // split the result: the lows by a slow average, the highs as the rest
+        std::vector<float> lo (L.size()), hp (L.size()); double z = 0; for (size_t k = 0; k < L.size(); ++k) { z += 0.01 * (L[k] - z); lo[k] = (float) z; hp[k] = L[k] - (float) z; }
+        const size_t b2 = (size_t) beat * 2;
+        const double loDip = db (rms (lo, b2 + 200, b2 + 1200)) - db (rms (lo, b2 + 16000, b2 + 22000)), hiDip = db (rms (hp, b2 + 200, b2 + 1200)) - db (rms (hp, b2 + 16000, b2 + 22000));
+        check (loDip < -8 && std::abs (hiDip) < 1.5, "KICK CLEARS THE LOWS: on the kick the lows dip, the highs stay (dB)", loDip, hiDip);
+    }
+    {   // HALF-SPEED BAR: in bar 4 a 1 kHz tone comes out an octave down
+        Rig r (presetNamed ("HALF-SPEED BAR")); r.set ("levelGuard", 0);
+        auto L = sine (1000, beat * 16, 0.4f), R = L; r.go (L, R);
+        auto zc = [&] (size_t a, size_t b) { int n = 0; for (size_t k = a + 1; k < b; ++k) if ((L[k - 1] < 0) != (L[k] < 0)) ++n; return n / 2.0 / ((b - a) / 48000.0); };
+        const double f3 = zc ((size_t) beat * 9, (size_t) beat * 11), f4 = zc ((size_t) beat * 13, (size_t) beat * 15);
+        check (std::abs (f3 - 1000) < 20 && std::abs (f4 - 500) < 20, "HALF-SPEED BAR: bars 1-3 at speed, bar 4 half speed (Hz)", f3, f4);
+    }
+    {   // MIDI SCENES: D1 (38) picks pattern C
+        Rig r (presetNamed ("MIDI SCENES")); juce::MidiBuffer m; m.addEvent (juce::MidiMessage::noteOn (1, 38, (juce::uint8) 100), 0);
+        auto L = noise (4800, 0.2f, 5), R = L; r.go (L, R, nullptr, &m);
+        check (r.p.engine.playingPattern.load() == 2, "MIDI SCENES: D1 switches to pattern C", r.p.engine.playingPattern.load());
+    }
+    {   // THREE OVER FOUR: the gate repeats every 3 beats, not every 4
+        Rig r (presetNamed ("THREE OVER FOUR")); r.only (0, ag::Gate); r.set ("levelGuard", 0);
+        std::vector<float> L ((size_t) beat * 8, 0.5f), R = L; r.go (L, R);
+        double d3 = 0, d4 = 0; for (size_t k = 0; k < (size_t) beat * 4; ++k) { d3 += std::abs (L[k] - L[k + (size_t) beat * 3]); d4 += std::abs (L[k] - L[k + (size_t) beat * 4]); }
+        check (d3 < d4 * 0.1, "THREE OVER FOUR: the gate repeats after 3 beats (it does not after 4)", d3, d4);
     }
 
 
