@@ -266,6 +266,11 @@ int main (int argc, char** argv)
             if (best < 0.5 || ! std::isfinite (best)) continue;       // (the settings changed the sound too much to judge)
             ++judged;
             if (std::abs (bestLag - lat) > 3) { ++wrong; if (ex.length() < 300) ex << "[round " << k << ": reported " << lat << ", measured " << bestLag << ", match " << juce::String (best, 2) << "] "; }
+            if (std::abs (bestLag - lat) > 3 && std::getenv ("ND_PHASE_DETAIL") != nullptr)
+            {   // the settings of a round that is off, to reproduce it (ND_PHASE_SET takes them back)
+                juce::String s; for (auto* prm : params) if (auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*> (prm)) if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (prm)) s << w->getParameterID() << "=" << rp->convertFrom0to1 (rp->getValue()) << ",";
+                std::printf ("   round %d settings: %s\n", k, s.toRawUTF8());
+            }
         }
         say (wrong == 0 ? "ok" : "BUG", "reported latency against the measured delay: " + juce::String (wrong) + " of " + juce::String (judged) + " settings that could be judged are off " + ex);
     }
@@ -343,9 +348,112 @@ int main (int argc, char** argv)
             for (int j = 0; j < 6; ++j) { r.run (0.1); juce::MessageManager::getInstance()->runDispatchLoopUntil (40); }
             if (k == 1) for (auto* prm : params) prm->setValueNotifyingHost (rng.nextFloat());
             juce::Image img (juce::Image::ARGB, juce::jmax (1, ed->getWidth()), juce::jmax (1, ed->getHeight()), true); { juce::Graphics g (img); ed->paintEntireComponent (g, true); }
+            if (k == 0) if (const char* snap = std::getenv ("ND_SNAP")) { juce::File f (snap); f.deleteFile(); juce::FileOutputStream o (f); juce::PNGImageFormat png; png.writeImageToStream (img, o); }   // (a picture of the window)
             ed.reset(); juce::MessageManager::getInstance()->runDispatchLoopUntil (30);
         }
         say ("ok", "window opened, painted and closed three times while audio ran");
+    }
+    if (only == "principles")
+    {   // THE MASTERING PRINCIPLES (not in the default run), at the default settings (ND_PHASE_SET applies here too):
+        // level change, true peak out, side in the lows (from mono lows in), mono fold-down loss, width at the top,
+        // how square a 50 Hz sine comes out (THD), DC. Findings (PRINCIPLE): DC, side made in the lows, mono loss made,
+        // true-peak overs above 0 dBTP. The rest is colour by design: printed for judging.
+        const double sr = 48000; r.make (sr, 512);
+        if (const char* set = std::getenv ("ND_PHASE_SET"))
+            for (auto& kv : juce::StringArray::fromTokens (set, ",", ""))
+                for (auto* prm : params)
+                    if (auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*> (prm); w != nullptr && w->getParameterID() == kv.upToFirstOccurrenceOf ("=", false, false))
+                        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (prm)) rp->setValueNotifyingHost (rp->convertTo0to1 (kv.fromFirstOccurrenceOf ("=", false, false).getFloatValue()));
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (200);
+        const int inCh = r.p->getMainBusNumInputChannels(), total = (int) (sr * 8), lead = (int) (sr * 3);
+        const double pi = juce::MathConstants<double>::pi;
+        auto runSig = [&] (const std::vector<float>& L, const std::vector<float>& R, std::vector<float>& oL, std::vector<float>& oR)
+        {
+            oL.assign (L.size(), 0.0f); oR.assign (L.size(), 0.0f); juce::MidiBuffer midi;
+            for (int at = 0; at < (int) L.size(); at += 512)
+            {
+                const int len = std::min (512, (int) L.size() - at); juce::AudioBuffer<float> b (r.chans, len); b.clear();
+                b.copyFrom (0, 0, L.data() + at, len); if (inCh > 1) b.copyFrom (1, 0, R.data() + at, len);
+                tp.sample = at; midi.clear(); r.p->processBlock (b, midi);
+                std::copy (b.getReadPointer (0), b.getReadPointer (0) + len, oL.data() + at);
+                std::copy (b.getReadPointer (r.outCh > 1 ? 1 : 0), b.getReadPointer (r.outCh > 1 ? 1 : 0) + len, oR.data() + at);
+            }
+        };
+        // music: kick, a 55 Hz bass and its octaves (all mono), hats and a wide pad on top (stereo)
+        std::vector<float> L ((size_t) total), R ((size_t) total);
+        for (int i = 0; i < total; ++i)
+        {
+            const double t = i / sr, k = std::fmod (t, 0.5);
+            const double kick = 0.45 * std::exp (-k * 18) * std::sin (2 * pi * (50 + 60 * std::exp (-k * 50)) * k);
+            const double bass = 0.18 * std::sin (2 * pi * 55 * t) + 0.06 * std::sin (2 * pi * 110 * t);
+            juce::uint32 h1 = (juce::uint32) i * 2654435761u; h1 ^= h1 >> 15; h1 *= 2246822519u; h1 ^= h1 >> 13;
+            juce::uint32 h2 = (juce::uint32) i * 40503u + 977u; h2 ^= h2 >> 15; h2 *= 2654435761u; h2 ^= h2 >> 13;
+            const double hat = std::fmod (t + 0.25, 0.5) < 0.03 ? 0.12 : 0.015;
+            const double n1 = ((double) (h1 & 0xffffff) / 8388608.0 - 1.0) * hat, n2 = ((double) (h2 & 0xffffff) / 8388608.0 - 1.0) * hat;
+            const double padL = 0.05 * std::sin (2 * pi * 440 * t) + 0.03 * std::sin (2 * pi * 660.5 * t), padR = 0.05 * std::sin (2 * pi * 441.5 * t) + 0.03 * std::sin (2 * pi * 659 * t);
+            L[(size_t) i] = (float) (kick + bass + n1 + padL); R[(size_t) i] = (float) (kick + bass + n2 + padR);
+        }
+        std::vector<float> oL, oR; runSig (L, R, oL, oR);
+        const int lat = juce::jlimit (0, total / 4, r.p->getLatencySamples());
+        // simple one-pole-free band measures: a 4th-order Butterworth low (120 Hz) and high (8 kHz) on mid and side
+        auto band = [&] (const std::vector<float>& x, bool low, double fc, int from, int to)
+        {
+            juce::dsp::IIR::Filter<double> f1, f2;
+            auto c = low ? juce::dsp::IIR::Coefficients<double>::makeLowPass (sr, fc, 0.5412) : juce::dsp::IIR::Coefficients<double>::makeHighPass (sr, fc, 0.5412);
+            auto c2 = low ? juce::dsp::IIR::Coefficients<double>::makeLowPass (sr, fc, 1.3066) : juce::dsp::IIR::Coefficients<double>::makeHighPass (sr, fc, 1.3066);
+            f1.coefficients = c; f2.coefficients = c2; double e = 0;
+            for (int i = 0; i < to; ++i) { const double y = f2.processSample (f1.processSample (x[(size_t) i])); if (i >= from) e += y * y; }
+            return e / std::max (1, to - from);
+        };
+        auto ms = [&] (const std::vector<float>& a, const std::vector<float>& b, std::vector<float>& m, std::vector<float>& s)
+        { m.resize (a.size()); s.resize (a.size()); for (size_t i = 0; i < a.size(); ++i) { m[i] = 0.5f * (a[i] + b[i]); s[i] = 0.5f * (a[i] - b[i]); } };
+        std::vector<float> iM, iS, oM, oS; ms (L, R, iM, iS); ms (oL, oR, oM, oS);
+        auto db10 = [] (double e) { return 10 * std::log10 (std::max (e, 1e-20)); };
+        auto rmsE = [&] (const std::vector<float>& x, int from, int to) { double e = 0; for (int i = from; i < to; ++i) e += (double) x[(size_t) i] * x[(size_t) i]; return e / std::max (1, to - from); };
+        const int a0 = lead, a1 = total - 1, b0 = lead + lat, b1 = total - 1;
+        const double inE = 0.5 * (rmsE (L, a0, a1) + rmsE (R, a0, a1)), outE = 0.5 * (rmsE (oL, b0, b1) + rmsE (oR, b0, b1));
+        const double gainDb = db10 (outE) - db10 (inE);
+        const double sideLowOut = db10 (band (oS, true, 120, b0, b1)) - db10 (band (oM, true, 120, b0, b1)), sideLowIn = db10 (band (iS, true, 120, a0, a1)) - db10 (band (iM, true, 120, a0, a1));
+        const double monoIn = db10 (rmsE (iM, a0, a1)) - db10 (inE), monoOut = db10 (rmsE (oM, b0, b1)) - db10 (outE);
+        const double topIn = db10 (band (iS, false, 8000, a0, a1)) - db10 (band (iM, false, 8000, a0, a1)), topOut = db10 (band (oS, false, 8000, b0, b1)) - db10 (band (oM, false, 8000, b0, b1));
+        double dc = 0, dcIn = 0; for (int i = b0; i < b1; ++i) dc += 0.5 * (oL[(size_t) i] + oR[(size_t) i]); dc /= std::max (1, b1 - b0);
+        for (int i = a0; i < a1; ++i) dcIn += 0.5 * (L[(size_t) i] + R[(size_t) i]); dcIn /= std::max (1, a1 - a0);
+        // the true peak: 4x by windowed sinc between the samples
+        auto truePeak = [&] (const std::vector<float>& x, int from, int to)
+        {
+            double tpk = 0, spk = 0;
+            for (int i = from + 16; i < to - 16; ++i)
+            {
+                spk = std::max (spk, (double) std::abs (x[(size_t) i]));
+                for (int ph = 1; ph < 4; ++ph)
+                {
+                    const double fr = ph / 4.0; double v = 0;
+                    for (int k = -15; k <= 16; ++k) { const double tt = k - fr, w = 0.5 + 0.5 * std::cos (pi * tt / 17.0); v += x[(size_t) (i + k)] * (std::abs (tt) < 1e-9 ? 1.0 : std::sin (pi * tt) / (pi * tt)) * w; }
+                    tpk = std::max (tpk, std::abs (v));
+                }
+            }
+            return std::make_pair (std::max (tpk, spk), spk);
+        };
+        const auto tL = truePeak (oL, b0, b1), tR = truePeak (oR, b0, b1);
+        const double tpDb = 20 * std::log10 (std::max (1e-9, std::max (tL.first, tR.first))), spDb = 20 * std::log10 (std::max (1e-9, std::max (tL.second, tR.second)));
+        // a 50 Hz sine at -6 dBFS, mono: harmonics out (how square the lows come out)
+        std::vector<float> sL ((size_t) total), sR; for (int i = 0; i < total; ++i) sL[(size_t) i] = (float) (0.5 * std::sin (2 * pi * 50 * i / sr)); sR = sL;
+        std::vector<float> qL, qR; runSig (sL, sR, qL, qR);
+        auto goertzel = [&] (const std::vector<float>& x, double f, int from, int to) { double re = 0, im = 0; for (int i = from; i < to; ++i) { const double w = 0.5 - 0.5 * std::cos (2 * pi * (i - from) / (to - from)); re += x[(size_t) i] * w * std::cos (2 * pi * f * i / sr); im += x[(size_t) i] * w * std::sin (2 * pi * f * i / sr); } return std::hypot (re, im); };
+        const int c0 = lead + lat, c1 = lead + lat + (int) sr;
+        const double fund = goertzel (qL, 50, c0, c1); double harm = 0; for (int h = 2; h <= 9; ++h) harm += std::pow (goertzel (qL, 50.0 * h, c0, c1), 2);
+        const double thd = fund > 1e-9 ? 100 * std::sqrt (harm) / fund : 0;
+        juce::String line;
+        line << "level " << (gainDb >= 0 ? "+" : "") << juce::String (gainDb, 1) << " dB | true peak " << juce::String (tpDb, 2) << " dBTP (sample " << juce::String (spDb, 2) << ")"
+             << " | side under 120 Hz " << juce::String (sideLowOut, 1) << " dB (in " << juce::String (sideLowIn, 1) << ")"
+             << " | mono " << juce::String (monoOut, 1) << " dB (in " << juce::String (monoIn, 1) << ")"
+             << " | width over 8 kHz " << juce::String (topOut, 1) << " dB (in " << juce::String (topIn, 1) << ")"
+             << " | 50 Hz THD " << juce::String (thd, 2) << " % | DC " << juce::String (20 * std::log10 (std::max (1e-9, std::abs (dc))), 1) << " dBFS (in " << juce::String (20 * std::log10 (std::max (1e-9, std::abs (dcIn))), 1) << ")";
+        say ("info", "principles at the defaults: " + line);
+        if (std::abs (dc) > std::abs (dcIn) + 0.003) say ("PRINCIPLE", "DC offset out: " + juce::String (20 * std::log10 (std::abs (dc)), 1) + " dBFS (lost headroom)");
+        if (sideLowOut > -24 && sideLowOut > sideLowIn + 6) say ("PRINCIPLE", "side made under 120 Hz from mono lows: " + juce::String (sideLowOut, 1) + " dB against the middle (the lows should stay mono)");
+        if (monoOut < monoIn - 1.0) say ("PRINCIPLE", "mono fold-down loses " + juce::String (monoIn - monoOut, 1) + " dB more than the input did (it falls apart on a mono PA)");
+        if (tpDb > 0.05) say ("PRINCIPLE", "true peak over 0 dBTP: " + juce::String (tpDb, 2) + " dBTP (sample peak " + juce::String (spDb, 2) + " dBFS)");
     }
     if (only == "phase")
     {   // PHASE COST (not in the default run): how much higher the peaks get through the plugin's phase alone, at its default settings.
@@ -354,7 +462,13 @@ int main (int argc, char** argv)
         // energy: the difference in peak level is the headroom the phase costs (a minimum-phase low cut rotates the phase of a kick
         // and raises its peak, so a limiter after it works harder for nothing).
         const int N = 32768, half = N / 2; const double sr = 48000;
-        r.make (sr, 512); juce::MessageManager::getInstance()->runDispatchLoopUntil (200);
+        r.make (sr, 512);
+        if (const char* set = std::getenv ("ND_PHASE_SET"))          // id=value (the real value), comma separated: measure at those settings
+            for (auto& kv : juce::StringArray::fromTokens (set, ",", ""))
+                for (auto* prm : params)
+                    if (auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*> (prm); w != nullptr && w->getParameterID() == kv.upToFirstOccurrenceOf ("=", false, false))
+                        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (prm)) { rp->setValueNotifyingHost (rp->convertTo0to1 (kv.fromFirstOccurrenceOf ("=", false, false).getFloatValue())); std::printf ("   (set %s = %s)\n", kv.toRawUTF8(), rp->getCurrentValueAsText().toRawUTF8()); }
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (200);
         const int inCh = r.p->getMainBusNumInputChannels();
         juce::dsp::FFT fft (15);
         std::vector<std::complex<double>> sxy ((size_t) half + 1), sxx ((size_t) half + 1); std::vector<double> syy ((size_t) half + 1, 0.0);
@@ -371,10 +485,12 @@ int main (int argc, char** argv)
         }
         std::vector<float> win ((size_t) N); for (int i = 0; i < N; ++i) win[(size_t) i] = (float) (0.5 - 0.5 * std::cos (2 * juce::MathConstants<double>::pi * i / N));
         std::vector<float> fx ((size_t) N * 2), fy ((size_t) N * 2); int segs = 0;
-        for (int s0 = lead; s0 + N <= total; s0 += N / 2, ++segs)
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (150);       // (a latency told from a timer is in by now)
+        const int measLat = juce::jlimit (0, 48000, r.p->getLatencySamples());
+        for (int s0 = lead; s0 + N + measLat <= total; s0 += N / 2, ++segs)
         {
             std::fill (fx.begin(), fx.end(), 0.0f); std::fill (fy.begin(), fy.end(), 0.0f);
-            for (int i = 0; i < N; ++i) { fx[(size_t) i] = xin[(size_t) (s0 + i)] * win[(size_t) i]; fy[(size_t) i] = yout[(size_t) (s0 + i)] * win[(size_t) i]; }
+            for (int i = 0; i < N; ++i) { fx[(size_t) i] = xin[(size_t) (s0 + i)] * win[(size_t) i]; fy[(size_t) i] = yout[(size_t) (s0 + i + measLat)] * win[(size_t) i]; }   // (lined up by the reported latency)
             fft.performRealOnlyForwardTransform (fx.data()); fft.performRealOnlyForwardTransform (fy.data());
             for (int k = 0; k <= half; ++k)
             {
@@ -397,13 +513,14 @@ int main (int argc, char** argv)
         {
             // the test signals, N samples, circular
             const double pi = juce::MathConstants<double>::pi;
-            std::vector<std::vector<double>> sig (4, std::vector<double> ((size_t) N, 0.0)); const char* names[] = { "kick", "kick + bass", "saw bass 56 Hz", "music" };
+            std::vector<std::vector<double>> sig (5, std::vector<double> ((size_t) N, 0.0)); const char* names[] = { "kick", "kick + bass", "saw bass 56 Hz", "music", "voice 147 Hz" };
             for (int i = 0; i < N / 2; ++i) { const double t = i / sr; sig[0][(size_t) (i + N / 4)] = 0.8 * std::exp (-t * 14) * std::sin (2 * pi * (48 * t + 70.0 / 40 * (1 - std::exp (-40 * t)))); }
             for (int i = 0; i < N; ++i) { const double f0 = 38 * sr / N; double saw = 0; for (int h = 1; f0 * h < 12000; ++h) saw += std::sin (2 * pi * f0 * h * i / sr) / h; sig[2][(size_t) i] = 0.3 * saw; sig[1][(size_t) i] = sig[0][(size_t) i] + 0.25 * std::sin (2 * pi * f0 * i / sr); }
             { juce::AudioBuffer<float> b (1, N); fill (b, 12345, sr, 1); for (int i = 0; i < N; ++i) sig[3][(size_t) i] = b.getSample (0, i) * 0.5 * (1 - std::cos (2 * pi * i / N)); }
+            { const double f0 = 100 * sr / N; for (int i = 0; i < N; ++i) { double v = 0; for (int h = 1; f0 * h < 10000; ++h) v += std::sin (2 * pi * f0 * h * i / sr) / std::pow (h, 1.2); sig[4][(size_t) i] = 0.25 * v; } }   // (a buzz like a sung vowel)
             std::vector<double> costs;
             juce::String line;
-            for (int s = 0; s < 4; ++s)
+            for (int s = 0; s < 5; ++s)
             {
                 std::vector<float> a ((size_t) N * 2, 0.0f); for (int i = 0; i < N; ++i) a[(size_t) i] = (float) sig[(size_t) s][(size_t) i];
                 fft.performRealOnlyForwardTransform (a.data());
@@ -416,12 +533,12 @@ int main (int argc, char** argv)
                 fft.performRealOnlyInverseTransform (y1.data()); fft.performRealOnlyInverseTransform (y2.data());
                 float p1 = 0, p2 = 0; for (int i = 0; i < N; ++i) { p1 = std::max (p1, std::abs (y1[(size_t) i])); p2 = std::max (p2, std::abs (y2[(size_t) i])); }
                 const double c = 20 * std::log10 (std::max (1e-12f, p1) / std::max (1e-12f, p2)); costs.push_back (c);
-                line << names[s] << " " << (c >= 0 ? "+" : "") << juce::String (c, 2) << " dB" << (s < 3 ? ", " : "");
+                line << names[s] << " " << (c >= 0 ? "+" : "") << juce::String (c, 2) << " dB" << (s < 4 ? ", " : "");
             }
             const double worst = *std::max_element (costs.begin(), costs.end());
             if (std::getenv ("ND_PHASE_DETAIL") != nullptr)
             {   // where: the level and the phase turn (beyond the plugin's own delay) at some frequencies
-                const double lat = r.p->getLatencySamples(); juce::String det ("   ");
+                const double lat = 0; juce::String det ("   ");      // (the output was lined up by the latency already)
                 for (double f : { 5.0, 10.0, 20.0, 30.0, 50.0, 80.0, 120.0, 200.0, 400.0, 1000.0, 2500.0, 6000.0, 12000.0 })
                 {
                     const int k = (int) std::lround (f * N / sr); const auto h = H[(size_t) k];
@@ -432,6 +549,86 @@ int main (int argc, char** argv)
             }
             say (worst > 0.5 ? "PHASE" : "ok", "phase cost at the defaults: " + line + " (peak against the same curve in linear phase; coherence " + juce::String (coh, 3) + ")");
         }
+    }
+    if (only == "prering")
+    {   // PRE-RINGING (not in the default run): sound that comes out BEFORE a hit. Linear-phase filters ring on both sides of a
+        // hit; when their bands are treated differently, the ringing before the hit no longer cancels. Isolated hits after
+        // silence, the output lined up by the reported latency: the strongest sound before the hit (dB under the hit's peak),
+        // and how early anything above -60 dB under the peak starts. ND_PHASE_SET applies here too.
+        const double sr = 48000; r.make (sr, 512);
+        if (const char* set = std::getenv ("ND_PHASE_SET"))
+            for (auto& kv : juce::StringArray::fromTokens (set, ",", ""))
+                for (auto* prm : params)
+                    if (auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*> (prm); w != nullptr && w->getParameterID() == kv.upToFirstOccurrenceOf ("=", false, false))
+                        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (prm)) { rp->setValueNotifyingHost (rp->convertTo0to1 (kv.fromFirstOccurrenceOf ("=", false, false).getFloatValue())); std::printf ("   (set %s = %s)\n", kv.toRawUTF8(), rp->getCurrentValueAsText().toRawUTF8()); }
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (200);
+        const int inCh = r.p->getMainBusNumInputChannels();
+        const double pi = juce::MathConstants<double>::pi;
+        const char* names[] = { "kick", "snare", "hat", "click", "plosive" };
+        const int hits = 4, gap = (int) sr;                     // a hit each second; the last one is measured
+        juce::String line; double worstDb = -200, worstMs = 0;
+        for (int s = 0; s < 5; ++s)
+        {
+            const int total = gap * (hits + 1); std::vector<float> xin ((size_t) total, 0.0f), yout ((size_t) total, 0.0f);
+            juce::Random nr (99);
+            for (int h = 0; h < hits; ++h)
+            {
+                const int at = gap * (h + 1) - gap / 2;
+                for (int i = 0; i < (int) (sr * 0.4); ++i)
+                {
+                    const double t = i / sr; double v = 0;
+                    if (s == 0) v = 0.8 * std::exp (-t * 14) * std::sin (2 * pi * (48 * t + 70.0 / 40 * (1 - std::exp (-40 * t))));
+                    else if (s == 1) v = 0.5 * std::exp (-t * 30) * std::sin (2 * pi * 190 * t) + 0.4 * std::exp (-t * 22) * (nr.nextFloat() * 2 - 1);
+                    else if (s == 2) { static double prev = 0; const double n = nr.nextFloat() * 2 - 1; v = 0.5 * std::exp (-t * 90) * (n - prev); prev = n; }   // (noise, differenced: the top)
+                    else if (s == 3) v = i == 0 ? 0.7 : 0.0;
+                    else
+                    {   // a "p": a low thump of air and a short burst of breath, then the voiced vowel (a 147 Hz buzz)
+                        const double thump = 0.6 * std::exp (-t * 35) * std::sin (2 * pi * 60 * t * (1 + 0.5 * std::exp (-t * 30)));
+                        const double breath = 0.15 * std::exp (-t * 120) * (nr.nextFloat() * 2 - 1);
+                        double vow = 0; if (t > 0.03) { const double a = 0.3 * std::min (1.0, (t - 0.03) / 0.02); for (int h = 1; h < 30; ++h) vow += std::sin (2 * pi * 147 * h * t) / std::pow (h, 1.2); vow *= a / 3.0; }
+                        v = thump + breath + vow;
+                    }
+                    xin[(size_t) (at + i)] = (float) v;
+                }
+            }
+            juce::MidiBuffer midi;
+            for (int at = 0; at < total; at += 512)
+            {
+                const int len = std::min (512, total - at); juce::AudioBuffer<float> b (r.chans, len); b.clear();
+                for (int c = 0; c < inCh; ++c) b.copyFrom (c, 0, xin.data() + at, len);
+                tp.sample = at; midi.clear(); r.p->processBlock (b, midi);
+                std::copy (b.getReadPointer (0), b.getReadPointer (0) + len, yout.data() + at);
+            }
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (100);
+            const int lat = juce::jlimit (0, 48000, r.p->getLatencySamples());
+            const int onset = gap * hits - gap / 2 + lat;           // the last hit, where it comes out
+            float pk = 0; int pkAt = 0; for (int i = onset; i < std::min (total, onset + (int) (sr * 0.4)); ++i) if (std::abs (yout[(size_t) i]) > pk) { pk = std::abs (yout[(size_t) i]); pkAt = i - onset; }
+            {   // the first sound out at all, against where the latency says it should be: a wrong latency would hide pre-ringing
+                int first = -1; for (int i = onset - (int) (sr * 0.1); i < onset + (int) (sr * 0.1); ++i) if (std::abs (yout[(size_t) i]) > pk * 1e-4f) { first = i - onset; break; }
+                if (std::getenv ("ND_PHASE_DETAIL") != nullptr) std::printf ("   %s: peak %.1f dBFS at +%.2f ms; first sound at %+.2f ms\n", names[s], 20 * std::log10 (std::max (1e-9f, pk)), 1000.0 * pkAt / sr, 1000.0 * first / sr);
+            }
+            float pre = 0; int earliest = 0; const float floor60 = pk * 0.001f;
+            for (int i = onset - (int) (sr * 0.1); i < onset; ++i)
+            {
+                const float a = std::abs (yout[(size_t) i]); pre = std::max (pre, a);
+                if (a > floor60 && earliest == 0) earliest = onset - i;
+            }
+            const double preDb = 20 * std::log10 (std::max (1e-9f, pre) / std::max (1e-9f, pk)), ms = 1000.0 * earliest / sr;
+            if (std::getenv ("ND_PHASE_DETAIL") != nullptr)
+            {   // the strongest sound in each stretch before the hit
+                juce::String det ("   "); det << names[s] << ":";
+                const double edges[] = { 0, 0.5, 1, 2, 5, 10, 20, 50 };
+                for (int e = 0; e + 1 < 8; ++e)
+                {
+                    float m = 0; for (int i = onset - (int) (sr * edges[e + 1] / 1000); i < onset - (int) (sr * edges[e] / 1000); ++i) m = std::max (m, std::abs (yout[(size_t) i]));
+                    det << " " << juce::String (edges[e], 1) << "-" << juce::String (edges[e + 1], 0) << " ms " << (m > 0 ? juce::String (20 * std::log10 (m / pk), 0) : juce::String ("-")) << " |";
+                }
+                std::printf ("%s\n", det.toRawUTF8());
+            }
+            worstDb = std::max (worstDb, preDb); worstMs = std::max (worstMs, ms);
+            line << names[s] << " " << (pre > 0 ? juce::String (preDb, 1) + " dB" : juce::String ("none")) << " (from " << juce::String (ms, 1) << " ms)" << (s < 4 ? ", " : "");
+        }
+        say (worstDb > -40 ? "PRE" : "ok", "pre-ringing: " + line + " (strongest sound before the hit, under its peak; and how early it starts above -60 dB)");
     }
     r.p.reset(); juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
     std::printf ("done: %d finding(s)\n", findings);
