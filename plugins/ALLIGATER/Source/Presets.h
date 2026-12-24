@@ -30,9 +30,9 @@ inline const std::vector<Preset>& presets()
             [] (Curves& c) { c[slotOf (0, All, Gate)] = gates ({ 2 }, 0.25, 0.7, 0.0f, 8); } });
         p.push_back ({ "ANTHEM CHOPS", "GATES", "The classic trance gate, accents on the beat, a soft echo in the gaps.", { { "ghost", 1 }, { "ghostLevel", -16 } },
             [anthem] (Curves& c) { c[slotOf (0, All, Gate)] = gates (anthem, 0.25, 0.82, 0.5f, 8); c[slotOf (1, All, Gate)] = gates ({ 2,0,1,0, 1,0,1,1 }, 0.25, 0.82, 0.5f, 8); } });
-        p.push_back ({ "OFFBEAT STABS", "GATES", "Short stabs on the off-beat eighths.", { { "gateSmooth", 1.5f } },
+        p.push_back ({ "OFFBEAT STABS", "GATES", "Short stabs on the off-beat eighths.", { { "sm_0_0", 10 } },
             [] (Curves& c) { c[slotOf (0, All, Gate)] = gates ({ 0, 2 }, 0.5, 0.45, 0.6f, 8); } });
-        p.push_back ({ "SLOW PULSE", "GATES", "Round quarter-note swells for pads.", { { "gateSmooth", 18 }, { "gateDepth", 80 } },
+        p.push_back ({ "SLOW PULSE", "GATES", "Round quarter-note swells for pads.", { { "sm_0_0", 34 }, { "gateDepth", 80 } },
             [] (Curves& c) { c[slotOf (0, All, Gate)] = wave (0, 1, 0, 1, 8); } });
         p.push_back ({ "TRIPLET RUN", "GATES", "Eighth-note triplets that lean forward.", {},
             [] (Curves& c) { c[slotOf (0, All, Gate)] = gates ({ 2, 1, 1 }, 1.0 / 3, 0.65, 0.4f, 8); } });

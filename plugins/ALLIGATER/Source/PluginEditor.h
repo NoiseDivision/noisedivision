@@ -100,7 +100,8 @@ private:
     void drawInspector (juce::Graphics&, R);
     void drawOutput (juce::Graphics&, R);
     void drawDrawer (juce::Graphics&);
-    juce::Path curvePath (const ag::Shape&, R area, double v0, double vl, bool fill) const;
+    juce::Path curvePath (const ag::Shape&, R area, double v0, double vl, bool fill, double poleBeats = 0) const;   // (poleBeats > 0: as SMOOTH plays it)
+    double poleOf (int band, int lane) const { return ag::laneInBand (band, lane) ? ag::smoothPoleBeats (proc.param (AlligaterProcessor::smId (band, lane))) : 0.0; }
     juce::String valueText (const juce::String& id) const;
     juce::String pointValueText (float v) const;
 

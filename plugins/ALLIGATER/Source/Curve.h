@@ -22,6 +22,9 @@ enum Band { All, Low, Mid, High };
 enum Seg { Curve, SCurve, Step, Hold, Sine, Triangle, Noise, kSegs };
 inline int slotOf (int pattern, int band, int lane) { return (pattern * kBands + band) * kLanes + lane; }
 inline bool laneInBand (int band, int lane) { return band == All || lane != Time; }   // TIME works on the whole sound only
+// SMOOTH (0..100 %): each of its two lags' time in beats, so it rounds the same at any tempo. Squared, for fine control near 0;
+// at 100 % each lag takes 1/8 beat (a square gate of a beat becomes close to a sine)
+inline double smoothPoleBeats (double pct) { const double x = std::clamp (pct, 0.0, 100.0) / 100.0; return 0.125 * x * x; }
 inline const char* laneName (int l) { static const char* n[] = { "GATE", "DUCK", "FILTER", "TIME", "WIDTH", "CRUSH" }; return n[std::clamp (l, 0, kLanes - 1)]; }
 inline const char* segName (int s) { static const char* n[] = { "CURVE", "S-CURVE", "STEP", "HOLD", "SINE", "TRIANGLE", "NOISE" }; return n[std::clamp (s, 0, kSegs - 1)]; }
 

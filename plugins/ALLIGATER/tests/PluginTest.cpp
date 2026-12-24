@@ -45,16 +45,27 @@ int main()
         Rig h; h.set ("gateDepth", 50); auto L2 = sine (1000, beat, 0.5f), R2 = L2; h.go (L2, R2);
         check (std::abs (db (rms (L2, 4600, 5700)) - db (rms (L2, 1500, 3800)) + 6.02) < 0.3, "GATE depth 50 %: gaps 6 dB down", db (rms (L2, 4600, 5700)) - db (rms (L2, 1500, 3800)));
     }
-    // ---- SMOOTH: round gate edges
+    // ---- SMOOTH: the curve through two lags, timed in beats (so the same rounding at any tempo)
     {
-        auto riseTime = [&] (float smoothMs)
+        auto riseTime = [&] (float smooth, double bpm)
         {
-            Rig r; r.set ("gateSmooth", smoothMs); r.set ("clickMs", 0); r.set ("levelGuard", 0);
-            std::vector<float> L ((size_t) beat, 0.5f), R = L; r.go (L, R);
-            const int a = firstAbove (L, 6000, 0.05f), b = firstAbove (L, 6000, 0.45f); return (b - a) / 48.0;
+            Rig r; r.h.bpm = bpm; r.set ("sm_0_0", smooth); r.set ("clickMs", 0); r.set ("levelGuard", 0);
+            const int spb = (int) (48000 * 60 / bpm);
+            std::vector<float> L ((size_t) spb, 0.5f), R = L; r.go (L, R);
+            const int a = firstAbove (L, (size_t) (spb / 4), 0.05f), b = firstAbove (L, (size_t) (spb / 4), 0.45f); return (b - a) / 48.0;
         };
-        const double sharp = riseTime (0), soft = riseTime (20);
-        check (sharp < 0.6 && soft > 15 && soft < 60, "SMOOTH: 0 ms gives a hard edge, 20 ms a rounded one (10-90 % rise, ms)", sharp, soft);
+        const double sharp = riseTime (0, 120), soft = riseTime (40, 120), slow = riseTime (40, 60);
+        check (sharp < 0.6 && soft > 15 && soft < 60, "SMOOTH: 0 % gives a hard edge, 40 % a rounded one (10-90 % rise, ms at 120 BPM)", sharp, soft);
+        check (std::abs (slow / soft - 2) < 0.15, "SMOOTH follows the tempo: at 60 BPM the same setting rounds twice as long", soft, slow);
+        // on another lane, and only on the band it belongs to
+        Rig f; f.only (0, ag::Filter); f.set ("filterType", 0); f.set ("levelGuard", 0); f.set ("sm_0_2", 100);
+        f.curve (0, ag::Filter, ag::gates ({ 2 }, 0.25, 0.5, 0.0f, 8));
+        auto L = noise (beat * 2, 0.3f, 7), R = L; f.go (L, R);
+        Rig g2; g2.only (0, ag::Filter); g2.set ("filterType", 0); g2.set ("levelGuard", 0);
+        g2.curve (0, ag::Filter, ag::gates ({ 2 }, 0.25, 0.5, 0.0f, 8));
+        auto L2 = noise (beat * 2, 0.3f, 7), R2 = L2; g2.go (L2, R2);
+        double diff = 0; for (size_t i = (size_t) beat; i < L.size(); ++i) diff = std::max (diff, (double) std::abs (L[i] - L2[i]));
+        check (diff > 0.01 && std::isfinite (diff), "FILTER SMOOTH 100 %: the filter moves differently (smoother) than at 0 %", diff);
     }
     // ---- CLICK GUARD: even a hard gate edge takes at least the guard's time
     {

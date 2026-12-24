@@ -25,13 +25,18 @@ int main (int argc, char** argv)
         { "13-bands-overview-light.png", "SPLIT RHYTHM", 0, 0, true, false, true, 0, {}, 0 },
         { "14-drawer-dark.png",      "FOLLOWED CHOPS", 0, 0, false, true, false, 0, {}, 0 },
         { "15-drawer-light.png",     "FOLLOWED CHOPS", 0, 0, true,  true, false, 0, {}, 0 },
-        { "16-lane-time-light.png",  "TAPE STOP",    3, 0, true,  false, false, 0, {}, 0 } };
+        { "16-lane-time-light.png",  "TAPE STOP",    3, 0, true,  false, false, 0, {}, 0 },
+        { "17-smooth-gate.png",      "ANTHEM CHOPS", 0, 0, false, false, false, 0, {}, 0 },
+        { "18-smooth-gate-zoom.png", "ANTHEM CHOPS", 0, 0, false, false, false, 1, {}, 0 },
+        { "19-smooth-filter-light.png", "FILTER WALK", 2, 0, true, false, false, 0, {}, 0 } };
     for (auto& s : shots)
     {
         AlligaterProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (48000, 512);
         p.applyPreset (presetNamed (s.preset));
         p.setPref ("light", s.light); p.setPref ("drawer", s.drawer); p.setPref ("overview", s.overview); p.setPref ("lane", s.lane); p.setPref ("band", s.band); p.setPref ("tool", s.tool);
         if (juce::String (s.file).contains ("filter")) { p.setPref ("grid", 3); }
+        if (juce::String (s.file).contains ("smooth-gate")) p.setParam ("sm_0_0", 45);
+        if (juce::String (s.file).contains ("smooth-filter")) p.setParam ("sm_0_2", 60);
         std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); ed->setSize (1200, s.drawer ? 940 : 780);
         auto* ui = dynamic_cast<agui::AlligaterUI*> (ed->getChildComponent (0));
         if (ui != nullptr && s.zoom) ui->zoomTo (0.0, 1.0);

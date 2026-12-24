@@ -16,7 +16,8 @@ struct Settings
     double swing = 0, mix = 1, outGain = 1;
     bool on[kBands][kLanes] {};
     double laneMix[kLanes] { 1, 1, 1, 1, 1, 1 };
-    double gateDepth = 1, gateSmoothMs = 0;        // GATE: how far it closes (0..1), how round its edges are
+    double gateDepth = 1;                          // GATE: how far it closes (0..1)
+    double smooth[kBands][kLanes] = {};            // SMOOTH of each lane (0..100 %): the curve's output through two lags, in beats
     double duckDepthDb = -24; int duckTrig = 0;    // DUCK: 0 plays with the others, 1 the sidechain restarts it
     int filterType = 0; double filterLo = 200, filterHi = 14000, filterRes = 0.18;   // 0 low-pass, 1 high-pass, 2 band-pass (24 dB/oct)
     int widthMode = 0; double widthAmt = 0.7, panAmt = 0.4; bool lowsMono = true;   // 0 width, 1 pan, 2 both
@@ -104,6 +105,7 @@ public:
     void reset()
     {
         for (auto& c : chains) c.reset();
+        for (auto& r : smOn) for (auto& x : r) x = false;
         for (auto& x : xo) x.reset();
         for (auto& x : xo2) x.reset();
         std::fill (timeL.begin(), timeL.end(), 0.0f); std::fill (timeR.begin(), timeR.end(), 0.0f); tw = 0; cur = Reader {}; prev = Reader {}; xf = 0;
@@ -134,7 +136,10 @@ public:
         const bool songClock = s.trigger == 0;
         if (s.pattern != lastParamPattern) { midiPattern = -1; lastParamPattern = s.pattern; }
 
-        const double clickA = smoothCoef (s.clickMs), gateA = smoothCoef (std::max (s.clickMs, s.gateSmoothMs));
+        const double clickA = smoothCoef (s.clickMs), gateA = clickA;
+        double smA[kBands][kLanes];      // SMOOTH: each lag's step a sample (1: off, the curve exactly as drawn)
+        for (int b = 0; b < kBands; ++b) for (int l = 0; l < kLanes; ++l)
+        { const double pb = smoothPoleBeats (s.smooth[b][l]); smA[b][l] = pb > 1e-9 ? 1 - std::exp (-1 / (pb * samplesPerBeat (bpm))) : 1.0; }
         const double reach = s.followReachMs * 0.001 * sr;     // samples
         const double listenRatio = 3.0 - 1.7 * std::clamp (s.followListen, 0.0, 1.0);
         bool anyBand = false; for (int b = 1; b < kBands; ++b) for (int l = 0; l < kLanes; ++l) if (s.on[b][l] && laneInBand (b, l)) anyBand = true;
@@ -195,7 +200,7 @@ public:
                 for (int l = 0; l < kLanes; ++l)
                 {
                     v[b][l] = 0;
-                    if (! s.on[b][l] || ! laneInBand (b, l)) continue;
+                    if (! s.on[b][l] || ! laneInBand (b, l)) { smOn[b][l] = false; continue; }
                     const int slot = slotOf (pat, b, l); const Shape& sh = *shapes[slot];
                     double lp = l == Gate ? varPos : sp;
                     if (l == Duck && s.duckTrig == 1) lp = duckPos;
@@ -206,6 +211,10 @@ public:
                     if (b == All && l == Gate && s.follow && songClock) t = followTime (t, sh, onset, reach, dBeat);
                     v[b][l] = valueAt (sh, t, hints[slot]);
                     if (l == Gate && dropNow) v[b][l] = 0;
+                    // SMOOTH: two lags in a row round every corner (a lane that just came on starts where its curve is)
+                    if (! smOn[b][l]) { sm1[b][l] = sm2[b][l] = v[b][l]; smOn[b][l] = true; }
+                    if (smA[b][l] < 1) { sm1[b][l] += smA[b][l] * (v[b][l] - sm1[b][l]); sm2[b][l] += smA[b][l] * (sm1[b][l] - sm2[b][l]); v[b][l] = sm2[b][l]; }
+                    else sm1[b][l] = sm2[b][l] = v[b][l];
                     if (i == n - 1) { lanePos[b][l].store (t, std::memory_order_relaxed); laneVal[b][l].store ((float) v[b][l], std::memory_order_relaxed); }
                 }
 
@@ -418,5 +427,6 @@ private:
     double msIn = 0, msOut = 0, pkIn = 0, pkWet = 0, guard = 1, pkOutL = 0, pkOutR = 0; int pkInAge = 0, pkWetAge = 0;
     bool waiting = false; double followOff = 0, earlyEdge = -1, teLast = -1, waitFor = 0, waitEdge = 0;
     int hints[kSlots] {};
+    double sm1[kBands][kLanes] {}, sm2[kBands][kLanes] {}; bool smOn[kBands][kLanes] {};   // SMOOTH's two lags
 };
 } // namespace ag

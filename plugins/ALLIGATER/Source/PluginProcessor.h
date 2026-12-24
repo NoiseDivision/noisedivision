@@ -36,6 +36,7 @@ public:
     void setParam (const juce::String& id, float v);
     static const juce::StringArray& soundIds();
     static juce::String onId (int band, int lane) { return "on_" + juce::String (band) + "_" + juce::String (lane); }
+    static juce::String smId (int band, int lane) { return "sm_" + juce::String (band) + "_" + juce::String (lane); }   // SMOOTH of a lane in a band
     static juce::String mixId (int lane) { static const char* n[] = { "mixGate", "mixDuck", "mixFilter", "mixTime", "mixWidth", "mixCrush" }; return n[juce::jlimit (0, ag::kLanes - 1, lane)]; }
     ag::Settings settings() const;
 

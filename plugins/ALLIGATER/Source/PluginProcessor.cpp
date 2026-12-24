@@ -38,9 +38,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout AlligaterProcessor::layout()
                 l.add (std::make_unique<Bool> (juce::ParameterID { onId (b, ln), 1 }, juce::String (bandNames[b]) + juce::String (ag::laneName (ln)).toLowerCase() + " on", b == 0 && ln == ag::Gate));
     const char* laneTitle[] = { "Gate", "Duck", "Filter", "Time", "Width", "Crush" };
     for (int ln = 0; ln < ag::kLanes; ++ln) add (mixId (ln), juce::String (laneTitle[ln]) + " mix", range (0, 100, 0.1f), 100, pct);
+    for (int b = 0; b < ag::kBands; ++b)
+        for (int ln = 0; ln < ag::kLanes; ++ln)
+            if (ag::laneInBand (b, ln)) add (smId (b, ln), juce::String (bandNames[b]) + juce::String (ag::laneName (ln)).toLowerCase() + " smooth", range (0, 100, 0.1f), 0, pct);
     // GATE
     add ("gateDepth", "Gate depth", range (0, 100, 0.1f), 100, pct);
-    add ("gateSmooth", "Gate smooth", range (0, 50, 0.01f, 5), 0, unit ("ms", 1));
     // DUCK
     add ("duckDepth", "Duck depth", range (-60, 0, 0.1f), -24, unit ("dB", 1));
     l.add (std::make_unique<Choice> (juce::ParameterID { "duckTrig", 1 }, "Duck plays from", juce::StringArray { "With the others", "Sidechain" }, 0));
@@ -86,12 +88,13 @@ const juce::StringArray& AlligaterProcessor::soundIds()
 {
     static const juce::StringArray ids = []
     {
-        juce::StringArray a { "pattern", "trigger", "swing", "mix", "out", "gateDepth", "gateSmooth", "duckDepth", "duckTrig", "filterType", "filterLo", "filterHi", "filterRes",
+        juce::StringArray a { "pattern", "trigger", "swing", "mix", "out", "gateDepth", "duckDepth", "duckTrig", "filterType", "filterLo", "filterHi", "filterRes",
                               "widthMode", "widthAmt", "panAmt", "lowsMono", "crushBits", "crushRate", "crushDrive", "lowX", "highX", "levelGuard", "clickMs",
                               "follow", "followReach", "followListen", "ghost", "ghostTime", "ghostLevel", "ghostFb", "varEvery", "varMode",
                               "chainOn", "chainBars", "chain1", "chain2", "chain3", "chain4", "midiLane", "midiCC" };
         for (int b = 0; b < ag::kBands; ++b) for (int ln = 0; ln < ag::kLanes; ++ln) if (ag::laneInBand (b, ln)) a.add (onId (b, ln));
         for (int ln = 0; ln < ag::kLanes; ++ln) a.add (mixId (ln));
+        for (int b = 0; b < ag::kBands; ++b) for (int ln = 0; ln < ag::kLanes; ++ln) if (ag::laneInBand (b, ln)) a.add (smId (b, ln));
         return a;
     }();
     return ids;
@@ -125,7 +128,8 @@ ag::Settings AlligaterProcessor::settings() const
     s.pattern = I ("pattern"); s.trigger = I ("trigger"); s.swing = P ("swing") * 0.01; s.mix = P ("mix") * 0.01; s.outGain = juce::Decibels::decibelsToGain ((double) P ("out"));
     for (int b = 0; b < ag::kBands; ++b) for (int ln = 0; ln < ag::kLanes; ++ln) s.on[b][ln] = ag::laneInBand (b, ln) && apvts.getRawParameterValue (onId (b, ln))->load() > 0.5f;
     for (int ln = 0; ln < ag::kLanes; ++ln) s.laneMix[ln] = apvts.getRawParameterValue (mixId (ln))->load() * 0.01;
-    s.gateDepth = P ("gateDepth") * 0.01; s.gateSmoothMs = P ("gateSmooth");
+    s.gateDepth = P ("gateDepth") * 0.01;
+    for (int b = 0; b < ag::kBands; ++b) for (int ln = 0; ln < ag::kLanes; ++ln) s.smooth[b][ln] = ag::laneInBand (b, ln) ? (double) apvts.getRawParameterValue (smId (b, ln))->load() : 0.0;
     s.duckDepthDb = P ("duckDepth"); s.duckTrig = I ("duckTrig");
     s.filterType = I ("filterType"); s.filterLo = P ("filterLo"); s.filterHi = P ("filterHi"); s.filterRes = P ("filterRes") * 0.01;
     s.widthMode = I ("widthMode"); s.widthAmt = P ("widthAmt") * 0.01; s.panAmt = P ("panAmt") * 0.01; s.lowsMono = P ("lowsMono") > 0.5f;

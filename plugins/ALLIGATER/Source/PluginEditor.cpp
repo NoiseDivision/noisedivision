@@ -148,7 +148,7 @@ juce::String AlligaterUI::valueText (const juce::String& id) const
     const float v = proc.param (id);
     auto pct = [v] { return juce::String (juce::roundToInt (v)) + "%"; };
     auto hz = [] (float f) { return f >= 1000 ? juce::String (f / 1000.0f, f >= 10000 ? 0 : 1) + " kHz" : juce::String (juce::roundToInt (f)) + " Hz"; };
-    if (id == "gateSmooth" || id == "clickMs") return juce::String (v, v < 10 ? 1 : 0) + " ms";
+    if (id == "clickMs") return juce::String (v, v < 10 ? 1 : 0) + " ms";
     if (id == "followReach") return juce::String (juce::roundToInt (v)) + " ms";
     if (id == "duckDepth" || id == "ghostLevel" || id == "out") return (v > 0.05f ? "+" : v < -0.05f ? U ("\xe2\x88\x92") : "") + juce::String (std::abs (v), 1) + " dB";
     if (id == "filterLo" || id == "filterHi" || id == "crushRate" || id == "lowX" || id == "highX") return hz (v);
@@ -239,19 +239,19 @@ void AlligaterUI::layout()
     // ---- the right column
     if (sel.empty())
     {
-        struct K { const char* id; const char* label; };
+        struct K { juce::String id; const char* label; }; const juce::String sm = AlligaterProcessor::smId (band(), lane());
         std::vector<K> knobs; std::vector<std::pair<const char*, const char*>> rows;   // (id, text)
         switch (lane())
         {
-            case ag::Gate:   knobs = { { "gateDepth", "DEPTH" }, { "gateSmooth", "SMOOTH" }, { "mixGate", "MIX" } }; rows = { { "follow", "Steps snap to note starts" }, { "ghost", "Cut parts echo softly" } }; break;
-            case ag::Duck:   knobs = { { "duckDepth", "DEPTH" }, { "clickMs", "CLICK GUARD" }, { "mixDuck", "MIX" } }; rows = { { "duckTrig", "The song, or the sidechain" }, { "levelGuard", "As loud as the dry sound" } }; break;
-            case ag::Filter: knobs = { { "filterLo", "LOW" }, { "filterHi", "HIGH" }, { "filterRes", "RES" } }; rows = { { "filterType", "24 dB per octave" }, { "mixFilter", "Filtered against dry" } }; break;
-            case ag::Time:   knobs = { { "mixTime", "MIX" }, { "swing", "SWING" }, { "clickMs", "CLICK GUARD" } }; rows = { { "", "Up: repeats 1/4 to 1/64" }, { "", "Down: slows down; 0 stops" } }; break;
-            case ag::Width:  knobs = { { "widthAmt", "AMOUNT" }, { "panAmt", "PAN" }, { "mixWidth", "MIX" } }; rows = { { "widthMode", "Width, pan or both" }, { "lowsMono", "Below 120 Hz stays centred" } }; break;
-            default:         knobs = { { "crushBits", "BITS" }, { "crushRate", "RATE" }, { "crushDrive", "DRIVE" } }; rows = { { "mixCrush", "Crushed against dry" }, { "", "The curve sets how much" } }; break;
+            case ag::Gate:   knobs = { { "gateDepth", "DEPTH" }, { sm, "SMOOTH" }, { "mixGate", "MIX" } }; rows = { { "follow", "Steps snap to note starts" }, { "ghost", "Cut parts echo softly" } }; break;
+            case ag::Duck:   knobs = { { "duckDepth", "DEPTH" }, { sm, "SMOOTH" }, { "mixDuck", "MIX" } }; rows = { { "duckTrig", "The song, or the sidechain" }, { "levelGuard", "As loud as the dry sound" } }; break;
+            case ag::Filter: knobs = { { "filterLo", "LOW" }, { "filterHi", "HIGH" }, { "filterRes", "RES" }, { sm, "SMOOTH" } }; rows = { { "filterType", "24 dB per octave" }, { "mixFilter", "Filtered against dry" } }; break;
+            case ag::Time:   knobs = { { "mixTime", "MIX" }, { sm, "SMOOTH" }, { "swing", "SWING" } }; rows = { { "", "Up: repeats 1/4 to 1/64" }, { "", "Down: slows down; 0 stops" } }; break;
+            case ag::Width:  knobs = { { "widthAmt", "AMOUNT" }, { "panAmt", "PAN" }, { sm, "SMOOTH" }, { "mixWidth", "MIX" } }; rows = { { "widthMode", "Width, pan or both" }, { "lowsMono", "Below 120 Hz stays centred" } }; break;
+            default:         knobs = { { "crushBits", "BITS" }, { "crushRate", "RATE" }, { "crushDrive", "DRIVE" }, { sm, "SMOOTH" } }; rows = { { "mixCrush", "Crushed against dry" }, { "", "The curve sets how much" } }; break;
         }
         static const std::map<juce::String, juce::String> tipsFor {
-            { "gateDepth", "How far the gate closes: 100% is silence." }, { "gateSmooth", "How round the gate's edges are: 0 ms is razor sharp, up to 50 ms soft." },
+            { "gateDepth", "How far the gate closes: 100% is silence." }, 
             { "duckDepth", "How far the duck goes down at the bottom of its curve." }, { "clickMs", "CLICK GUARD: the shortest any jump may take, so nothing clicks. No delay." },
             { "filterLo", "The cutoff at the bottom of the curve." }, { "filterHi", "The cutoff at the top of the curve." }, { "filterRes", "The filter's resonance." },
             { "widthAmt", "How much wider and narrower the curve makes the sound." }, { "panAmt", "How far the curve pans." }, { "crushBits", "The bit depth at full crush." },
@@ -259,9 +259,11 @@ void AlligaterUI::layout()
             { "follow", "FOLLOW THE NOTES: a gate step waits for a late note or opens early for an early one (up to REACH)." }, { "ghost", "GHOST: what the gate cuts away plays as a soft echo under the gaps." },
             { "duckTrig", "DUCK plays with the other lanes, or the kick on the sidechain restarts it." }, { "levelGuard", "LEVEL GUARD: as loud as the dry sound, never with higher peaks." },
             { "filterType", "Low-pass, high-pass or band-pass." }, { "widthMode", "The curve changes the width, the panning, or both." }, { "lowsMono", "Keeps the lows in the middle." } };
-        auto tipOf = [] (const juce::String& id) { auto it = tipsFor.find (id); return it != tipsFor.end() ? it->second : (id.startsWith ("mix") ? juce::String ("This lane against the sound without it.") : juce::String()); };
+        auto tipOf = [] (const juce::String& id) { if (id.startsWith ("sm_")) return juce::String ("SMOOTH: rounds the corners of this lane's curve, in time with the song. 0 % plays it exactly as drawn; the thin line is what you drew, the full one what plays.");
+                                                   auto it = tipsFor.find (id); return it != tipsFor.end() ? it->second : (id.startsWith ("mix") ? juce::String ("This lane against the sound without it.") : juce::String()); };
+        const float kw = knobs.size() > 3 ? 55.0f : 72.0f, kgap = knobs.size() > 3 ? 4.0f : 8.0f;      // (three knobs or four in the card's width)
         for (size_t k = 0; k < knobs.size(); ++k)
-            add ({ kKnob, R (kCard.getX() + 16 + k * 80.0f, kCard.getY() + 36, 72, 96), knobs[k].label, nullptr, nullptr, nullptr, knobs[k].id, tipOf (knobs[k].id) });
+            add ({ kKnob, R (kCard.getX() + 16 + k * (kw + kgap), kCard.getY() + 36, kw, 96), knobs[k].label, nullptr, nullptr, nullptr, knobs[k].id, tipOf (knobs[k].id) });
         for (size_t k = 0; k < rows.size(); ++k)
         {
             const juce::String id = rows[k].first; const R r (kCard.getX() + 16, kCard.getY() + 144 + k * 44.0f, kCard.getWidth() - 32, 38);
@@ -415,7 +417,7 @@ void AlligaterUI::drawItem (juce::Graphics& g, const Item& it)
             g.setColour (t.line); g.strokePath (tr, juce::PathStrokeType (4, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
             juce::Path vp; vp.addCentredArc (c.x, c.y, rad, rad, 0, a0, a0 + span * juce::jmax (0.001f, v), true);
             g.setColour (t.lane[lane()] == t.text ? t.accent : t.lane[lane()]); g.strokePath (vp, juce::PathStrokeType (4, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-            text (g, fonts.mono (12.5f), valueText (it.dragId), R (it.r.getX(), it.r.getY() + 54, it.r.getWidth(), 18), t.text, juce::Justification::centred);
+            text (g, fonts.mono (it.r.getWidth() < 60 ? 11.0f : 12.5f), valueText (it.dragId), R (it.r.getX(), it.r.getY() + 54, it.r.getWidth(), 18), t.text, juce::Justification::centred);
             text (g, fonts.semi (10.0f), it.label, R (it.r.getX(), it.r.getY() + 72, it.r.getWidth(), 16), t.muted, juce::Justification::centred, 0.12f);
             break;
         }
@@ -450,16 +452,31 @@ void AlligaterUI::drawItem (juce::Graphics& g, const Item& it)
     }
 }
 
-juce::Path AlligaterUI::curvePath (const ag::Shape& s, R area, double v0, double vl, bool fill) const
+juce::Path AlligaterUI::curvePath (const ag::Shape& s, R area, double v0, double vl, bool fill, double poleBeats) const
 {
     juce::Path p; int hint = -1;
-    const int steps = (int) area.getWidth();
+    const int steps = juce::jmax (1, (int) area.getWidth());
     auto y = [&] (float v) { return area.getBottom() - v * area.getHeight(); };
+    // SMOOTH: the same two lags as the sound, run from well before the view (so they have settled), in steps fine enough for the lag
+    double s1 = 0, s2 = 0; int sub = 1; double h = vl / steps, a = 1;
+    if (poleBeats > 1e-9)
+    {
+        sub = juce::jlimit (1, 64, (int) std::ceil (h / (poleBeats / 4))); h /= sub; a = 1 - std::exp (-h / poleBeats);
+        double t0 = v0 - 12 * poleBeats; const int pre = juce::jmin (200000, (int) std::ceil ((v0 - t0) / h)); t0 = v0 - pre * h;
+        s1 = s2 = ag::valueAt (s, ag::wrap (t0, s.len), hint);
+        for (int k = 1; k <= pre; ++k) { const float u = ag::valueAt (s, ag::wrap (t0 + k * h, s.len), hint); s1 += a * (u - s1); s2 += a * (s1 - s2); }
+    }
     for (int i = 0; i <= steps; ++i)
     {
         const double tt = v0 + vl * i / steps;
+        float v;
+        if (poleBeats > 1e-9)
+        {
+            if (i > 0) for (int k = sub - 1; k >= 0; --k) { const float u = ag::valueAt (s, ag::wrap (tt - k * h, s.len), hint); s1 += a * (u - s1); s2 += a * (s1 - s2); }
+            v = (float) s2;
+        }
         // (exact at points that jump: take the value just before and just after)
-        const float v = ag::valueAt (s, ag::wrap (tt, s.len) < 1e-12 && tt > 0 ? s.len - 1e-9 : ag::wrap (tt, s.len), hint);
+        else v = ag::valueAt (s, ag::wrap (tt, s.len) < 1e-12 && tt > 0 ? s.len - 1e-9 : ag::wrap (tt, s.len), hint);
         const float x = area.getX() + (float) i;
         if (i == 0) p.startNewSubPath (x, y (v)); else p.lineTo (x, y (v));
     }
@@ -483,8 +500,14 @@ void AlligaterUI::drawEditor (juce::Graphics& g)
     g.setColour (t.fine); for (float v : { 0.25f, 0.5f, 0.75f }) g.drawHorizontalLine ((int) yOf (v), kEd.getX(), kEd.getRight());
     // the curve
     const juce::Colour lc = t.lane[l];
-    g.setColour (lc.withAlpha (0.12f)); g.fillPath (curvePath (s, plot, v0, vl, true));
-    g.setColour (lc); g.strokePath (curvePath (s, plot, v0, vl, false), juce::PathStrokeType (2.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    const double pole = poleOf (band(), l);
+    g.setColour (lc.withAlpha (0.12f)); g.fillPath (curvePath (s, plot, v0, vl, true, pole));
+    if (pole > 1e-9)   // SMOOTH on: what you drew stays as a thin line, what plays is the full one
+    {
+        g.setColour (lc.withAlpha (0.4f)); g.strokePath (curvePath (s, plot, v0, vl, false), juce::PathStrokeType (1.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour (lc); g.strokePath (curvePath (s, plot, v0, vl, false, pole), juce::PathStrokeType (2.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    }
+    else { g.setColour (lc); g.strokePath (curvePath (s, plot, v0, vl, false), juce::PathStrokeType (2.2f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded)); }
     // the box being dragged
     if (drag == Box) { const R b = R (down, mouse()).getIntersection (kEd); g.setColour (t.text.withAlpha (0.05f)); g.fillRect (b); g.setColour (t.text.withAlpha (0.5f)); g.drawDashedLine (juce::Line<float> (b.getTopLeft(), b.getTopRight()), std::array<float, 2> { 4, 4 }.data(), 2); g.drawRect (b, 1); }
     if (drag == Line) { g.setColour (t.text.withAlpha (0.7f)); g.drawLine (juce::Line<float> (down, mouse()), 1.5f); }
@@ -565,8 +588,8 @@ void AlligaterUI::drawOverview (juce::Graphics& g)
         if (! can) continue;
         const auto& s = proc.curve (ag::slotOf (pattern(), b, l));
         const R area (row.getX() + 124, row.getY() + 6, row.getWidth() - 134, row.getHeight() - 12);
-        g.setColour (t.band[b].withAlpha (on ? 0.12f : 0.04f)); g.fillPath (curvePath (s, area, 0, s.len, true));
-        g.setColour (t.band[b].withAlpha (on ? 1.0f : 0.35f)); g.strokePath (curvePath (s, area, 0, s.len, false), juce::PathStrokeType (1.6f));
+        g.setColour (t.band[b].withAlpha (on ? 0.12f : 0.04f)); g.fillPath (curvePath (s, area, 0, s.len, true, poleOf (b, l)));
+        g.setColour (t.band[b].withAlpha (on ? 1.0f : 0.35f)); g.strokePath (curvePath (s, area, 0, s.len, false, poleOf (b, l)), juce::PathStrokeType (1.6f));
     }
 }
 
@@ -584,7 +607,7 @@ void AlligaterUI::drawLanes (juce::Graphics& g)
         {
             const auto& s = proc.curve (ag::slotOf (pattern(), band(), l));
             g.setColour (t.line); for (double b = 0; b <= s.len; b += 1) g.drawVerticalLine ((int) (area.getX() + b / s.len * area.getWidth()), area.getY(), area.getBottom());
-            g.setColour (t.lane[l].withAlpha (on ? (selL ? 1.0f : 0.8f) : 0.3f)); g.strokePath (curvePath (s, area, 0, s.len, false), juce::PathStrokeType (1.5f));
+            g.setColour (t.lane[l].withAlpha (on ? (selL ? 1.0f : 0.8f) : 0.3f)); g.strokePath (curvePath (s, area, 0, s.len, false, poleOf (band(), l)), juce::PathStrokeType (1.5f));
             if (on) { const double p = proc.engine.lanePos[band()][l].load(); g.setColour (t.text.withAlpha (0.6f)); g.drawVerticalLine ((int) (area.getX() + p / s.len * area.getWidth()), area.getY(), area.getBottom()); }
             text (g, fonts.mono (11.0f), juce::String (juce::roundToInt (proc.param (AlligaterProcessor::mixId (l)))) + "%", R (row.getRight() - 100, row.getY(), 88, row.getHeight()), t.muted, juce::Justification::centredRight);
         }
