@@ -2,10 +2,14 @@
 // Built with AddressSanitizer, so a buffer overrun stops the run with a report.
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <juce_dsp/juce_dsp.h>
 #include <cstdio>
 #include <cmath>
 #include <thread>
 #include <atomic>
+#include <complex>
+#include <cstdlib>
+#include <algorithm>
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter();
 
 struct Transport : juce::AudioPlayHead
@@ -342,6 +346,92 @@ int main (int argc, char** argv)
             ed.reset(); juce::MessageManager::getInstance()->runDispatchLoopUntil (30);
         }
         say ("ok", "window opened, painted and closed three times while audio ran");
+    }
+    if (only == "phase")
+    {   // PHASE COST (not in the default run): how much higher the peaks get through the plugin's phase alone, at its default settings.
+        // Its linear response H (frequency and phase) is measured with quiet noise (the same on both sides, nothing on a sidechain);
+        // test signals are then put through H and through a linear-phase filter with the same |H|. Same frequency curve, same
+        // energy: the difference in peak level is the headroom the phase costs (a minimum-phase low cut rotates the phase of a kick
+        // and raises its peak, so a limiter after it works harder for nothing).
+        const int N = 32768, half = N / 2; const double sr = 48000;
+        r.make (sr, 512); juce::MessageManager::getInstance()->runDispatchLoopUntil (200);
+        const int inCh = r.p->getMainBusNumInputChannels();
+        juce::dsp::FFT fft (15);
+        std::vector<std::complex<double>> sxy ((size_t) half + 1), sxx ((size_t) half + 1); std::vector<double> syy ((size_t) half + 1, 0.0);
+        const int total = (int) (sr * 24), lead = (int) (sr * 2);
+        std::vector<float> xin ((size_t) total), yout ((size_t) total);
+        juce::Random nr (77); for (auto& v : xin) v = (nr.nextFloat() * 2 - 1) * 0.087f;       // about -24 dBFS RMS
+        juce::MidiBuffer midi;
+        for (int at = 0; at < total; at += 512)
+        {
+            const int len = std::min (512, total - at); juce::AudioBuffer<float> b (r.chans, len); b.clear();
+            for (int c = 0; c < inCh; ++c) b.copyFrom (c, 0, xin.data() + at, len);
+            tp.sample = at; midi.clear(); r.p->processBlock (b, midi);
+            std::copy (b.getReadPointer (0), b.getReadPointer (0) + len, yout.data() + at);
+        }
+        std::vector<float> win ((size_t) N); for (int i = 0; i < N; ++i) win[(size_t) i] = (float) (0.5 - 0.5 * std::cos (2 * juce::MathConstants<double>::pi * i / N));
+        std::vector<float> fx ((size_t) N * 2), fy ((size_t) N * 2); int segs = 0;
+        for (int s0 = lead; s0 + N <= total; s0 += N / 2, ++segs)
+        {
+            std::fill (fx.begin(), fx.end(), 0.0f); std::fill (fy.begin(), fy.end(), 0.0f);
+            for (int i = 0; i < N; ++i) { fx[(size_t) i] = xin[(size_t) (s0 + i)] * win[(size_t) i]; fy[(size_t) i] = yout[(size_t) (s0 + i)] * win[(size_t) i]; }
+            fft.performRealOnlyForwardTransform (fx.data()); fft.performRealOnlyForwardTransform (fy.data());
+            for (int k = 0; k <= half; ++k)
+            {
+                const std::complex<double> X (fx[(size_t) (2 * k)], fx[(size_t) (2 * k + 1)]), Y (fy[(size_t) (2 * k)], fy[(size_t) (2 * k + 1)]);
+                sxy[(size_t) k] += Y * std::conj (X); sxx[(size_t) k] += X * std::conj (X); syy[(size_t) k] += std::norm (Y);
+            }
+        }
+        // H and how much of the output it explains (coherence) between 30 Hz and 12 kHz
+        std::vector<std::complex<double>> H ((size_t) half + 1); double coh = 0; int nc = 0; double gainSum = 0;
+        for (int k = 0; k <= half; ++k)
+        {
+            H[(size_t) k] = sxx[(size_t) k].real() > 1e-30 ? sxy[(size_t) k] / sxx[(size_t) k].real() : 0.0;
+            const double f = k * sr / N;
+            if (f >= 30 && f <= 12000 && syy[(size_t) k] > 1e-30) { coh += std::norm (sxy[(size_t) k]) / (sxx[(size_t) k].real() * syy[(size_t) k]); ++nc; gainSum += std::abs (H[(size_t) k]); }
+        }
+        coh /= std::max (1, nc);
+        if (coh < 0.9 || gainSum < 1e-6)
+            say ("info", "phase cost: not judged (the plugin is not a steady filter at its default settings: coherence " + juce::String (coh, 2) + ")");
+        else
+        {
+            // the test signals, N samples, circular
+            const double pi = juce::MathConstants<double>::pi;
+            std::vector<std::vector<double>> sig (4, std::vector<double> ((size_t) N, 0.0)); const char* names[] = { "kick", "kick + bass", "saw bass 56 Hz", "music" };
+            for (int i = 0; i < N / 2; ++i) { const double t = i / sr; sig[0][(size_t) (i + N / 4)] = 0.8 * std::exp (-t * 14) * std::sin (2 * pi * (48 * t + 70.0 / 40 * (1 - std::exp (-40 * t)))); }
+            for (int i = 0; i < N; ++i) { const double f0 = 38 * sr / N; double saw = 0; for (int h = 1; f0 * h < 12000; ++h) saw += std::sin (2 * pi * f0 * h * i / sr) / h; sig[2][(size_t) i] = 0.3 * saw; sig[1][(size_t) i] = sig[0][(size_t) i] + 0.25 * std::sin (2 * pi * f0 * i / sr); }
+            { juce::AudioBuffer<float> b (1, N); fill (b, 12345, sr, 1); for (int i = 0; i < N; ++i) sig[3][(size_t) i] = b.getSample (0, i) * 0.5 * (1 - std::cos (2 * pi * i / N)); }
+            std::vector<double> costs;
+            juce::String line;
+            for (int s = 0; s < 4; ++s)
+            {
+                std::vector<float> a ((size_t) N * 2, 0.0f); for (int i = 0; i < N; ++i) a[(size_t) i] = (float) sig[(size_t) s][(size_t) i];
+                fft.performRealOnlyForwardTransform (a.data());
+                std::vector<float> y1 ((size_t) N * 2, 0.0f), y2 ((size_t) N * 2, 0.0f);
+                for (int k = 0; k <= half; ++k)
+                {
+                    const std::complex<double> A (a[(size_t) (2 * k)], a[(size_t) (2 * k + 1)]), P = A * H[(size_t) k], Z = A * std::abs (H[(size_t) k]);
+                    y1[(size_t) (2 * k)] = (float) P.real(); y1[(size_t) (2 * k + 1)] = (float) P.imag(); y2[(size_t) (2 * k)] = (float) Z.real(); y2[(size_t) (2 * k + 1)] = (float) Z.imag();
+                }
+                fft.performRealOnlyInverseTransform (y1.data()); fft.performRealOnlyInverseTransform (y2.data());
+                float p1 = 0, p2 = 0; for (int i = 0; i < N; ++i) { p1 = std::max (p1, std::abs (y1[(size_t) i])); p2 = std::max (p2, std::abs (y2[(size_t) i])); }
+                const double c = 20 * std::log10 (std::max (1e-12f, p1) / std::max (1e-12f, p2)); costs.push_back (c);
+                line << names[s] << " " << (c >= 0 ? "+" : "") << juce::String (c, 2) << " dB" << (s < 3 ? ", " : "");
+            }
+            const double worst = *std::max_element (costs.begin(), costs.end());
+            if (std::getenv ("ND_PHASE_DETAIL") != nullptr)
+            {   // where: the level and the phase turn (beyond the plugin's own delay) at some frequencies
+                const double lat = r.p->getLatencySamples(); juce::String det ("   ");
+                for (double f : { 5.0, 10.0, 20.0, 30.0, 50.0, 80.0, 120.0, 200.0, 400.0, 1000.0, 2500.0, 6000.0, 12000.0 })
+                {
+                    const int k = (int) std::lround (f * N / sr); const auto h = H[(size_t) k];
+                    double ph = std::arg (h) + 2 * juce::MathConstants<double>::pi * f * lat / sr; ph = std::remainder (ph, 2 * juce::MathConstants<double>::pi);
+                    det << juce::String (f, 0) << " Hz " << juce::String (20 * std::log10 (std::max (1e-9, std::abs (h))), 1) << " dB " << juce::String (ph * 180 / juce::MathConstants<double>::pi, 0) << "deg | ";
+                }
+                std::printf ("%s\n", det.toRawUTF8());
+            }
+            say (worst > 0.5 ? "PHASE" : "ok", "phase cost at the defaults: " + line + " (peak against the same curve in linear phase; coherence " + juce::String (coh, 3) + ")");
+        }
     }
     r.p.reset(); juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
     std::printf ("done: %d finding(s)\n", findings);
