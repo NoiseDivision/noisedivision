@@ -29,8 +29,8 @@ namespace tminus
 {
 struct Svf                                         // trapezoidal state-variable filter
 {
-    double g = 0, k = 1.4142, a1 = 0, a2 = 0, a3 = 0, ic1 = 0, ic2 = 0;
-    void set (double sr, double hz, double q) { g = std::tan (3.14159265358979 * std::clamp (hz, 10.0, sr * 0.45) / sr); k = 1.0 / q; a1 = 1.0 / (1.0 + g * (g + k)); a2 = g * a1; a3 = g * a2; }
+    double g = 0, k = 1.4142, a1 = 0, a2 = 0, a3 = 0, ic1 = 0, ic2 = 0, sHz = -1, sQ = -1, sSr = -1;
+    void set (double sr, double hz, double q) { if (std::abs (hz - sHz) < 1e-12 && std::abs (q - sQ) < 1e-12 && std::abs (sr - sSr) < 1e-9) return; sHz = hz; sQ = q; sSr = sr; g = std::tan (3.14159265358979 * std::clamp (hz, 10.0, sr * 0.45) / sr); k = 1.0 / q; a1 = 1.0 / (1.0 + g * (g + k)); a2 = g * a1; a3 = g * a2; }
     void tick (double x, double& lp, double& bp, double& hp)
     { const double v3 = x - ic2, v1 = a1 * ic1 + a2 * v3, v2 = ic2 + a2 * ic1 + a3 * v3; ic1 = 2 * v1 - ic1; ic2 = 2 * v2 - ic2; lp = v2; bp = v1; hp = x - k * v1 - v2; }
     double lp (double x) { double l, b, h; tick (x, l, b, h); return l; }
@@ -43,9 +43,11 @@ struct Svf                                         // trapezoidal state-variable
 // coefficients a sample, shared by the two channels
 struct Chain
 {
-    Svf s[2][4]; double op[2] = {}, a1 = 0; int n2 = 2, one = 0;
+    Svf s[2][4]; double op[2] = {}, a1 = 0, sHz = -1, sSr = -1; int n2 = 2, one = 0, sSlope = -1;
     void set (double sr, double hz, int slopeDb)
     {
+        if (std::abs (hz - sHz) < 1e-12 && slopeDb == sSlope && std::abs (sr - sSr) < 1e-9) return;      // (the same coefficients: nothing to work out)
+        sHz = hz; sSlope = slopeDb; sSr = sr;
         static const double q[9][4] = { {}, {}, { 0.7071 }, { 1.0 }, { 0.5412, 1.3066 }, {}, { 0.5176, 0.7071, 1.9319 }, {}, { 0.5098, 0.6013, 0.9000, 2.5629 } };
         const int order = std::clamp (slopeDb / 6, 1, 8);
         n2 = order / 2; one = order % 2;
@@ -76,13 +78,21 @@ struct Settings                                    // the depths (0..1 unless sa
 
 struct Transport { bool has = false, playing = false; double ppq = 0, bpm = 120; int num = 4, den = 4; };
 
+// a value that moves by the same ratio every sample, from a (the first sample) to b (the last) over n samples
+struct Geo
+{
+    double v = 0, m = 1;
+    Geo (double a, double b, int n) { if (n <= 1) { v = b; return; } v = a; m = a > 0 && b > 0 ? std::pow (b / a, 1.0 / (n - 1)) : 1.0; }
+    double next() { const double r = v; v *= m; return r; }
+};
+
 class Engine
 {
 public:
     void prepare (double sampleRate, int maxBlock)
     {
-        sr = sampleRate; block = std::max (1, maxBlock);
-        rollLen = 1; while (rollLen < (int) (sr * 8.0)) rollLen <<= 1;      // 8 s: two beats at 15 BPM
+        sr = sampleRate; block = std::max (1, maxBlock); fdnRt = -1;
+        rollLen = 1; while (rollLen < (int) (sr * 5.4)) rollLen <<= 1;      // 5.4 s: two beats at 22 BPM (and the timing runs above 20)
         rollBuf[0].assign ((size_t) rollLen, 0.0f); rollBuf[1].assign ((size_t) rollLen, 0.0f);
         static const int base[8] = { 2557, 3001, 3463, 3907, 4441, 5011, 5689, 7159 };           // 53 .. 149 ms at 48 kHz
         for (int i = 0; i < 8; ++i) { fdnLen[i] = (int) (base[i] * sr / 48000.0) + 1; fdnSize[i] = fdnLen[i] + 64; fdn[i].assign ((size_t) fdnSize[i], 0.0f); lfoRate[i] = 0.07 + 0.045 * i; }
@@ -186,10 +196,25 @@ private:
         const double L0 = std::clamp (cutLatch || washLatch || exitM ? 0 : rollIdx, 0, 4);
         const double guardFastRate = 1.0 - std::exp (-1.0 / (0.005 * sr)), slowAtt = 1.0 - std::exp (-1.0 / (0.06 * sr)), slowRel = 1.0 - std::exp (-1.0 / (0.8 * sr)), pkRel = 1.0 - std::exp (-1.0 / (2.0 * sr));
         const double tonic = 65.406 * std::pow (2.0, std::clamp (set.key, 0, 11) / 12.0);        // C2 .. B2
+        // the stages move in a straight line through the block, so every frequency and gain made from them by a power moves by
+        // the same ratio each sample: worked out once here, then a multiply a sample in place of a pow
+        const double fd0 = set.filter * v0[0], fd1 = set.filter * v1[0];
+        Geo hpHzG (filterHz (fd0, exitM), filterHz (fd1, exitM), n), lpHzG (20000.0 * std::pow (fall ? 0.03 : 0.25, fd0), 20000.0 * std::pow (fall ? 0.03 : 0.25, fd1), n);
+        const double nFollow = std::clamp ((double) set.noiseFilter, 0.0, 1.0);   // NOISE FILTER: how far the riser follows FILTER
+        Geo rHpG (20.0 * std::pow (hpHzG.v / 20.0, nFollow), 20.0 * std::pow (filterHz (fd1, exitM) / 20.0, nFollow), n);
+        Geo rLpG (20000.0 * std::pow (lpHzG.v / 20000.0, nFollow), 20000.0 * std::pow (20000.0 * std::pow (fall ? 0.03 : 0.25, fd1) / 20000.0, nFollow), n);
+        auto dbG = [] (double db) { return std::pow (10.0, db / 20.0); };
+        Geo gritG (dbG (12.0 * set.grit * v0[5]), dbG (12.0 * set.grit * v1[5]), n);
+        Geo dryG2 (dbG (-kDryFadeDb * set.dryFade * v0[7]), dbG (-kDryFadeDb * set.dryFade * v1[7]), n), dimG (dbG (-kDimDb * set.dim * v0[8]), dbG (-kDimDb * set.dim * v1[8]), n);
+        Geo riseG (dbG (-24 + 24 * set.rise * v0[6]), dbG (-24 + 24 * set.rise * v1[6]), n);
+        Geo toneG (tonic * 4.0 * std::pow (2.0, 60.0 * set.pitch * v0[2] / 12.0), tonic * 4.0 * std::pow (2.0, 60.0 * set.pitch * v1[2] / 12.0), n);
+        double voiceMul[7]; { const double spread = std::clamp ((double) set.detune, 0.0, 1.0); for (int k = 0; k < 7; ++k) voiceMul[k] = std::pow (2.0, (k - 3) * 6.0 * spread / 1200.0); }
         for (int s = 0; s < n; ++s)
         {
             const double a = n > 1 ? (double) s / (n - 1) : 1.0;
             double v[kStages]; for (int i = 0; i < kStages; ++i) v[i] = v0[i] + a * (v1[i] - v0[i]);
+            const double hpHzNow = hpHzG.next(), lpHzNow = lpHzG.next(), rHpNow = rHpG.next(), rLpNow = rLpG.next(), driveNow = gritG.next(),
+                         dryGNow = dryG2.next(), dimGNow = dimG.next(), riseGNow = riseG.next(), toneHzNow = toneG.next();
             const double inL = chL[s], inR = chR ? chR[s] : inL;
             // the track's loudness (for the rise layer) and its peaks (for the guard)
             env += kEnv * (0.5 * (inL * inL + inR * inR) - env);
@@ -232,12 +257,12 @@ private:
                 const double f = set.filter * v[0];
                 if (! fall && f > 1e-4)
                 {
-                    const double hz = filterHz (f, exitM); hpHz = hz;
+                    const double hz = hpHzNow; hpHz = hz;
                     hpC.set (sr, hz, set.slope); l = hpC.run (0, l, true); r = hpC.run (1, r, true);
                 }
                 if ((fall || exitM) && f > 1e-4)
                 {
-                    const double hz = 20000.0 * std::pow (fall ? 0.03 : 0.25, f); lpHz = hz;
+                    const double hz = lpHzNow; lpHz = hz;
                     lpC.set (sr, hz, set.slope); l = lpC.run (0, l, false); r = lpC.run (1, r, false);
                 }
             }
@@ -246,7 +271,7 @@ private:
                 const double gdepth = set.grit * v[5];
                 if (gdepth > 1e-4)
                 {
-                    const double drive = std::pow (10.0, 12.0 * gdepth / 20.0), mix = 0.4 * gdepth;      // parallel: the track stays underneath
+                    const double drive = driveNow, mix = 0.4 * gdepth;      // parallel: the track stays underneath
                     l = l + mix * (std::tanh (l * drive) / drive - l); r = r + mix * (std::tanh (r * drive) / drive - r);
                 }
             }
@@ -265,7 +290,7 @@ private:
                         for (int c = 0; c < 2; ++c)
                         {
                             const double lfo = 0.5 + 0.5 * std::sin (6.283185307 * (phPh + 0.25 * c));          // the sides a quarter apart
-                            const double f = 200.0 * std::pow (20.0, lfo), t = std::tan (3.14159265358979 * std::min (f, sr * 0.45) / sr), a = (t - 1) / (t + 1);
+                            const double f = 200.0 * std::exp (2.995732273553991 * lfo), t = std::tan (3.14159265358979 * std::min (f, sr * 0.45) / sr), a = (t - 1) / (t + 1);
                             double x = hi[c] + phFb[c] * 0.5 * ph;
                             for (int k = 0; k < 6; ++k) { const double y = a * x + phZ[c][k]; phZ[c][k] = x - a * y; x = y; }
                             phFb[c] = x;
@@ -339,7 +364,8 @@ private:
                 for (int len = 1; len < 8; len <<= 1) for (int i = 0; i < 8; i += 2 * len) for (int j = i; j < i + len; ++j) { const double p = h[j], q2 = h[j + len]; h[j] = p + q2; h[j + len] = p - q2; }
                 for (int i = 0; i < 8; ++i)
                 {
-                    const double g = std::pow (10.0, -3.0 * fdnLen[i] / (rt * sr));
+                    if (i == 0 && std::abs (rt - fdnRt) > 2e-5 * rt) { fdnRt = rt; for (int j = 0; j < 8; ++j) fdnG[j] = std::pow (10.0, -3.0 * fdnLen[j] / (rt * sr)); }   // (only when the tail's length moves by more than 0.002 %)
+                    const double g = fdnG[i];
                     damp[i] += 0.45 * (h[i] * 0.35355339 * g - damp[i]);
                     fdn[(size_t) i][(size_t) fdnPos[i]] = (float) (damp[i] + (i % 2 ? inR : inL) * 0.5);
                     fdnPos[i] = (fdnPos[i] + 1) % fdnSize[i];
@@ -347,7 +373,7 @@ private:
                 { const double rg = 0.35 * (1.0 + 0.5 * washBoost); wl += rg * (o[0] - o[2] + o[4] - o[6] + o[1] - o[5]); wr += rg * (o[1] - o[3] + o[5] - o[7] + o[2] - o[6]); }   // (WASH: the tail a little louder)
             }
             // DRY: the track itself turned down late in the build (the space was sent before, so it keeps its level)
-            { const double dv = set.dryFade * v[7]; if (dv > 1e-5) { const double g = std::pow (10.0, -kDryFadeDb * dv / 20.0); l *= g; r *= g; } }
+            { const double dv = set.dryFade * v[7]; if (dv > 1e-5) { const double g = dryGNow; l *= g; r *= g; } }
             const double dryL = l, dryR = r;                                   // the track's part; all that follows is added on top
             l += wl * wetG; r += wr * wetG;
             // RISE: white noise, mostly in the middle and panned to and fro (every quarter note), with a quiet tone gliding up
@@ -364,7 +390,7 @@ private:
                     const double pos = std::clamp ((double) set.noisePan, 0.0, 1.0) * std::sin (6.283185307 * (panPhase - std::floor (panPhase)));   // -1 left .. 1 right
                     const double ang = (pos + 1.0) * 0.78539816;                // equal power; 30 % swings about 4 dB, 100 % all the way
                     aL *= std::cos (ang) * 1.41421356 * 0.55; aR *= std::sin (ang) * 1.41421356 * 0.55;
-                    const double toneHz = tonic * 4.0 * std::pow (2.0, 60.0 * set.pitch * v[2] / 12.0);    // from the key's 4th octave up (FALL: down as THRUST is)
+                    const double toneHz = toneHzNow;    // from the key's 4th octave up (FALL: down as THRUST is)
                     // seven voices, a sine or a saw, spread by DETUNE (100 %: +-18 cents, like a unison synth; 0: one steady voice,
                     // no beating). It sounds pitched, which the noise alone can't
                     const bool saw = set.toneWave == 1; const double spread = std::clamp ((double) set.detune, 0.0, 1.0);
@@ -380,14 +406,13 @@ private:
                     };
                     double t = 0;
                     if (spread < 1e-3) t = voice (0, toneHz) * 2.6458;
-                    else for (int k = 0; k < 7; ++k) t += voice (k, toneHz * std::pow (2.0, (k - 3) * 6.0 * spread / 1200.0));
+                    else for (int k = 0; k < 7; ++k) t += voice (k, toneHz * voiceMul[k]);
                     t *= 0.8 / 2.6458 * set.tone * set.tone * (1 - 0.3 * v[2]);      // TONE (squared: 28 % is about 19 dB under full noise, 100 % about 4 dB over it; a little quieter as it climbs)
                     double rl = t + aL * set.noise, rr = t + aR * set.noise;
-                    const double follow = std::clamp ((double) set.noiseFilter, 0.0, 1.0);   // NOISE FILTER: how far the riser follows FILTER
-                    const double rHp = hpHz > 0 ? 20.0 * std::pow (hpHz / 20.0, follow) : 0, rLp = lpHz > 0 ? 20000.0 * std::pow (lpHz / 20000.0, follow) : 0;
+                    const double rHp = hpHz > 0 ? rHpNow : 0, rLp = lpHz > 0 ? rLpNow : 0;     // (NOISE FILTER: how far the riser follows FILTER)
                     if (rHp > 20.5) { rHpC.set (sr, rHp, set.slope); rl = rHpC.run (0, rl, true); rr = rHpC.run (1, rr, true); }
                     if (rLp > 0 && rLp < 19900) { rLpC.set (sr, rLp, set.slope); rl = rLpC.run (0, rl, false); rr = rLpC.run (1, rr, false); }
-                    const double lvG = std::sqrt (env + 1e-9) * 2.0 * std::pow (10.0, (-24 + 24 * lv) / 20.0) * layerG;
+                    const double lvG = std::sqrt (env + 1e-9) * 2.0 * riseGNow * layerG;
                     l += rl * lvG; r += rr * lvG;
                 }
             }
@@ -420,7 +445,7 @@ private:
                 }
             l = (dryL + wetL * guardW) * guardG; r = (dryR + wetR * guardW) * guardG;
             // DIM: the whole build turned down with THRUST (track and room together), as volume automation would
-            { const double dv = set.dim * v[8]; if (dv > 1e-5) { const double g = std::pow (10.0, -kDimDb * dv / 20.0); l *= g; r *= g; } }
+            { const double dv = set.dim * v[8]; if (dv > 1e-5) { const double g = dimGNow; l *= g; r *= g; } }
             powerG += kSmooth * ((set.power ? 1.0 : 0.0) - powerG);
             // CUT: from the marker's sample on, the output is the input, exactly (nothing T-MINUS made carries into the drop)
             // THRUST at 0: 100 % dry (the last half percent of THRUST fades the effects out, so nothing clicks)
@@ -443,7 +468,7 @@ private:
 private:
     Settings set, target; bool fresh = true, gliding = false; double sr = 48000; int block = 512;
     std::array<std::vector<float>, 2> rollBuf, dly; int rollLen = 1, rollPos = 0, dlyLen = 1, dlyPos = 0;
-    std::array<std::vector<float>, 8> fdn; int fdnLen[8] = {}, fdnSize[8] = {}, fdnPos[8] = {}; double damp[8] = {}, lfoPh[8] = {}, lfoRate[8] = {};
+    std::array<std::vector<float>, 8> fdn; int fdnLen[8] = {}, fdnSize[8] = {}, fdnPos[8] = {}; double damp[8] = {}, lfoPh[8] = {}, lfoRate[8] = {}, fdnG[8] = {}, fdnRt = -1;
     struct Allpass { std::vector<float> b; int n = 1, p = 0; void prepare (int len) { n = std::max (1, len); b.assign ((size_t) n, 0.0f); p = 0; }
                      double tick (double x) { const double d = b[(size_t) p], y = d - 0.7 * x; b[(size_t) p] = (float) (x + 0.7 * y); p = (p + 1) % n; return y; } void clear() { std::fill (b.begin(), b.end(), 0.0f); p = 0; } };
     Allpass apL[6], apR[6];
