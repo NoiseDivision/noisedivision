@@ -32,6 +32,13 @@ struct Biquad
     { const double w = 2 * kPi * std::min (f, sr * 0.45) / sr, c = std::cos (w), al = std::sin (w) / (2 * q); set ((1 - c) / 2, 1 - c, (1 - c) / 2, 1 + al, -2 * c, 1 - al); }
     void highpass (double sr, double f, double q = 0.70710678)
     { const double w = 2 * kPi * std::min (f, sr * 0.45) / sr, c = std::cos (w), al = std::sin (w) / (2 * q); set ((1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + al, -2 * c, 1 - al); }
+    void lowShelf (double sr, double f, double gainDb)              // RBJ, shelf slope 1
+    {
+        const double A = std::pow (10.0, gainDb / 40.0), w = 2 * kPi * std::min (f, sr * 0.45) / sr, c = std::cos (w), s = std::sin (w), al = s / 2 * std::sqrt (2.0), sa = 2 * std::sqrt (A) * al;
+        set (A * ((A + 1) - (A - 1) * c + sa), 2 * A * ((A - 1) - (A + 1) * c), A * ((A + 1) - (A - 1) * c - sa), (A + 1) + (A - 1) * c + sa, -2 * ((A - 1) + (A + 1) * c), (A + 1) + (A - 1) * c - sa);
+    }
+    void dcBlock (double sr, double f)                               // first order: removes DC, turns the phase of the bass by a degree or two at most
+    { const double R = std::exp (-2 * kPi * f / sr); set ((1 + R) / 2, -(1 + R) / 2, 0, 1, -R, 0); }
 };
 
 // The two filters of ITU-R BS.1770 (K-weighting), worked out for any sample rate.
@@ -119,7 +126,8 @@ struct Params
     int panMode = 0;              // 0 balance: one side is turned down. 1 stereo pan: the far side's sound is moved across
     double pan = 0;               // -1 left .. +1 right
     double width = 1;             // 0 mono .. 1 as it is .. 2 wide
-    bool bassOn = false; double bassHz = 120; int bassMode = 0;      // 0 sum, 1 left, 2 right, 3 aligned
+    bool bassOn = false; double bassHz = 120; int bassMode = 0;      // 0 sum, 1 left, 2 right, 3 aligned, 4 shelf
+    double bassDepthDb = -12;     // SHELF: how far the side is turned down under the frequency
     bool hearLows = false;
     double lowCutHz = 0, highCutHz = 0;     // 0 = off
     int delaySamples = 0;         // 0 or later. "Earlier" is the processor's business: it reports latency instead
@@ -216,12 +224,12 @@ public:
         loudWeigh.prepare (sr); loudIn.prepare (sr); loudOut.prepare (sr); learner.prepare();
         vuA = std::exp (-1.0 / (0.3 * sr)); corrA = std::exp (-1.0 / (0.3 * sr)); pkFall = std::exp (-1.0 / (1.2 * sr)); envA = std::exp (-1.0 / (0.25 * sr)); dcA = std::exp (-1.0 / (1.0 * sr));
         xfLen = std::max (1, (int) (0.020 * sr)); sgnStep = 1.0 / std::max (1.0, 0.030 * sr);
-        lastBassHz = lastLow = lastHigh = -1; reset(); first = true;
+        lastBassHz = lastLow = lastHigh = -1; lastDepth = 1e9; reset(); first = true;
     }
     void reset()
     {
         std::fill (dl[0].begin(), dl[0].end(), 0.0); std::fill (dl[1].begin(), dl[1].end(), 0.0);
-        for (auto* b : { &dcF, &lc, &hc, &lp1, &lp2, &hp1, &hp2 }) b->reset();
+        for (auto* b : { &dcF, &lc, &hc, &lp1, &lp2, &hp1, &hp2, &sHp1, &sHp2, &sShelf }) b->reset();
         loudWeigh.reset(); loudIn.reset(); loudOut.reset();
         vuE = 0; ll = rr = lr = 0; inPk = outPk = wPk = 0; el = er = em = ec = 0; sgn = 1; sgnTgt = 1; bassG = 1; dcEst = 0;
         delayCur = delayFrom = p.delaySamples; xf = 0;
@@ -282,7 +290,15 @@ public:
                 }
                 else mlow = 0.5 * (lowL + lowR);
                 const double m = fBass.next(), h = fHear.next();
-                const double yl = mlow + (1 - h) * hiL, yr = mlow + (1 - h) * hiR, mix = std::max (m, h);
+                double yl = mlow + (1 - h) * hiL, yr = mlow + (1 - h) * hiR; const double mix = std::max (m, h);
+                // SUM and SHELF work on the side only: the middle passes untouched, so mono sound is never phase-turned.
+                // SUM takes the side away under the frequency; SHELF turns it down by DEPTH. (HEAR still plays the lows' sum.)
+                {
+                    const double mid = 0.5 * (l + r), side = 0.5 * (l - r);
+                    const double s2 = bassMode == 4 ? sShelf.run (0, side) : sHp2.run (0, sHp1.run (0, side));
+                    if (bassMode == 0 || bassMode == 4)
+                    { const double hl = 0.5 * (lowL + lowR); yl = (1 - h) * (mid + s2) + h * hl; yr = (1 - h) * (mid - s2) + h * hl; }
+                }
                 l += mix * (yl - l); r += mix * (yr - r);
             }
 
@@ -300,7 +316,7 @@ public:
             if (! gDim.idle()) { const double g = gDim.next(); l *= g; r *= g; }
             L[i] = (float) l; R[i] = (float) r;
         }
-        if (fBass.cur == 0 && fBass.tgt == 0 && fHear.cur == 0 && fHear.tgt == 0 && bassLive) { for (auto* b : { &lp1, &lp2, &hp1, &hp2 }) b->reset(); el = er = em = ec = 0; bassG = 1; bassLive = false; }
+        if (fBass.cur == 0 && fBass.tgt == 0 && fHear.cur == 0 && fHear.tgt == 0 && bassLive) { for (auto* b : { &lp1, &lp2, &hp1, &hp2, &sHp1, &sHp2, &sShelf }) b->reset(); el = er = em = ec = 0; bassG = 1; bassLive = false; }
         if (fLow.cur == 0 && fLow.tgt == 0)  lc.reset();
         if (fHigh.cur == 0 && fHigh.tgt == 0) hc.reset();
         if (fDc.cur == 0 && fDc.tgt == 0) dcF.reset();
@@ -336,13 +352,14 @@ private:
         // monitor: what you hear, on both speakers
         switch (p.monitor) { case 1: mon.aim (1, 0, 1, 0); break; case 2: mon.aim (0, 1, 0, 1); break; case 3: mon.aim (0.5, 0.5, 0.5, 0.5); break;
                              case 4: mon.aim (0.5, -0.5, 0.5, -0.5); break; default: mon.aim (1, 0, 0, 1); }
-        fDc.aim (p.dc); if (first) dcF.highpass (sr, 5.0);
+        fDc.aim (p.dc); if (first) dcF.dcBlock (sr, 1.0);
         const bool lowOn = p.lowCutHz > 0, highOn = p.highCutHz > 0;
         if (lowOn && p.lowCutHz != lastLow) { lastLow = p.lowCutHz; lc.highpass (sr, lastLow); }
         if (highOn && p.highCutHz != lastHigh) { lastHigh = p.highCutHz; hc.lowpass (sr, lastHigh); }
         fLow.aim (lowOn); fHigh.aim (highOn);
         if ((p.bassOn || p.hearLows) && p.bassHz != lastBassHz)
-        { lastBassHz = p.bassHz; lp1.lowpass (sr, lastBassHz); lp2.lowpass (sr, lastBassHz); hp1.highpass (sr, lastBassHz); hp2.highpass (sr, lastBassHz); }
+        { lastBassHz = p.bassHz; lp1.lowpass (sr, lastBassHz); lp2.lowpass (sr, lastBassHz); hp1.highpass (sr, lastBassHz); hp2.highpass (sr, lastBassHz); sHp1.highpass (sr, lastBassHz); sHp2.highpass (sr, lastBassHz); lastDepth = 1e9; }
+        if ((p.bassOn || p.hearLows) && p.bassDepthDb != lastDepth) { lastDepth = p.bassDepthDb; sShelf.lowShelf (sr, lastBassHz, lastDepth); }
         fBass.aim (p.bassOn); fHear.aim (p.hearLows); bassMode = p.bassMode; if (p.bassOn || p.hearLows) bassLive = true;
         const int d = std::max (0, std::min (p.delaySamples, dmask - 8));
         if (d != delayCur)
@@ -364,7 +381,7 @@ private:
 
     double sr = 48000; bool first = true, bassLive = false; int bassMode = 0;
     Matrix pre, post, mon; Gain gIn, gOut, gDim; Fade fBass, fLow, fHigh, fDc, fHear;
-    Biquad dcF, lc, hc, lp1, lp2, hp1, hp2; double lastBassHz = -1, lastLow = -1, lastHigh = -1;
+    Biquad dcF, lc, hc, lp1, lp2, hp1, hp2, sHp1, sHp2, sShelf; double lastBassHz = -1, lastLow = -1, lastHigh = -1, lastDepth = 1e9;
     std::vector<double> dl[2]; int dmask = 0, dw = 0, delayCur = 0, delayFrom = 0, xf = 0, xfLen = 960;
     Loudness loudWeigh, loudIn, loudOut;
     double vuA = 0, vuE = 0, corrA = 0, ll = 0, rr = 0, lr = 0, pkFall = 0, inPk = 0, outPk = 0, wPk = 0, envA = 0, el = 0, er = 0, em = 0, ec = 0, sgn = 1, sgnTgt = 1, sgnStep = 0, bassG = 1, dcA = 0, dcEst = 0;

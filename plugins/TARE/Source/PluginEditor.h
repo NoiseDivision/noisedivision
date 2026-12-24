@@ -81,10 +81,10 @@ private:
     Tog prev, presetBtn, next, ab, undo, help, look;
     Tog mPeak, mVu, mLufs, tareBtn;
     Tog modeBal, modeStereo, polL, polR, swap, mono, mute, dc;
-    Tog bassOn, bSum, bLeft, bRight, bAligned, hear;
+    Tog bassOn, bSum, bLeft, bRight, bAligned, bShelf, hear;
     Tog monL, monR, monMono, monSide, dim;
     Tog apply, roleOff, roleBefore, roleAfter, hold, pairBtn, muteStop;
-    Field target, trim, gain, bassHz, lowCut, highCut, delay;
+    Field target, trim, gain, bassHz, bassDepth, lowCut, highCut, delay;
     Slide pan, width;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> atts;
     std::unique_ptr<juce::TooltipWindow> tips;

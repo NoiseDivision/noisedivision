@@ -14,7 +14,7 @@ PairSlot& pairSlot (int i) { static PairSlot slots[8]; return slots[juce::jlimit
 
 juce::File settingsFile() { return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Noise Division").getChildFile ("TARE.settings"); }
 // what a preset may set (everything else belongs to the track)
-const char* const kPresetIds[] = { "polL", "polR", "swap", "mono", "dc", "panMode", "pan", "width", "bassOn", "bassHz", "bassMode", "lowCut", "highCut" };
+const char* const kPresetIds[] = { "polL", "polR", "swap", "mono", "dc", "panMode", "pan", "width", "bassOn", "bassHz", "bassMode", "bassDepth", "lowCut", "highCut" };
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout TareProcessor::layout()
@@ -37,7 +37,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout TareProcessor::layout()
     l.add (std::make_unique<F> (pid ("width"), "Width", R (0.0f, 200.0f, 1.0f), 100.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v)) + " %"; })));
     l.add (std::make_unique<B> (pid ("bassOn"), "Bass mono", false));
     { R r (40.0f, 400.0f, 1.0f); r.setSkewForCentre (120.0f); l.add (std::make_unique<F> (pid ("bassHz"), "Bass mono below", r, 120.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v)) + " Hz"; }))); }
-    l.add (std::make_unique<C> (pid ("bassMode"), "Bass mono from", juce::StringArray { "Sum", "Left", "Right", "Aligned" }, 0));
+    l.add (std::make_unique<C> (pid ("bassMode"), "Bass mono from", juce::StringArray { "Sum", "Left", "Right", "Aligned", "Shelf" }, 0));
+    l.add (std::make_unique<F> (pid ("bassDepth"), "Bass shelf depth", R (-24.0f, 0.0f, 0.5f), -12.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return juce::String (v, 1) + " dB"; })));
     { R r (15.0f, 500.0f, 1.0f); r.setSkewForCentre (80.0f); l.add (std::make_unique<F> (pid ("lowCut"), "Low cut", r, 15.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return v < 19.5f ? juce::String ("Off") : juce::String (juce::roundToInt (v)) + " Hz"; }))); }
     { R r (1000.0f, 21000.0f, 10.0f); r.setSkewForCentre (6000.0f); l.add (std::make_unique<F> (pid ("highCut"), "High cut", r, 21000.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return v > 20000.0f ? juce::String ("Off") : (v >= 10000.0f ? juce::String (v / 1000.0f, 1) + " kHz" : juce::String (juce::roundToInt (v)) + " Hz"); }))); }
     l.add (std::make_unique<F> (pid ("delay"), "Delay", R (-20.0f, 20.0f, 0.01f), 0.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return (v > 0 ? "+" : "") + juce::String (v, 2) + " ms"; })));
@@ -54,7 +55,7 @@ TareProcessor::TareProcessor()
       apvts (*this, &undo, "TARE", layout())
 {
     auto g = [this] (const char* id) { return apvts.getRawParameterValue (id); };
-    raw = { g ("trim"), g ("gain"), g ("target"), g ("meter"), g ("polL"), g ("polR"), g ("swap"), g ("mono"), g ("mute"), g ("dc"), g ("panMode"), g ("pan"), g ("width"), g ("bassOn"), g ("bassHz"), g ("bassMode"),
+    raw = { g ("trim"), g ("gain"), g ("target"), g ("meter"), g ("polL"), g ("polR"), g ("swap"), g ("mono"), g ("mute"), g ("dc"), g ("panMode"), g ("pan"), g ("width"), g ("bassOn"), g ("bassHz"), g ("bassMode"), g ("bassDepth"),
             g ("lowCut"), g ("highCut"), g ("delay"), g ("role"), g ("pair"), g ("hold"), g ("muteStop") };
     capM.assign (kFlipN, 0.0f); capS.assign (kFlipN, 0.0f); snapM.assign (kFlipN, 0.0f); snapS.assign (kFlipN, 0.0f);
     { juce::PropertiesFile::Options o; juce::PropertiesFile f (settingsFile(), o); dark = f.getBoolValue ("dark", false); }
@@ -169,7 +170,7 @@ void TareProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
     p.polL = raw.polL->load() > 0.5f; p.polR = raw.polR->load() > 0.5f; p.swap = raw.swap->load() > 0.5f; p.mono = raw.mono->load() > 0.5f; p.mute = raw.mute->load() > 0.5f; p.dc = raw.dc->load() > 0.5f;
     p.muteNow = raw.muteStop->load() > 0.5f && ! playing;
     p.panMode = (int) raw.panMode->load(); p.pan = raw.pan->load() * 0.01; p.width = raw.width->load() * 0.01;
-    p.bassOn = raw.bassOn->load() > 0.5f; p.bassHz = raw.bassHz->load(); p.bassMode = (int) raw.bassMode->load(); p.hearLows = hearLows.load();
+    p.bassOn = raw.bassOn->load() > 0.5f; p.bassHz = raw.bassHz->load(); p.bassMode = (int) raw.bassMode->load(); p.bassDepthDb = raw.bassDepth->load(); p.hearLows = hearLows.load();
     p.lowCutHz = raw.lowCut->load() < 19.5f ? 0.0 : (double) raw.lowCut->load(); p.highCutHz = raw.highCut->load() > 20000.0f ? 0.0 : (double) raw.highCut->load();
     const int d = delaySamplesSigned(); p.delaySamples = juce::jmax (0, d); latency.set (juce::jmax (0, -d));      // earlier: nothing is delayed here, the host moves the track
     p.monitor = monitor.load(); p.dim = dim.load(); engine.meterMode = mode;

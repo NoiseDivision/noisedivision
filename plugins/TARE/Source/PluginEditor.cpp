@@ -69,25 +69,25 @@ UI::UI (TareProcessor& pr)
       prev (sh, "<"), presetBtn (sh, ""), next (sh, ">"), ab (sh, "A | b"), undo (sh, "UNDO"), help (sh, "?"), look (sh, ""),
       mPeak (sh, "PEAK"), mVu (sh, "VU"), mLufs (sh, "LUFS"), tareBtn (sh, "TARE"),
       modeBal (sh, "BALANCE"), modeStereo (sh, "STEREO PAN"), polL (sh, juce::String::fromUTF8 ("\xc3\x98 LEFT")), polR (sh, juce::String::fromUTF8 ("\xc3\x98 RIGHT")), swap (sh, "SWAP L / R"), mono (sh, "MONO"), mute (sh, "MUTE"), dc (sh, "DC"),
-      bassOn (sh, "ON"), bSum (sh, "SUM"), bLeft (sh, "LEFT"), bRight (sh, "RIGHT"), bAligned (sh, "ALIGNED"), hear (sh, "HEAR"),
+      bassOn (sh, "ON"), bSum (sh, "SUM"), bLeft (sh, "LEFT"), bRight (sh, "RIGHT"), bAligned (sh, "ALIGNED"), bShelf (sh, "SHELF"), hear (sh, "HEAR"),
       monL (sh, "LEFT"), monR (sh, "RIGHT"), monMono (sh, "MONO"), monSide (sh, "SIDE"), dim (sh, "DIM"),
       apply (sh, "APPLY"), roleOff (sh, "OFF"), roleBefore (sh, "BEFORE"), roleAfter (sh, "AFTER"), hold (sh, "HOLD"), pairBtn (sh, "PAIR 1"), muteStop (sh, "OFF"),
       target (sh, pr.apvts, "target", "TARGET"), trim (sh, pr.apvts, "trim", "TRIM IN"), gain (sh, pr.apvts, "gain", "GAIN OUT"),
-      bassHz (sh, pr.apvts, "bassHz", ""), lowCut (sh, pr.apvts, "lowCut", "LOW CUT"), highCut (sh, pr.apvts, "highCut", "HIGH CUT"), delay (sh, pr.apvts, "delay", "DELAY"),
+      bassHz (sh, pr.apvts, "bassHz", ""), bassDepth (sh, pr.apvts, "bassDepth", ""), lowCut (sh, pr.apvts, "lowCut", "LOW CUT"), highCut (sh, pr.apvts, "highCut", "HIGH CUT"), delay (sh, pr.apvts, "delay", "DELAY"),
       pan (sh, pr.apvts, "pan"), width (sh, pr.apvts, "width")
 {
     setOpaque (true);
     { juce::String d; for (int i = 0; i < tare::kLogoParts; ++i) d << tare::kLogoPath[i]; logo = juce::Drawable::parseSVGPath (d); logo.setUsingNonZeroWinding (false); }
     for (auto* c : std::initializer_list<juce::Component*> { &prev, &presetBtn, &next, &ab, &undo, &help, &look, &mPeak, &mVu, &mLufs, &tareBtn, &modeBal, &modeStereo, &polL, &polR, &swap, &mono, &mute, &dc,
-                                                             &bassOn, &bSum, &bLeft, &bRight, &bAligned, &hear, &monL, &monR, &monMono, &monSide, &dim, &apply, &roleOff, &roleBefore, &roleAfter, &hold, &pairBtn, &muteStop,
-                                                             &target, &trim, &gain, &bassHz, &lowCut, &highCut, &delay, &pan, &width }) addAndMakeVisible (c);
-    look.setName ("look"); tareBtn.accent = true; target.big = true; gain.toRight = true; highCut.toCentre = true; delay.toRight = true; bassHz.rightAlign = true; bassHz.prefix = "below "; pan.fromCentre = true;
-    for (auto* b : { &mPeak, &mVu, &mLufs, &modeBal, &modeStereo, &bassOn, &bSum, &bLeft, &bRight, &bAligned, &hear }) b->textSize = 11.0f;
+                                                             &bassOn, &bSum, &bLeft, &bRight, &bAligned, &bShelf, &hear, &monL, &monR, &monMono, &monSide, &dim, &apply, &roleOff, &roleBefore, &roleAfter, &hold, &pairBtn, &muteStop,
+                                                             &target, &trim, &gain, &bassHz, &bassDepth, &lowCut, &highCut, &delay, &pan, &width }) addAndMakeVisible (c);
+    look.setName ("look"); tareBtn.accent = true; target.big = true; gain.toRight = true; highCut.toCentre = true; delay.toRight = true; bassHz.rightAlign = true; bassHz.prefix = "below "; bassDepth.rightAlign = true; bassDepth.prefix = "depth "; pan.fromCentre = true;
+    for (auto* b : { &mPeak, &mVu, &mLufs, &modeBal, &modeStereo, &bassOn, &bSum, &bLeft, &bRight, &bAligned, &bShelf, &hear }) b->textSize = 11.0f;
 
     auto attach = [this] (const char* id, Tog& b) { b.setClickingTogglesState (true); atts.push_back (std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, id, b)); };
     attach ("polL", polL); attach ("polR", polR); attach ("swap", swap); attach ("mono", mono); attach ("mute", mute); attach ("dc", dc); attach ("bassOn", bassOn); attach ("hold", hold); attach ("muteStop", muteStop);
     auto choice = [this] (const char* id, std::initializer_list<Tog*> bs) { int i = 0; for (auto* b : bs) { const int v = i++; b->onClick = [this, id, v] { proc.undo.beginNewTransaction(); proc.setParam (id, (float) v); }; } };
-    choice ("meter", { &mPeak, &mVu, &mLufs }); choice ("panMode", { &modeBal, &modeStereo }); choice ("bassMode", { &bSum, &bLeft, &bRight, &bAligned }); choice ("role", { &roleOff, &roleBefore, &roleAfter });
+    choice ("meter", { &mPeak, &mVu, &mLufs }); choice ("panMode", { &modeBal, &modeStereo }); choice ("bassMode", { &bSum, &bLeft, &bRight, &bAligned, &bShelf }); choice ("role", { &roleOff, &roleBefore, &roleAfter });
     auto solo = [this] (Tog& b, int v) { b.onClick = [this, v] { proc.monitor.store (proc.monitor.load() == v ? 0 : v); }; };
     solo (monL, 1); solo (monR, 2); solo (monMono, 3); solo (monSide, 4);
     dim.onClick = [this] { proc.dim.store (! proc.dim.load()); }; hear.onClick = [this] { proc.hearLows.store (! proc.hearLows.load()); };
@@ -108,10 +108,11 @@ UI::UI (TareProcessor& pr)
     modeBal.setTooltip ("BALANCE: PAN turns the far side down. Nothing moves across."); modeStereo.setTooltip ("STEREO PAN: PAN moves the far side's sound across to the near side, so nothing is lost.");
     pan.setTooltip ("PAN: left or right. Double-click = centre."); width.setTooltip ("WIDTH: 0 % is mono, 100 % as it is, 200 % is twice as wide. Double-click = 100 %.");
     polL.setTooltip ("Polarity of the left side: turned upside down."); polR.setTooltip ("Polarity of the right side: turned upside down."); swap.setTooltip ("SWAP: left becomes right and right becomes left.");
-    mono.setTooltip ("MONO: both sides become their sum. This is saved, unlike MONITOR MONO."); mute.setTooltip ("MUTE: silence, with a short fade."); dc.setTooltip ("DC: removes a standing offset (everything under 5 Hz).");
+    mono.setTooltip ("MONO: both sides become their sum. This is saved, unlike MONITOR MONO."); mute.setTooltip ("MUTE: silence, with a short fade."); dc.setTooltip ("DC: removes a standing offset, gently enough that the bass keeps its phase.");
     bassOn.setTooltip ("BASS MONO: everything under the frequency becomes one signal in the middle."); bassHz.setTooltip ("The frequency under which the sound is made mono. Drag up or down.");
-    bSum.setTooltip ("SUM: the lows of both sides added. If they are opposed they cancel."); bLeft.setTooltip ("LEFT: the left side's lows, on both sides."); bRight.setTooltip ("RIGHT: the right side's lows, on both sides.");
-    bAligned.setTooltip ("ALIGNED: the sum, but lows that are opposed are turned round first and the bass keeps the level it had."); hear.setTooltip ("HEAR: only what is under the frequency. Never saved.");
+    bSum.setTooltip ("SUM: the stereo part (the side) under the frequency is taken away. The middle passes untouched, so mono sound is never changed."); bLeft.setTooltip ("LEFT: the left side's lows, on both sides."); bRight.setTooltip ("RIGHT: the right side's lows, on both sides.");
+    bAligned.setTooltip ("ALIGNED: the sum, but lows that are opposed are turned round first and the bass keeps the level it had."); hear.setTooltip ("HEAR: only what is under the frequency. Never saved."); bShelf.setTooltip ("SHELF: the stereo part under the frequency is turned down by DEPTH instead of taken away: narrower lows that keep a little width. The middle passes untouched.");
+    bassDepth.setTooltip ("DEPTH (SHELF only): how far the stereo part under the frequency is turned down. Drag up or down.");
     lowCut.setTooltip ("LOW CUT: removes what is under this frequency (12 dB per octave). All the way down = off."); highCut.setTooltip ("HIGH CUT: removes what is over this frequency (12 dB per octave). All the way up = off.");
     delay.setTooltip ("DELAY: later (+) or earlier (-). Earlier works through the DAW's delay compensation: TARE reports it as latency.");
     monL.setTooltip ("Hear only the left side, on both speakers. Never saved."); monR.setTooltip ("Hear only the right side, on both speakers. Never saved.");
@@ -177,7 +178,7 @@ void UI::timerCallback()
     auto bar = [] (float lin) { return juce::jlimit (0.0f, 1.0f, (juce::Decibels::gainToDecibels (lin, -60.0f) + 60.0f) / 60.0f); }; inBar = bar (mt.inPeak.load()); outBar = bar (mt.outPeak.load());
 
     auto sel = [] (std::initializer_list<Tog*> bs, int v) { int i = 0; for (auto* b : bs) b->setToggleState (i++ == v, juce::dontSendNotification); };
-    sel ({ &mPeak, &mVu, &mLufs }, mode); sel ({ &modeBal, &modeStereo }, (int) proc.param ("panMode")); sel ({ &bSum, &bLeft, &bRight, &bAligned }, (int) proc.param ("bassMode"));
+    sel ({ &mPeak, &mVu, &mLufs }, mode); sel ({ &modeBal, &modeStereo }, (int) proc.param ("panMode")); sel ({ &bSum, &bLeft, &bRight, &bAligned, &bShelf }, (int) proc.param ("bassMode")); bassDepth.setVisible ((int) proc.param ("bassMode") == 4);
     const int role = (int) proc.param ("role"); sel ({ &roleOff, &roleBefore, &roleAfter }, role);
     sel ({ &monL, &monR, &monMono, &monSide }, proc.monitor.load() - 1); dim.setToggleState (proc.dim.load(), juce::dontSendNotification); hear.setToggleState (proc.hearLows.load(), juce::dontSendNotification);
     tareBtn.setButtonText (proc.isTaring() ? "SET" : "TARE"); muteStop.setButtonText (proc.param ("muteStop") > 0.5f ? "ON" : "OFF");
@@ -197,8 +198,8 @@ void UI::resized()
     modeBal.setBounds (504, 94, 72, 26); modeStereo.setBounds (580, 94, 82, 26);
     pan.setBounds (424, 262, 188, 20); width.setBounds (424, 290, 188, 20);
     { Tog* bs[] = { &polL, &polR, &swap, &mono, &mute, &dc }; for (int i = 0; i < 6; ++i) bs[i]->setBounds (338 + (i % 3) * 110, 404 + (i / 3) * 38, 104, 32); }
-    bassHz.setBounds (480, 520, 130, 26); bassOn.setBounds (618, 520, 44, 26);
-    { Tog* bs[] = { &bSum, &bLeft, &bRight, &bAligned, &hear }; for (int i = 0; i < 5; ++i) bs[i]->setBounds (338 + i * 66, 554, 60, 32); }
+    bassDepth.setBounds (410, 520, 112, 26); bassHz.setBounds (522, 520, 88, 26); bassOn.setBounds (618, 520, 44, 26);
+    { Tog* bs[] = { &bSum, &bLeft, &bRight, &bAligned, &bShelf, &hear }; const int w[] = { 44, 48, 54, 66, 52, 50 }; int x = 338; for (int i = 0; i < 6; ++i) { bs[i]->setBounds (x, 554, w[i], 32); x += w[i] + 2; } }
     lowCut.setBounds (338, 606, 100, 32); highCut.setBounds (450, 606, 100, 32); delay.setBounds (562, 606, 100, 32);
     monL.setBounds (710, 134, 68, 32); monR.setBounds (785, 134, 68, 32); monMono.setBounds (860, 134, 68, 32); monSide.setBounds (710, 172, 105, 32); dim.setBounds (823, 172, 105, 32);
     apply.setBounds (710, 312, 218, 36);

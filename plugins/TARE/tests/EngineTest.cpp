@@ -70,6 +70,15 @@ int main()
         auto same = [&] (double hz) { Params p; p.bassOn = true; p.bassHz = 120; const Buf in = sine (N, sr, hz, 0.25, 0.25); const Buf o = through (p, in); return rmsDb (o.L, T, N) - rmsDb (in.L, T, N); };
         const double s30 = side (0, 30), s480 = side (0, 480), s2k = side (0, 2000); double flat = 0; for (double hz : { 30.0, 60.0, 120.0, 240.0, 1000.0, 8000.0 }) flat = std::max (flat, std::abs (same (hz)));
         check (s30 < -40 && s480 > -0.3 && std::abs (s2k) < 0.01 && flat < 0.01, "BASS MONO 120 Hz, SUM: side " + f (s30, 1) + " dB at 30 Hz, " + f (s480) + " at 480 Hz, " + f (s2k) + " at 2 k; a mono sound keeps its level at every frequency (worst " + f (flat, 3) + " dB)");
+        {   // SUM and SHELF only touch the side: a mono sound (a buzz full of harmonics) comes out identical to the bit
+            Buf in (N); for (int i = 0; i < N; ++i) { double v = 0; for (int h = 1; h < 40; ++h) v += std::sin (2 * kPi * 110 * h * i / sr) / h; in.L[(size_t) i] = in.R[(size_t) i] = (float) (0.2 * v); }
+            size_t diff = 0; for (int mode : { 0, 4 }) { Params q; q.bassOn = true; q.bassHz = 120; q.bassMode = mode; const Buf o = through (q, in); for (int i = 0; i < N; ++i) diff += (o.L[(size_t) i] != in.L[(size_t) i]) + (o.R[(size_t) i] != in.R[(size_t) i]); }
+            check (diff == 0, "BASS MONO SUM and SHELF: a mono sound passes identical to the bit (no phase turned, no peak raised): " + f ((double) diff, 0) + " samples differ");
+            auto sh = [&] (double depth, double hz) { Params q; q.bassOn = true; q.bassHz = 120; q.bassMode = 4; q.bassDepthDb = depth; const Buf x = sine (N, sr, hz, 0.25, -0.25); const Buf o = through (q, x); std::vector<float> s ((size_t) N); for (int i = 0; i < N; ++i) s[(size_t) i] = 0.5f * (o.L[(size_t) i] - o.R[(size_t) i]); return rmsDb (s, T, N) - rmsDb (x.L, T, N); };
+            const double a30 = sh (-12, 30), a2k = sh (-12, 2000), b30 = sh (-24, 30), z30 = sh (0, 30);
+            check (std::abs (a30 + 12) < 0.6 && std::abs (a2k) < 0.1 && std::abs (b30 + 24) < 1.2 && std::abs (z30) < 0.01,
+                   "BASS MONO SHELF 120 Hz: side " + f (a30) + " dB at 30 Hz and " + f (a2k) + " at 2 k with DEPTH -12; " + f (b30) + " at 30 Hz with -24; " + f (z30) + " with 0");
+        }
         // LEFT and RIGHT: the lows of that side on both
         Params p; p.bassOn = true; p.bassMode = 1; Buf in (N); for (int i = 0; i < N; ++i) { in.L[(size_t) i] = (float) (0.3 * std::sin (2 * kPi * 50 * i / sr)); in.R[(size_t) i] = (float) (0.2 * std::sin (2 * kPi * 30 * i / sr)); }
         Buf o = through (p, in); const double l50 = tone (o.R, T, N, sr, 50) - lin2db (0.3), l70 = tone (o.R, T, N, sr, 30) - lin2db (0.2);

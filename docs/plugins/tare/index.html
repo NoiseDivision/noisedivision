@@ -49,7 +49,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Gain and stereo utility)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.0.0",
+   "softwareVersion": "1.1.0",
    "image": "https://noisedivision.net/img/tare.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -190,7 +190,7 @@
             <li><span><b>TARE</b>: press it, play the loudest part, and TRIM is set so the track sits on <b>TARGET</b>, read as <b>PEAK</b>, <b>VU</b> or <b>LUFS</b>. Press it again at any time: TRIM goes back to 0 first and the track is weighed afresh</span></li>
             <li><span><b>BALANCE</b> or <b>STEREO PAN</b>: turn the far side down, or move its sound across so nothing is lost. <b>WIDTH</b> from mono to twice as wide</span></li>
             <li><span><b>IN PHASE</b>: a spirit level for mono. The bubble sits between the marks while left and right agree</span></li>
-            <li><span><b>BASS MONO</b> below a frequency you choose, from the sum, from one side, or <b>ALIGNED</b>: lows that are opposed are turned round first, so the bass keeps its level. <b>HEAR</b> plays only the lows</span></li>
+            <li><span><b>BASS MONO</b> below a frequency you choose. <b>SUM</b> takes the stereo part away and <b>SHELF</b> turns it down by a DEPTH you set; both leave the middle untouched, so mono sound is never phase-turned and no peak is raised. Or from one side, or <b>ALIGNED</b>: lows that are opposed are turned round first, so the bass keeps its level. <b>HEAR</b> plays only the lows</span></li>
             <li><span><b>FLIP CHECK</b>: send another track to the sidechain and TARE finds the polarity and timing that give the fullest sum. <b>APPLY</b> sets them</span></li>
             <li><span><b>MATCH PAIR</b>: one TARE before a chain, one after. The second plays the chain back as loud as it went in</span></li>
             <li><span><b>MONITOR</b>: hear LEFT, RIGHT, MONO or SIDE on both speakers, or DIM by 12 dB. Never saved, so they never end up in a bounce</span></li>
@@ -203,7 +203,7 @@
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>Zero (a negative DELAY is reported as latency, so the DAW can move the track earlier)</dd></div>
-        <div><dt>Version · Price</dt><dd>1.0.0 · Free</dd></div>
+        <div><dt>Version · Price</dt><dd>1.1.0 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -297,11 +297,12 @@
             <div class="ctl"><span class="n">SWAP</span><span class="r">On / Off</span><p class="d">Left becomes right and right becomes left.</p></div>
             <div class="ctl"><span class="n">MONO</span><span class="r">On / Off</span><p class="d">Both sides become their sum. Saved with the project, unlike MONITOR MONO.</p></div>
             <div class="ctl"><span class="n">MUTE</span><span class="r">On / Off</span><p class="d">Silence, with a short fade.</p></div>
-            <div class="ctl"><span class="n">DC</span><span class="r">On / Off</span><p class="d">Removes a standing offset (everything under 5 Hz).</p></div>
+            <div class="ctl"><span class="n">DC</span><span class="r">On / Off</span><p class="d">Removes a standing offset, gently enough that the bass keeps its phase.</p></div>
           </div>
           <div class="ctl-group"><h3>BASS MONO, filters, delay</h3>
             <div class="ctl"><span class="n">BASS MONO</span><span class="r">40 – 400 Hz · default 120 Hz · Off</span><p class="d">Everything under the frequency becomes one signal in the middle.</p></div>
-            <div class="ctl"><span class="n">SUM · LEFT · RIGHT · ALIGNED</span><span class="r">default SUM</span><p class="d">SUM: the lows of both sides added; if they are opposed they cancel. LEFT or RIGHT: one side's lows on both sides. ALIGNED: the sum, but lows that are opposed are turned round first, and the bass keeps the level it had.</p></div>
+            <div class="ctl"><span class="n">SUM · LEFT · RIGHT · ALIGNED · SHELF</span><span class="r">default SUM</span><p class="d">SUM: the stereo part (the side) under the frequency is taken away; the middle passes untouched, so mono sound comes out exactly as it went in. If the two sides' lows are opposed, they cancel. LEFT or RIGHT: one side's lows on both sides. ALIGNED: the sum, but lows that are opposed are turned round first, and the bass keeps the level it had. SHELF: the stereo part under the frequency is turned down by DEPTH instead of taken away, so the lows get narrower and keep a little width.</p></div>
+            <div class="ctl"><span class="n">DEPTH</span><span class="r">0 – -24 dB · default -12 dB</span><p class="d">SHELF only: how far the stereo part under the frequency is turned down.</p></div>
             <div class="ctl"><span class="n">HEAR</span><span class="r"></span><p class="d">Only what is under the frequency. Never saved.</p></div>
             <div class="ctl"><span class="n">LOW CUT</span><span class="r">15 – 500 Hz · default off</span><p class="d">Removes what is under the frequency, 12 dB per octave. All the way down is off.</p></div>
             <div class="ctl"><span class="n">HIGH CUT</span><span class="r">1 – 21 kHz · default off</span><p class="d">Removes what is over the frequency, 12 dB per octave. All the way up is off.</p></div>
