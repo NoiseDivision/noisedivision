@@ -144,6 +144,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout ShearProcessor::createLayout
     p.push_back (std::make_unique<Bool> (pid ("lvlMatch"), "Level Match", true));
     p.push_back (std::make_unique<Bool> (pid ("clip"), "Clip", true));
     p.push_back (std::make_unique<Bool> (pid ("delta"), "Delta", false));
+    p.push_back (std::make_unique<Bool> (pid ("linear"), "Linear Phase", false));
     // added in 1.1: version 2, kept at the end so hosts' saved automation keeps its order
     auto pid2 = [] (const juce::String& id) { return juce::ParameterID { id, 2 }; };
     p.push_back (std::make_unique<Choice> (pid2 ("glueMode"), "Glue Mode", juce::StringArray { "BUS", "OTT" }, 0));
@@ -202,7 +203,7 @@ ShearProcessor::ShearProcessor()
     eqF[0] = g ("eqLoF"); eqG[0] = g ("eqLoG"); eqF[1] = g ("eqB1F"); eqG[1] = g ("eqB1G"); eqQ[1] = g ("eqB1Q");
     eqF[2] = g ("eqB2F"); eqG[2] = g ("eqB2G"); eqQ[2] = g ("eqB2Q"); eqF[3] = g ("eqHiF"); eqG[3] = g ("eqHiG");
     glue = g ("glue"); heatLo = g ("heatLo"); heatHi = g ("heatHi"); tilt = g ("tilt"); dyn = g ("dyn"); mix = g ("mix"); out = g ("out");
-    lvlMatch = g ("lvlMatch"); clip = g ("clip"); delta = g ("delta");
+    lvlMatch = g ("lvlMatch"); clip = g ("clip"); delta = g ("delta"); linear = g ("linear");
     wmType = g ("wmType"); wmDepth = g ("wmDepth"); wmRatio = g ("wmRatio"); wmPost = g ("wmPost");
     carSrc = g ("carSrc"); carShape = g ("carShape"); carOct = g ("carOct"); carSemi = g ("carSemi"); carFine = g ("carFine"); carHz = g ("carHz"); carSide = g ("carSide");
     apvts.state.setProperty ("presetName", "INIT", nullptr);
@@ -276,7 +277,7 @@ void ShearProcessor::readSettings (shr::Settings& s)
     s.heatLo = heatLo.get(); s.heatHi = heatHi.get(); s.tilt = tilt.get() * 0.01f; s.glue = glue.get() * 0.01f; s.dynamics = dyn.get() * 0.01f;
     s.glueMode = (int) glueMode.get(); s.eqOn = eqOn.get() > 0.5f; s.eqPost = eqPost.get() > 0.5f;
     for (int k = 0; k < 4; ++k) { s.eqF[(size_t) k] = eqF[k].get(); s.eqG[(size_t) k] = eqG[k].get(); if (k == 1 || k == 2) s.eqQ[(size_t) k] = eqQ[k].get(); }
-    s.mix = mix.get() * 0.01f; s.outDb = out.get(); s.levelMatch = lvlMatch.get() > 0.5f; s.clip = clip.get() > 0.5f; s.delta = delta.get() > 0.5f;
+    s.mix = mix.get() * 0.01f; s.outDb = out.get(); s.levelMatch = lvlMatch.get() > 0.5f; s.clip = clip.get() > 0.5f; s.delta = delta.get() > 0.5f; s.linear = linear.get() > 0.5f;
     shr::sanitize (s);
 }
 
@@ -372,6 +373,7 @@ void ShearProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
 
 void ShearProcessor::timerCallback()
 {
+    engine.redesignIfWanted();
     const int chosen = (int) key.get();
     if (chosen > 0)
     {

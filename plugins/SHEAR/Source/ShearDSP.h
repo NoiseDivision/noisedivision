@@ -12,6 +12,7 @@
 // different latencies (oversampling, spectral frames) are delayed to the slowest one, and the host is told.
 #include <juce_dsp/juce_dsp.h>
 #include "SpectralEngine.h"
+#include "LinearSplit.h"
 #include "LfoShapes.h"
 #include <array>
 #include <atomic>
@@ -490,6 +491,7 @@ struct Settings
     bool eqOn = false, eqPost = false;
     std::array<float, 4> eqF { 80.0f, 400.0f, 2500.0f, 8000.0f }, eqG {}, eqQ { 0.7f, 1.0f, 1.0f, 0.7f };
     bool levelMatch = true, clip = true, delta = false;
+    bool linear = false;            // BAND: the crossovers in linear phase (no phase turn; about 53 ms of latency)
     int os = 0;                                          // 0: 2x, 1: 4x, 2: 8x
 };
 
@@ -2163,7 +2165,8 @@ public:
         hits.prepare (fs);
         tracker.prepare (fs); sideTracker.prepare (fs);
         for (int i = 0; i < lfo::kLfos; ++i) gens[(size_t) i].rng = 0x9E3779B9u * (uint32_t) (i + 1) + 12345u;
-        const int maxLat = texture.latency() + std::max ({ slices[0].latencyFor (Harmonics, 0), slices[0].latencyFor (ModFM, 2), slices[0].latencyFor (CycleBend, 0) }) + 16;
+        { const double f[3] = { 120.0, 900.0, 4000.0 }; linK.prepare (fs, 3, f); for (auto& s : linS) s.prepare (linK); linWant.store (false); }
+        const int maxLat = std::max (texture.latency(), linK.latency()) + std::max ({ slices[0].latencyFor (Harmonics, 0), slices[0].latencyFor (ModFM, 2), slices[0].latencyFor (CycleBend, 0) }) + 16;
         for (auto& d : dryDelay) d.prepare (maxLat);
         for (auto& d : restDelay) d.prepare (maxLat);
         for (auto& d : splitDelay) d.prepare (maxLat);
@@ -2202,7 +2205,10 @@ public:
     {
         int sl = 0;
         for (int i = 0; i < activeSlices(); ++i) sl = std::max (sl, slices[(size_t) i].latencyFor (set.slice[(size_t) i].type, set.os));
-        return sl + (set.axis == Texture ? texture.latency() : 0) + wholeLatency (set);
+        return sl + (set.axis == Texture ? texture.latency() : set.axis == Band && set.linear ? linK.latency() : 0) + wholeLatency (set);
+    }
+    // LINEAR PHASE with moved crossovers: the message thread designs the filters
+    void redesignIfWanted() { if (linWant.exchange (false) && ! linK.redesign()) linWant.store (true);
     }
     int wholeLatency (const Settings& w) const { return w.wholeType >= ModFM && w.wholeType <= ModPD ? whole.latencyFor (w.wholeType, w.os) : 0; }
     int activeSlices() const { return (set.axis == Polarity || set.axis == MidSide) ? 2 : juce::jlimit (set.axis == Band ? 1 : 2, set.axis == Band ? 4 : 3, set.numSlices); }
@@ -2341,7 +2347,14 @@ private:
         // latency and the lines that keep everything aligned
         int sliceLat[kMaxSlices] {}, maxSl = 0;
         for (int i = 0; i < ns; ++i) { sliceLat[i] = slices[(size_t) i].latencyFor (w.slice[(size_t) i].type, w.os); maxSl = std::max (maxSl, sliceLat[i]); }
-        const int splitLat = w.axis == Texture ? texture.latency() : 0;
+        const bool linBand = w.axis == Band && w.linear;
+        if (linBand != linFor) { linFor = linBand; for (auto& s : linS) s.reset(); }
+        if (linBand)
+        {
+            double f[3]; for (int k = 0; k < 3; ++k) f[k] = juce::jlimit (20.0, 18000.0, (double) w.crossover[k]);
+            if (linK.want (f)) linWant.store (true);
+        }
+        const int splitLat = w.axis == Texture ? texture.latency() : linBand ? linK.latency() : 0;
         const int wholeLat = wholeLatency (w);
         const int total = maxSl + splitLat + wholeLat;
         for (int c = 0; c < 2; ++c) { dryDelay[(size_t) c].setLength (total); restDelay[(size_t) c].setLength (total); }
@@ -2436,7 +2449,7 @@ private:
                 // the dry for MIX: in BAND, through the same phase turns as the bands add up to (each cut in use is
                 // an all-pass on the sum), so blending dry and wet never cancels around the cuts
                 double xd = x;
-                if (w.axis == Band && ns > 1)
+                if (w.axis == Band && ns > 1 && ! linBand)
                 {
                     double ap = b;
                     for (int k = 0; k < ns - 1; ++k) ap = xo[(size_t) c].dryAp[(size_t) k].process (ap);
@@ -2483,7 +2496,19 @@ private:
 
         // ---- the split
         const float* bandPtr[2] = { band[0], band[1] };
-        if (w.axis == Band)
+        if (linBand)
+        {
+            // LINEAR PHASE: the slices are differences of linear-phase low-passes; they add up to the input exactly
+            for (int c = 0; c < 2; ++c)
+                for (int i = 0; i < n; ++i)
+                {
+                    float o[4] {};
+                    linS[(size_t) c].tick (band[c][i], o, std::max (1, ns - 1));
+                    if (ns == 1) o[0] += o[1];
+                    for (int s = 0; s < kMaxSlices; ++s) sl[s][c][i] = s < ns ? o[s] : 0.0f;
+                }
+        }
+        else if (w.axis == Band)
         {
             for (int c = 0; c < 2; ++c)
             {
@@ -2738,6 +2763,7 @@ private:
     std::array<Biquad, 2> heatHp, heatLp, tiltLo, tiltHi;
     float heatLoFor = -1, heatHiFor = -1, tiltFor = 1e9f;
     std::array<Delay, 2> dryDelay, restDelay, splitDelay;
+    lps::Kernels linK; std::array<lps::SplitN, 2> linS; std::atomic<bool> linWant { false }; bool linFor = false;   // LINEAR PHASE
     float dryBuf[2][kChunk] {}, restBuf[2][kChunk] {};
     int sinceArr[kChunk] {};
     float monoIn[kChunk] {};

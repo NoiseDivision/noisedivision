@@ -2009,12 +2009,12 @@ void ResonatePanel::mouseDown (const MouseEvent& e)
 
 // ============================================================ OUTPUT, MOVE
 OutputPanel::OutputPanel (ShearProcessor& p)
-    : proc (p), match (p, "lvlMatch", -1, "LEVEL MATCH", 12), clip (p, "clip", -1, String::fromUTF8 ("CLIP \xe2\x88\x92" "0.1"), 12), heat (p),
+    : proc (p), match (p, "lvlMatch", -1, "LEVEL MATCH", 12), linear (p, "linear", -1, "LINEAR PHASE", 12), clip (p, "clip", -1, String::fromUTF8 ("CLIP \xe2\x88\x92" "0.1"), 12), heat (p),
       tilt (p, "tilt", "TILT", Knob::Under, true), dyn (p, "dyn", "DYNAMICS", Knob::Under, true), glue (p, "glue", "GLUE", Knob::Under),
       mix (p, "mix", "MIX", Knob::Under), out (p, "out", "OUTPUT", Knob::Under, true),
       glueBus (p, "glueMode", 0, "BUS", 10), glueOtt (p, "glueMode", 1, "OTT", 10)
 {
-    for (auto* c : std::initializer_list<Component*> { &match, &clip, &heat, &tilt, &dyn, &glue, &mix, &out, &glueBus, &glueOtt }) addAndMakeVisible (c);
+    for (auto* c : std::initializer_list<Component*> { &match, &linear, &clip, &heat, &tilt, &dyn, &glue, &mix, &out, &glueBus, &glueOtt }) addAndMakeVisible (c);
     glue.setTooltip ("Holds the distorted sound together. BUS: one compressor. OTT: three bands, each squeezed from above and lifted from below; GLUE is how deep");
     glueBus.setTooltip ("GLUE as a bus compressor: one gentle squeeze on everything");
     glueOtt.setTooltip ("GLUE as OTT: three bands, loud parts pulled down, quiet parts lifted up. Dense, loud, in your face");
@@ -2032,6 +2032,7 @@ OutputPanel::OutputPanel (ShearProcessor& p)
     };
     match.setTooltip ("Keeps the loudness of the input, so you judge the sound, not the volume");
     clip.setTooltip ("Catches peaks at -0.1 dBFS");
+    linear.setTooltip ("SHEAR BY BAND: the cuts in linear phase. Nothing in the split turns the phase, so no peaks are raised for nothing before a limiter. Adds about 53 ms of latency (the host makes up for it)");
     for (auto* k : { &tilt, &dyn, &glue, &mix, &out }) k->colour = ch::accent;
     tilt.textOverride = [this] { const float t = pv (proc, "tilt"); return std::abs (t) < 0.5f ? String ("0") : (t > 0 ? "+" : String::fromUTF8 ("\xe2\x88\x92")) + String (std::abs (t) * 0.06f, 1) + " dB"; };
 }
@@ -2041,7 +2042,8 @@ void OutputPanel::resized()
     const int W = getWidth();
     auto& F = ch::Fonts::get();
     const int cw = (int) textWidth (F.raj (12, 2), String::fromUTF8 ("CLIP \xe2\x88\x92" "0.1")) + 24, mw = (int) textWidth (F.raj (12, 2), "LEVEL MATCH") + 24;
-    clip.setBounds (W - 16 - cw, 12, cw, 28); match.setBounds (W - 16 - cw - 6 - mw, 12, mw, 28);
+    const int lw = (int) textWidth (F.raj (12, 2), "LINEAR PHASE") + 24;
+    clip.setBounds (W - 16 - cw, 12, cw, 28); match.setBounds (W - 16 - cw - 6 - mw, 12, mw, 28); linear.setBounds (W - 16 - cw - 6 - mw - 6 - lw, 12, lw, 28);
     heat.setBounds (16, 104, 170, 14);
     Knob* ks[5] = { &tilt, &dyn, &glue, &mix, &out };
     const int x0 = 16 + 170 + 12, kw = (W - 16 - x0) / 5;

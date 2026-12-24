@@ -281,7 +281,7 @@ public:
     void resized() override;
 private:
     ShearProcessor& proc;
-    PButton match, clip;
+    PButton match, linear, clip;
     HeatBand heat;
     Knob tilt, dyn, glue, mix, out;
     PButton glueBus, glueOtt;

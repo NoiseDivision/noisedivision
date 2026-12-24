@@ -49,7 +49,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Split distortion)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.1.1",
+   "softwareVersion": "1.2.0",
    "image": "https://noisedivision.net/img/shear.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -212,8 +212,8 @@
       <dl class="specs">
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
-        <div><dt>Latency</dt><dd>From under 1 ms to about 43 ms at 48 kHz, depending on the split and the types (TEXTURE and the SPECTRAL types are the slowest). Compensated by your DAW; LOW latency oversampling is the quickest</dd></div>
-        <div><dt>Version · Price</dt><dd>1.1.1 · Free</dd></div>
+        <div><dt>Latency</dt><dd>From under 1 ms to about 43 ms at 48 kHz, depending on the split and the types (TEXTURE and the SPECTRAL types are the slowest); LINEAR PHASE adds about 53 ms. Compensated by your DAW; LOW latency oversampling is the quickest</dd></div>
+        <div><dt>Version · Price</dt><dd>1.2.0 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -327,6 +327,7 @@
             <div class="ctl"><span class="n">DYNAMICS</span><span class="r">−100 – +100%</span><p class="d">More (+) or fewer (−) of the attacks.</p></div>
             <div class="ctl"><span class="n">GLUE</span><span class="r">0 – 100% · BUS or OTT</span><p class="d">Holds the distorted sound together. BUS: one bus compressor, the value shows how much it squeezes. OTT: three bands (88 Hz, 2.5 kHz), loud parts pulled down and quiet parts lifted up (at most +24 dB, never the silence); GLUE is how deep, the value shows the cut and the lift.</p></div>
             <div class="ctl"><span class="n">MIX · OUTPUT</span><span class="r">0 – 100% · −24 – +12 dB</span><p class="d">Blend with the dry sound (kept in time) and the final level.</p></div>
+            <div class="ctl"><span class="n">LINEAR PHASE</span><span class="r">On / Off · default Off</span><p class="d">SHEAR BY BAND only: the cuts between the slices in linear phase. Nothing in the split turns the phase, so a bass or a voice comes out with no peaks raised for nothing before a limiter. Adds about 53 ms of latency, which your DAW makes up for. Leave it off on drums: a linear-phase split rings before the hits.</p></div>
             <div class="ctl"><span class="n">LEVEL MATCH · CLIP</span><span class="r">On / Off · both on by default</span><p class="d">LEVEL MATCH keeps the loudness of the input, so you judge the sound and not the volume. CLIP catches peaks at −0.1 dBFS.</p></div>
           </div>
           <div class="ctl-group"><h3>Top bar</h3>
