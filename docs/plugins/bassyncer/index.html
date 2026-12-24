@@ -49,7 +49,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Bass layering)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.0.1",
+   "softwareVersion": "1.0.2",
    "image": "https://noisedivision.net/img/bassyncer.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -203,7 +203,7 @@
             <li><span><b>LINK</b> one instance per bass track, or <b>SC</b> up to four basses into one, with shared roles for layered sounds</span></li>
             <li><span><b>TUNE</b>: each track's spectrum with its harmonics, an EQ that follows the note and its balance in the role</span></li>
             <li><span><b>EVEN NOTES</b>, <b>FOLLOW</b> (the main bass's envelope on the sub), <b>MONO BELOW</b> and <b>GLUE</b></span></li>
-            <li><span><b>FOCUS</b>: the low end of a mix or master, with region SOLO, soft edges, GAIN MATCH, DELTA and 13 presets</span></li>
+            <li><span><b>FOCUS</b>: the low end of a mix or master, with region SOLO, soft edges, GAIN MATCH, DELTA and 10 presets</span></li>
           </ul>
           <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Layered bass stacks (sub + growl + top)</span><span class="chip">808 with a mid bass</span><span class="chip">Reese and neuro basses</span><span class="chip">The low end of a mix or master (FOCUS)</span><span class="chip">Drum and bass, dubstep, trap, house</span></div></div>
         </div>
@@ -212,7 +212,7 @@
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>MIX: 0 (LIVE) or 40 ms (HQ). FOCUS: 47 ms (HQ: 87 ms). Compensated by your DAW</dd></div>
-        <div><dt>Version · Price</dt><dd>1.0.1 · Free</dd></div>
+        <div><dt>Version · Price</dt><dd>1.0.2 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -345,7 +345,7 @@
   <section class="sec" id="presets" aria-labelledby="pr-title">
     <div class="wrap">
       <p class="label">Presets</p>
-      <h2 id="pr-title">18 factory presets</h2>
+      <h2 id="pr-title">15 factory presets</h2>
       <ul class="presets">
         <li><span class="n">Default</span><span class="d">MIX at its defaults: a clean start</span></li>
         <li><span class="n">Reese stack</span><span class="d">MIX: handovers set for a reese stack, the sub following it (70%), GLUE 40</span></li>
@@ -361,9 +361,6 @@
         <li><span class="n">Even</span><span class="d">FOCUS: contrast −29, gain −1.8, 20-140 Hz, smooth</span></li>
         <li><span class="n">Sub</span><span class="d">FOCUS: 20-49 Hz only</span></li>
         <li><span class="n">Blend</span><span class="d">FOCUS: contrast −51, 38-239 Hz, smooth</span></li>
-        <li><span class="n">Kick revive</span><span class="d">FOCUS: contrast +25, transient +2, 20-112 Hz</span></li>
-        <li><span class="n">Snare control</span><span class="d">FOCUS: contrast −46, gain +3.8, 120-300 Hz</span></li>
-        <li><span class="n">Snare punch</span><span class="d">FOCUS: contrast +60, gain +3.8, 120-300 Hz</span></li>
         <li><span class="n">Pop</span><span class="d">FOCUS: contrast +43, 30-210 Hz</span></li>
       </ul>
       <p class="note">Click SAVE to store your own. They are kept in <code>%APPDATA%\BASSYNCER\Presets</code> on Windows and <code>~/Library/Application Support/BASSYNCER/Presets</code> on a Mac, so you can back them up or share them.</p>

@@ -167,7 +167,7 @@ void BassyncerProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     mix.prepare (fs, look); focus.prepare (fs, look); link.prepare (fs, look);
     for (auto& e : scEng) e.prepare (fs, look);
     scPos = 0; scQuiet.fill (0);
-    setLatencySamples (latencyFor ((int) param ("mode")));
+    pendingLatency = latencyFor ((int) param ("mode")); setLatencySamples (pendingLatency.load());
     silence.assign ((size_t) std::max (8192, samplesPerBlock), 0.0f);
     scratchL.assign ((size_t) std::max (8192, samplesPerBlock), 0.0f); scratchR.assign ((size_t) std::max (8192, samplesPerBlock), 0.0f);
     scTmpL.assign ((size_t) std::max (8192, samplesPerBlock), 0.0f); scTmpR.assign ((size_t) std::max (8192, samplesPerBlock), 0.0f);
@@ -233,10 +233,11 @@ void BassyncerProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     {
         lastHq = hq; look = hq ? (int) std::lround (0.040 * fs) : 0;
         mix.setLookahead (look); focus.setLookahead (look); link.setLookahead (look); for (auto& e : scEng) e.setLookahead (look);
-        pendingLatency = latencyFor (mode); triggerAsyncUpdate();
     }
+    // the latency told to the host always follows what the mode needs now, also when the mode changed between
+    // prepareToPlay and the first block (a host that restores the state after preparing)
+    if (const int want = latencyFor (mode); want != pendingLatency.load()) { pendingLatency = want; triggerAsyncUpdate(); }
     const bool linked = mode == 0 && param ("source") > 0.5f;
-    if (mode != lastMode && lastMode >= 0) { pendingLatency = latencyFor (mode); triggerAsyncUpdate(); }   // (FOCUS has the linear-phase band's latency too)
     if (mode != lastMode || linked != lastLinked) { mix.reset(); focus.reset(); link.reset(); for (auto& e : scEng) e.reset(); lastMode = mode; lastLinked = linked; }
     if (! linked) link.unpublish();
     // the song position (LINK compares readings from different tracks against it; stopped, the turns hold)
@@ -379,9 +380,6 @@ const std::vector<BassyncerProcessor::Factory>& BassyncerProcessor::factoryPrese
         { "Even", "FOCUS", { { "style", 1.0f }, { "contrast", -29.0f }, { "lgain", -1.8f }, { "tighten", 30.0f }, { "transF", 0.0f }, { "susF", 0.0f }, { "evenF", 85.0f }, { "clean", 40.0f }, { "monoF", 80.0f }, { "match", 1.0f }, { "edgeF", 1.0f }, { "regMode", 1.0f }, { "regLo", 20.0f }, { "regHi", 140.0f } } },
         { "Sub", "FOCUS", { { "style", 1.0f }, { "contrast", -17.0f }, { "lgain", 1.3f }, { "tighten", 20.0f }, { "transF", 0.0f }, { "susF", 0.0f }, { "evenF", 75.0f }, { "clean", 20.0f }, { "monoF", 60.0f }, { "match", 1.0f }, { "edgeF", 0.0f }, { "regMode", 1.0f }, { "regLo", 20.0f }, { "regHi", 49.0f } } },
         { "Blend", "FOCUS", { { "style", 1.0f }, { "contrast", -51.0f }, { "lgain", 1.2f }, { "tighten", 30.0f }, { "transF", 0.0f }, { "susF", 0.5f }, { "evenF", 70.0f }, { "clean", 45.0f }, { "monoF", 100.0f }, { "match", 1.0f }, { "edgeF", 1.0f }, { "regMode", 1.0f }, { "regLo", 38.0f }, { "regHi", 239.0f } } },
-        { "Kick revive", "FOCUS", { { "style", 0.0f }, { "contrast", 25.0f }, { "lgain", 1.4f }, { "tighten", 50.0f }, { "transF", 2.0f }, { "susF", -1.0f }, { "evenF", 50.0f }, { "clean", 50.0f }, { "monoF", 100.0f }, { "match", 1.0f }, { "edgeF", 1.0f }, { "regMode", 1.0f }, { "regLo", 20.0f }, { "regHi", 112.0f } } },
-        { "Snare control", "FOCUS", { { "style", 0.0f }, { "contrast", -46.0f }, { "lgain", 3.8f }, { "tighten", 30.0f }, { "transF", -0.5f }, { "susF", 0.0f }, { "evenF", 40.0f }, { "clean", 20.0f }, { "monoF", 80.0f }, { "match", 1.0f }, { "edgeF", 0.0f }, { "regMode", 1.0f }, { "regLo", 120.0f }, { "regHi", 300.0f } } },
-        { "Snare punch", "FOCUS", { { "style", 0.0f }, { "contrast", 60.0f }, { "lgain", 3.8f }, { "tighten", 40.0f }, { "transF", 1.5f }, { "susF", -0.5f }, { "evenF", 40.0f }, { "clean", 20.0f }, { "monoF", 80.0f }, { "match", 1.0f }, { "edgeF", 0.0f }, { "regMode", 1.0f }, { "regLo", 120.0f }, { "regHi", 300.0f } } },
         { "Pop", "FOCUS", { { "style", 0.0f }, { "contrast", 43.0f }, { "lgain", 1.3f }, { "tighten", 40.0f }, { "transF", 1.0f }, { "susF", 0.0f }, { "evenF", 65.0f }, { "clean", 45.0f }, { "monoF", 90.0f }, { "match", 1.0f }, { "edgeF", 1.0f }, { "regMode", 1.0f }, { "regLo", 30.0f }, { "regHi", 210.0f } } },
     };
     return f;
