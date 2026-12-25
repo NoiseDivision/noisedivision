@@ -10,6 +10,7 @@
 #include "Modes.h"
 #include <juce_dsp/juce_dsp.h>
 #include "Shapes.h"
+#include "TreeWidth.h"
 #include <map>
 #include <mutex>
 #include <array>
@@ -1384,6 +1385,7 @@ public:
         sr = rate; blk = maxBlock; render = rc;
         for (auto& v : tmp) v.assign ((size_t) maxBlock, 0.0f);
         delete active; active = new Core (sr, room, render, { posAz.load(), posEl.load(), posDist.load() }, dq, curve.data(), &echoSnap);
+        treeE.prepare (sr); treeAmtNow = -1; treeFade = treeOnA.load() ? 1.0 : 0.0; treeLive = treeFade > 0;
         postDirty = true; monoNow = -1; env = 0; duckG = 1; gEnv = 0; gateG = 1; gateHold = 0;   // (a fresh start: the ducker and the gate too)
         sideHP.z1 = sideHP.z2 = 0; for (auto& ch : post) for (auto& q : ch) q.z1 = q.z2 = 0;   // (and the output filters: nothing of the last run leaks in)
         delete pending.exchange (nullptr); delete retired.exchange (nullptr); delete incoming; incoming = nullptr;
@@ -1451,6 +1453,9 @@ public:
     // any thread: the room's output stage. HEAT: saturation of the reverb (0..1). MONO: the reverb's side below this frequency is
     // folded to mono (<= 20 Hz: off). DUCK: the reverb dips while the key plays (this track, or the sidechain) (0..1, up to -18 dB).
     void setOutput (float heat, float monoHz, float duck) { heatA = heat; monoA = monoHz; duckA = duck; }
+    // any thread: TREE, the reverb's width shaped like TARE's TREE (on its front pair): the low mids and the upper mids opened,
+    // the top closed, the mids as they are; amount 0..1 takes it from flat to the full shape. MONO < still looks after the lows.
+    void setTree (bool on, float amount) { treeOnA = on; treeAmtA = amount; }
     // AUTO GATE: the reverb closes when the key (this track, or the sidechain) drops below thrDb, after a 60 ms hold, over relMs;
     // it opens again within 2 ms. thrDb <= -80: off
     void setGate (float thrDb, float relMs) { gateThrA = thrDb; gateRelA = relMs; }
@@ -1512,6 +1517,10 @@ private:
     std::array<std::atomic<float>, kCurve> curve {};
     EchoSnap echoSnap;
     std::atomic<float> heatA { 0 }, monoA { 20 }, duckA { 0 }, grA { 0 }, modA { 0 };
+    std::atomic<bool> treeOnA { false }; std::atomic<float> treeAmtA { 1 };
+    // (no phase floor here: a reverb's left and right are already unrelated, even a little opposed in places, so a floor would narrow the
+    // tail or block TREE; and since TREE only changes the sides, the reverb's mono sum is the same either way)
+    tw::Engine treeE; float treeAmtNow = -1; double treeFade = 0; bool treeLive = false;
     std::atomic<bool> freezeA { false }; std::atomic<int> useA { 0 }; std::atomic<float> micMixA[kMicPos + 1] { 1.0f, 0.0f, 0.0f, 0.0f };
     float monoNow = -1; Biquad sideHP; double env = 0, duckG = 1, gEnv = 0, gateG = 1; int gateHold = 0;
     std::atomic<float> gateThrA { -100 }, gateRelA { 250 };
@@ -1532,6 +1541,14 @@ private:
         const double gThrLin = std::pow (10.0, gThr / 20.0); const int holdN = (int) (0.06 * sr);
         const float mono = monoA.load();
         if (mono != monoNow) { monoNow = mono; if (mono > 20.5f) sideHP.hp (mono, 0.707, sr); }
+        const bool treeOn = treeOnA.load(); const float treeAmt = juce::jlimit (0.0f, 1.0f, treeAmtA.load());
+        if (treeAmt != treeAmtNow)
+        {   // TREE's widths, taken from flat towards the full shape by the amount; the lows stay at 100 % (MONO < does those)
+            treeAmtNow = treeAmt; tw::Settings ts; ts.on = true; tw::treeShape (ts);
+            for (int k = 0; k < tw::kBands; ++k) ts.width[k] = k == 0 ? 1.0 : 1.0 + treeAmt * (ts.width[k] - 1.0);
+            ts.floorOn = false; treeE.set (ts);
+        }
+        const double treeStep = 1.0 / (0.02 * sr);
         const double att = std::exp (-1.0 / (0.002 * sr)), rel = std::exp (-1.0 / (0.18 * sr)), gs = std::exp (-1.0 / (0.01 * sr));
         const double k = 1.0 + 8.0 * heat, comp = 1.0 + 0.35 * heat;      // drive; and a little make-up so HEAT isn't just quieter
         // MONO <: on the front left / right pair
@@ -1545,6 +1562,13 @@ private:
             {
                 const double l = out[iL][s], r = out[iR][s], m = 0.5 * (l + r), sd = sideHP.run (0.5 * (l - r));
                 out[iL][s] = (float) (m + sd); out[iR][s] = (float) (m - sd);
+            }
+            if ((treeOn || treeFade > 0) && iL >= 0 && iR >= 0)
+            {   // TREE: only the tail's side, so its mono sum never changes; switched in and out over 20 ms
+                treeFade = treeOn ? std::min (1.0, treeFade + treeStep) : std::max (0.0, treeFade - treeStep);
+                const double l = out[iL][s], r = out[iR][s], m = 0.5 * (l + r), sd = 0.5 * (l - r), s2 = treeE.process (m, sd);
+                const double so = sd + treeFade * (s2 - sd);
+                out[iL][s] = (float) (m + so); out[iR][s] = (float) (m - so); treeLive = true;
             }
             if (duck > 0.001)
             {
@@ -1568,6 +1592,7 @@ private:
             else gateG = 1;
         }
         grA = (float) grMin;
+        if (! treeOn && treeFade <= 0 && treeLive) { treeE.reset(); treeLive = false; }     // (off: the next time it starts from silence)
     }
     void designPost()
     {   // low cut, the bands, brightness, high cut

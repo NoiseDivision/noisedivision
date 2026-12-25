@@ -69,6 +69,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout AzimothProcessor::layout()
     fl ("diffusion", "Diffusion", 0, 100, 50, "%");
     fl ("heat", "Heat", 0, 100, 0, "%");
     fl ("mono", "Mono below", 20, 500, 120, "Hz", 120.0f);
+    ch ("tree", "Tree", { "OFF", "ON" }, 0);                       // TREE: the reverb's width shaped like TARE's TREE
+    fl ("treeAmt", "Tree amount", 0, 100, 100, "%");
     ch ("tail", "Tail sync", { "FREE", "1/4 BAR", "1/2 BAR", "1 BAR", "2 BARS", "4 BARS" }, 0);
     fl ("duck", "Duck", 0, 100, 0, "%");
     fl ("gate", "Auto gate", -80, 0, -80, "dB");                // the threshold; -80: off
@@ -412,6 +414,7 @@ void AzimothProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     engine.setPosition ({ param ("az"), param ("el"), param ("dist") });
     pushEqs();                                   // (a compare when nothing changed; EQ automation follows block by block)
     engine.setOutput (param ("heat") / 100.0f, param ("mono"), param ("duck") / 100.0f);
+    engine.setTree (param ("tree") > 0.5f, param ("treeAmt") / 100.0f);
     engine.setGate (param ("gate"), param ("gateRel"));
     {   // the mic positions' faders (live: no rebuild)
         auto g = [this] (const char* id) { const float d = param (id); return d <= -59.9f ? 0.0f : juce::Decibels::decibelsToGain (d); };
@@ -629,6 +632,7 @@ bool AzimothProcessor::loadPreset (const juce::String& name)
     {
         if (xml->hasAttribute ("customShape")) setCustomOutline (az::outlineFrom (xml->getStringAttribute ("customShape").toStdString()));
         if (xml->hasAttribute ("irPath")) setIrPath (xml->getStringAttribute ("irPath"));
+        az::setP (apvts, "tree", 0); az::setP (apvts, "treeAmt", 100);      // (a preset from before TREE: without it)
         for (auto* e : xml->getChildWithTagNameIterator ("P")) az::setP (apvts, e->getStringAttribute ("id"), (float) e->getDoubleAttribute ("v"));
         apvts.state.setProperty ("presetName", name, nullptr);
         return true;

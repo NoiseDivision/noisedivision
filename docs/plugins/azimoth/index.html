@@ -49,7 +49,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Spatial reverb)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.0.1",
+   "softwareVersion": "1.1.0",
    "image": "https://noisedivision.net/img/azimoth.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -206,6 +206,7 @@
             <li><span><b>Eleven modes</b>: ROOM, VINTAGE, CHAMBER, HALL, PLATE, SPRING, GATED, BLOOM, SWELL, REVERSE and IR (your own impulse responses)</span></li>
             <li><span><b>Reverb EQ</b>: how long each frequency rings, and the reverb's own EQ, drawn on one curve</span></li>
             <li><span><b>DUCK, GATE, FREEZE, a DELAY</b> and a sidechain key, TAIL locked to the song's bars</span></li>
+            <li><span><b>TREE</b>: the reverb's width shaped like the TREE of TARE: the low mids and upper mids opened, the top closed, with an amount. Only the reverb's sides change, never the dry sound or the reverb's mono sum</span></li>
             <li><span><b>A 3D view</b>, an echogram and six more strip views, 86 presets, ECO for big sessions</span></li>
           </ul>
           <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Every track of a mix in one room</span><span class="chip">Orchestral and scoring mixes</span><span class="chip">Drums and rooms</span><span class="chip">Vocals</span><span class="chip">Headphone and immersive mixes</span><span class="chip">Sends and buses (CLASSIC)</span></div></div>
@@ -215,7 +216,7 @@
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>Zero, except REVERSE: the track arrives the reverse LENGTH later, and AZIMOTH reports it to your DAW so everything stays in time</dd></div>
-        <div><dt>Version · Price</dt><dd>1.0.1 · Free</dd></div>
+        <div><dt>Version · Price</dt><dd>1.1.0 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -268,7 +269,7 @@
         <li><h3>Direct sound</h3><p>Distance (delay, level, air), the ears&#x27; time difference and head shadow, or panning, or each mic&#x27;s path.</p></li>
         <li><h3>Reflections</h3><p>Image sources off every wall, up to the 3rd order, each with its material&#x27;s colour (ECO: the 2nd).</p></li>
         <li><h3>Tail</h3><p>A 16-line network with the room&#x27;s decay per band, or PLATE, SPRING, GATED, BLOOM, VINTAGE, or a convolution.</p></li>
-        <li><h3>Output</h3><p>Reverb EQ, HEAT, MONO, WIDTH, DUCK, GATE, MIX and OUTPUT.</p></li>
+        <li><h3>Output</h3><p>Reverb EQ, HEAT, MONO, TREE, WIDTH, DUCK, GATE, MIX and OUTPUT.</p></li>
       </ol>
     </div>
   </section>
@@ -350,6 +351,8 @@
             <div class="ctl"><span class="n">FREEZE</span><span class="r">On / Off</span><p class="d">Holds the tail as it is.</p></div>
             <div class="ctl"><span class="n">MIX</span><span class="r">0 – 100 % · default 100 %</span><p class="d">Dry / wet.</p></div>
             <div class="ctl"><span class="n">MONO < · WIDTH · OUTPUT</span><span class="r">20 – 500 Hz · 0 – 150 % · −24 – +12 dB</span><p class="d">The room's lows in mono below this; its width; the level.</p></div>
+            <div class="ctl"><span class="n">TREE</span><span class="r">On / Off · default Off, in every preset</span><p class="d">Shapes the reverb's width like the TREE of TARE: its low mids (about 120 %) and upper mids (about 125 %) opened, its top above 10 kHz closed (about 25 %), its mids as they are; MONO < still looks after the lows. Only the reverb's sides change, so the dry sound and the reverb's mono sum stay exactly as they were. No latency, nothing before the hits. Why: a reverb is widest at the top, and a wide, fizzy top in the tail can smear on phones and laptop speakers and wash a mix out, while the low and upper mids are where a room feels big. TREE keeps the space where it counts and the top focused. Try it on vocal rooms, long halls and plates, and on a room shared by a whole mix; leave it off for an untouched, natural room.</p></div>
+            <div class="ctl"><span class="n">TREE amount</span><span class="r">0 – 100 % · default 100 %</span><p class="d">How much of the TREE shape: 0 % is the reverb as it is, 100 % the full shape. Unlike TARE, there is no phase floor: a reverb's left and right are unrelated to begin with, so a floor would only narrow the tail or block the shape, and the reverb's mono sum is the same either way.</p></div>
           </div>
           <div class="ctl-group"><h3>Delay</h3>
             <div class="ctl"><span class="n">NORMAL · PING-PONG</span><span class="r"></span><p class="d">Before the room: echoes that the room then places.</p></div>
@@ -409,6 +412,7 @@
       <h2 id="tp-title">Getting the most out of it</h2>
       <ul class="tips">
         <li>Link everything to one ROOM before you start placing: one room makes the mix sound recorded, not assembled.</li>
+        <li>If the tail sounds wide but fizzy on small speakers, turn TREE on before you reach for the reverb EQ: it closes the reverb's top without making the room smaller.</li>
         <li>Put the lead vocal close (1 to 2 m) with a low SEND, and the drums further back: depth is distance and send together.</li>
         <li>On headphones, place a few tracks a little behind you: it opens the mix in a way panning can't.</li>
         <li>TEST IT plays a moth where the track sits, placed dry: the quickest way to hear a position.</li>

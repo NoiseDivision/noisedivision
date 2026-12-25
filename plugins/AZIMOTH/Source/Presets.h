@@ -252,7 +252,7 @@ inline void applyPreset (juce::AudioProcessorValueTreeState& s, const FactoryPre
     for (auto* w : { "wallL", "wallR", "wallB", "wallF" }) setP (s, w, 0);
     setP (s, "era", f.era == 78 ? 0.0f : f.era == 92 ? 2.0f : 1.0f); setP (s, "twang", 35);
     setP (s, "bright", f.bright); setP (s, "diffusion", f.diffusion); setP (s, "width", f.width);
-    setP (s, "lowcut", f.lowcut); setP (s, "hicut", f.hicut); setP (s, "heat", 0); setP (s, "tail", 0); setP (s, "mod", f.mod); setP (s, "shape", (float) f.shape); setP (s, "rlevel", f.level); setP (s, "preSync", f.preNote >= 0 ? 1.0f : 0.0f); if (f.preNote >= 0) setP (s, "preNote", (float) f.preNote);
+    setP (s, "lowcut", f.lowcut); setP (s, "hicut", f.hicut); setP (s, "heat", 0); setP (s, "tree", 0); setP (s, "treeAmt", 100); setP (s, "tail", 0); setP (s, "mod", f.mod); setP (s, "shape", (float) f.shape); setP (s, "rlevel", f.level); setP (s, "preSync", f.preNote >= 0 ? 1.0f : 0.0f); if (f.preNote >= 0) setP (s, "preNote", (float) f.preNote);
     if (f.mic >= 0) { setP (s, "render", 2); setP (s, "micSetup", (float) f.mic); setP (s, "micSpace", f.micSpace); setP (s, "micHeight", f.micHeight); setP (s, "micType", (float) f.micType); setP (s, "micMain", 0); setP (s, "micOut", f.micOut); setP (s, "micAmb", f.micAmb); setP (s, "micClose", f.micClose); }
     for (int i = 0; i < kDecayBands; ++i)
     {

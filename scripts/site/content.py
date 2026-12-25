@@ -3230,8 +3230,8 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "azimoth", "name": "AZIMOTH", "title": "Azimoth", "kind": "Spatial reverb", "tagline": "Every track in one room",
-    "version": "1.0.1",
-    "badge": "New plugin",
+    "version": "1.1.0",
+    "badge": "New: TREE for the reverb",
     "accent": "#ffc56b",
     "img": "azimoth.webp", "w": 2200, "h": 1409, "shape": "xwide",
     "alt": "AZIMOTH: a dark interface with a moth in the logo. On the left a stage seen from above: a large scoring room with a Decca tree of microphones, this track as a glowing moth and three linked tracks as blue lights around the listener. On the right THIS TRACK (azimuth, elevation, distance, send), the shared ROOM with its modes, materials and a big DECAY knob, the REVERB EQ curves, and the output knobs with a large MIX",
@@ -3262,6 +3262,7 @@ PLUGINS = [
         "<b>Eleven modes</b>: ROOM, VINTAGE, CHAMBER, HALL, PLATE, SPRING, GATED, BLOOM, SWELL, REVERSE and IR (your own impulse responses)",
         "<b>Reverb EQ</b>: how long each frequency rings, and the reverb's own EQ, drawn on one curve",
         "<b>DUCK, GATE, FREEZE, a DELAY</b> and a sidechain key, TAIL locked to the song's bars",
+        "<b>TREE</b>: the reverb's width shaped like the TREE of TARE: the low mids and upper mids opened, the top closed, with an amount. Only the reverb's sides change, never the dry sound or the reverb's mono sum",
         "<b>A 3D view</b>, an echogram and six more strip views, 86 presets, ECO for big sessions",
     ],
     "uses": ["Every track of a mix in one room", "Orchestral and scoring mixes", "Drums and rooms", "Vocals", "Headphone and immersive mixes", "Sends and buses (CLASSIC)"],
@@ -3323,7 +3324,7 @@ PLUGINS = [
         ("GATE · CLOSE", "The room cuts when the track stops; how fast."),
         ("HEAT · TAIL", "Warmth; the decay locked to the song's bars."),
         ("MIX", "Dry / wet."),
-        ("MONO < · WIDTH · OUTPUT", "The room's lows in mono, its width, the level."),
+        ("MONO < · WIDTH · OUTPUT", "The room's lows in mono, its width, the level. (Since 1.1.0 a TREE knob, with its switch, sits between MONO < and WIDTH.)"),
         ("DELAY", "Swaps these knobs for the delay."),
         ("FREEZE", "Holds the tail."),
     ]),
@@ -3386,6 +3387,8 @@ PLUGINS = [
             ("FREEZE", "On / Off", "Holds the tail as it is."),
             ("MIX", "0 – 100 % · default 100 %", "Dry / wet."),
             ("MONO < · WIDTH · OUTPUT", "20 – 500 Hz · 0 – 150 % · −24 – +12 dB", "The room's lows in mono below this; its width; the level."),
+            ("TREE", "On / Off · default Off, in every preset", "Shapes the reverb's width like the TREE of TARE: its low mids (about 120 %) and upper mids (about 125 %) opened, its top above 10 kHz closed (about 25 %), its mids as they are; MONO < still looks after the lows. Only the reverb's sides change, so the dry sound and the reverb's mono sum stay exactly as they were. No latency, nothing before the hits. Why: a reverb is widest at the top, and a wide, fizzy top in the tail can smear on phones and laptop speakers and wash a mix out, while the low and upper mids are where a room feels big. TREE keeps the space where it counts and the top focused. Try it on vocal rooms, long halls and plates, and on a room shared by a whole mix; leave it off for an untouched, natural room."),
+            ("TREE amount", "0 – 100 % · default 100 %", "How much of the TREE shape: 0 % is the reverb as it is, 100 % the full shape. Unlike TARE, there is no phase floor: a reverb's left and right are unrelated to begin with, so a floor would only narrow the tail or block the shape, and the reverb's mono sum is the same either way."),
         ]),
         ("Delay", [
             ("NORMAL · PING-PONG", "", "Before the room: echoes that the room then places."),
@@ -3400,7 +3403,7 @@ PLUGINS = [
         ("Direct sound", "Distance (delay, level, air), the ears' time difference and head shadow, or panning, or each mic's path."),
         ("Reflections", "Image sources off every wall, up to the 3rd order, each with its material's colour (ECO: the 2nd)."),
         ("Tail", "A 16-line network with the room's decay per band, or PLATE, SPRING, GATED, BLOOM, VINTAGE, or a convolution."),
-        ("Output", "Reverb EQ, HEAT, MONO, WIDTH, DUCK, GATE, MIX and OUTPUT."),
+        ("Output", "Reverb EQ, HEAT, MONO, TREE, WIDTH, DUCK, GATE, MIX and OUTPUT."),
     ],
     "presets": [
         ("ROOM · …", "8 rooms: neutral, small bright, warm wide, kick extension, large piano and more"),
@@ -3417,6 +3420,7 @@ PLUGINS = [
     "presets_note": "A preset is the room: MIX, OUTPUT, DUCK, SEND and where the track sits stay as they are. Save your own from the preset list: they're files in Noise Division/AZIMOTH/Presets, in AppData\\Roaming on Windows and ~/Library/Application Support on a Mac.",
     "tips": [
         "Link everything to one ROOM before you start placing: one room makes the mix sound recorded, not assembled.",
+        "If the tail sounds wide but fizzy on small speakers, turn TREE on before you reach for the reverb EQ: it closes the reverb's top without making the room smaller.",
         "Put the lead vocal close (1 to 2 m) with a low SEND, and the drums further back: depth is distance and send together.",
         "On headphones, place a few tracks a little behind you: it opens the mix in a way panning can't.",
         "TEST IT plays a moth where the track sits, placed dry: the quickest way to hear a position.",

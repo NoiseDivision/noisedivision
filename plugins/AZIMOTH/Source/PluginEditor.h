@@ -77,7 +77,7 @@ private:
               brightK (p, "bright", "Brightness", theme::blue, 52),
               diffK (p, "diffusion", "Diffusion", theme::blue, 52), twangK (p, "twang", "Twang", theme::blue, 52), eraK (p, "era", "Era", theme::blue, 52),
               duckK (p, "duck", "Duck", theme::amber, 46, false), gateK (p, "gate", "Gate", theme::amber, 46, false), closeK (p, "gateRel", "Close", theme::amber, 46, false), heatK (p, "heat", "Heat", theme::amber, 46, false), tailK (p, "tail", "Tail", theme::amber, 46, false),
-              monoK (p, "mono", "Mono <", theme::amber, 46, false), widthK (p, "width", "Width", theme::amber, 46, false), mixK (p, "mix", "Mix", theme::amber, 84, false),
+              monoK (p, "mono", "Mono <", theme::amber, 46, false), treeK (p, "treeAmt", "Tree", theme::amber, 46, false), widthK (p, "width", "Width", theme::amber, 46, false), mixK (p, "mix", "Mix", theme::amber, 84, false),
               outK (p, "out", "Output", theme::amber, 46, false), modK (p, "mod", "Mod", theme::blue, 52), levelK (p, "rlevel", "Level", theme::blue, 52), drawer (p),
               placeRow (p, "place", theme::amber, 11.5f), renderRow (p, "render", theme::blue, 10.5f), useRow (p, "roomUse", theme::amber, 10.5f), bigEq (p), browser (p), delayPanel (p),
               rAz (RemoteKnob::Az, "Azimuth", theme::blue), rEl (RemoteKnob::El, "Elevation", theme::blue), rDist (RemoteKnob::Dist, "Distance", theme::blue),
@@ -90,7 +90,7 @@ private:
                                         (juce::Component*) &azK, (juce::Component*) &elK, (juce::Component*) &distK, (juce::Component*) &sendK,
                                         (juce::Component*) &sizeK, (juce::Component*) &decayK, (juce::Component*) &preK, (juce::Component*) &diffK,
                                         (juce::Component*) &twangK, (juce::Component*) &eraK,
-                                        (juce::Component*) &duckK, (juce::Component*) &heatK, (juce::Component*) &tailK, (juce::Component*) &monoK,
+                                        (juce::Component*) &duckK, (juce::Component*) &heatK, (juce::Component*) &tailK, (juce::Component*) &monoK, (juce::Component*) &treeK, (juce::Component*) &treeB,
                                         (juce::Component*) &widthK, (juce::Component*) &mixK, (juce::Component*) &outK, (juce::Component*) &eqMini,
                                         (juce::Component*) &openEqB, (juce::Component*) &sidesB, (juce::Component*) &aB, (juce::Component*) &bB,
                                         (juce::Component*) &helpB, (juce::Component*) &brightK, (juce::Component*) &tracksB,
@@ -130,6 +130,9 @@ private:
             stylePill (scB, 9.5f, theme::dim); scB.setButtonText ("SC"); scB.setClickingTogglesState (true);
             scB.setTooltip ("DUCK listens to the sidechain (another track, routed to AZIMOTH's sidechain input) instead of this track");
             scAttach = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, "duckKey", scB);
+            stylePill (treeB, 9.5f, theme::dim); treeB.setButtonText ("TREE"); treeB.setClickingTogglesState (true);
+            treeB.setTooltip ("TREE: the reverb's width shaped like TARE's TREE: the low mids and upper mids opened, the top closed (it smears on small speakers), the mids as they are. The knob under it sets how much. Only the reverb's sides change, so its mono sum stays the same; off in every preset");
+            treeAttach = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, "tree", treeB);
             stylePill (syncB, 9.5f, theme::dim); syncB.setButtonText ("SYNC"); syncB.setClickingTogglesState (true);
             syncB.setColour (juce::TextButton::buttonOnColourId, theme::blue);
             syncB.setTooltip ("PRE-DELAY as a note value at the song's tempo (1/64 to 1/2, D = dotted, T = triplet), up to 500 ms");
@@ -251,7 +254,7 @@ private:
             freezeB.getProperties().set ("size", classic ? 10.5f : 9.5f);
             brightK.setTitle (classic ? "Bright" : "Brightness");
             // sizes: CLASSIC's rows under the EQ are all one size (52), the two big ones alike; PLACE's as they were
-            for (auto* k : { &duckK, &heatK, &tailK, &monoK, &widthK, &outK, &gateK, &closeK }) k->setKnobSize (classic ? 52 : 46);
+            for (auto* k : { &duckK, &heatK, &tailK, &monoK, &treeK, &widthK, &outK, &gateK, &closeK }) k->setKnobSize (classic ? 52 : 46);
             for (auto* k : { &distK, &sendK }) k->setKnobSize (classic ? 52 : 64);
             mixK.setKnobSize (classic ? 92 : 84);
             modes.setTextSize (classic ? 11.5f : 9.0f);
@@ -262,15 +265,15 @@ private:
         // the output panel: its knobs, or the delay
         std::vector<juce::Component*> outKnobs()
         {
-            if (proc.isClassic()) return { &distK, &sendK, &duckK, &gateK, &closeK, &mixK, &widthK, &monoK, &outK, &scB };
-            return { &duckK, &gateK, &closeK, &heatK, &tailK, &mixK, &monoK, &widthK, &outK, &scB };
+            if (proc.isClassic()) return { &distK, &sendK, &duckK, &gateK, &closeK, &mixK, &widthK, &monoK, &treeK, &treeB, &outK, &scB };
+            return { &duckK, &gateK, &closeK, &heatK, &tailK, &mixK, &monoK, &treeK, &treeB, &widthK, &outK, &scB };
         }
         void showDelay (bool on)
         {
             delayView = on; delayB.setToggleState (on, juce::dontSendNotification);
             if (on) for (auto* c : outKnobs()) c->setVisible (false);
             else for (juce::Component* c : { (juce::Component*) &duckK, (juce::Component*) &gateK, (juce::Component*) &closeK, (juce::Component*) &heatK,
-                                             (juce::Component*) &tailK, (juce::Component*) &mixK, (juce::Component*) &monoK, (juce::Component*) &widthK,
+                                             (juce::Component*) &tailK, (juce::Component*) &mixK, (juce::Component*) &monoK, (juce::Component*) &treeK, (juce::Component*) &treeB, (juce::Component*) &widthK,
                                              (juce::Component*) &outK, (juce::Component*) &scB, (juce::Component*) &distK, (juce::Component*) &sendK })
                 c->setVisible (true);
             delayPanel.setVisible (on);
@@ -513,7 +516,8 @@ private:
             preNoteK.setBounds (preK.getBounds());
             syncB.setBounds (preK.getBounds().getCentreX() - 20, preK.getY() - 20, 40, 16);
             const auto oa = outKR.toNearestInt().reduced (18, 0).withTrimmedTop (40).withTrimmedBottom (14);
-            place ({ &distK, &sendK, &duckK, &gateK, &closeK, &mixK, &widthK, &monoK, &outK }, &mixK, oa, 112);
+            place ({ &distK, &sendK, &duckK, &gateK, &closeK, &mixK, &widthK, &monoK, &treeK, &outK }, &mixK, oa, 112);
+            treeB.setBounds (treeK.getBounds().getCentreX() - 22, treeK.getY() - 18, 44, 16);
             scB.setBounds ((int) outKR.getRight() - 18 - 62 - 34, (int) outKR.getY() + 13, 30, 20);
             ecoB.setBounds (scB.getX() - 12 - 44, (int) outKR.getY() + 13, 44, 20);
             delayB.setBounds (ecoB.getX() - 10 - 64, (int) outKR.getY() + 13, 64, 20);
@@ -603,12 +607,13 @@ private:
             eqMini.setBounds (eqR.toNearestInt().reduced (16, 0).withTrimmedTop (46).withTrimmedBottom (30));
             {   // MIX big in the middle, the others either side
                 const auto orr = outR.toNearestInt().reduced (10, 0);
-                const int big = 120, small = (orr.getWidth() - big) / 8, sy = orr.getY() + (orr.getHeight() - Knob::heightFor (46)) / 2;
+                const int big = 120, small = (orr.getWidth() - big) / 9, sy = orr.getY() + (orr.getHeight() - Knob::heightFor (46)) / 2;
                 int x = orr.getX();
                 for (auto* k : { &duckK, &gateK, &closeK, &heatK, &tailK }) { k->setBounds (x, sy, small, Knob::heightFor (46)); x += small; }
                 scB.setBounds (duckK.getRight() - 30, orr.getY() + 3, 28, 16);
                 mixK.setBounds (x, orr.getY() + 6, big, orr.getHeight() - 10); x += big;
-                for (auto* k : { &monoK, &widthK, &outK }) { k->setBounds (x, sy, small, Knob::heightFor (46)); x += small; }
+                for (auto* k : { &monoK, &treeK, &widthK, &outK }) { k->setBounds (x, sy, small, Knob::heightFor (46)); x += small; }
+                treeB.setBounds (treeK.getBounds().getCentreX() - 20, orr.getY() + 3, 40, 16);
             }
             overlay.setBounds (getLocalBounds());
             help.setBounds (getLocalBounds());
@@ -632,7 +637,7 @@ private:
                     "THIS TRACK|Where it sits (azimuth, elevation, distance) and how much of it goes into the room. ROOM / EARLY / DRY / TAIL: the full room, its first reflections only, placement only, or the tail only (no direct sound: for one AZIMOTH on a send, with the tracks on EARLY, so the room's tail runs once). ECO (top left): fewer reflections, about 40% less CPU, for every track in the room at once. Click another track on the stage, or pick it under TRACKS, to edit that track from here.",
                     "ROOM|Mode (SWELL: the room rises after each hit; REVERSE: it rises into the hit, the track arriving LENGTH later; IR: your own impulse response file), size, decay (AUTO: from the materials; LENGTH in SWELL, REVERSE and IR), pre-delay (SYNC: a note value at the song's tempo), brightness, MOD (a moving, chorus-like tail), LEVEL (the reverb's own level; presets set it, the direct sound doesn't move), and what the walls, floor and ceiling are made of (SIDES: a material per wall). SHAPE (on the stage): the floor plan. Every track on the same ROOM number shares these.",
                     "REVERB EQ|Blue: how long the room rings at each frequency. Amber: the EQ on the reverb. Click the panel or OPEN EQ VIEW to shape them; double-click to add dots.",
-                    "OUTPUT|DELAY (the pill) swaps these knobs for the delay: NORMAL or PING-PONG, times in ms or notes (SYNC), LINK, FEEDBACK, the band-pass FREQ and Q, DRIVE (dub), MIX, and its own presets. DUCK dips this track's reverb while it plays (SC: while the sidechain plays). GATE cuts the reverb when the track (or the sidechain) drops below its threshold; CLOSE sets how fast. FREEZE (the small pill) holds the tail. HEAT warms the reverb. TAIL locks the decay to the song's bars. MONO < keeps the reverb's lows in mono. WIDTH, MIX and OUTPUT as usual.",
+                    "OUTPUT|DELAY (the pill) swaps these knobs for the delay: NORMAL or PING-PONG, times in ms or notes (SYNC), LINK, FEEDBACK, the band-pass FREQ and Q, DRIVE (dub), MIX, and its own presets. DUCK dips this track's reverb while it plays (SC: while the sidechain plays). GATE cuts the reverb when the track (or the sidechain) drops below its threshold; CLOSE sets how fast. FREEZE (the small pill) holds the tail. HEAT warms the reverb. TAIL locks the decay to the song's bars. MONO < keeps the reverb's lows in mono. TREE (the pill over its knob) shapes the reverb's width like TARE's TREE: the low and upper mids opened, the top closed; the knob sets how much. WIDTH, MIX and OUTPUT as usual.",
                     "ROOM LINK|Top bar: copies of AZIMOTH on the same ROOM share one space. OFF keeps this track on its own.",
                     "A / B, UNDO|Two settings to compare; undo and redo every change. PRESETS: search, tags and favourites; a preset is the room, so MIX, OUTPUT, DUCK and where the track sits stay as they are." };
                 for (auto* l : lines)
@@ -676,17 +681,17 @@ private:
             const int su = (int) proc.param ("micSetup"); micSpaceV.setEnabled (su == az::MicAB || su == az::MicDecca);
             if (on && drawer.isVisible()) drawer.toFront (false);
         }
-        Knob azK, elK, distK, sendK, sizeK, decayK, preK, brightK, diffK, twangK, eraK, duckK, heatK, tailK, monoK, widthK, mixK, outK, modK, levelK, preNoteK, gateK, closeK;
+        Knob azK, elK, distK, sendK, sizeK, decayK, preK, brightK, diffK, twangK, eraK, duckK, heatK, tailK, monoK, treeK, widthK, mixK, outK, modK, levelK, preNoteK, gateK, closeK;
         TrackDrawer drawer;
         PillRow placeRow, renderRow, useRow;
         EqDisplay bigEq;
         PresetBrowser browser;
         RemoteKnob rAz, rEl, rDist, rSend;
         EqDisplay eqMini;
-        juce::TextButton openEqB, sidesB, aB, bB, helpB, tracksB, backB, keepB, prevB, nextB, presetB, saveB, freezeB, scB, undoB, redoB, editB, syncB, ecoB, irB, delayB, testB, view3dB, matsB, viewsB;
+        juce::TextButton openEqB, sidesB, aB, bB, helpB, tracksB, backB, keepB, prevB, nextB, presetB, saveB, freezeB, scB, treeB, undoB, redoB, editB, syncB, ecoB, irB, delayB, testB, view3dB, matsB, viewsB;
         DelayPanel delayPanel; bool delayView = false;
         std::unique_ptr<juce::FileChooser> chooser;
-        std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> keepAttach, freezeAttach, scAttach, syncAttach, ecoAttach;
+        std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> keepAttach, freezeAttach, scAttach, syncAttach, ecoAttach, treeAttach;
         juce::Image logo;
         juce::Rectangle<float> trackR, roomR, eqR, outR;
     };

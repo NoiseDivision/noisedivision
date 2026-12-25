@@ -1311,6 +1311,30 @@ int main (int argc, char** argv)
         const double ms = juce::Time::getMillisecondCounterHiRes() - t0;
         check (big.valid() && ! paths.empty() && ms < 200, juce::String::formatted ("a %d-piece room's paths found in %.0f ms", (int) az::pieces (big).pts.size(), ms));
     }
+    {   // TREE: off by default and in every preset; on, only the reverb's sides change (its mono sum stays), shaped like TARE's TREE
+        AzimothProcessor d; const bool offNew = d.param ("tree") < 0.5f;
+        d.setParam ("tree", 1); d.loadPreset (az::nameOf (az::factoryPresets().front())); const bool offPreset = d.param ("tree") < 0.5f;
+        juce::AudioBuffer<float> burst (2, (int) (0.3 * sr)); burst.clear(); juce::Random rnd (21);
+        for (int i = 0; i < burst.getNumSamples(); ++i) { const float v = (rnd.nextFloat() * 2 - 1) * 0.3f * std::exp (-i / (0.05f * (float) sr)); burst.setSample (0, i, v); burst.setSample (1, i, v); }
+        auto make = [&] (bool tree) { auto p = std::make_unique<AzimothProcessor>(); p->setParam ("link", 0); p->setParam ("place", 1); p->setParam ("mix", 100); p->setParam ("decay", 2.5f);
+                                      p->setParam ("tree", tree ? 1.0f : 0.0f); p->setParam ("treeAmt", 100); p->prepareToPlay (sr, 512); return p; };
+        auto a = make (false), b = make (true);
+        const auto oa = render (*a, burst, 3.0, sr), ob = render (*b, burst, 3.0, sr);
+        if (std::getenv ("AZ_TREE_DUMP") != nullptr) { save (juce::File ("/tmp/az_tree_off.wav"), oa, sr); save (juce::File ("/tmp/az_tree_on.wav"), ob, sr); }
+        double monoDiff = 0, monoPk = 0;
+        for (int i = 0; i < oa.getNumSamples(); ++i) { const double ma = oa.getSample (0, i) + oa.getSample (1, i), mb = ob.getSample (0, i) + ob.getSample (1, i); monoDiff = std::max (monoDiff, std::abs (ma - mb)); monoPk = std::max (monoPk, std::abs (ma)); }
+        // the side's level in a band (a third of an octave either side), on and off: the tail after the burst, by FFT
+        auto sideDb = [&] (const juce::AudioBuffer<float>& o, double hz)
+        {   const int from = (int) (0.35 * sr), order = 17, N = 1 << order; juce::dsp::FFT fft (order); std::vector<float> d ((size_t) N * 2, 0.0f);
+            for (int i = 0; i < N && from + i < o.getNumSamples(); ++i) d[(size_t) i] = 0.5f * (o.getSample (0, from + i) - o.getSample (1, from + i));
+            fft.performFrequencyOnlyForwardTransform (d.data()); double e = 0;
+            for (int k = 1; k < N / 2; ++k) { const double f = k * sr / N; if (f > hz / 1.26 && f < hz * 1.26) e += (double) d[(size_t) k] * d[(size_t) k]; }
+            return 10 * std::log10 (e + 1e-20); };
+        const double d1k = sideDb (ob, 1000) - sideDb (oa, 1000), d250 = sideDb (ob, 250) - sideDb (oa, 250), d45 = sideDb (ob, 4500) - sideDb (oa, 4500), d16 = sideDb (ob, 16000) - sideDb (oa, 16000);
+        check (offNew && offPreset && monoPk > 1e-3 && monoDiff < 1e-4 * std::max (1.0, monoPk) && std::abs (d1k) < 0.5 && d250 > 1.0 && d45 > 1.0 && d16 < -8.0 && finite (ob),
+               juce::String::formatted ("TREE: off when new and after a preset; on, the reverb's mono sum unchanged (largest difference %.1e of %.2f); its sides %+.1f dB at 250 Hz, %+.1f at 1 kHz, %+.1f at 4.5 kHz, %+.1f at 16 kHz",
+                                        monoDiff, monoPk, d250, d1k, d45, d16));
+    }
     {   // undo: two changes, undo one, redo it
         AzimothProcessor p; p.setParam ("link", 0);
         auto pump = [] { juce::MessageManager::getInstance()->runDispatchLoopUntil (120); };
