@@ -22,6 +22,7 @@
 #include <complex>
 #include <vector>
 #include "VerdictDSP.h"
+#include "PeakChange.h"
 
 namespace al
 {
@@ -227,7 +228,7 @@ public:
         linOn = false; linPrev = false;
         msIn = msOut = 1e-6f; autoG = 1;
         autoS.reset (fs, 0.08); autoS.setCurrentAndTargetValue (1.0f);
-        outS.reset (fs, 0.03); outS.setCurrentAndTargetValue (1.0f);
+        outS.reset (fs, 0.03); outS.setCurrentAndTargetValue (1.0f); peakChange.prepare (fs);
         driveS.reset (fs, 0.03); driveS.setCurrentAndTargetValue (1.0f);
         for (auto& l : iir) for (auto& b : l) b.reset();
         for (auto& l : notchF) for (auto& b : l) b.reset();
@@ -273,6 +274,7 @@ public:
     static constexpr int kScope = 8192;
     std::array<float, kScope> scope {}; std::atomic<int> scopePos { 0 };
     std::array<std::atomic<float>, kBands> dynAmount {};   // how much each DYN band is acting (0..1)
+    std::atomic<float> peakDb { 0 }; std::atomic<bool> peakOk { false };   // PEAK: how much higher ALLOY leaves the peaks over the loudness (last 10 s)
 
     // the LIN bands' FIR: built on the message thread (the processor's timer) whenever they change;
     // the convolution takes the new one over smoothly
@@ -475,6 +477,10 @@ private:
         {
             const float L = m[i] + (nch == 2 ? sd[i] : 0.0f), R = m[i] - (nch == 2 ? sd[i] : 0.0f);
             sOut += 0.5 * ((double) L * L + (double) R * R);
+            {   // PEAK: the untouched sound (at the same latency) against ALLOY's, before AUTO GAIN, PEAK GUARD and OUTPUT
+                const int rd0 = ((dryPos - n + i - latency()) % dryLen + dryLen) % dryLen;
+                peakChange.push (dry.getSample (0, rd0), dry.getSample (1, rd0), L, R);
+            }
             const float a = autoS.getNextValue();
             {
                 const float ay = std::max (std::abs (L * a), std::abs (R * a));
@@ -497,6 +503,7 @@ private:
             }
             l[i] = oL; if (r != nullptr) r[i] = oR;
         }
+        { bool ok = false; const double d = peakChange.change (ok); peakDb.store ((float) d); peakOk.store (ok); }
         if (set.autoGain)
         {
             const float k = 1.0f - std::exp (-(float) n / (0.6f * (float) fs));
@@ -545,6 +552,7 @@ public:
     }
 private:
     static constexpr float kGuardFloor = 0.25f;     // -12 dB at most
+    nd::PeakChange peakChange;
     float pkIn = 0, pkOut = 0, guardA = 1, guardTarget = 1, kDown = 0, kUp = 0;
     int sinceNew = 0, heardSince = 0, recWait = 480, learnLen = 14400;
     double fs = 48000; int block = 512, firN = 8192;

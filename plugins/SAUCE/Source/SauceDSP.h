@@ -17,6 +17,7 @@
 #include <array>
 #include <vector>
 #include <cmath>
+#include "PeakChange.h"
 #include <complex>
 #include <cstring>
 #include <algorithm>
@@ -230,6 +231,7 @@ public:
     // what the screen draws (dB per band) and the readouts
     std::array<std::atomic<float>, NB> mainOut, scOut, cutOutA, cutOutB;
     std::atomic<float> cutNowA { 0 }, cutNowB { 0 }, autoOut { 1 };
+    std::atomic<float> peakDb { 0 }; std::atomic<bool> peakOk { false };   // PEAK: how much higher the cuts leave the peaks over the loudness (last 10 s)
     std::atomic<int> scSource { 0 };            // bit 1: external sidechain heard, bit 2: linked sources heard
     std::atomic<int> linkedCount { 0 };
     std::atomic<juce::uint64> soloUid { 0 };    // INGREDIENT SOLO: only this source counts (0 = all)
@@ -241,7 +243,7 @@ public:
 
     void prepare (double sampleRate, int)
     {
-        fs = sampleRate;
+        fs = sampleRate; peakChange.prepare (fs);
         const int mul = fs > 100000 ? 4 : (fs > 50000 ? 2 : 1);
         hqN = 1024 * mul; hqOrder = 10 + (mul == 4 ? 2 : (mul == 2 ? 1 : 0)); hqHop = hqN / 4;
         tonalN = 1024 * mul; transN = 512 * mul;
@@ -267,7 +269,7 @@ public:
 
     void reset()
     {
-        anaPos = anaCount = hqPos = hqCount = dryPos = lowTick = 0;
+        anaPos = anaCount = hqPos = hqCount = dryPos = lowTick = 0; peakChange.reset();
         for (auto* r : { &ringM, &ringS, &ringSc }) std::fill (r->begin(), r->end(), 0.0f);
         for (int c = 0; c < 2; ++c)
         {
@@ -352,6 +354,7 @@ public:
                 wl *= lufsGain; wr *= lufsGain;
             }
             else lufsGain += (1.0f - lufsGain) * 0.002f;
+            if (! s.delta && ! s.scListen) peakChange.push (dl, dr, wl, wr);      // PEAK: the dry sound against the cut one
             if (s.delta) { wl = dl - wl; wr = dr - wr; }
             if (s.scListen) { wl = ql; wr = qr; }
             if (powerMix != powerTarget) powerMix = powerTarget > powerMix ? std::min (powerTarget, powerMix + pmStep) : std::max (powerTarget, powerMix - pmStep);
@@ -360,6 +363,7 @@ public:
             L[i] = outL;
             if (stereoIn) R[i] = outR;
         }
+        { bool ok = false; const double d = peakChange.change (ok); peakDb.store ((float) d); peakOk.store (ok); }
     }
 
     // for the tests
@@ -396,6 +400,7 @@ private:
     int scQuiet = 0;
     double pIn = 1e-9, pOut = 1e-9;
     std::array<Biquad, 2> kIn, kOut;
+    nd::PeakChange peakChange;
     // HQ
     std::vector<float> hqIn[2], hqOut[2], binGain[2];
     int hqPos = 0, hqCount = 0;

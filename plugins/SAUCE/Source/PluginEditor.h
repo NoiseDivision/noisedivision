@@ -51,7 +51,7 @@ private:
     float valueAt (const std::array<float, sauce::NB>& v, float f) const;
     SauceProcessor& proc; SauceLookAndFeel& lnf; Ingredients& ingredients;
     std::array<float, sauce::NB> m {}, s {}, ca {}, cb {};
-    float nowA = 0, nowB = 0;
+    float nowA = 0, nowB = 0; float peakDb = 0; bool peakOk = false;
     int dragging = -1;
 };
 

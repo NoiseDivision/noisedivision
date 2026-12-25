@@ -273,7 +273,7 @@ void Screen::update()
         ca[i] += 0.5f * (e.cutOutA[i].load() - ca[i]);
         cb[i] += 0.5f * (e.cutOutB[i].load() - cb[i]);
     }
-    nowA += 0.3f * (e.cutNowA.load() - nowA); nowB += 0.3f * (e.cutNowB.load() - nowB);
+    nowA += 0.3f * (e.cutNowA.load() - nowA); nowB += 0.3f * (e.cutNowB.load() - nowB); peakDb = e.peakDb.load(); peakOk = e.peakOk.load();
     repaint();
 }
 
@@ -376,7 +376,7 @@ void Screen::paint (juce::Graphics& g)
     else if (src == 1) what = "LISTENING TO THE SIDECHAIN";
     else what = role == 0 ? "NOTHING TO LISTEN TO: ROLE OFF" : "NOTHING TO LISTEN TO YET";
     const juce::String self = "THIS TRACK" + (role > 0 ? " (" + juce::String (sx::roleName (role)) + ")" : juce::String());
-    const float lx0 = 500, ly0 = 40, lw = 290, lh = two ? 92.0f : 72.0f;
+    const float lx0 = 500, ly0 = 40, lw = 290, lh = two ? 112.0f : 92.0f;
     g.setColour (juce::Colour (0xd9080809)); g.fillRoundedRectangle (lx0, ly0, lw, lh, 6);
     g.setColour (juce::Colour (0x14ffffff)); g.drawRoundedRectangle (lx0, ly0, lw, lh, 6, 1);
     g.setFont (lnf.label (13).withExtraKerningFactor (0.1f));
@@ -392,6 +392,11 @@ void Screen::paint (juce::Graphics& g)
     line (1, {}, true, false, self);
     if (two) { line (2, sx::sauce, false, false, "MID REDUCED: " + dbText (nowA) + " dB"); line (3, sx::sideLine, false, true, "SIDE REDUCED: " + dbText (nowB) + " dB"); }
     else line (2, sx::sauce, false, false, (sm == sauce::midOnly ? "MID REDUCED: " : (sm == sauce::sideOnly ? "SIDE REDUCED: " : "REDUCED NOW: ")) + dbText (sm == sauce::sideOnly ? nowB : nowA) + " dB");
+    {   // PEAK: how much higher the cuts leave the peaks over the loudness (last 10 s); red over 0.5 dB
+        const juce::String v = ! peakOk ? juce::String ("--.-") : (peakDb >= 0.05f ? "+" : (peakDb <= -0.05f ? juce::String::fromUTF8 ("\xe2\x88\x92") : juce::String())) + juce::String (std::abs (peakDb), 1) + " dB";
+        const float y = ly0 + 10 + 20.0f * (two ? 4.0f : 3.0f);
+        g.setColour (peakOk && peakDb > 0.5f ? sx::sauce : sx::steelText); g.drawText ("PEAK ADDED: " + v, juce::Rectangle<float> (lx0 + 40, y, lw - 50, 16), juce::Justification::centredLeft, true);
+    }
 
     // what you hear, when it isn't the plain result
     juce::String banner;
@@ -491,7 +496,7 @@ SauceUI::SauceUI (SauceProcessor& p) : proc (p)
 
     addAndMakeVisible (ingredients); addAndMakeVisible (screen); addAndMakeVisible (display);
     screen.setTooltip ("Grey: this track. White: what it listens to (the heroes it makes room for, weighted). Red: the cut it makes right now; "
-                       "in M+S and SMART the dashed line is the Side cut. Drag LOW and HIGH to choose where it may cut; double-click a handle to reset it.");
+                       "in M+S and SMART the dashed line is the Side cut. Drag LOW and HIGH to choose where it may cut; double-click a handle to reset it." + juce::String (" PEAK ADDED: how much higher the cuts leave the peaks over the loudness, over the last 10 seconds (0 = none; above 0.5 dB, try COOK on SLOW-COOKED, or less REDUCE)."));
     display.setTooltip ("The recipe. Click for the list, to save your own or to delete one of yours. The arrows at the ends step through them.");
     display.onClick = [this] { showPresetMenu(); };
     display.onStep = [this] (int d) { stepPreset (d); };

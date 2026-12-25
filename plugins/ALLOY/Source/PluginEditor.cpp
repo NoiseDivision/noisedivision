@@ -485,7 +485,9 @@ AlloyUI::AlloyUI (AlloyProcessor& p) : proc (p)
     juce::PropertiesFile::Options o; o.applicationName = "Settings"; o.filenameSuffix = ".xml"; o.folderName = "Noise Division/ALLOY"; o.osxLibrarySubFolder = "Application Support";
     settings = std::make_unique<juce::PropertiesFile> (o);
 
-    addAndMakeVisible (analyzer); addAndMakeVisible (vu); addAndMakeVisible (display);
+    peakT.setTooltip ("PEAK: how much higher ALLOY leaves the peaks over the loudness, over the last 10 seconds (AUTO GAIN, PEAK GUARD and OUTPUT left out; 0 = none). "
+                      "Over 0.5 dB, red: take back the band or the drive that does it, or turn LIN on for that band (not on drums: linear phase rings before the hit).");
+    addAndMakeVisible (analyzer); addAndMakeVisible (vu); addAndMakeVisible (peakT); addAndMakeVisible (display);
     display.setTooltip ("The preset. Click for the list, to save your own or to delete one of yours. The arrows step through them.");
     display.onClick = [this] { showPresetMenu(); };
     for (auto* b : { &prevBtn, &nextBtn, &abBtn, &undoBtn, &helpBtn, &findBtn }) { b->getProperties().set ("fh", 20.0); addAndMakeVisible (*b); }
@@ -708,7 +710,7 @@ void AlloyUI::timerCallback()
     const int cnt = e.sqCount.exchange (0);
     const float si = e.inSq.exchange (0), so = e.outSq.exchange (0);
     if (cnt > 0) { lastIn = std::sqrt (si / (float) cnt); lastOut = std::sqrt (so / (float) cnt); }
-    vu.setLevels (lastIn, lastOut, 1.0f / 30.0f);
+    vu.setLevels (lastIn, lastOut, 1.0f / 30.0f); peakT.set (e.peakOk.load(), e.peakDb.load());
     analyzer.update();
     // one undo step per gesture: a new transaction whenever no mouse button is held
     if (! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown()) proc.undo.beginNewTransaction();
@@ -724,7 +726,7 @@ void AlloyUI::timerCallback()
 void AlloyUI::resized()
 {
     analyzer.setBounds (kScreen);
-    vu.setBounds (kVu);
+    vu.setBounds (kVu); peakT.setBounds (kVu.getRight() - 96, kVu.getBottom() - 24, 84, 14);
     prevBtn.setBounds (532, 57, 44, 44);
     display.setBounds (584, 50, 410, 58);
     nextBtn.setBounds (1002, 57, 44, 44);

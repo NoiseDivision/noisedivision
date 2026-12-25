@@ -2,6 +2,7 @@
 // BASSYNCER: the MIX engine (layers several basses with note-relative handovers) and the FOCUS engine (fixes the low
 // end of a mix or master). Both run per sample on the audio thread; nothing here allocates after prepare().
 #include "Dsp.h"
+#include "PeakChange.h"
 
 namespace bs
 {
@@ -17,6 +18,7 @@ struct Telemetry
     std::atomic<float> f0 { 0 }, peakL { 0 }, peakR { 0 }, glueGrDb { 0 };   // glueGrDb: GLUE's gain reduction now (dB, <= 0)
     std::atomic<int> pitchFrom { 0 };           // 0 none, 1 MIDI, 2 audio
     std::atomic<float> fsNow { 48000 };
+    std::atomic<float> peakDb { 0 }; std::atomic<bool> peakOk { false };   // FOCUS's PEAK: how much higher it leaves the peaks over the loudness (last 10 s)
     // MIX
     std::array<std::atomic<bool>, kLayers> active {};
     std::array<std::atomic<float>, kLayers> levelDb {}, thetaDeg {}, evenDb {};
@@ -338,7 +340,7 @@ public:
     {
         fs = rate; look = lookahead;
         for (int c = 0; c < 2; ++c) { dly[c].prepare ((int) (0.06 * fs)); dly[c].setDelay (look); band[c].prepare (fs); xd[c].prepare (band[c].latency() + 8); xd[c].setDelay (band[c].latency()); }
-        tracker.prepare (fs); mono.prepare (fs); lin.prepare (fs); lout.prepare (fs);
+        tracker.prepare (fs); mono.prepare (fs); lin.prepare (fs); lout.prepare (fs); peakChange.prepare (fs);
         trackLp1.set (180, 0.7071, fs); trackLp2.set (180, 0.7071, fs);
         fast.set (0.0005, 0.025, fs); slow.set (0.015, 0.15, fs); tEnv.set (0.001, 0.03, fs);
         gDispUp = 1.0 - std::exp (-1.0 / (0.005 * fs)); gDispDown = 1.0 - std::exp (-1.0 / (0.12 * fs)); gDisp = 1.0;
@@ -440,6 +442,7 @@ public:
             const double lowAbs = std::abs (lowOutM * gmNow); pkLow = std::max (lowAbs, pkLow * peakFall); lowRms.run (lowOutM * lowOutM * gmNow * gmNow);
             { const double mm = monoSplitL.lp (0.5 * (oL + oR)), ss = monoSplitS.lp (0.5 * (oL - oR)); monoM.run (mm * mm); monoS.run (ss * ss); }
             capture (lowM, lowOutM * gmNow, ef, es, t);
+            if (! p.solo && ! p.delta) peakChange.push (xD[0], xD[1], oL, oR);      // PEAK: the dry mix against FOCUS's, before OUT
             if (p.solo)
             {   // SOLO: only the region, as FOCUS leaves it (with DELTA: only what FOCUS changes in it)
                 oL = yo[0] * gmNow; oR = yo[1] * gmNow;
@@ -456,6 +459,7 @@ public:
         t.curveGain.store ((float) gDisp); t.curveEdgeOct.store ((float) edgeOct); t.curveFsL.store ((float) band[0].lowRate()); t.curveClean.store (p.clean);
         for (int k = 0; k < kNotches; ++k) t.curveNotchHz[(size_t) k].store (notchHzNow[(size_t) k]);
         t.peakL = (float) mL; t.peakR = (float) mR; t.glueGrDb = (float) glue.gr;
+        { bool ok = false; const double d = peakChange.change (ok); t.peakDb.store ((float) d); t.peakOk.store (ok); }
         t.lufsIn = (float) lin.lufs; t.lufsOut = (float) lout.lufs; t.lowPeakDb = (float) gainToDb (pkLow);
         t.headroomDb = (float) (gainToDb (pkIn) - gainToDb (pkOut)); t.matchDb = (float) gainToDb (gm.y);
         t.lowCrestDb = (float) (gainToDb (pkLow) - 10.0 * std::log10 (lowRms.y + 1e-12));
@@ -472,6 +476,7 @@ private:
     int look = 0, ctrl = 0, from = 0, hold = 0, holdLen = 960, note = -1, lastNote = -1, stable = 0, capStep = 48, capPos = -1, capCnt = 0, sinceHit = 1 << 30;
     Delay dly[2]; PitchTracker tracker; MonoBelow mono; Loudness lin, lout;
     LinBand band[2]; Delay xd[2]; bool underOn = false; double edgeOct = 0.0, gDisp = 1.0, gDispUp = 0.01, gDispDown = 0.001; std::array<float, 4> notchHzNow {}; double flow = 20; Env cPunch, cSmooth; OnePole cRef, gTS, gLow; double refUp = 0.001, refDown = 0.00001; std::array<Svf, kNotches> notch[2]; std::array<bool, kNotches> notchOn {};
+    nd::PeakChange peakChange;
     Env fast, slow, tEnv, capEnvIn, capEnvOut; OnePole gC, gT, gE, rmsIn, rmsOut, msIn, msOut, gm, outGain, monoM, monoS, lowRms;
     Svf monoSplitL, monoSplitS, trackLp1, trackLp2; NoteTable before, after; Glue glue; OnePole glueMs, glueGain; double glueDb = 0; std::array<int, 8> recent {};
     std::array<double, 500> capIn {}, capOut {};

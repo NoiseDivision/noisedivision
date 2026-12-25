@@ -110,6 +110,9 @@ int main()
                 nd::PeakChange pc; pc.prepare (sr); std::mt19937 g (5); std::uniform_real_distribution<double> ph (0, 2 * kPi); double phs[40]; for (auto& v : phs) v = ph (g);
                 for (int i = 0; i < N; ++i) { double a = 0, b = 0; for (int k = 1; k < 40; ++k) { a += std::cos (2 * kPi * 110 * k * i / sr + phs[k]) / k; b += std::cos (2 * kPi * 110 * k * i / sr) / k; } pc.push (0.2 * a, 0.2 * a, 0.2 * b, 0.2 * b); }
                 bool ok4 = false; const double d4 = pc.change (ok4); nd::PeakChange lv; lv.prepare (sr); for (int i = 0; i < N; ++i) { const double v = 0.3 * std::sin (2 * kPi * 440 * i / sr); lv.push (v, v, 0.5 * v, 0.5 * v); } bool ok5 = false; const double d5 = lv.change (ok5);
+                nd::PeakChange dk; dk.prepare (sr); for (int i = 0; i < 4 * N; ++i) { const double v = 0.3 * std::sin (2 * kPi * 70 * i / sr), g = std::fmod (i / sr, 0.5) < 0.2 ? 0.25 : 1.0; dk.push (v, v, g * v, g * v); }
+                bool ok6 = false; const double d6 = dk.change (ok6);
+                check (ok6 && std::abs (d6) < 0.3, "PEAK meter: a steady tone ducked 12 dB for 0.2 s of every 0.5 s reads " + f (d6) + " dB (ducking is not added peak)");
                 check (ok4 && d4 > 1.0 && ok5 && std::abs (d5) < 0.01, "PEAK meter: harmonics lined up in phase read " + f (d4) + " dB (peaks up, loudness the same); a level change reads " + f (d5));
                 Engine q; q.prepare (sr, 4096); q.measureIn = q.measureOut = true; q.p.gainDb = -6; run (q, sine (N, sr, 997, 0.5, 0.5));
                 check (std::abs (q.meters.tpInDb.load() - lin2db (0.5)) < 0.1 && std::abs (q.meters.tpOutDb.load() - lin2db (0.25)) < 0.1, "MATCH PAIR true peaks: in " + f (q.meters.tpInDb.load()) + " dBTP, out " + f (q.meters.tpOutDb.load()) + " with GAIN -6");

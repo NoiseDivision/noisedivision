@@ -887,6 +887,7 @@ juce::String BassyncerUI::getTooltip()
     if (! helpOn) return {};
     const auto p = getMouseXYRelative().toFloat();
     if (rHelp.contains (p)) return "HELP is on: hover over any control to see what it does. Click to turn the pop-ups off.";
+    if (! isMix() && rStat[3].contains (p)) return "HEADROOM GAINED: how much lower FOCUS leaves the peaks than they came in. PEAK ADDED: how much higher it leaves the peaks over the loudness, over the last 10 seconds (0 = none). If it goes over 0.5 dB, a phase turn is lining harmonics up: try less TIGHTEN or CONTRAST.";
     if (rPitch.contains (p)) return "PITCH: where the bass note comes from, and the note. AUTO: MIDI when notes come in, otherwise tracked from the audio (the lowest bass). Click to force MIDI or AUDIO.";
     if (rName.contains (p)) return "PRESETS: click for the list (MIX and FOCUS presets, yours, save and delete). A FOCUS preset switches to FOCUS.";
     if (rPrev.contains (p) || rNext.contains (p)) return "The previous or next preset.";
@@ -1383,6 +1384,11 @@ void BassyncerUI::paintFocus (juce::Graphics& g)
         plate (g, r, false);
         text (g, i == 5 ? "MONO < " + juce::String (juce::roundToInt (proc.param ("monoF"))) + " Hz" : juce::String (st[i].name), { r.getX() + 16, r.getY() + 12, r.getWidth() - 24, 14 }, label (12), col::label);
         glowText (g, st[i].val, { r.getX() + 16, r.getY() + 34, r.getWidth() - 24, 28 }, mono (20), st[i].c);
+        if (i == 3)
+        {   // PEAK: how much higher FOCUS leaves the peaks over the loudness (last 10 s), beside the headroom it gains
+            const bool ok = t.peakOk.load(); const float pk = t.peakDb.load();
+            text (g, "PEAK ADDED " + (ok ? dbs (pk) : juce::String ("--.-")), { r.getX() + 16, r.getBottom() - 18, r.getWidth() - 24, 12 }, label (10), ok && pk > 0.5f ? col::bad : col::label);
+        }
     }
 }
 

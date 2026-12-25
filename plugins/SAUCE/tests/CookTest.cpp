@@ -40,7 +40,7 @@ int main (int argc, char** argv)
         }
         const auto name = juce::String (quality ? "slow" : "quick") + (side ? "-sidechain" : "-link");
         juce::File (argv[1]).getChildFile (name + ".f32").replaceWithData (out.data(), out.size() * sizeof (float));
-        std::printf ("%s: latency %d\n", name.toRawUTF8(), lat);
+        std::printf ("%s: latency %d, PEAK ADDED %+.2f dB (%s)\n", name.toRawUTF8(), lat, (double) b.engine.peakDb.load(), b.engine.peakOk.load() ? "measured" : "nothing yet");
     }
     juce::File (argv[1]).getChildFile ("body.f32").replaceWithData (body.data(), body.size() * sizeof (float));
     juce::File (argv[1]).getChildFile ("kick.f32").replaceWithData (kick.data(), kick.size() * sizeof (float));

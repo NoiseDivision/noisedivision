@@ -84,6 +84,20 @@ private:
 };
 
 // two VU meters in a leatherette bridge: real VU ballistics, 0 VU = -18 dBFS RMS
+// PEAK: how much higher ALLOY leaves the peaks over the loudness (last 10 s), under the output VU
+class PeakText : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    explicit PeakText (AlloyLookAndFeel& l) : lnf (l) {}
+    void set (bool o, float d) { const juce::String s = ! o ? juce::String ("--.-") : (d >= 0.05f ? "+" : (d <= -0.05f ? juce::String::fromUTF8 ("\xe2\x88\x92") : juce::String())) + juce::String (std::abs (d), 1);
+                                 if (s != shown || (o && d > 0.5f) != hot) { shown = s; hot = o && d > 0.5f; repaint(); } }
+    void paint (juce::Graphics& g) override
+    {   g.setFont (lnf.label (11.0f).withExtraKerningFactor (0.12f)); g.setColour (hot ? juce::Colour (0xffe0533c) : juce::Colour (0xffd8ccb2));
+        g.drawText ("PEAK " + shown, getLocalBounds(), juce::Justification::centredRight, false); }
+private:
+    AlloyLookAndFeel& lnf; juce::String shown { "--.-" }; bool hot = false;
+};
+
 class VuMeters : public juce::Component, public juce::SettableTooltipClient
 {
 public:
@@ -131,7 +145,7 @@ private:
     std::unique_ptr<juce::AlertWindow> dialog;
 
     Analyzer analyzer { proc, lnf };
-    VuMeters vu;
+    VuMeters vu; PeakText peakT { lnf };
     PresetDisplay display { lnf };
     juce::TextButton prevBtn { "<" }, nextBtn { ">" }, abBtn { "A / B" }, undoBtn { "UNDO" }, helpBtn { "?" }, findBtn { "FIND" };
     PowerLamp power { proc };
