@@ -146,6 +146,7 @@ struct Meters
     std::atomic<float> outL { -120 }, outR { -120 }, corr { 0 };   // RMS of each side in dB, and how well they agree (-1..+1)
     std::atomic<float> inLufs { -120 }, outLufs { -120 };           // short-term, for MATCH PAIR
     std::atomic<float> dcOffset { 0 };                              // the input's standing offset (linear)
+    std::atomic<float> bandsPeakDb { 0 }; std::atomic<bool> bandsPeakOk { false };   // BANDS: how much it raises the true peak (last 10 s)
     std::atomic<float> bandHeld[tw::kBands] { {0}, {0}, {0}, {0}, {0} };   // BANDS: how much width the phase floor is holding back, per band
     std::atomic<float> bandAgree[tw::kBands] { {1}, {1}, {1}, {1}, {1} };  // and how well left and right agree in each band now
 };
@@ -224,7 +225,7 @@ public:
         sr = rate; const int cap = (int) (0.060 * sr) + 64; int n = 1; while (n < cap) n <<= 1;
         dl[0].assign ((size_t) n, 0.0); dl[1].assign ((size_t) n, 0.0); dmask = n - 1; dw = 0;
         pre.prepare (sr); post.prepare (sr); mon.prepare (sr); gIn.prepare (sr); gOut.prepare (sr); gDim.prepare (sr);
-        fBass.prepare (sr); fLow.prepare (sr); fHigh.prepare (sr); fDc.prepare (sr); fHear.prepare (sr); fTree.prepare (sr); tree.prepare (sr);
+        fBass.prepare (sr); fLow.prepare (sr); fHigh.prepare (sr); fDc.prepare (sr); fHear.prepare (sr); fTree.prepare (sr); tree.prepare (sr); bandsPk.prepare (sr);
         loudWeigh.prepare (sr); loudIn.prepare (sr); loudOut.prepare (sr); learner.prepare();
         vuA = std::exp (-1.0 / (0.3 * sr)); corrA = std::exp (-1.0 / (0.3 * sr)); pkFall = std::exp (-1.0 / (1.2 * sr)); envA = std::exp (-1.0 / (0.25 * sr)); dcA = std::exp (-1.0 / (1.0 * sr));
         xfLen = std::max (1, (int) (0.020 * sr)); sgnStep = 1.0 / std::max (1.0, 0.030 * sr);
@@ -234,7 +235,7 @@ public:
     {
         std::fill (dl[0].begin(), dl[0].end(), 0.0); std::fill (dl[1].begin(), dl[1].end(), 0.0);
         for (auto* b : { &dcF, &lc, &hc, &lp1, &lp2, &hp1, &hp2, &sHp1, &sHp2, &sShelf }) b->reset();
-        loudWeigh.reset(); loudIn.reset(); loudOut.reset(); tree.reset();
+        loudWeigh.reset(); loudIn.reset(); loudOut.reset(); tree.reset(); bandsPk.reset(); pkLive = false;
         vuE = 0; ll = rr = lr = 0; inPk = outPk = wPk = 0; el = er = em = ec = 0; sgn = 1; sgnTgt = 1; bassG = 1; dcEst = 0;
         delayCur = delayFrom = p.delaySamples; xf = 0;
     }
@@ -308,8 +309,9 @@ public:
 
             // width by band: only the side, the middle untouched (see TreeWidth.h)
             if (fTree.running())
-            {   const double m = fTree.next(), mid = 0.5 * (l + r), s2 = tree.process (mid, 0.5 * (l - r));
-                l += m * (mid + s2 - l); r += m * (mid - s2 - r); }
+            {   const double l0 = l, r0 = r, m = fTree.next(), mid = 0.5 * (l + r), s2 = tree.process (mid, 0.5 * (l - r));
+                l += m * (mid + s2 - l); r += m * (mid - s2 - r); bandsPk.push (l0, r0, l, r); pkLive = true; }
+            else if (pkLive) { bandsPk.reset(); pkLive = false; }
 
             if (! post.idle()) post.run (l, r);
             if (! gOut.idle()) { const double g = gOut.next(); l *= g; r *= g; }
@@ -382,6 +384,7 @@ private:
     }
     void publish()
     {
+        { bool ok = false; const double d = bandsPk.change (ok); meters.bandsPeakDb.store ((float) d); meters.bandsPeakOk.store (ok && pkLive); }
         meters.inPeak.store ((float) inPk); meters.outPeak.store ((float) outPk);
         meters.weighPeakDb.store ((float) lin2db (wPk)); meters.weighVuDb.store ((float) vuDb()); meters.weighLufs.store (loudWeigh.shortTerm.load());
         meters.outL.store ((float) (10.0 * std::log10 (std::max (ll, 1.0e-12)))); meters.outR.store ((float) (10.0 * std::log10 (std::max (rr, 1.0e-12))));
@@ -391,7 +394,7 @@ private:
     }
 
     double sr = 48000; bool first = true, bassLive = false; int bassMode = 0;
-    Matrix pre, post, mon; Gain gIn, gOut, gDim; Fade fBass, fLow, fHigh, fDc, fHear, fTree; tw::Engine tree;
+    Matrix pre, post, mon; Gain gIn, gOut, gDim; Fade fBass, fLow, fHigh, fDc, fHear, fTree; tw::Engine tree; tw::PeakChange bandsPk; bool pkLive = false;
     Biquad dcF, lc, hc, lp1, lp2, hp1, hp2, sHp1, sHp2, sShelf; double lastBassHz = -1, lastLow = -1, lastHigh = -1, lastDepth = 1e9;
     std::vector<double> dl[2]; int dmask = 0, dw = 0, delayCur = 0, delayFrom = 0, xf = 0, xfLen = 960;
     Loudness loudWeigh, loudIn, loudOut;

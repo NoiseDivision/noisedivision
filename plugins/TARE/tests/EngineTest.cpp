@@ -99,6 +99,11 @@ int main()
             double lr = 0, ll = 0, rr = 0; for (int i = T; i < N; ++i) { lr += (double) o3.L[(size_t) i] * o3.R[(size_t) i]; ll += (double) o3.L[(size_t) i] * o3.L[(size_t) i]; rr += (double) o3.R[(size_t) i] * o3.R[(size_t) i]; }
             const double c = lr / std::sqrt (ll * rr);
             check (c > -0.02, "PHASE FLOOR 0: an opposed sound widened to 200 % comes out with left and right agreeing at " + f (c, 3) + " (not below 0)");
+            {   // PEAK: the true-peak rise over the BANDS stage; nothing on a mono sound, the rise of the side on a wide one
+                Engine e; e.prepare (sr, 4096); e.p.bands.on = true; tw::treeShape (e.p.bands); run (e, mono); const bool ok1 = e.meters.bandsPeakOk.load(); const float d1 = e.meters.bandsPeakDb.load();
+                Engine w; w.prepare (sr, 4096); w.p.bands.on = true; for (auto& x : w.p.bands.width) x = 2.0; w.p.bands.floorOn = false; run (w, sine (N, sr, 1000, 0.3, 0.0)); const float d2 = w.meters.bandsPeakDb.load();
+                check (ok1 && std::abs (d1) < 0.01f && std::abs (d2 - 20 * std::log10 (1.5)) < 0.1f, "PEAK readout: " + f (d1) + " dB on a mono sound, " + f (d2) + " dB for a sound on the left widened to 200 % (should be +3.52)");
+            }
         }
         // LEFT and RIGHT: the lows of that side on both
         Params p; p.bassOn = true; p.bassMode = 1; Buf in (N); for (int i = 0; i < N; ++i) { in.L[(size_t) i] = (float) (0.3 * std::sin (2 * kPi * 50 * i / sr)); in.R[(size_t) i] = (float) (0.2 * std::sin (2 * kPi * 30 * i / sr)); }

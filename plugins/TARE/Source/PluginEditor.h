@@ -71,6 +71,17 @@ struct TreeView : juce::Component, juce::SettableTooltipClient
     void mouseMove (const juce::MouseEvent& e) override { setMouseCursor (e.x < 64 ? juce::MouseCursor::UpDownResizeCursor : juce::MouseCursor::LeftRightResizeCursor); }
 };
 
+// PEAK: how much BANDS raises the true peak, over the last 10 s (in against out, 4x oversampled). Red over 0.5 dB.
+struct PeakReadout : juce::Component, juce::SettableTooltipClient
+{
+    Shared& sh; TareProcessor& proc; explicit PeakReadout (Shared& s, TareProcessor& p) : sh (s), proc (p) {}
+    void paint (juce::Graphics& g) override
+    {   const bool ok = proc.engine.meters.bandsPeakOk.load(); const float d = proc.engine.meters.bandsPeakDb.load();
+        juce::String v = ! ok ? juce::String::fromUTF8 ("\xe2\x80\x93") : (d >= 0.05f ? "+" : (d <= -0.05f ? juce::String::fromUTF8 ("\xe2\x88\x92") : juce::String())) + juce::String (std::abs (d), 1) + " dB";
+        g.setColour (ok && d > 0.5f ? sh.pal.warn : sh.pal.ink); g.setFont (sh.fonts.num (13.0f));
+        g.drawText ("peak " + v, getLocalBounds(), juce::Justification::centredLeft, false); }
+};
+
 // Everything in the window, drawn at 960 x 668 and scaled as a whole.
 class UI : public juce::Component, private juce::Timer
 {
@@ -104,7 +115,7 @@ private:
     Tog apply, roleOff, roleBefore, roleAfter, hold, pairBtn, muteStop;
     Field target, trim, gain, bassHz, bassDepth, lowCut, highCut, delay, floorF;
     Slide pan, width;
-    TreeView tree;
+    TreeView tree; PeakReadout peakR;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> atts;
     std::unique_ptr<juce::TooltipWindow> tips;
     float needle = 0, shownLevel = -120, tiltNow = 0, bubble = 0, bubbleX = 0, lean = -1, inBar = 0, outBar = 0, levL = -120, levR = -120; bool helpOn = false; int shownPreset = -1;

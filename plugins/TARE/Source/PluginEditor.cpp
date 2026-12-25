@@ -74,12 +74,12 @@ UI::UI (TareProcessor& pr)
       apply (sh, "APPLY"), roleOff (sh, "OFF"), roleBefore (sh, "BEFORE"), roleAfter (sh, "AFTER"), hold (sh, "HOLD"), pairBtn (sh, "PAIR 1"), muteStop (sh, "OFF"),
       target (sh, pr.apvts, "target", "TARGET"), trim (sh, pr.apvts, "trim", "TRIM IN"), gain (sh, pr.apvts, "gain", "GAIN OUT"),
       bassHz (sh, pr.apvts, "bassHz", ""), bassDepth (sh, pr.apvts, "bassDepth", ""), floorF (sh, pr.apvts, "floor", "PHASE FLOOR"), lowCut (sh, pr.apvts, "lowCut", "LOW CUT"), highCut (sh, pr.apvts, "highCut", "HIGH CUT"), delay (sh, pr.apvts, "delay", "DELAY"),
-      pan (sh, pr.apvts, "pan"), width (sh, pr.apvts, "width"), tree (sh, pr)
+      pan (sh, pr.apvts, "pan"), width (sh, pr.apvts, "width"), tree (sh, pr), peakR (sh, pr)
 {
     setOpaque (true);
     { juce::String d; for (int i = 0; i < tare::kLogoParts; ++i) d << tare::kLogoPath[i]; logo = juce::Drawable::parseSVGPath (d); logo.setUsingNonZeroWinding (false); }
     for (auto* c : std::initializer_list<juce::Component*> { &prev, &presetBtn, &next, &ab, &undo, &help, &look, &mPeak, &mVu, &mLufs, &tareBtn, &modeBal, &modeStereo, &polL, &polR, &swap, &mono, &mute, &dc,
-                                                             &bassOn, &bSum, &bLeft, &bRight, &bAligned, &bShelf, &hear, &bandsBtn, &treeBtn, &floorF, &tree, &monL, &monR, &monMono, &monSide, &dim, &apply, &roleOff, &roleBefore, &roleAfter, &hold, &pairBtn, &muteStop,
+                                                             &bassOn, &bSum, &bLeft, &bRight, &bAligned, &bShelf, &hear, &bandsBtn, &treeBtn, &floorF, &tree, &peakR, &monL, &monR, &monMono, &monSide, &dim, &apply, &roleOff, &roleBefore, &roleAfter, &hold, &pairBtn, &muteStop,
                                                              &target, &trim, &gain, &bassHz, &bassDepth, &lowCut, &highCut, &delay, &pan, &width }) addAndMakeVisible (c);
     look.setName ("look"); tareBtn.accent = true; target.big = true; gain.toRight = true; highCut.toCentre = true; delay.toRight = true; bassHz.rightAlign = true; bassHz.prefix = "below "; bassDepth.rightAlign = true; bassDepth.prefix = "depth "; pan.fromCentre = true;
     for (auto* b : { &mPeak, &mVu, &mLufs, &modeBal, &modeStereo, &bassOn, &bSum, &bLeft, &bRight, &bAligned, &bShelf, &hear, &bandsBtn, &treeBtn }) b->textSize = 11.0f;
@@ -112,6 +112,9 @@ UI::UI (TareProcessor& pr)
     modeBal.setTooltip ("BALANCE: PAN turns the far side down. Nothing moves across."); modeStereo.setTooltip ("STEREO PAN: PAN moves the far side's sound across to the near side, so nothing is lost.");
     bandsBtn.setTooltip ("BANDS: width by band, in five bands, with gentle shelves. Only the stereo part is touched; the middle passes untouched, so a mono sound never changes. WIDTH then scales every band.");
     treeBtn.setTooltip ("TREE: the lows at half width under 90 Hz, the low mids open, the mids a little narrower, the upper mids open again and the top over 10 kHz closed, with the phase floor at 0. Made with gentle shelves on the stereo part only, so peaks hardly move.");
+    peakR.setTooltip ("PEAK: how much BANDS raises the true peak, over the last 10 seconds (what goes in against what comes out, oversampled the way loudness meters read it). "
+                      "It counts the width you add as well as any phase turned. Red over 0.5 dB. Look at it at every stage of the chain: where it rises, fix it at the source "
+                      "(less width there, a gentler shape), or use a linear-phase tool where pre-ringing is no problem (never on drums).");
     floorF.setTooltip ("PHASE FLOOR: the least that left and right of a band may agree (+1 the same, 0 unrelated, -1 opposed). At 0 no band ever goes out of phase, however wide; material already below it is brought up to it. Drag down to the end for off.");
     tree.setTooltip ("Each bar is one band's width, the lows at the bottom: drag it sideways. The marks are 100 %. Drag a frequency on the left up or down to move that split. Hatched: what the phase floor is holding back. Double-click: back to the default.");
     pan.setTooltip ("PAN: left or right. Double-click = centre."); width.setTooltip ("WIDTH: 0 % is mono, 100 % as it is, 200 % is twice as wide. Double-click = 100 %.");
@@ -195,7 +198,7 @@ void UI::timerCallback()
     ab.setButtonText (proc.isB() ? "a | B" : "A | b"); undo.setEnabled (proc.undo.canUndo());
     if (proc.presetIndex() != shownPreset) { shownPreset = proc.presetIndex(); presetBtn.setButtonText (tare::kPresets[juce::jlimit (0, tare::kNumPresets - 1, shownPreset)].name); }
     if (look.getToggleState() != proc.darkLook()) applyLook();
-    { const bool b = proc.param ("bands") > 0.5f; tree.setVisible (b); treeBtn.setVisible (b); floorF.setVisible (b); }
+    { const bool b = proc.param ("bands") > 0.5f; tree.setVisible (b); treeBtn.setVisible (b); floorF.setVisible (b); peakR.setVisible (b); }
     repaint();
 }
 
@@ -205,7 +208,7 @@ void UI::resized()
     mPeak.setBounds (156, 94, 46, 26); mVu.setBounds (206, 94, 34, 26); mLufs.setBounds (244, 94, 46, 26);
     target.setBounds (32, 338, 258, 46); tareBtn.setBounds (32, 392, 258, 52); trim.setBounds (32, 612, 125, 32); gain.setBounds (165, 612, 125, 32);
     bandsBtn.setBounds (436, 94, 62, 26); modeBal.setBounds (504, 94, 72, 26); modeStereo.setBounds (580, 94, 82, 26);
-    treeBtn.setBounds (338, 122, 56, 24); floorF.setBounds (548, 118, 114, 30); tree.setBounds (330, 150, 340, 100);
+    treeBtn.setBounds (338, 122, 56, 24); floorF.setBounds (548, 118, 114, 30); tree.setBounds (330, 150, 340, 100); peakR.setBounds (404, 122, 130, 24);
     pan.setBounds (424, 262, 188, 20); width.setBounds (424, 290, 188, 20);
     { Tog* bs[] = { &polL, &polR, &swap, &mono, &mute, &dc }; for (int i = 0; i < 6; ++i) bs[i]->setBounds (338 + (i % 3) * 110, 404 + (i / 3) * 38, 104, 32); }
     bassDepth.setBounds (410, 520, 112, 26); bassHz.setBounds (522, 520, 88, 26); bassOn.setBounds (618, 520, 44, 26);

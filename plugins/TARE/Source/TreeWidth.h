@@ -182,4 +182,40 @@ private:
     double lastXo[kBands - 1] = { -1, -1, -1, -1 };
     double em[kBands] = {}, es[kBands] = {}, g[kBands] = { 1, 1, 1, 1, 1 }, held[kBands] = {};
 };
+
+// PEAK: how much a stage raises the true peak. The true peak (4x oversampled, as loudness meters read it) of what goes in
+// and of what comes out, each the highest over the last 10 s, and the difference in dB. It covers everything the stage
+// does, the width it adds as well as any phase it turns; a rise of a few tenths is what a gentle EQ costs.
+class PeakChange
+{
+public:
+    void prepare (double sampleRate)
+    {
+        hop = std::max (1, (int) std::lround (0.1 * sampleRate));
+        for (int ph = 0; ph < 4; ++ph) for (int k = 0; k < kTaps; ++k)
+        {   const double x = (k - kTaps / 2 + 1) - ph / 4.0, s = std::abs (x) < 1.0e-9 ? 1.0 : std::sin (kPi * x) / (kPi * x);
+            const double w = 0.5 + 0.5 * std::cos (kPi * x / (kTaps / 2 + 0.5)); h[ph][k] = s * w; }
+        reset();
+    }
+    void reset() { for (auto& c : hist) for (auto& v : c) v = 0; pos = 0; cnt = 0; blkIn = blkOut = 0; for (auto& v : ringIn) v = 0; for (auto& v : ringOut) v = 0; rp = 0; filled = 0; }
+    void push (double inL, double inR, double outL, double outR)
+    {
+        const double x[4] = { inL, inR, outL, outR };
+        for (int c = 0; c < 4; ++c) hist[c][pos] = hist[c][pos + kTaps] = x[c];
+        pos = (pos + 1) % kTaps;
+        for (int c = 0; c < 4; ++c)
+        {   const double* s = &hist[c][pos]; double pk = 0;
+            for (int ph = 0; ph < 4; ++ph) { double y = 0; for (int k = 0; k < kTaps; ++k) y += h[ph][k] * s[k]; pk = std::max (pk, std::abs (y)); }
+            if (c < 2) blkIn = std::max (blkIn, pk); else blkOut = std::max (blkOut, pk); }
+        if (++cnt >= hop) { ringIn[rp] = blkIn; ringOut[rp] = blkOut; rp = (rp + 1) % kRing; filled = std::min (filled + 1, kRing); cnt = 0; blkIn = blkOut = 0; }
+    }
+    // the rise in dB over the last 10 s; ok is false until there has been something to measure
+    double change (bool& ok) const
+    {   double a = 0, b = 0; for (int i = 0; i < filled; ++i) { a = std::max (a, ringIn[i]); b = std::max (b, ringOut[i]); }
+        ok = filled > 0 && a > 1.0e-4; return ok ? 20.0 * std::log10 (std::max (b, 1.0e-9) / a) : 0.0; }
+private:
+    static constexpr int kTaps = 16, kRing = 100;
+    double h[4][kTaps] = {}, hist[4][2 * kTaps] = {}, ringIn[kRing] = {}, ringOut[kRing] = {}, blkIn = 0, blkOut = 0;
+    int pos = 0, cnt = 0, hop = 4800, rp = 0, filled = 0;
+};
 }
