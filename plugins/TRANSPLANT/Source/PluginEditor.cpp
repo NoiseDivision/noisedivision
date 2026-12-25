@@ -1055,6 +1055,10 @@ Display::Display (TransplantProcessor& p, TpLookAndFeel& l, TransplantContent& o
     msBtn.setTooltip ("MID/SIDE: the mid (what both speakers share) and the side (the width) each get a curve of their own, matched to the reference's mid and side. Under 120 Hz the side is left alone.");
     midBtn.setTooltip ("Show and edit the mid's curve.");
     sideBtn.setTooltip ("Show and edit the side's curve: the reference's side against yours, levelled like the mid, so a wider or narrower reference shows. Its WIDTH knob (in MATCH) turns the whole side up or down.");
+    styleSeg (treeBtn); treeBtn.setClickingTogglesState (true); addChildComponent (treeBtn);
+    treeAtt = std::make_unique<juce::ButtonParameterAttachment> (*p.apvts.getParameter ("sideTree"), treeBtn);
+    treeBtn.setTooltip ("TREE (with EDM BALANCE and MID/SIDE): the side's curve follows the TREE shape of TARE: open low mids, the mids as they are, open upper mids, a closed top. "
+                        "It takes your own width in the mids (500 Hz - 2 kHz) as the measure, so it shapes your width rather than replacing it. Under 120 Hz the side is left alone, as always.");
     edmBtn.getProperties().set ("kind", "plain"); addChildComponent (edmBtn);
     edmBtn.setTooltip ("No reference? Match your track to the middle of the EDM tonal balance range instead. You can switch in REFERENCES.");
     edmBtn.onClick = [this] { proc.apvts.getParameter ("target")->setValueNotifyingHost (1.0f); };
@@ -1088,7 +1092,7 @@ void Display::resized()
     hearBox.setBounds (74, H - 27, 116, 22);
     snapBtn.setBounds ((int) plot().getX(), (int) timeline().getBottom() + 5, 92, 18);
     stereoBtn.setBounds (12, 3, 62, 22); msBtn.setBounds (76, 3, 74, 22);
-    midBtn.setBounds (164, 3, 46, 22); sideBtn.setBounds (212, 3, 50, 22);
+    midBtn.setBounds (164, 3, 46, 22); sideBtn.setBounds (212, 3, 50, 22); treeBtn.setBounds (272, 3, 50, 22);
     yoursBtn.setBounds (W - 404, H - 30, 64, 24); refBtn.setBounds (W - 338, H - 30, 52, 24);
     matchBtn.setBounds (W - 276, H - 30, 108, 24);
     keyDrawer->setBounds (W / 2 - 340, 34, 680, 212);
@@ -1252,6 +1256,7 @@ void Display::update (const TransplantProcessor::Snapshot& s, int vi)
     static_cast<MatchDrawer*> (matchDrawer.get())->points = (int) nodes.size();
     for (auto* b : { &refBtn, &matchBtn }) b->setEnabled (! snap.edm);
     edmBtn.setVisible (snap.refs.empty() && ! snap.edm);
+    treeBtn.setVisible (snap.edm && snap.ms);
     static_cast<MatchDrawer*> (matchDrawer.get())->setView (hasView && v.hasRef ? v.id : juce::String(), v.name);
     static_cast<KeyDrawer*> (keyDrawer.get())->setView (hasView ? &snap.views[(size_t) vi] : nullptr);
     {

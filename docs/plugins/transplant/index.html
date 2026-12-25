@@ -49,7 +49,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Match EQ)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.9.0",
+   "softwareVersion": "1.10.0",
    "image": "https://noisedivision.net/img/transplant.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -169,7 +169,7 @@
             <li><span><b>METERS</b>: LUFS, true peak, PLR, tonal balance and stereo width of both tracks</span></li>
             <li><span><b>FULLNESS</b> per section, <b>HEAR ON</b> club, car or phone, and no-reference <b>EDM BALANCE</b></span></li>
             <li><span><b>Your own sections</b> (move, split, name, snapped to bars), <b>my presets</b> and <b>section templates</b></span></li>
-            <li><span><b>MID/SIDE</b>: the mid and the width matched separately, with a WIDTH per section</span></li>
+            <li><span><b>MID/SIDE</b>: the mid and the width matched separately, with a WIDTH per section. With <b>EDM BALANCE</b>, <b>TREE</b> shapes the side after TARE's TREE: open low mids, open upper mids, a closed top</span></li>
             <li><span><b>Linear or natural phase</b>, three references, A/B and undo</span></li>
             <li><span><b>PEAK ADDED</b> in METERS: how much higher the curve leaves your peaks over the loudness, so a match that costs headroom shows</span></li>
           </ul>
@@ -180,7 +180,7 @@
         <div><dt>Format</dt><dd>VST3, AU</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>About 176 ms with LINEAR phase (192 ms at 44.1 kHz), compensated by your DAW; about 5 ms with NATURAL</dd></div>
-        <div><dt>Version · Price</dt><dd>1.9.0 · Free</dd></div>
+        <div><dt>Version · Price</dt><dd>1.10.0 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -300,6 +300,7 @@
             <div class="ctl"><span class="n">Side curve</span><span class="r"></span><p class="d">The reference's side against yours, levelled like the mid, so a wider or narrower reference shows as a lift or a cut. Never finer than about 1/3 octave, and nothing under 120 Hz, where the low end should stay mono.</p></div>
             <div class="ctl"><span class="n">WIDTH</span><span class="r">−12 – +12 dB · default 0 dB</span><p class="d">The GAIN knob in MATCH, on the side: turns this section's whole side up or down.</p></div>
             <div class="ctl"><span class="n">Projects from 1.5</span><span class="r"></span><p class="d">Analyses made before 1.6 kept no side. MID/SIDE says so at the top of the display: references whose files are still there are read again by themselves; your own track needs LEARN once more.</p></div>
+            <div class="ctl"><span class="n">TREE</span><span class="r">On / Off · default Off · EDM BALANCE and MID/SIDE</span><p class="d">The side's curve follows the TREE shape of TARE: open low mids, the mids as they are, open upper mids, a closed top. Your own width in the mids (500 Hz to 2 kHz) is the measure, so it shapes your width rather than replacing it; without a reference there is no side to match, so this gives the side something to aim for. Under 120 Hz the side is left alone, as always.</p></div>
           </div>
           <div class="ctl-group"><h3>Key</h3>
             <div class="ctl"><span class="n">Key reading</span><span class="r"></span><p class="d">Read from the bass line (the notes it plays, kicks left out) and from the chords and melody, with the track's tuning taken into account. The bass decides the home note, the chords decide minor or major. The Camelot code (9A, 10B...) is the one DJ software shows.</p></div>

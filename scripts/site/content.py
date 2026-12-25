@@ -1989,8 +1989,8 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "transplant", "name": "TRANSPLANT", "title": "Transplant", "kind": "Match EQ", "tagline": "Section-aware match EQ",
-    "version": "1.9.0",
-    "badge": "New: PEAK ADDED",
+    "version": "1.10.0",
+    "badge": "New: TREE for the side",
     "standalone": False,
     "accent": "#2ee6d6",
     "img": "transplant.webp", "w": 2200, "h": 1430, "shape": "xwide",
@@ -2020,7 +2020,7 @@ PLUGINS = [
         "<b>METERS</b>: LUFS, true peak, PLR, tonal balance and stereo width of both tracks",
         "<b>FULLNESS</b> per section, <b>HEAR ON</b> club, car or phone, and no-reference <b>EDM BALANCE</b>",
         "<b>Your own sections</b> (move, split, name, snapped to bars), <b>my presets</b> and <b>section templates</b>",
-        "<b>MID/SIDE</b>: the mid and the width matched separately, with a WIDTH per section",
+        "<b>MID/SIDE</b>: the mid and the width matched separately, with a WIDTH per section. With <b>EDM BALANCE</b>, <b>TREE</b> shapes the side after TARE's TREE: open low mids, open upper mids, a closed top",
         "<b>Linear or natural phase</b>, three references, A/B and undo",
         "<b>PEAK ADDED</b> in METERS: how much higher the curve leaves your peaks over the loudness, so a match that costs headroom shows",
     ],
@@ -2166,6 +2166,7 @@ PLUGINS = [
             ("Side curve", "", "The reference's side against yours, levelled like the mid, so a wider or narrower reference shows as a lift or a cut. Never finer than about 1/3 octave, and nothing under 120 Hz, where the low end should stay mono."),
             ("WIDTH", "−12 – +12 dB · default 0 dB", "The GAIN knob in MATCH, on the side: turns this section's whole side up or down."),
             ("Projects from 1.5", "", "Analyses made before 1.6 kept no side. MID/SIDE says so at the top of the display: references whose files are still there are read again by themselves; your own track needs LEARN once more."),
+            ("TREE", "On / Off · default Off · EDM BALANCE and MID/SIDE", "The side's curve follows the TREE shape of TARE: open low mids, the mids as they are, open upper mids, a closed top. Your own width in the mids (500 Hz to 2 kHz) is the measure, so it shapes your width rather than replacing it; without a reference there is no side to match, so this gives the side something to aim for. Under 120 Hz the side is left alone, as always."),
         ]),
         ("Key", [
             ("Key reading", "", "Read from the bass line (the notes it plays, kicks left out) and from the chords and melody, with the track's tuning taken into account. The bass decides the home note, the chords decide minor or major. The Camelot code (9A, 10B...) is the one DJ software shows."),
@@ -2267,8 +2268,8 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "vitals", "name": "VITALS", "title": "Vitals", "kind": "Metering suite", "tagline": "The vital signs of your mix",
-    "version": "1.4.0",
-    "badge": "New: PEAKMAP",
+    "version": "1.5.0",
+    "badge": "New: the TREE shape in STEREO WIDTH",
     "accent": "#ff3d8b",
     "img": "vitals.webp", "w": 2200, "h": 1375, "shape": "xwide",
     "alt": "VITALS: a dark patient-monitor style screen of meters: integrated loudness at -9.1 LUFS with a short-term history against Spotify's target, a pink spectrum with a dashed reference curve, green true peak bars, a stereo goniometer, a spectrogram, a 174 BPM heartbeat trace, a Camelot key wheel showing E minor, a multi-band coloured waveform and two VU needles",
@@ -2370,7 +2371,7 @@ PLUGINS = [
         "<b>Play the loudest part of your song</b>, then the whole song once. The modules compare as they go: your curve is drawn over the reference's.",
         "<b>TONAL BALANCE</b>: your track against the EDM range and the reference, the way TRANSPLANT shows it. A bump over the range is where to look first.",
         "<b>LOUDNESS and DYNAMICS</b>: the integrated loudness, LRA, PLR and PSR, with the reference's numbers beside each (REF −8.2).",
-        "<b>STEREO WIDTH</b>: how much of each 1/3 octave is in the sides, yours against the reference's, the way TRANSPLANT shows it. <b>MONO · PHASE and LOW END</b>: what mono would cost, and whether the lows stay centred.",
+        "<b>STEREO WIDTH</b>: how much of each 1/3 octave is in the sides, yours against the reference's, the way TRANSPLANT shows it, with the <b>TREE</b> shape as a dashed line: the width TARE's TREE would give your track, taking your own width in the mids as the measure. <b>MONO · PHASE and LOW END</b>: what mono would cost, and whether the lows stay centred.",
         "<b>Fix, then RESET</b> and play the part again: the session readings start from zero.",
     ],
     "overview": ("vitals-overview.jpg", [
@@ -2444,7 +2445,7 @@ PLUGINS = [
             ("Right-click", "", "The module's options (targets, scales, smoothing, what it shows) and <b>Change to</b>: any other module."),
             ("EMPTY", "", "A layout of empty places in a shape you choose. Click a place to pick its module."),
             ("METERS", "10 modules", "LOUDNESS (momentary, short-term, integrated, LRA, PLR, PSR, against a streaming target), TRUE PEAK (4x oversampled, overs, clipped samples), SPECTRUM, SPECTROGRAM, WAVEFORM, STEREO, OSCILLOSCOPE, VU, KEY, PULSE."),
-            ("MASTERING PRO", "6 modules", "DYNAMICS (PSR, PLR, crest, DR), STEREO BANDS, STEREO WIDTH (% in the sides per 1/3 octave, against the reference), MONO · PHASE (what mono costs per 1/3 octave), BITS · DC · CLIPS (the technical checks), TONAL BALANCE (against the EDM range)."),
+            ("MASTERING PRO", "6 modules", "DYNAMICS (PSR, PLR, crest, DR), STEREO BANDS, STEREO WIDTH (% in the sides per 1/3 octave, against the reference and the TREE shape), MONO · PHASE (what mono costs per 1/3 octave), BITS · DC · CLIPS (the technical checks), TONAL BALANCE (against the EDM range)."),
             ("MIXING", "6 modules", "BEAT GRID, PUMP (the level over one beat), STEREO SPECTROGRAM, MUD · HARSH, TAILS (how full the gaps between the hits are), MASKING MAP."),
             ("MUSIC", "2 modules", "PITCH LINE (the strongest melody) and CHORDS (the last 32 seconds)."),
             ("VITALS ORIGINALS", "5 modules", "TRANSLATE (how it plays on a phone, laptop, earbuds, car and club, simulated), BASS TUNER (the bass note and its tuning against the key), CLASH (the kick over the bass, hit by hit), ENERGY MAP (the session's sections), RECORD · CLIP (the last 60 seconds, always: drag them into your DAW)."),

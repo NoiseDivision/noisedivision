@@ -96,6 +96,7 @@ public:
     // STEREO or MID/SIDE (the whole song), and with MID/SIDE: which curve the display shows and edits
     juce::TextButton stereoBtn { "STEREO" }, msBtn { "MID/SIDE" }, midBtn { "MID" }, sideBtn { "SIDE" };
     std::unique_ptr<juce::ParameterAttachment> stereoAtt;
+    juce::TextButton treeBtn { "TREE" }; std::unique_ptr<juce::ButtonParameterAttachment> treeAtt;   // EDM BALANCE + MID/SIDE: the side follows the TREE shape
     bool showSide = false;
     std::unique_ptr<juce::ButtonParameterAttachment> snapAtt;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> hearAtt;

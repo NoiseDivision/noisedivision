@@ -6,6 +6,7 @@
 #include "HostSafety.h"
 #include "TransplantDSP.h"
 #include "PeakChange.h"
+#include "TreeWidth.h"
 
 // TRANSPLANT: a match EQ that moves the reference's low end into your key and matches section to section.
 class TransplantProcessor : public juce::AudioProcessor,

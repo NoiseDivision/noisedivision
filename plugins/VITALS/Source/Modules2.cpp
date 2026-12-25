@@ -1,6 +1,7 @@
 // VITALS: the MASTERING PRO, VITALS ORIGINALS and LAB modules
 #include "ModHelpers.h"
 #include "TonalCurve.h"
+#include "TreeWidth.h"
 
 namespace vt
 {
@@ -319,13 +320,30 @@ class StereoWidthView : public ModuleView
 public:
     using ModuleView::ModuleView;
     juce::String info() const override { return getWidth() < 300 ? juce::String() : get ("now", 0) ? "NOW, % IN THE SIDES" : "THE SESSION, % IN THE SIDES"; }
-    void options (juce::PopupMenu& m) override { add (m, 1, "The whole session (long-term)", get ("now", 0) == 0); add (m, 2, "Now (the last moments)", get ("now", 0) == 1); }
-    void option (int id) override { if (id == 1) set ("now", 0); if (id == 2) set ("now", 1); }
+    void options (juce::PopupMenu& m) override
+    {
+        add (m, 1, "The whole session (long-term)", get ("now", 0) == 0); add (m, 2, "Now (the last moments)", get ("now", 0) == 1);
+        m.addSeparator(); add (m, 3, "Show the TREE shape (at your width in the mids)", get ("tree", 1) == 1);
+    }
+    void option (int id) override { if (id == 1) set ("now", 0); if (id == 2) set ("now", 1); if (id == 3) set ("tree", get ("tree", 1) == 1 ? 0 : 1); }
     static juce::Colour cy() { return juce::Colour (0xff2ee6d6); }
     static juce::Colour co() { return juce::Colour (0xffff5a4e); }
+    static juce::Colour treeCol() { return juce::Colour (0xffe8c46a); }
+    // TREE: the width each band would have with TARE's TREE shape applied to your track, taking the mids (500 Hz - 2 kHz,
+    // where TREE leaves the width at 100 %) as they are: the side of each band turned by TREE's gain there (TARE's own EQ)
+    static std::array<float, kBands> treeOf (const std::array<float, kBands>& w)
+    {
+        std::array<float, kBands> out {};
+        double r = 0; int n = 0;
+        for (int b = 14; b <= 20; ++b) { const double p = juce::jlimit (0.0, 99.0, (double) w[(size_t) b]) / 100.0; r += p / (1.0 - p); ++n; }
+        r /= std::max (1, n);                                          // side against middle (energy) in the mids
+        tw::Engine e; e.prepare (48000.0); tw::Settings s; s.on = true; tw::treeShape (s); s.floorOn = false; e.set (s); e.process (0.0, 0.0);
+        for (int b = 0; b < kBands; ++b) { const double k = e.gainAt (kBandHz[b]), q = k * k * r; out[(size_t) b] = (float) (100.0 * q / (1.0 + q)); }
+        return out;
+    }
     void draw (juce::Graphics& g, juce::Rectangle<float> a) override
     {
-        auto& x = eng().lab; const bool now = get ("now", 0) == 1;
+        auto& x = eng().lab; const bool now = get ("now", 0) == 1, showTree = get ("tree", 1) == 1;
         const auto& w = now ? x.width : x.ltWidth;
         const bool has = x.hasBands;
         const auto* rf = eng().ref();
@@ -341,6 +359,7 @@ public:
             auto top = a.removeFromTop (18);
             std::vector<std::pair<juce::Colour, juce::String>> items;
             if (rf != nullptr) items.push_back ({ co(), "REF" });
+            if (showTree && has) items.push_back ({ treeCol(), "TREE" });
             items.push_back ({ text, "YOURS" });
             float lx = top.getRight(); auto f = Fonts::get().body (11.0f);
             for (auto& [col, t] : items)
@@ -400,6 +419,17 @@ public:
             g.setColour (col); g.strokePath (p.createPathWithRoundedCorners (12.0f), juce::PathStrokeType (wd, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         };
         if (rf != nullptr) curve (rf->width, &rf->ltMid, co(), 1.6f);
+        if (showTree && has)
+        {   // TREE, dashed: the shape TARE's TREE would give your track, at your own width in the mids
+            const auto tr = treeOf (w);
+            juce::Path p; bool started = false;
+            for (int b = 0; b < kBands; ++b)
+            {   const double f = kBandHz[b]; if (f < f0 || f > f1) continue;
+                const juce::Point<float> pt (X (f), Y (tr[(size_t) b])); if (! started) { p.startNewSubPath (pt); started = true; } else p.lineTo (pt); }
+            juce::Path d; const float dash[2] = { 5.0f, 4.0f };
+            juce::PathStrokeType (1.5f).createDashedStroke (d, p.createPathWithRoundedCorners (12.0f), dash, 2);
+            g.setColour (treeCol().withAlpha (0.85f)); g.fillPath (d);
+        }
         if (! has) { g.setColour (faint); g.setFont (Fonts::get().body (11.0f)); g.drawText ("play your track to measure", r, juce::Justification::centred); return; }
         curve (w, now ? &x.midDb : &x.ltMid, text, 2.0f);
     }

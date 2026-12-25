@@ -3,7 +3,7 @@
 
 namespace
 {
-    const char* const kParamIds[] = { "amount", "smooth", "range", "from", "to", "keyMode", "keyShift", "keyZone", "phase", "follow", "oneCurve", "out", "bypass", "target", "fullness", "stereo", "keyBasis" };
+    const char* const kParamIds[] = { "amount", "smooth", "range", "from", "to", "keyMode", "keyShift", "keyZone", "phase", "follow", "oneCurve", "out", "bypass", "target", "fullness", "stereo", "keyBasis", "sideTree" };
     juce::String fmtPoints (const std::vector<tp::Node>& v)
     {
         juce::StringArray s; for (auto& n : v) s.add (juce::String (n.bin, 2) + ":" + juce::String (n.db, 2));
@@ -79,6 +79,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout TransplantProcessor::createL
     l.add (std::make_unique<juce::AudioParameterChoice> (id ("target"), "Match To", juce::StringArray { "Reference", "EDM Balance" }, 0));
     l.add (std::make_unique<juce::AudioParameterBool> (id ("snapBars"), "Snap To Bars", true));
     l.add (std::make_unique<juce::AudioParameterChoice> (id ("stereo"), "Stereo Mode", juce::StringArray { "Stereo", "Mid/Side" }, 0));
+    l.add (std::make_unique<juce::AudioParameterBool> (id ("sideTree"), "Side Follows Tree", false));
     l.add (std::make_unique<juce::AudioParameterChoice> (id ("keyBasis"), "Shift By", juce::StringArray { "Whole Song", "Each Section" }, 0));
     l.add (std::make_unique<F> (id ("fullness"), "Fullness", juce::NormalisableRange<float> (0.0f, 1.0f, 0.01f), 0.0f, pct));
     {   // HEAR ON: what you hear, never what you export
@@ -744,7 +745,20 @@ void TransplantProcessor::rebuild()
             for (auto& n : v.nodes) n.db = (float) juce::jlimit (-range, range, (double) n.db);
             v.curve = ed.bypass ? tp::Spec {} : tp::limitBand (tp::limitRange (tp::curveThrough (v.nodes), range), from, to);
             v.side.ref = v.side.refRaw = v.side.yours;
-            if (ms) sideCurve (tp::Spec {});   // the EDM balance has no side: only your own points
+            if (ms && P ("sideTree") > 0.5)
+            {   // TREE: the side follows TARE's TREE shape, taking your own width in the mids (500 Hz - 2 kHz, where TREE leaves
+                // it as it is): each band's side as far under its mid as in the mids, turned by TREE's gain there
+                double d = 0; int n = 0;
+                for (int b = 0; b < tp::kBins; ++b) { const double f = tp::binHz (b); if (f >= 500 && f <= 2000) { d += v.side.yours[(size_t) b] - v.yours[(size_t) b]; ++n; } }
+                d /= juce::jmax (1, n);
+                tw::Engine te; te.prepare (48000.0); tw::Settings ts; ts.on = true; tw::treeShape (ts); ts.floorOn = false; te.set (ts); te.process (0.0, 0.0);
+                tp::Spec tree {};
+                for (int b = 0; b < tp::kBins; ++b) tree[(size_t) b] = (float) (v.yours[(size_t) b] + d + 20.0 * std::log10 (juce::jmax (1.0e-3, te.gainAt (juce::jlimit (20.0, 20000.0, tp::binHz (b))))));
+                v.side.ref = v.side.refRaw = tree;
+                const double zero = 0.0, from = tp::hzBin (150.0) + 12.0;
+                sideCurve (tp::difference (tp::tame (v.side.yours, from), tp::tame (tree, from), &zero));
+            }
+            else if (ms) sideCurve (tp::Spec {});   // the EDM balance has no side: only your own points
         }
         else if (! rs.empty())
         {
