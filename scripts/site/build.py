@@ -12,6 +12,8 @@ import datetime
 import hashlib
 import html
 import json
+import os
+import re
 import pathlib
 
 from content import (SITE, PLUGINS, INSTALL_WIN, INSTALL_MAC, REQUIREMENTS, DAW_RESCAN, TROUBLE_COMMON, for_plugin, JOBS, LEGACY, LEGACY_NOTE, LEGACY_TAG)
@@ -129,7 +131,8 @@ def header(R, current=None):
             links.append(f'<a href="{R}plugins/{q["slug"]}/" style="--c:{q["accent"]}"{cur}><span class="n">{q["name"]}</span><span class="k">{esc(q["kind"])}</span></a>')
         if links:
             items.append((job, f'<div class="dd-sec" style="--jc:{colour}"><p class="dd-h">{esc(job)}</p>{"".join(links)}</div>'))
-    items = [f'<div class="dd-cols">{in_columns(items, DRAWER_COLS, "dd-col")}</div>', f'<a class="all" href="{R}#plugins">All plugins <span aria-hidden="true">→</span></a>']
+    items = [f'<div class="dd-cols">{in_columns(items, DRAWER_COLS, "dd-col")}</div>', f'<a class="all" href="{R}#plugins">All plugins <span aria-hidden="true">→</span></a>',
+             f'<a class="all wf-dd" href="{R}workflows/">Mastering workflows <span aria-hidden="true">→</span></a>']   # (in the drawer only where the bar has no room for it)
     is_plugin = current in [p["slug"] for p in PLUGINS]
     cur = lambda k: ' aria-current="page"' if current == k else ""
     return f"""<body data-page="{current or 'page'}">
@@ -144,6 +147,7 @@ def header(R, current=None):
           {chr(10).join('          ' + i for i in items).strip()}
         </div>
       </div>
+      <a class="wf" href="{R}workflows/"{cur('workflows')}>Workflows</a>
       <a href="{R}contact/"{cur('contact')}>Contact</a>
       <a class="hot" href="{R}donate/"{cur('donate')}>Donate</a>
     </nav>
@@ -181,6 +185,7 @@ def footer(R):
     <div>
       <h2>Noise Division</h2>
       <ul>
+        <li><a href="{R}workflows/">Mastering workflows</a></li>
         <li><a href="{R}contact/">Contact</a></li>
         <li><a href="{R}donate/">Donate</a></li>
         <li><a href="{R}legacy/">Legacy plugins</a></li>
@@ -1064,6 +1069,19 @@ def build_donate():
     write("donate/index.html", page)
 
 
+def build_workflows():
+    # the suggested mastering workflows: the page's content is workflows_main.html; each plugin link gets its accent
+    R = "../"; by_slug = {p["slug"]: p for p in PLUGINS}
+    main = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "workflows_main.html"), encoding="utf-8").read()
+    main = re.sub(r"\{accent:(\w+)\}", lambda m: by_slug[m.group(1)]["accent"], main).replace("{R}", R)
+    desc = ("Mastering workflows with the Noise Division suite: a single-file master, stem mastering, the no-master club mix and delivery, "
+            "built on the principles leading dance-music mastering engineers work by, and measured against them.")
+    page = head(R, title="Mastering workflows | Noise Division", desc=desc, path="workflows/", image="img/share.jpg",
+                ld={"@context": "https://schema.org", "@type": "WebPage", "url": f"{URL}/workflows/", "name": "Mastering workflows", "publisher": {"@id": f"{URL}/#org"}})
+    page += header(R, "workflows") + "\n" + main + "\n\n" + footer(R)
+    write("workflows/index.html", page)
+
+
 def build_404():
     R = "/"
     page = head(R, title="Page not found | Noise Division", desc="This page doesn't exist.", path="404.html", image="img/share.jpg")
@@ -1161,7 +1179,7 @@ def build_sitemap():
     entries = [("", "1.0", [("img/share.jpg", "Noise Division free audio plugins")])]
     for p in PLUGINS:
         entries.append((f"plugins/{p['slug']}/", "0.9", [(f"img/{p['img']}", strip_tags(p["alt"]))]))
-    entries += [("legacy/", "0.3", []), ("contact/", "0.4", []), ("donate/", "0.5", [])]
+    entries += [("workflows/", "0.7", []), ("legacy/", "0.3", []), ("contact/", "0.4", []), ("donate/", "0.5", [])]
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">']
     for path, prio, imgs in entries:
@@ -1182,6 +1200,7 @@ if __name__ == "__main__":
         build_plugin(p)
     build_contact()
     build_donate()
+    build_workflows()
     build_404()
     build_legacy()
     build_sitemap()

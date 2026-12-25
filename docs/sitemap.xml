@@ -151,6 +151,11 @@
     <image:image><image:loc>https://noisedivision.net/img/vitals.webp</image:loc><image:title>VITALS</image:title></image:image>
   </url>
   <url>
+    <loc>https://noisedivision.net/workflows/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://noisedivision.net/legacy/</loc>
     <lastmod>2026-12-25</lastmod>
     <priority>0.3</priority>

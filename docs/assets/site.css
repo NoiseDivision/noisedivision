@@ -101,6 +101,8 @@ nav.links > a.hot:hover { color: var(--amber); }
   nav.links > a, .dd-btn { padding: 0 7px; }
   .dd-btn { gap: 5px; }
 }
+.dd-panel a.wf-dd { display: none; }
+@media (max-width: 760px) { nav.links > a.wf { display: none; } .dd-panel a.wf-dd { display: flex; } }
 @media (max-width: 370px) { .brand { font-size: 0.72rem; letter-spacing: 0.06em; } nav.links { font-size: 0.72rem; letter-spacing: 0.04em; } nav.links > a, .dd-btn { padding: 0 5px; } header.top .wrap { gap: 8px; } }
 
 /* ---------- buttons and chips */

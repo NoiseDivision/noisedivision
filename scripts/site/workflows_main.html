@@ -1,0 +1,100 @@
+<main id="main">
+  <section class="page-hero" aria-labelledby="w-title">
+    <div class="wrap">
+      <p class="label">Mastering workflows</p>
+      <h1 id="w-title">Master it <span class="heat">clean</span></h1>
+      <p class="lede">Four ways through a master with the suite, step by step. Each step is there for a reason: the principles leading dance-music mastering engineers work by. Loud is easy; loud and still punchy, wide and still solid on a club system, is the job.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="principles" aria-labelledby="p-title">
+    <div class="wrap">
+      <p class="label">The ground rules</p>
+      <h2 id="p-title">What every workflow keeps to</h2>
+      <ul class="tips">
+        <li><b>Mastering is translation.</b> The same song has to hold up on a phone, in a car, on headphones and on a festival PA, now and years from now.</li>
+        <li><b>Mind the phase, both ways.</b> A filter that turns the phase can raise the peaks of a bass or a voice, so the limiter works for nothing. A linear-phase filter turns no phase, but rings before every hit. Drums stay in minimum phase; shelve rather than cut.</li>
+        <li><b>Every stage keeps its level.</b> Clipping and limiting stages only take peaks off; only the last one brings the level up. A louder A/B always fools you.</li>
+        <li><b>No true-peak mode on the limiter.</b> It is a second limiter that dulls the transients. Peaks between the samples are repaired on their own, at the very end.</li>
+        <li><b>Floating point hides your overs.</b> A mix in a 32-bit session sounds clean over 0 dB; the 24-bit export does not. Listen through a clipper at 0 dB before you trust it.</li>
+        <li><b>Narrow at the bottom, wide in the middle, focused on top.</b> Lows stay mono (most of a club hears the PA in mono), the top stays tight (wide fast transients blur on small speakers).</li>
+        <li><b>Short tops, long lows.</b> High sounds with short decays feel exciting; long ones feel harsh. Loud lows should stay round, not clipped square.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="single" aria-labelledby="s-title">
+    <div class="wrap">
+      <p class="label">Workflow 01</p>
+      <h2 id="s-title">The single-file master</h2>
+      <p class="lead">One stereo mixdown in, a release master out. The chain, in this order on the master.</p>
+      <ol class="chain">
+        <li><h3><a href="{R}plugins/tare/" style="color:{accent:tare}">TARE</a></h3><p>Gain staging: TRIM the loudest part to an average around -12 dB, so every stage after it works in the same place. DC FILTER on. Wide lows: BASS MONO below about 120 Hz, SUM for fully mono or SHELF to keep a little width. Both touch only the stereo part, never the mono.</p></li>
+        <li><h3><a href="{R}plugins/verdict/" style="color:{accent:verdict}">VERDICT</a></h3><p>The rings, before anything reacts to them. TRACK TYPE FULL MIX, drop a bounce of the song, line at 75%: it cuts only what it is sure rings, only where it rings. Double-check any cut it suggests in the low end of a vocal-led mix. Leave BALANCE light: ALLOY does the tone.</p></li>
+        <li><h3><a href="{R}plugins/alloy/" style="color:{accent:alloy}">ALLOY</a></h3><p>Tone, with AUTO GAIN on and LIN off: on a full mix it would ring before the kick. Take lows down with the low shelf rather than cutting them; leave a little of the tail.</p></li>
+        <li><h3><a href="{R}plugins/solid/" style="color:{accent:solid}">SOLID</a></h3><p>Glue, 1 to 2 dB. LUFS MATCH on: what you hear when you switch it is the glue, not the level.</p></li>
+        <li><h3><a href="{R}plugins/snapline/" style="color:{accent:snapline}">SNAPLINE</a></h3><p>The loudness stage: clipper, then limiter. TRUE PEAK stays off (the default). The level comes up here and only here.</p></li>
+        <li><h3><a href="{R}plugins/stitch/" style="color:{accent:stitch}">STITCH</a></h3><p>Last. Repairs only the peaks between the samples, nothing else. CEILING -0.2 dBTP: safe for streaming and for phones.</p></li>
+        <li><h3><a href="{R}plugins/vitals/" style="color:{accent:vitals}">VITALS</a></h3><p>Check the translation: true peak, how much dynamic range is left, mono compatibility and the stereo image band by band.</p></li>
+      </ol>
+      <p class="note">One knob instead of steps 3 to 5: <a href="{R}plugins/masterfuse/" style="color:{accent:masterfuse}">MASTERFUSE</a>, then <a href="{R}plugins/stitch/" style="color:{accent:stitch}">STITCH</a>.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="stems" aria-labelledby="st-title">
+    <div class="wrap">
+      <p class="label">Workflow 02</p>
+      <h2 id="st-title">Stem and group mastering</h2>
+      <p class="lead">Still one song, with the freedom to fix a problem where it lives: lift the vocal on the vocal, not by pushing 2 kHz on everything.</p>
+      <ol class="chain">
+        <li><h3>Drums: <a href="{R}plugins/hazmat/" style="color:{accent:hazmat}">HAZMAT</a></h3><p>Punch and top, on a group of drums only: no bass, no vocals. On drums its band splits raise no peaks. Rings after the hits: <a href="{R}plugins/verdict/" style="color:{accent:verdict}">VERDICT</a> with TRACK TYPE DRUM BUS and TAIL ONLY, after it; the hits stay as they are. A clipper last takes the tips off the transients. Kick, snare and hats that start on the very same sample fight: nudge one a few samples.</p></li>
+        <li><h3>Low end: <a href="{R}plugins/bassyncer/" style="color:{accent:bassyncer}">BASSYNCER</a></h3><p>On the bass group, never the drums: lines up stacked basses so they don't cancel, MONO BELOW around 120 Hz. A ringing bass: <a href="{R}plugins/verdict/" style="color:{accent:verdict}">VERDICT</a> with TRACK TYPE BASS after it. Watch an 808 on the kick's own note: out of phase, the kick disappears.</p></li>
+        <li><h3>Kick and bass: <a href="{R}plugins/chainr/" style="color:{accent:chainr}">CHAINR</a></h3><p>A very short duck on the bass, the first few milliseconds of each kick: room for the click, no pumping.</p></li>
+        <li><h3>Music and vocals: <a href="{R}plugins/verdict/" style="color:{accent:verdict}">VERDICT</a></h3><p>Resonances live on every element, not just the drums. One VERDICT per group: KEYS for leads, pads, plucks and keys, GUITAR for guitars, VOCAL for vocals. Then <a href="{R}plugins/tare/" style="color:{accent:tare}">TARE</a> for level and width: wide in the low mids, focused on top.</p></li>
+        <li><h3>The sum</h3><p>From here as Workflow 01, from <a href="{R}plugins/alloy/" style="color:{accent:alloy}">ALLOY</a> on. Leave about 1 dB on the peaks until the very end for last changes.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="nomaster" aria-labelledby="n-title">
+    <div class="wrap">
+      <p class="label">Workflow 03</p>
+      <h2 id="n-title">The no-master club mix</h2>
+      <p class="lead">Mixing loud into the master channel, no separate master. Fine, as long as you hear what the export will do.</p>
+      <ol class="chain">
+        <li><h3>Hear the export</h3><p>Put <a href="{R}plugins/snapline/" style="color:{accent:snapline}">SNAPLINE</a>'s clipper last with the threshold at 0 dB and the level unchanged. In floating point nothing distorts; this is what your 24-bit file will sound like.</p></li>
+        <li><h3>Keep the clipping you like</h3><p>Clipping that is part of the sound stays in the mix. Just don't let the overs happen by accident at the export.</p></li>
+        <li><h3><a href="{R}plugins/stitch/" style="color:{accent:stitch}">STITCH</a> for streaming</h3><p>The peaks between the samples of a hot mix can go 4 or 5 dB over. Fix them, or they can distort on a phone and when the stream is encoded.</p></li>
+        <li><h3>Check on <a href="{R}plugins/vitals/" style="color:{accent:vitals}">VITALS</a></h3><p>True peak under -0.2 dBTP, and the low end still mono.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="delivery" aria-labelledby="d-title">
+    <div class="wrap">
+      <p class="label">Workflow 04</p>
+      <h2 id="d-title">Delivery</h2>
+      <p class="lead">One master, the versions it goes out as. Keep the 32-bit float master as the archive and make every version from it.</p>
+      <div class="modes">
+        <div class="mode"><h3>Streaming and phones</h3><p class="s"><a href="{R}plugins/stitch/" style="color:{accent:stitch}">STITCH</a> at -0.2 dBTP</p><p>A phone's converter distorts close to 0 dB even without overs: -0.2 dBTP avoids it, and you can't hear the difference anywhere else.</p></div>
+        <div class="mode"><h3>DJ and club</h3><p class="s">The same chain, no <a href="{R}plugins/stitch/" style="color:{accent:stitch}">STITCH</a></p><p>Club players feeding a mixer take the peaks between the samples in their stride. This one can be the hottest version.</p></div>
+        <div class="mode"><h3>Vinyl</h3><p class="s"><a href="{R}plugins/tare/" style="color:{accent:tare}">TARE</a> · <a href="{R}plugins/alloy/" style="color:{accent:alloy}">ALLOY</a> · <a href="{R}plugins/snapline/" style="color:{accent:snapline}">SNAPLINE</a></p><p>Lows mono below 250 to 300 Hz (TARE's BASS MONO), the very top shaved above 12 kHz (ALLOY's air attenuation), and about 2 dB less into the clipper and limiter, or the needle skips.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="measured" aria-labelledby="m-title">
+    <div class="wrap">
+      <p class="label">Tested</p>
+      <h2 id="m-title">Measured against these principles</h2>
+      <p class="lead">Every plugin in the suite is run through the same measurements, so none of them does anything to the sound behind your back.</p>
+      <ul class="tips">
+        <li><b>Phase:</b> each plugin's response is compared with the same curve in linear phase, on a kick, a bass, a voice and music, to see what its phase alone does to the peaks. Where a split raised them, it can run in linear phase, and every linear-phase path is also checked for sound arriving before the hit (pre-ringing).</li>
+        <li><b>Low end:</b> none of the plugins puts stereo into mono lows, or makes a mix lose level when it is summed to mono.</li>
+        <li><b>Headroom:</b> none adds a DC offset. The peaks left between the samples by plugins that limit to a sample ceiling are measured; STITCH repairs them.</li>
+        <li><b>Level and colour:</b> how much each one changes the level, and how square a 50 Hz sine comes out, are measured for every release.</li>
+      </ul>
+      <p class="note">These measurements catch what a plugin does that it shouldn't. How it sounds is still for your ears.</p>
+    </div>
+  </section>
+</main>
