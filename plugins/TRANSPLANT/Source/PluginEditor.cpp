@@ -733,6 +733,7 @@ struct MetersDrawer : public Drawer, public juce::SettableTooltipClient, private
         row ("THIS SECTION", "LUFS, integrated", ySec, rSec, ySec > -100, rv && rSec > -100, 1);
         row ("TRUE PEAK MAX", "dBTP, this section", yTp, rTp, yv && yTp > -100, rv && rTp > -100, 1);
         row ("PLR", "true peak minus loudness", yTp - ySec, rTp - rSec, yv && ySec > -100, rv && rSec > -100, 1);
+        row ("PEAK ADDED", "by the curve, against the loudness", proc.peakDb.load(), 0.0f, proc.peakOk.load(), false, 1);
         // ---- STEREO
         g.setFont (lnf.title (13.5f, 0.16f)); g.setColour (cy); g.drawText ("STEREO", 18, yy + 8, 200, 18, Justification::centredLeft);
         g.setFont (lnf.body (11.0f)); g.setColour (dim); g.drawText ("last 3 s", 100, yy + 8, 200, 18, Justification::centredLeft);
@@ -999,7 +1000,7 @@ Display::Display (TransplantProcessor& p, TpLookAndFeel& l, TransplantContent& o
     matchTab.getProperties().set ("kind", "tabUp"); addAndMakeVisible (matchTab);
     meterTab.getProperties().set ("kind", "tabLeft"); addAndMakeVisible (meterTab);
     meterTab.onClick = [this] { toggleMeters(); };
-    meterTab.setTooltip ("METERS: loudness, true peak, PLR, width and tonal balance of your track and the reference, side by side.");
+    meterTab.setTooltip ("METERS: loudness, true peak, PLR, width and tonal balance of your track and the reference, side by side. PEAK ADDED: how much higher the curve leaves your peaks over the loudness, over the last 10 seconds (0 = none; above 0.5 dB, try LINEAR instead of NATURAL, or a gentler curve).");
     keyTab.onClick = [this] { openDrawer (top == 1 ? 0 : 1); };
     secTab.onClick = [this] { openDrawer (top == 2 ? 0 : 2); };
     refTab.onClick = [this] { openDrawer (top == 3 ? 0 : 3); };

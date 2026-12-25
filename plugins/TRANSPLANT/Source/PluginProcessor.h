@@ -5,6 +5,7 @@
 #include <set>
 #include "HostSafety.h"
 #include "TransplantDSP.h"
+#include "PeakChange.h"
 
 // TRANSPLANT: a match EQ that moves the reference's low end into your key and matches section to section.
 class TransplantProcessor : public juce::AudioProcessor,
@@ -154,6 +155,8 @@ public:
         std::atomic<bool> valid { false };
     };
     MeterOut meterYours, meterRef;
+    std::atomic<float> peakDb { 0.0f }; std::atomic<bool> peakOk { false };   // PEAK: how much higher the curve leaves the peaks over the loudness (last 10 s)
+    nd::PeakChange peakChange;   // (audio thread only)
     std::atomic<bool> peakReset { false };      // the true peak maxima start again (also when the section changes)
 
     // A/B

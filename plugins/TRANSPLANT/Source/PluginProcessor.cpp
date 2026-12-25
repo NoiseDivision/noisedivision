@@ -114,6 +114,7 @@ void TransplantProcessor::prepareToPlay (double sampleRate, int blockSize)
     L = tp::firLength (sampleRate); B = 256;
     conv.prepare (B, L / B);
     dryLen = L / 2 + B + 65536;   // the latency plus room for a whole host block written ahead
+    peakChange.prepare (sampleRate);
     dryL.assign ((size_t) dryLen, 0.0f); dryR.assign ((size_t) dryLen, 0.0f); dryPos = 0;
     outGain.reset (sampleRate, 0.05); outGain.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (apvts.getRawParameterValue ("out")->load()));
     inTrim.reset (sampleRate, 0.03); inTrim.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (apvts.getRawParameterValue ("inGain")->load()));
@@ -300,6 +301,7 @@ void TransplantProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         const int rd = (dryPos - lat + dryLen * 4) % dryLen;
         float yl = l[i], yr = r ? r[i] : 0.0f;
         if (m < 1.0f) { yl = m * yl + (1 - m) * dryL[(size_t) rd]; if (r) yr = m * yr + (1 - m) * dryR[(size_t) rd]; }
+        peakChange.push (dryL[(size_t) rd], dryR[(size_t) rd], yl, r ? yr : yl);      // PEAK: what came in (after INPUT) against the curve's result (before OUT)
         yl *= g; yr *= g;
         if (measureY) { const double a = kwY[0].run (yl), b = kwY[1].run (r ? yr : yl); yP += a * a + b * b; liveY.add (yl, r ? yr : yl); }
         if (measureR) { const double a = kwR[0].run (refL[(size_t) i]), b = kwR[1].run (refR[(size_t) i]); rP += a * a + b * b; liveR.add (refL[(size_t) i], refR[(size_t) i]); }
@@ -315,6 +317,7 @@ void TransplantProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         dryPos = (dryPos + 1) % dryLen;
     }
     liveWrite.store (w);
+    { bool ok = false; const double d = peakChange.change (ok); peakDb.store ((float) d); peakOk.store (ok); }
     applyHearOn (buffer, n);
     if (idxNow >= 0 && idxNow < kMaxViews)
     {
