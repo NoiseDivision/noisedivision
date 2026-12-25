@@ -9,7 +9,8 @@ static juce::ParameterID pid (const char* s) { return { s, 1 }; }
 // MATCH PAIR: instances in the same process find each other here. A BEFORE writes its level; an AFTER reads it.
 namespace
 {
-struct PairSlot { std::atomic<float> lufs { -200.0f }; std::atomic<juce::uint32> stamp { 0 }; std::atomic<const void*> owner { nullptr }; };
+struct PairSlot { std::atomic<float> lufs { -200.0f }, plr { 0.0f }; std::atomic<bool> plrOk { false };   // plr: true peak over loudness going out of BEFORE
+                  std::atomic<juce::uint32> stamp { 0 }; std::atomic<const void*> owner { nullptr }; };
 PairSlot& pairSlot (int i) { static PairSlot slots[8]; return slots[juce::jlimit (0, 7, i)]; }
 
 juce::File settingsFile() { return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Noise Division").getChildFile ("TARE.settings"); }
@@ -178,6 +179,14 @@ void TareProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
         }
     }
     else { match = 0.0f; linked.store (false); }
+    {   // the chain's PEAK: how much higher the peaks stand over the loudness here than going out of BEFORE (the same
+        // music, at matched loudness: what the plugins between them added to the peaks)
+        bool ok = false;
+        if (role == 2 && linked.load())
+        {   auto& slot = pairSlot (pairNo); const float tp = engine.meters.tpInDb.load(), lu = engine.meters.inLufs.load();
+            if (slot.plrOk.load() && tp > -60.0f && lu > -60.0f) { chainPeak.store ((tp - lu) - slot.plr.load()); ok = true; } }
+        chainOk.store (ok);
+    }
     matchNow.store (match);
 
     auto& p = engine.p;
@@ -194,9 +203,11 @@ void TareProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
     const int d = delaySamplesSigned(); p.delaySamples = juce::jmax (0, d); latency.set (juce::jmax (0, -d));      // earlier: nothing is delayed here, the host moves the track
     p.monitor = monitor.load(); p.dim = dim.load(); engine.meterMode = mode;
 
+    engine.measureIn = role == 2; engine.measureOut = role == 1;
     engine.process (L, Rr, n);
 
-    if (role == 1) { auto& slot = pairSlot (pairNo); slot.lufs.store (engine.meters.outLufs.load()); slot.stamp.store (juce::Time::getMillisecondCounter()); slot.owner.store (this); }
+    if (role == 1) { auto& slot = pairSlot (pairNo); slot.lufs.store (engine.meters.outLufs.load());
+                     { const float tp = engine.meters.tpOutDb.load(), lu = engine.meters.outLufs.load(); const bool ok = tp > -60.0f && lu > -60.0f; slot.plr.store (ok ? tp - lu : 0.0f); slot.plrOk.store (ok); } slot.stamp.store (juce::Time::getMillisecondCounter()); slot.owner.store (this); }
     for (int c = nOut; c < buffer.getNumChannels(); ++c) buffer.clear (c, 0, n);     // the sidechain's channels carry nothing out
 }
 

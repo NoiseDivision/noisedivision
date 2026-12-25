@@ -73,6 +73,13 @@ int main()
             before.processBlock (buf, m); if (measure) inE += buf.getRMSLevel (0, 0, 512); buf.applyGain (chain); after.processBlock (buf, m); if (measure) outE += buf.getRMSLevel (0, 0, 512); } };
         go (12.0, false); const float m1 = after.matchDb(); go (2.0, true); const double diff = 20.0 * std::log10 (outE / inE);
         check (after.matchLinked() && std::abs (m1 - 5.0f) < 0.3f && std::abs (diff) < 0.3, "MATCH PAIR: a chain that loses 5 dB: AFTER adds " + juce::String (m1, 2) + " dB, and what leaves it is " + juce::String (diff, 2) + " dB from what went in");
+        check (after.chainOk.load() && std::abs (after.chainPeak.load()) < 0.3f, "MATCH PAIR PEAK: a chain that only turns the level down raises no peaks (" + juce::String (after.chainPeak.load(), 2) + " dB)");
+        {   // a chain that clips the peaks off: AFTER says the peaks came down against the loudness
+            TareProcessor b2, a2; b2.prepareToPlay (sr, 512); a2.prepareToPlay (sr, 512); b2.setParam ("role", 1); a2.setParam ("role", 2); b2.setParam ("pair", 6); a2.setParam ("pair", 6);
+            for (int b = 0; b < (int) (12.0 * sr / 512); ++b) { juce::AudioBuffer<float> buf (2, 512); for (int i = 0; i < 512; ++i) { lp += 0.3f * ((r.nextFloat() * 2 - 1) * 0.3f - lp); buf.setSample (0, i, lp); buf.setSample (1, i, lp); }
+                b2.processBlock (buf, m); for (int c = 0; c < 2; ++c) for (int i = 0; i < 512; ++i) buf.setSample (c, i, juce::jlimit (-0.04f, 0.04f, buf.getSample (c, i))); a2.processBlock (buf, m); }
+            check (a2.chainOk.load() && a2.chainPeak.load() < -1.0f, "MATCH PAIR PEAK: a chain that clips the peaks shows them " + juce::String (a2.chainPeak.load(), 2) + " dB lower against the loudness");
+        }
         after.setParam ("hold", 1); const float held = after.matchDb(); for (int b = 0; b < 400; ++b) { juce::AudioBuffer<float> buf (2, 512); for (int i = 0; i < 512; ++i) { const float v = 0.02f * (r.nextFloat() * 2 - 1); buf.setSample (0, i, v); buf.setSample (1, i, v); } before.processBlock (buf, m); buf.applyGain (0.1f); after.processBlock (buf, m); }
         check (after.matchDb() == held, "HOLD: the matching gain stays at " + juce::String (held, 2) + " dB whatever comes next");
         juce::MemoryBlock mb; after.getStateInformation (mb); TareProcessor again; again.setStateInformation (mb.getData(), (int) mb.getSize());

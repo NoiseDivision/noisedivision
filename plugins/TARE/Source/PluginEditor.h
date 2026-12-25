@@ -71,15 +71,16 @@ struct TreeView : juce::Component, juce::SettableTooltipClient
     void mouseMove (const juce::MouseEvent& e) override { setMouseCursor (e.x < 64 ? juce::MouseCursor::UpDownResizeCursor : juce::MouseCursor::LeftRightResizeCursor); }
 };
 
-// PEAK: how much BANDS raises the true peak, over the last 10 s (in against out, 4x oversampled). Red over 0.5 dB.
+// PEAK: how much TARE raises the true peak, over the last 10 s: what comes in after TRIM against what goes out before GAIN,
+// 4x oversampled. It counts BASS MONO, BANDS, the cuts, PAN, WIDTH and the rest; never the level controls. Red over 0.5 dB.
 struct PeakReadout : juce::Component, juce::SettableTooltipClient
 {
     Shared& sh; TareProcessor& proc; explicit PeakReadout (Shared& s, TareProcessor& p) : sh (s), proc (p) {}
     void paint (juce::Graphics& g) override
-    {   const bool ok = proc.engine.meters.bandsPeakOk.load(); const float d = proc.engine.meters.bandsPeakDb.load();
-        juce::String v = ! ok ? juce::String::fromUTF8 ("\xe2\x80\x93") : (d >= 0.05f ? "+" : (d <= -0.05f ? juce::String::fromUTF8 ("\xe2\x88\x92") : juce::String())) + juce::String (std::abs (d), 1) + " dB";
-        g.setColour (ok && d > 0.5f ? sh.pal.warn : sh.pal.ink); g.setFont (sh.fonts.num (13.0f));
-        g.drawText ("peak " + v, getLocalBounds(), juce::Justification::centredLeft, false); }
+    {   const bool ok = proc.engine.meters.peakOk.load(); const float d = proc.engine.meters.peakDb.load();
+        g.setColour (sh.pal.muted); g.setFont (sh.fonts.ui (11.0f, 1, 0.12f)); g.drawText ("PEAK", 0, 0, 60, getHeight(), juce::Justification::centredLeft, false);
+        const juce::String v = ! ok ? juce::String ("--.-") : (d >= 0.05f ? "+" : (d <= -0.05f ? juce::String::fromUTF8 ("\xe2\x88\x92") : juce::String())) + juce::String (std::abs (d), 1) + " dB";
+        g.setColour (ok && d > 0.5f ? sh.pal.warn : sh.pal.ink); g.setFont (sh.fonts.num (12.0f)); g.drawText (v, 60, 0, getWidth() - 60, getHeight(), juce::Justification::centredRight, false); }
 };
 
 // Everything in the window, drawn at 960 x 668 and scaled as a whole.

@@ -58,6 +58,7 @@ public:
     // MATCH PAIR
     float matchDb() const { return matchNow.load(); }
     bool matchLinked() const { return linked.load(); }
+    std::atomic<float> chainPeak { 0.0f }; std::atomic<bool> chainOk { false };   // MATCH PAIR, on AFTER: how much the chain between the pair raised the peaks
 
     // A | B
     void switchAB(); bool isB() const { return onB; }

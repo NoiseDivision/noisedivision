@@ -112,9 +112,9 @@ UI::UI (TareProcessor& pr)
     modeBal.setTooltip ("BALANCE: PAN turns the far side down. Nothing moves across."); modeStereo.setTooltip ("STEREO PAN: PAN moves the far side's sound across to the near side, so nothing is lost.");
     bandsBtn.setTooltip ("BANDS: width by band, in five bands, with gentle shelves. Only the stereo part is touched; the middle passes untouched, so a mono sound never changes. WIDTH then scales every band.");
     treeBtn.setTooltip ("TREE: the lows at half width under 90 Hz, the low mids open, the mids a little narrower, the upper mids open again and the top over 10 kHz closed, with the phase floor at 0. Made with gentle shelves on the stereo part only, so peaks hardly move.");
-    peakR.setTooltip ("PEAK: how much BANDS raises the true peak, over the last 10 seconds (what goes in against what comes out, oversampled the way loudness meters read it). "
-                      "It counts the width you add as well as any phase turned. Red over 0.5 dB. Look at it at every stage of the chain: where it rises, fix it at the source "
-                      "(less width there, a gentler shape), or use a linear-phase tool where pre-ringing is no problem (never on drums).");
+    peakR.setTooltip ("PEAK: how much TARE raises the true peak, over the last 10 seconds: what comes in after TRIM against what goes out before GAIN, oversampled the way loudness meters read it. "
+                      "It counts BASS MONO, BANDS, the cuts, PAN and WIDTH, never the level. Red over 0.5 dB. Look at it at every stage of the chain (a pair of TAREs with MATCH PAIR shows it for any plugins between them): "
+                      "where peaks rise, fix it at the source (less width there, a gentler shape), or use a linear-phase tool where pre-ringing is no problem (never on drums).");
     floorF.setTooltip ("PHASE FLOOR: the least that left and right of a band may agree (+1 the same, 0 unrelated, -1 opposed). At 0 no band ever goes out of phase, however wide; material already below it is brought up to it. Drag down to the end for off.");
     tree.setTooltip ("Each bar is one band's width, the lows at the bottom: drag it sideways. The marks are 100 %. Drag a frequency on the left up or down to move that split. Hatched: what the phase floor is holding back. Double-click: back to the default.");
     pan.setTooltip ("PAN: left or right. Double-click = centre."); width.setTooltip ("WIDTH: 0 % is mono, 100 % as it is, 200 % is twice as wide. Double-click = 100 %.");
@@ -130,7 +130,7 @@ UI::UI (TareProcessor& pr)
     monMono.setTooltip ("Hear the mix in mono (the mid). Never saved."); monSide.setTooltip ("Hear only what differs between left and right (the side). Never saved."); dim.setTooltip ("DIM: 12 dB quieter while you check something. Never saved.");
     apply.setTooltip ("Sets the polarity and the delay to what FLIP CHECK found."); hold.setTooltip ("HOLD: keeps the matching gain where it is, for a bounce or when the level is right.");
     roleOff.setTooltip ("MATCH PAIR off."); roleBefore.setTooltip ("BEFORE: put this TARE in front of a chain. It tells its partner how loud the track is here.");
-    roleAfter.setTooltip ("AFTER: put this TARE behind the chain. It turns the result up or down until it is as loud as BEFORE, so you compare at equal volume.");
+    roleAfter.setTooltip ("AFTER: put this TARE behind the chain. It turns the result up or down until it is as loud as BEFORE, so you compare at equal volume, and shows how much the chain raised the peaks at that loudness (the true peak over the loudness, last 10 seconds, against BEFORE). Move the pair to find the stage that adds them.");
     pairBtn.setTooltip ("Which pair this TARE belongs to. Use another number for another chain."); muteStop.setTooltip ("MUTE ON STOP: the track is silent while the song is stopped, so tails and noise stop with it.");
     prev.setTooltip ("The preset before this one."); next.setTooltip ("The next preset."); presetBtn.setTooltip ("Presets. They never change TRIM, GAIN or MATCH PAIR."); ab.setTooltip ("A | B: two settings to switch between.");
     undo.setTooltip ("UNDO: takes back the last change."); help.setTooltip ("Help: move the mouse over a control to read what it does."); look.setTooltip ("Light or dark look. Remembered for every TARE.");
@@ -170,8 +170,10 @@ juce::String UI::matchText() const
     const int role = (int) proc.param ("role"), pair = (int) proc.param ("pair"); const float m = proc.matchDb(); const juce::String db = (m > 0 ? "+" : "") + juce::String (m, 1) + " dB";
     if (role == 0) return "One TARE before a chain, one after: the second matches the loudness of the first.";
     if (role == 1) return "Telling pair " + juce::String (pair) + " how loud the track is here.";
-    if (proc.param ("hold") > 0.5f) return "Held at " + db + ".";
-    if (proc.matchLinked()) return "Matching the chain to BEFORE: " + db;
+    if (proc.matchLinked() || proc.param ("hold") > 0.5f)
+    {   juce::String s = proc.param ("hold") > 0.5f ? "Held at " + db + "." : "Matching the chain to BEFORE: " + db + ".";
+        if (proc.chainOk.load()) { const float c = proc.chainPeak.load(); s << "\nPeaks " << (c >= 0.05f ? "+" : (c <= -0.05f ? juce::String::fromUTF8 ("\xe2\x88\x92") : juce::String())) << juce::String (std::abs (c), 1) << " dB over BEFORE, at the same loudness."; }
+        return s; }
     return "No BEFORE found on pair " + juce::String (pair) + ". Both must run in the same DAW.";
 }
 
@@ -198,7 +200,7 @@ void UI::timerCallback()
     ab.setButtonText (proc.isB() ? "a | B" : "A | b"); undo.setEnabled (proc.undo.canUndo());
     if (proc.presetIndex() != shownPreset) { shownPreset = proc.presetIndex(); presetBtn.setButtonText (tare::kPresets[juce::jlimit (0, tare::kNumPresets - 1, shownPreset)].name); }
     if (look.getToggleState() != proc.darkLook()) applyLook();
-    { const bool b = proc.param ("bands") > 0.5f; tree.setVisible (b); treeBtn.setVisible (b); floorF.setVisible (b); peakR.setVisible (b); }
+    { const bool b = proc.param ("bands") > 0.5f; tree.setVisible (b); treeBtn.setVisible (b); floorF.setVisible (b); }
     repaint();
 }
 
@@ -208,7 +210,7 @@ void UI::resized()
     mPeak.setBounds (156, 94, 46, 26); mVu.setBounds (206, 94, 34, 26); mLufs.setBounds (244, 94, 46, 26);
     target.setBounds (32, 338, 258, 46); tareBtn.setBounds (32, 392, 258, 52); trim.setBounds (32, 612, 125, 32); gain.setBounds (165, 612, 125, 32);
     bandsBtn.setBounds (436, 94, 62, 26); modeBal.setBounds (504, 94, 72, 26); modeStereo.setBounds (580, 94, 82, 26);
-    treeBtn.setBounds (338, 122, 56, 24); floorF.setBounds (548, 118, 114, 30); tree.setBounds (330, 150, 340, 100); peakR.setBounds (404, 122, 130, 24);
+    treeBtn.setBounds (338, 122, 56, 24); floorF.setBounds (548, 118, 114, 30); tree.setBounds (330, 150, 340, 100); peakR.setBounds (32, 528, 258, 18);
     pan.setBounds (424, 262, 188, 20); width.setBounds (424, 290, 188, 20);
     { Tog* bs[] = { &polL, &polR, &swap, &mono, &mute, &dc }; for (int i = 0; i < 6; ++i) bs[i]->setBounds (338 + (i % 3) * 110, 404 + (i / 3) * 38, 104, 32); }
     bassDepth.setBounds (410, 520, 112, 26); bassHz.setBounds (522, 520, 88, 26); bassOn.setBounds (618, 520, 44, 26);
