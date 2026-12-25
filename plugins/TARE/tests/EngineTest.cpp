@@ -79,6 +79,27 @@ int main()
             check (std::abs (a30 + 12) < 0.6 && std::abs (a2k) < 0.1 && std::abs (b30 + 24) < 1.2 && std::abs (z30) < 0.01,
                    "BASS MONO SHELF 120 Hz: side " + f (a30) + " dB at 30 Hz and " + f (a2k) + " at 2 k with DEPTH -12; " + f (b30) + " at 30 Hz with -24; " + f (z30) + " with 0");
         }
+        {   // BANDS: width by band with the phase floor
+            Buf mono (N); for (int i = 0; i < N; ++i) { double v = 0; for (int h = 1; h < 40; ++h) v += std::sin (2 * kPi * 110 * h * i / sr) / h; mono.L[(size_t) i] = mono.R[(size_t) i] = (float) (0.2 * v); }
+            Params q; q.bands.on = true; tw::treeShape (q.bands); q.width = 1.6; const Buf o = through (q, mono); size_t diff = 0;
+            for (int i = 0; i < N; ++i) diff += (o.L[(size_t) i] != mono.L[(size_t) i]) + (o.R[(size_t) i] != mono.R[(size_t) i]);
+            check (diff == 0, "BANDS with TREE and WIDTH 160 %: a mono sound passes identical to the bit (" + f ((double) diff, 0) + " samples differ)");
+            Params u; u.bands.on = true; u.bands.floorOn = false; const Buf st = sine (N, sr, 300, 0.25, -0.1); const Buf o2 = through (u, st); diff = 0;
+            for (int i = 0; i < N; ++i) diff += (o2.L[(size_t) i] != st.L[(size_t) i]) + (o2.R[(size_t) i] != st.R[(size_t) i]);
+            check (diff == 0, "BANDS on at 100 % everywhere, floor off: the sound passes identical to the bit");
+            auto side = [&] (const Params& pp, double hz) { const Buf x = sine (N, sr, hz, 0.25, -0.25); const Buf y = through (pp, x); std::vector<float> s ((size_t) N), s0 ((size_t) N);
+                                                            for (int i = 0; i < N; ++i) { s[(size_t) i] = 0.5f * (y.L[(size_t) i] - y.R[(size_t) i]); s0[(size_t) i] = 0.5f * (x.L[(size_t) i] - x.R[(size_t) i]); } return rmsDb (s, T, N) - rmsDb (s0, T, N); };
+            Params t; t.bands.on = true; tw::treeShape (t.bands); t.bands.floorOn = false;
+            const double s40 = side (t, 40), s400 = side (t, 400), s2k = side (t, 2000), s10k = side (t, 10000);
+            check (s40 < -20 && std::abs (s400 - 20 * std::log10 (1.15)) < 1.0 && std::abs (s2k - 20 * std::log10 (1.3)) < 1.0 && std::abs (s10k) < 1.0,
+                   "TREE: the side " + f (s40) + " dB at 40 Hz, " + f (s400) + " at 400 Hz, " + f (s2k) + " at 2 k, " + f (s10k) + " at 10 k");
+            // the floor: left and right opposed at 1 kHz with some middle, widened to 200 %: agreement brought up to 0 or above
+            Buf opp (N); for (int i = 0; i < N; ++i) { const double v = 0.25 * std::sin (2 * kPi * 1000 * i / sr); opp.L[(size_t) i] = (float) v; opp.R[(size_t) i] = (float) (-0.7 * v); }
+            Params fl; fl.bands.on = true; for (auto& w : fl.bands.width) w = 2.0; fl.bands.floorOn = true; fl.bands.floor = 0.0; const Buf o3 = through (fl, opp);
+            double lr = 0, ll = 0, rr = 0; for (int i = T; i < N; ++i) { lr += (double) o3.L[(size_t) i] * o3.R[(size_t) i]; ll += (double) o3.L[(size_t) i] * o3.L[(size_t) i]; rr += (double) o3.R[(size_t) i] * o3.R[(size_t) i]; }
+            const double c = lr / std::sqrt (ll * rr);
+            check (c > -0.02, "PHASE FLOOR 0: an opposed sound widened to 200 % comes out with left and right agreeing at " + f (c, 3) + " (not below 0)");
+        }
         // LEFT and RIGHT: the lows of that side on both
         Params p; p.bassOn = true; p.bassMode = 1; Buf in (N); for (int i = 0; i < N; ++i) { in.L[(size_t) i] = (float) (0.3 * std::sin (2 * kPi * 50 * i / sr)); in.R[(size_t) i] = (float) (0.2 * std::sin (2 * kPi * 30 * i / sr)); }
         Buf o = through (p, in); const double l50 = tone (o.R, T, N, sr, 50) - lin2db (0.3), l70 = tone (o.R, T, N, sr, 30) - lin2db (0.2);

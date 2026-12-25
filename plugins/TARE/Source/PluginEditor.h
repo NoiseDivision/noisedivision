@@ -53,6 +53,24 @@ struct Slide : juce::Component, juce::SettableTooltipClient
     void mouseDoubleClick (const juce::MouseEvent&) override { att.setValueAsCompleteGesture (prm.convertFrom0to1 (prm.getDefaultValue())); }
 };
 
+// BANDS: the tree. Four bars, the lows at the bottom and the top on top, each as wide as its band. Drag a bar sideways for
+// its width; drag the frequency between two bars up or down to move that split. What the phase floor holds back is hatched.
+struct TreeView : juce::Component, juce::SettableTooltipClient
+{
+    Shared& sh; TareProcessor& proc; int dragBand = -1, dragSplit = -1; float splitFrom = 0;
+    TreeView (Shared& s, TareProcessor& p) : sh (s), proc (p) { setMouseCursor (juce::MouseCursor::PointingHandCursor); }
+    static constexpr float kCx = 170.0f, kUnit = 46.0f, kRow = 25.0f;           // kUnit: half the bar at 100 %
+    float rowTop (int band) const { return (float) getHeight() - (float) (band + 1) * kRow + 1.0f; }
+    int bandAt (float y) const { return juce::jlimit (0, 3, (int) (((float) getHeight() - y) / kRow)); }
+    juce::RangedAudioParameter* prm (const juce::String& id) const { return proc.apvts.getParameter (id); }
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+    void mouseDoubleClick (const juce::MouseEvent&) override;
+    void mouseMove (const juce::MouseEvent& e) override { setMouseCursor (e.x < 64 ? juce::MouseCursor::UpDownResizeCursor : juce::MouseCursor::LeftRightResizeCursor); }
+};
+
 // Everything in the window, drawn at 960 x 668 and scaled as a whole.
 class UI : public juce::Component, private juce::Timer
 {
@@ -81,11 +99,12 @@ private:
     Tog prev, presetBtn, next, ab, undo, help, look;
     Tog mPeak, mVu, mLufs, tareBtn;
     Tog modeBal, modeStereo, polL, polR, swap, mono, mute, dc;
-    Tog bassOn, bSum, bLeft, bRight, bAligned, bShelf, hear;
+    Tog bassOn, bSum, bLeft, bRight, bAligned, bShelf, hear, bandsBtn, treeBtn;
     Tog monL, monR, monMono, monSide, dim;
     Tog apply, roleOff, roleBefore, roleAfter, hold, pairBtn, muteStop;
-    Field target, trim, gain, bassHz, bassDepth, lowCut, highCut, delay;
+    Field target, trim, gain, bassHz, bassDepth, lowCut, highCut, delay, floorF;
     Slide pan, width;
+    TreeView tree;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> atts;
     std::unique_ptr<juce::TooltipWindow> tips;
     float needle = 0, shownLevel = -120, tiltNow = 0, bubble = 0, bubbleX = 0, lean = -1, inBar = 0, outBar = 0, levL = -120, levR = -120; bool helpOn = false; int shownPreset = -1;

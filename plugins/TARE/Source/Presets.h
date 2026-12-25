@@ -19,6 +19,7 @@ static const Preset kPresets[] = {
     { "TELEPHONE BAND",                  { { "lowCut", 300 }, { "highCut", 3400 }, { "mono", 1 } } },
     { "FLIP POLARITY",                   { { "polL", 1 }, { "polR", 1 } } },
     { "SWAP LEFT AND RIGHT",             { { "swap", 1 } } },
+    { "TREE: NARROW LOWS, WIDE MIDS",    { { "bands", 1 }, { "bw1", 0 }, { "bw2", 115 }, { "bw3", 130 }, { "bw4", 100 } } },
 };
 static constexpr int kNumPresets = (int) (sizeof (kPresets) / sizeof (kPresets[0]));
 }

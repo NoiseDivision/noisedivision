@@ -73,7 +73,8 @@ private:
 
     struct Raw { std::atomic<float>* trim; std::atomic<float>* gain; std::atomic<float>* target; std::atomic<float>* meter; std::atomic<float>* polL; std::atomic<float>* polR; std::atomic<float>* swap; std::atomic<float>* mono;
                  std::atomic<float>* mute; std::atomic<float>* dc; std::atomic<float>* panMode; std::atomic<float>* pan; std::atomic<float>* width; std::atomic<float>* bassOn; std::atomic<float>* bassHz; std::atomic<float>* bassMode; std::atomic<float>* bassDepth;
-                 std::atomic<float>* lowCut; std::atomic<float>* highCut; std::atomic<float>* delay; std::atomic<float>* role; std::atomic<float>* pair; std::atomic<float>* hold; std::atomic<float>* muteStop; } raw {};
+                 std::atomic<float>* lowCut; std::atomic<float>* highCut; std::atomic<float>* delay; std::atomic<float>* role; std::atomic<float>* pair; std::atomic<float>* hold; std::atomic<float>* muteStop;
+                 std::atomic<float>* bands; std::atomic<float>* bw[4]; std::atomic<float>* bxo[3]; std::atomic<float>* floor; } raw {};
     nd::HostBypass bypass; nd::LatencyReporter latency { *this };
     double rate = 48000; std::vector<float> scratch;
     std::atomic<int> tareCmd { 0 }, tareSteps { 0 }, note { 0 }, preset { 0 }; std::atomic<bool> taring { false }, tareDone { false }; float trimBefore = 0; int tareWait = 0;

@@ -69,28 +69,32 @@ UI::UI (TareProcessor& pr)
       prev (sh, "<"), presetBtn (sh, ""), next (sh, ">"), ab (sh, "A | b"), undo (sh, "UNDO"), help (sh, "?"), look (sh, ""),
       mPeak (sh, "PEAK"), mVu (sh, "VU"), mLufs (sh, "LUFS"), tareBtn (sh, "TARE"),
       modeBal (sh, "BALANCE"), modeStereo (sh, "STEREO PAN"), polL (sh, juce::String::fromUTF8 ("\xc3\x98 LEFT")), polR (sh, juce::String::fromUTF8 ("\xc3\x98 RIGHT")), swap (sh, "SWAP L / R"), mono (sh, "MONO"), mute (sh, "MUTE"), dc (sh, "DC"),
-      bassOn (sh, "ON"), bSum (sh, "SUM"), bLeft (sh, "LEFT"), bRight (sh, "RIGHT"), bAligned (sh, "ALIGNED"), bShelf (sh, "SHELF"), hear (sh, "HEAR"),
+      bassOn (sh, "ON"), bSum (sh, "SUM"), bLeft (sh, "LEFT"), bRight (sh, "RIGHT"), bAligned (sh, "ALIGNED"), bShelf (sh, "SHELF"), hear (sh, "HEAR"), bandsBtn (sh, "BANDS"), treeBtn (sh, "TREE"),
       monL (sh, "LEFT"), monR (sh, "RIGHT"), monMono (sh, "MONO"), monSide (sh, "SIDE"), dim (sh, "DIM"),
       apply (sh, "APPLY"), roleOff (sh, "OFF"), roleBefore (sh, "BEFORE"), roleAfter (sh, "AFTER"), hold (sh, "HOLD"), pairBtn (sh, "PAIR 1"), muteStop (sh, "OFF"),
       target (sh, pr.apvts, "target", "TARGET"), trim (sh, pr.apvts, "trim", "TRIM IN"), gain (sh, pr.apvts, "gain", "GAIN OUT"),
-      bassHz (sh, pr.apvts, "bassHz", ""), bassDepth (sh, pr.apvts, "bassDepth", ""), lowCut (sh, pr.apvts, "lowCut", "LOW CUT"), highCut (sh, pr.apvts, "highCut", "HIGH CUT"), delay (sh, pr.apvts, "delay", "DELAY"),
-      pan (sh, pr.apvts, "pan"), width (sh, pr.apvts, "width")
+      bassHz (sh, pr.apvts, "bassHz", ""), bassDepth (sh, pr.apvts, "bassDepth", ""), floorF (sh, pr.apvts, "floor", "PHASE FLOOR"), lowCut (sh, pr.apvts, "lowCut", "LOW CUT"), highCut (sh, pr.apvts, "highCut", "HIGH CUT"), delay (sh, pr.apvts, "delay", "DELAY"),
+      pan (sh, pr.apvts, "pan"), width (sh, pr.apvts, "width"), tree (sh, pr)
 {
     setOpaque (true);
     { juce::String d; for (int i = 0; i < tare::kLogoParts; ++i) d << tare::kLogoPath[i]; logo = juce::Drawable::parseSVGPath (d); logo.setUsingNonZeroWinding (false); }
     for (auto* c : std::initializer_list<juce::Component*> { &prev, &presetBtn, &next, &ab, &undo, &help, &look, &mPeak, &mVu, &mLufs, &tareBtn, &modeBal, &modeStereo, &polL, &polR, &swap, &mono, &mute, &dc,
-                                                             &bassOn, &bSum, &bLeft, &bRight, &bAligned, &bShelf, &hear, &monL, &monR, &monMono, &monSide, &dim, &apply, &roleOff, &roleBefore, &roleAfter, &hold, &pairBtn, &muteStop,
+                                                             &bassOn, &bSum, &bLeft, &bRight, &bAligned, &bShelf, &hear, &bandsBtn, &treeBtn, &floorF, &tree, &monL, &monR, &monMono, &monSide, &dim, &apply, &roleOff, &roleBefore, &roleAfter, &hold, &pairBtn, &muteStop,
                                                              &target, &trim, &gain, &bassHz, &bassDepth, &lowCut, &highCut, &delay, &pan, &width }) addAndMakeVisible (c);
     look.setName ("look"); tareBtn.accent = true; target.big = true; gain.toRight = true; highCut.toCentre = true; delay.toRight = true; bassHz.rightAlign = true; bassHz.prefix = "below "; bassDepth.rightAlign = true; bassDepth.prefix = "depth "; pan.fromCentre = true;
-    for (auto* b : { &mPeak, &mVu, &mLufs, &modeBal, &modeStereo, &bassOn, &bSum, &bLeft, &bRight, &bAligned, &bShelf, &hear }) b->textSize = 11.0f;
+    for (auto* b : { &mPeak, &mVu, &mLufs, &modeBal, &modeStereo, &bassOn, &bSum, &bLeft, &bRight, &bAligned, &bShelf, &hear, &bandsBtn, &treeBtn }) b->textSize = 11.0f;
+    floorF.rightAlign = true; floorF.prefix = "phase floor ";
 
     auto attach = [this] (const char* id, Tog& b) { b.setClickingTogglesState (true); atts.push_back (std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, id, b)); };
-    attach ("polL", polL); attach ("polR", polR); attach ("swap", swap); attach ("mono", mono); attach ("mute", mute); attach ("dc", dc); attach ("bassOn", bassOn); attach ("hold", hold); attach ("muteStop", muteStop);
+    attach ("polL", polL); attach ("polR", polR); attach ("swap", swap); attach ("mono", mono); attach ("mute", mute); attach ("dc", dc); attach ("bassOn", bassOn); attach ("bands", bandsBtn); attach ("hold", hold); attach ("muteStop", muteStop);
     auto choice = [this] (const char* id, std::initializer_list<Tog*> bs) { int i = 0; for (auto* b : bs) { const int v = i++; b->onClick = [this, id, v] { proc.undo.beginNewTransaction(); proc.setParam (id, (float) v); }; } };
     choice ("meter", { &mPeak, &mVu, &mLufs }); choice ("panMode", { &modeBal, &modeStereo }); choice ("bassMode", { &bSum, &bLeft, &bRight, &bAligned, &bShelf }); choice ("role", { &roleOff, &roleBefore, &roleAfter });
     auto solo = [this] (Tog& b, int v) { b.onClick = [this, v] { proc.monitor.store (proc.monitor.load() == v ? 0 : v); }; };
     solo (monL, 1); solo (monR, 2); solo (monMono, 3); solo (monSide, 4);
     dim.onClick = [this] { proc.dim.store (! proc.dim.load()); }; hear.onClick = [this] { proc.hearLows.store (! proc.hearLows.load()); };
+    treeBtn.onClick = [this] { proc.undo.beginNewTransaction();
+                               for (auto [id, v] : std::initializer_list<std::pair<const char*, float>> { { "bands", 1 }, { "bw1", 0 }, { "bw2", 115 }, { "bw3", 130 }, { "bw4", 100 }, { "bxo1", 120 }, { "bxo2", 700 }, { "bxo3", 5000 }, { "floor", 0 } })
+                                   proc.setParam (id, v); };
     tareBtn.onClick = [this] { if (proc.isTaring()) proc.finishTare(); else proc.startTare(); };
     apply.onClick = [this] { proc.applyFlip(); };
     pairBtn.onClick = [this] { juce::PopupMenu m; const int cur = (int) proc.param ("pair"); for (int i = 1; i <= 8; ++i) m.addItem (i, "Pair " + juce::String (i), true, i == cur);
@@ -106,6 +110,10 @@ UI::UI (TareProcessor& pr)
     target.setTooltip ("TARGET: where the track should sit. TARE sets TRIM to reach it, and the dial shows how far off the track is. Drag up or down, or use the wheel."); trim.setTooltip ("TRIM IN: the level going in, before everything else. TARE sets it. Double-click = 0 dB.");
     gain.setTooltip ("GAIN OUT: the level going out, after everything else. The one to automate.");
     modeBal.setTooltip ("BALANCE: PAN turns the far side down. Nothing moves across."); modeStereo.setTooltip ("STEREO PAN: PAN moves the far side's sound across to the near side, so nothing is lost.");
+    bandsBtn.setTooltip ("BANDS: width by band, in four bands. Only the stereo part is touched; the middle passes untouched, so a mono sound never changes. WIDTH then scales every band.");
+    treeBtn.setTooltip ("TREE: a narrow trunk (the lows mono under 120 Hz), wide branches through the low mids and mids, a narrower tip on top, with the phase floor at 0.");
+    floorF.setTooltip ("PHASE FLOOR: the least that left and right of a band may agree (+1 the same, 0 unrelated, -1 opposed). At 0 no band ever goes out of phase, however wide; material already below it is brought up to it. Drag down to the end for off.");
+    tree.setTooltip ("Each bar is one band's width, the lows at the bottom: drag it sideways. The marks are 100 %. Drag a frequency on the left up or down to move that split. Hatched: what the phase floor is holding back. Double-click: back to the default.");
     pan.setTooltip ("PAN: left or right. Double-click = centre."); width.setTooltip ("WIDTH: 0 % is mono, 100 % as it is, 200 % is twice as wide. Double-click = 100 %.");
     polL.setTooltip ("Polarity of the left side: turned upside down."); polR.setTooltip ("Polarity of the right side: turned upside down."); swap.setTooltip ("SWAP: left becomes right and right becomes left.");
     mono.setTooltip ("MONO: both sides become their sum. This is saved, unlike MONITOR MONO."); mute.setTooltip ("MUTE: silence, with a short fade."); dc.setTooltip ("DC: removes a standing offset, gently enough that the bass keeps its phase.");
@@ -187,6 +195,7 @@ void UI::timerCallback()
     ab.setButtonText (proc.isB() ? "a | B" : "A | b"); undo.setEnabled (proc.undo.canUndo());
     if (proc.presetIndex() != shownPreset) { shownPreset = proc.presetIndex(); presetBtn.setButtonText (tare::kPresets[juce::jlimit (0, tare::kNumPresets - 1, shownPreset)].name); }
     if (look.getToggleState() != proc.darkLook()) applyLook();
+    { const bool b = proc.param ("bands") > 0.5f; tree.setVisible (b); treeBtn.setVisible (b); floorF.setVisible (b); }
     repaint();
 }
 
@@ -195,7 +204,8 @@ void UI::resized()
     prev.setBounds (366, 16, 32, 32); presetBtn.setBounds (404, 16, 232, 32); next.setBounds (642, 16, 32, 32); ab.setBounds (682, 16, 56, 32); undo.setBounds (746, 16, 60, 32); look.setBounds (816, 18, 52, 28); help.setBounds (878, 16, 32, 32);
     mPeak.setBounds (156, 94, 46, 26); mVu.setBounds (206, 94, 34, 26); mLufs.setBounds (244, 94, 46, 26);
     target.setBounds (32, 338, 258, 46); tareBtn.setBounds (32, 392, 258, 52); trim.setBounds (32, 612, 125, 32); gain.setBounds (165, 612, 125, 32);
-    modeBal.setBounds (504, 94, 72, 26); modeStereo.setBounds (580, 94, 82, 26);
+    bandsBtn.setBounds (436, 94, 62, 26); modeBal.setBounds (504, 94, 72, 26); modeStereo.setBounds (580, 94, 82, 26);
+    treeBtn.setBounds (338, 122, 56, 24); floorF.setBounds (548, 118, 114, 30); tree.setBounds (330, 150, 340, 100);
     pan.setBounds (424, 262, 188, 20); width.setBounds (424, 290, 188, 20);
     { Tog* bs[] = { &polL, &polR, &swap, &mono, &mute, &dc }; for (int i = 0; i < 6; ++i) bs[i]->setBounds (338 + (i % 3) * 110, 404 + (i / 3) * 38, 104, 32); }
     bassDepth.setBounds (410, 520, 112, 26); bassHz.setBounds (522, 520, 88, 26); bassOn.setBounds (618, 520, 44, 26);
@@ -240,6 +250,61 @@ void UI::drawBalance (juce::Graphics& g, juce::Rectangle<float> r) const
     g.setColour (p.acc); g.fillEllipse (cx - 5.0f, top - 3.0f, 10.0f, 10.0f);
 }
 
+void TreeView::paint (juce::Graphics& g)
+{
+    const auto& p = sh.pal; const float h = (float) getHeight();
+    g.setColour (p.line); for (float x : { kCx - kUnit, kCx + kUnit }) for (float y = 0; y < h; y += 6.0f) g.fillRect (x - 0.5f, y, 1.0f, 3.0f);    // the 100 % marks
+    g.setColour (p.line); g.fillRect (kCx - 0.5f, 0.0f, 1.0f, h);
+    for (int k = 0; k < 4; ++k)
+    {
+        const float top = rowTop (k), want = prm ("bw" + juce::String (k + 1))->convertFrom0to1 (prm ("bw" + juce::String (k + 1))->getValue()) / 100.0f * (float) proc.param ("width") / 100.0f;
+        const float held = juce::jlimit (0.0f, want, proc.engine.meters.bandHeld[k].load()), got = want - held;
+        const float hw = juce::jlimit (0.0f, 2.0f, want) * kUnit, gw = juce::jlimit (0.0f, 2.0f, got) * kUnit;
+        const juce::Rectangle<float> bar (kCx - hw, top + 3.0f, 2.0f * hw, kRow - 8.0f), real (kCx - gw, top + 3.0f, 2.0f * gw, kRow - 8.0f);
+        if (hw < 1.5f) { g.setColour (p.ink); g.fillRect (kCx - 1.5f, top + 3.0f, 3.0f, kRow - 8.0f); }        // mono: a line in the middle
+        else
+        {
+            if (held > 0.005f)
+            {   g.setColour (p.acc); g.drawRoundedRectangle (bar.reduced (0.5f), 3.0f, 1.0f);
+                juce::Path hatch; for (float x = bar.getX() - kRow; x < bar.getRight(); x += 5.0f) { hatch.startNewSubPath (x, bar.getBottom()); hatch.lineTo (x + bar.getHeight(), bar.getY()); }
+                g.saveState(); g.reduceClipRegion (bar.toNearestInt()); g.strokePath (hatch, juce::PathStrokeType (1.0f)); g.restoreState(); }
+            g.setColour (p.ink); g.fillRoundedRectangle (real, 3.0f);
+        }
+        g.setColour (p.ink); g.setFont (sh.fonts.num (12.0f));
+        g.drawText (juce::String (juce::roundToInt (want * 100.0f)) + " %", 268, (int) top, 64, (int) kRow - 2, juce::Justification::centredRight, false);
+    }
+    g.setColour (p.muted); g.setFont (sh.fonts.num (11.0f));
+    for (int s = 0; s < 3; ++s)
+    {   auto* x = prm ("bxo" + juce::String (s + 1)); const float y = rowTop (s) - 1.0f;
+        g.fillRect (8.0f, y, 44.0f, 1.0f); g.drawText (x->getCurrentValueAsText(), 8, (int) y - 13, 52, 12, juce::Justification::centredLeft, false); }
+}
+void TreeView::mouseDown (const juce::MouseEvent& e)
+{
+    proc.undo.beginNewTransaction(); dragBand = dragSplit = -1;
+    if (e.x < 64)
+    {   int best = -1; float bd = 1e9f; for (int s = 0; s < 3; ++s) { const float d = std::abs ((float) e.y - (rowTop (s) - 7.0f)); if (d < bd) { bd = d; best = s; } }
+        dragSplit = best; auto* x = prm ("bxo" + juce::String (best + 1)); splitFrom = x->getValue(); x->beginChangeGesture(); }
+    else { dragBand = bandAt ((float) e.y); prm ("bw" + juce::String (dragBand + 1))->beginChangeGesture(); mouseDrag (e); }
+}
+void TreeView::mouseDrag (const juce::MouseEvent& e)
+{
+    if (dragSplit >= 0) { auto* x = prm ("bxo" + juce::String (dragSplit + 1)); x->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, splitFrom - (float) e.getDistanceFromDragStartY() * (e.mods.isShiftDown() ? 0.001f : 0.005f))); }
+    else if (dragBand >= 0)
+    {   const float scale = juce::jmax (0.05f, (float) proc.param ("width") / 100.0f);       // the bar shows the band times WIDTH: drag sets the band
+        auto* w = prm ("bw" + juce::String (dragBand + 1)); w->setValueNotifyingHost (w->convertTo0to1 (juce::jlimit (0.0f, 200.0f, std::abs ((float) e.x - kCx) / kUnit / scale * 100.0f))); }
+}
+void TreeView::mouseUp (const juce::MouseEvent&)
+{
+    if (dragSplit >= 0) prm ("bxo" + juce::String (dragSplit + 1))->endChangeGesture();
+    if (dragBand >= 0) prm ("bw" + juce::String (dragBand + 1))->endChangeGesture();
+    dragBand = dragSplit = -1;
+}
+void TreeView::mouseDoubleClick (const juce::MouseEvent& e)
+{
+    auto* x = e.x < 64 ? prm ("bxo" + juce::String (juce::jlimit (0, 2, bandAt ((float) e.y + 12.0f) - 1) + 1)) : prm ("bw" + juce::String (bandAt ((float) e.y) + 1));
+    x->beginChangeGesture(); x->setValueNotifyingHost (x->getDefaultValue()); x->endChangeGesture();
+}
+
 void UI::paint (juce::Graphics& g)
 {
     const auto& p = sh.pal; g.fillAll (p.ground);
@@ -270,7 +335,7 @@ void UI::paint (juce::Graphics& g)
 
     // BALANCE
     card (g, { 322, 80, 356, 412 }); label (g, "BALANCE", 338, 100);
-    drawBalance (g, { 330.0f, 116.0f, 340.0f, 128.0f });
+    if (! bandsBtn.getToggleState()) drawBalance (g, { 330.0f, 116.0f, 340.0f, 128.0f });
     label (g, "PAN", 338, 265, 80); label (g, "WIDTH", 338, 293, 80); label (g, "IN PHASE", 338, 323, 80);
     g.setColour (p.ink); g.setFont (sh.fonts.num (13.0f));
     g.drawText (pan.prm.getCurrentValueAsText(), 616, 262, 46, 20, juce::Justification::centredRight, false); g.drawText (width.prm.getCurrentValueAsText(), 606, 290, 56, 20, juce::Justification::centredRight, false);
