@@ -112,9 +112,10 @@ UI::UI (TareProcessor& pr)
     modeBal.setTooltip ("BALANCE: PAN turns the far side down. Nothing moves across."); modeStereo.setTooltip ("STEREO PAN: PAN moves the far side's sound across to the near side, so nothing is lost.");
     bandsBtn.setTooltip ("BANDS: width by band, in five bands, with gentle shelves. Only the stereo part is touched; the middle passes untouched, so a mono sound never changes. WIDTH then scales every band.");
     treeBtn.setTooltip ("TREE: the lows at half width under 90 Hz, the low mids open, the mids a little narrower, the upper mids open again and the top over 10 kHz closed, with the phase floor at 0. Made with gentle shelves on the stereo part only, so peaks hardly move.");
-    peakR.setTooltip ("PEAK: how much TARE raises the true peak, over the last 10 seconds: what comes in after TRIM against what goes out before GAIN, oversampled the way loudness meters read it. "
-                      "It counts BASS MONO, BANDS, the cuts, PAN and WIDTH, never the level. Red over 0.5 dB. Look at it at every stage of the chain (a pair of TAREs with MATCH PAIR shows it for any plugins between them): "
-                      "where peaks rise, fix it at the source (less width there, a gentler shape), or use a linear-phase tool where pre-ringing is no problem (never on drums).");
+    peakR.setTooltip ("PEAK: how much higher TARE leaves the peaks standing over the loudness, over the last 10 seconds (true peak, oversampled the way loudness meters read it; what comes in after TRIM against what goes out before GAIN). "
+                      "A level change or the loudness that width adds reads 0; peaks raised by a phase turn show. It counts BASS MONO, BANDS, the cuts, PAN and WIDTH. Red over 0.5 dB. "
+                      "Look at it at every stage of the chain (a pair of TAREs with MATCH PAIR shows it for any plugins between them): where peaks rise, fix it at the source "
+                      "(less width there, a gentler shape), or use a linear-phase tool where pre-ringing is no problem (never on drums).");
     floorF.setTooltip ("PHASE FLOOR: the least that left and right of a band may agree (+1 the same, 0 unrelated, -1 opposed). At 0 no band ever goes out of phase, however wide; material already below it is brought up to it. Drag down to the end for off.");
     tree.setTooltip ("Each bar is one band's width, the lows at the bottom: drag it sideways. The marks are 100 %. Drag a frequency on the left up or down to move that split. Hatched: what the phase floor is holding back. Double-click: back to the default.");
     pan.setTooltip ("PAN: left or right. Double-click = centre."); width.setTooltip ("WIDTH: 0 % is mono, 100 % as it is, 200 % is twice as wide. Double-click = 100 %.");

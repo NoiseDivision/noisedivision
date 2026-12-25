@@ -147,7 +147,7 @@ struct Meters
     std::atomic<float> outL { -120 }, outR { -120 }, corr { 0 };   // RMS of each side in dB, and how well they agree (-1..+1)
     std::atomic<float> inLufs { -120 }, outLufs { -120 };           // short-term, for MATCH PAIR
     std::atomic<float> dcOffset { 0 };                              // the input's standing offset (linear)
-    std::atomic<float> peakDb { 0 }; std::atomic<bool> peakOk { false };   // PEAK: how much TARE raises the true peak, TRIM and GAIN left out (last 10 s)
+    std::atomic<float> peakDb { 0 }; std::atomic<bool> peakOk { false };   // PEAK: how much higher TARE leaves the peaks over the loudness, TRIM and GAIN left out (last 10 s)
     std::atomic<float> tpInDb { -120 }, tpOutDb { -120 };                  // the true peak going in and going out (last 10 s), for MATCH PAIR
     std::atomic<float> bandHeld[tw::kBands] { {0}, {0}, {0}, {0}, {0} };   // BANDS: how much width the phase floor is holding back, per band
     std::atomic<float> bandAgree[tw::kBands] { {1}, {1}, {1}, {1}, {1} };  // and how well left and right agree in each band now
@@ -390,7 +390,7 @@ private:
     {
         { bool ok = false; const double d = stagePk.change (ok); meters.peakDb.store ((float) d); meters.peakOk.store (ok); }
         auto db = [] (double v) { return v > 1.0e-6 ? (float) (20.0 * std::log10 (v)) : -120.0f; };
-        meters.tpInDb.store (measureIn && tpIn.any() ? db (tpIn.highest()) : -120.0f); meters.tpOutDb.store (measureOut && tpOut.any() ? db (tpOut.highest()) : -120.0f);
+        meters.tpInDb.store (measureIn && tpIn.any() ? db (tpIn.peak()) : -120.0f); meters.tpOutDb.store (measureOut && tpOut.any() ? db (tpOut.peak()) : -120.0f);
         meters.inPeak.store ((float) inPk); meters.outPeak.store ((float) outPk);
         meters.weighPeakDb.store ((float) lin2db (wPk)); meters.weighVuDb.store ((float) vuDb()); meters.weighLufs.store (loudWeigh.shortTerm.load());
         meters.outL.store ((float) (10.0 * std::log10 (std::max (ll, 1.0e-12)))); meters.outR.store ((float) (10.0 * std::log10 (std::max (rr, 1.0e-12))));
@@ -400,7 +400,7 @@ private:
     }
 
     double sr = 48000; bool first = true, bassLive = false; int bassMode = 0;
-    Matrix pre, post, mon; Gain gIn, gOut, gDim; Fade fBass, fLow, fHigh, fDc, fHear, fTree; tw::Engine tree; nd::PeakChange stagePk; nd::TruePeak10 tpIn, tpOut;
+    Matrix pre, post, mon; Gain gIn, gOut, gDim; Fade fBass, fLow, fHigh, fDc, fHear, fTree; tw::Engine tree; nd::PeakChange stagePk; nd::PeakWindow tpIn, tpOut;
     Biquad dcF, lc, hc, lp1, lp2, hp1, hp2, sHp1, sHp2, sShelf; double lastBassHz = -1, lastLow = -1, lastHigh = -1, lastDepth = 1e9;
     std::vector<double> dl[2]; int dmask = 0, dw = 0, delayCur = 0, delayFrom = 0, xf = 0, xfLen = 960;
     Loudness loudWeigh, loudIn, loudOut;

@@ -71,8 +71,8 @@ struct TreeView : juce::Component, juce::SettableTooltipClient
     void mouseMove (const juce::MouseEvent& e) override { setMouseCursor (e.x < 64 ? juce::MouseCursor::UpDownResizeCursor : juce::MouseCursor::LeftRightResizeCursor); }
 };
 
-// PEAK: how much TARE raises the true peak, over the last 10 s: what comes in after TRIM against what goes out before GAIN,
-// 4x oversampled. It counts BASS MONO, BANDS, the cuts, PAN, WIDTH and the rest; never the level controls. Red over 0.5 dB.
+// PEAK: how much higher TARE leaves the peaks over the loudness, last 10 s (what comes in after TRIM against what goes out
+// before GAIN; see PeakChange.h). It counts BASS MONO, BANDS, the cuts, PAN, WIDTH and the rest. Red over 0.5 dB.
 struct PeakReadout : juce::Component, juce::SettableTooltipClient
 {
     Shared& sh; TareProcessor& proc; explicit PeakReadout (Shared& s, TareProcessor& p) : sh (s), proc (p) {}

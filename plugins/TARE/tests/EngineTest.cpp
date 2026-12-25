@@ -103,8 +103,14 @@ int main()
                 Engine e; e.prepare (sr, 4096); e.p.bands.on = true; tw::treeShape (e.p.bands); e.p.trimDb = 6; e.p.gainDb = -9; run (e, mono); const bool ok1 = e.meters.peakOk.load(); const float d1 = e.meters.peakDb.load();
                 Engine w; w.prepare (sr, 4096); w.p.bands.on = true; for (auto& x : w.p.bands.width) x = 2.0; w.p.bands.floorOn = false; run (w, sine (N, sr, 1000, 0.3, 0.0)); const float d2 = w.meters.peakDb.load();
                 Engine z; z.prepare (sr, 4096); run (z, noise (N, 9)); const float d3 = z.meters.peakDb.load();
-                check (ok1 && std::abs (d1) < 0.01f && std::abs (d2 - 20 * std::log10 (1.5)) < 0.1f && std::abs (d3) < 0.01f,
-                       "PEAK readout: " + f (d1) + " dB on a mono sound with TREE, TRIM +6 and GAIN -9; " + f (d2) + " for a sound on the left widened to 200 % (should be +3.52); " + f (d3) + " with nothing on");
+                // the left-only sound at 200 %: peak +3.52 dB, loudness +3.98 dB, so the peaks stand 0.46 dB lower over it
+                check (ok1 && std::abs (d1) < 0.01f && std::abs (d2 + 0.46f) < 0.1f && std::abs (d3) < 0.01f,
+                       "PEAK readout: " + f (d1) + " dB on a mono sound with TREE, TRIM +6 and GAIN -9; " + f (d2) + " for a sound on the left widened to 200 % (should be -0.46); " + f (d3) + " with nothing on");
+                // the meter alone: harmonics at random phases in, the same harmonics all lined up in phase coming out: the peaks rise at the same loudness
+                nd::PeakChange pc; pc.prepare (sr); std::mt19937 g (5); std::uniform_real_distribution<double> ph (0, 2 * kPi); double phs[40]; for (auto& v : phs) v = ph (g);
+                for (int i = 0; i < N; ++i) { double a = 0, b = 0; for (int k = 1; k < 40; ++k) { a += std::cos (2 * kPi * 110 * k * i / sr + phs[k]) / k; b += std::cos (2 * kPi * 110 * k * i / sr) / k; } pc.push (0.2 * a, 0.2 * a, 0.2 * b, 0.2 * b); }
+                bool ok4 = false; const double d4 = pc.change (ok4); nd::PeakChange lv; lv.prepare (sr); for (int i = 0; i < N; ++i) { const double v = 0.3 * std::sin (2 * kPi * 440 * i / sr); lv.push (v, v, 0.5 * v, 0.5 * v); } bool ok5 = false; const double d5 = lv.change (ok5);
+                check (ok4 && d4 > 1.0 && ok5 && std::abs (d5) < 0.01, "PEAK meter: harmonics lined up in phase read " + f (d4) + " dB (peaks up, loudness the same); a level change reads " + f (d5));
                 Engine q; q.prepare (sr, 4096); q.measureIn = q.measureOut = true; q.p.gainDb = -6; run (q, sine (N, sr, 997, 0.5, 0.5));
                 check (std::abs (q.meters.tpInDb.load() - lin2db (0.5)) < 0.1 && std::abs (q.meters.tpOutDb.load() - lin2db (0.25)) < 0.1, "MATCH PAIR true peaks: in " + f (q.meters.tpInDb.load()) + " dBTP, out " + f (q.meters.tpOutDb.load()) + " with GAIN -6");
             }
