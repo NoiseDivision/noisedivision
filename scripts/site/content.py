@@ -4276,6 +4276,89 @@ PLUGINS = [
 },
 # ---------------------------------------------------------------------------------------------
 {
+    "slug": "stitch", "name": "STITCH", "title": "Stitch", "kind": "Inter-sample peak repair", "tagline": "Only the peaks between the samples",
+    "version": "1.0.0",
+    "badge": "New plugin",
+    "accent": "#e8e2d4",
+    "img": "stitch.webp", "w": 1640, "h": 940, "shape": "xwide",
+    "alt": "STITCH on a well-limited master: a paper-coloured interface with navy lettering. Across the top a strip, THE LAST 20 SECONDS: navy bars for the true peak going out under a dashed red seam at the ceiling, with a few small red stitch marks where peaks were repaired. Below, four readouts: IN and OUT true peak, FIXES and DEEPEST, and on the right SETTINGS with the CEILING and LENGTH knobs, LINK and DELTA and the latency.",
+    "card": "The last plugin on the master. It repairs only the peaks that hide between the samples, with a short smooth dip just deep enough for each one, and lets every other sample through untouched.",
+    "tags": ["Not a limiter", "Every other sample untouched", "Zero phase cost"],
+    "meta": "STITCH, a free inter-sample (true) peak repair plugin (VST3, AU and standalone) for Windows and macOS: the last plugin on the master, after your clipper and limiter. Every sample passes untouched, bit for bit, except where a peak between two samples would go over the ceiling; there a short, smooth dip turns down just that peak. No release, no gain riding, no phase turned.",
+    "pitch": "A limiter holds the samples under 0 dB, but the waveform a converter draws between the samples can still go over, sometimes by more than a dB. A limiter's true-peak mode fixes that by limiting harder, all the time, and that dulls the transients. STITCH does only the repair: where a peak between two samples would go over CEILING, it turns the few samples around it down with a short, smooth dip, just deep enough for that one peak. Everywhere else the master comes out exactly as it went in.",
+    "gallery_title": "Two views",
+    "gallery": [
+        ("stitch-hot.webp", 1600, 917, "A master pushed too hard", "A hard-clipped master: overs between the samples all the way along, stitched into a seam, and DEEPEST in red. STITCH still holds the ceiling, but this is the limiter's job: back it off."),
+        ("stitch-help.webp", 1600, 917, "?", "The help: what STITCH does, what each control is for, and where it goes in the chain."),
+    ],
+    "intro": [
+        "Digital audio is samples, but what you hear is the smooth waveform a converter draws through them, and between two samples that waveform can rise above both. A master limited to -0.1 dB on its samples can come out of a phone or a streaming encoder over 0 dB, and distort there. Those overs are inter-sample peaks, or true peaks.",
+        "The usual fix is the limiter's true-peak mode: a second limiter that works on every peak, all the time. STITCH works the other way round. It finds each peak between the samples that would go over CEILING and turns down only the few samples around it, with a short raised-cosine dip just deep enough for that peak. There is no release, no gain riding and no filter in the path: everything between the fixes passes through bit for bit, and its phase is never turned.",
+    ],
+    "features": [
+        "<b>Inter-sample peak repair</b>: peaks between the samples found with 8x interpolation, each one over CEILING turned down by its own short, smooth dip; three passes catch what one dip uncovers next to it",
+        "<b>Every other sample untouched</b>: a master that stays under CEILING comes out identical to the bit, only delayed by the latency",
+        "<b>CEILING</b> from -3 to 0 dBTP, default -0.2. It aims 0.1 dB under it, so other true-peak meters agree",
+        "<b>LENGTH</b> of each dip, 0.25 to 2 ms: short touches the fewest samples, long is the softest on very dense peaks",
+        "<b>LINK</b> gives both sides the same dip, so the stereo image never moves. <b>DELTA</b> plays only what STITCH takes away",
+        "<b>THE LAST 20 SECONDS</b>: the true peak going out, what came in above it, and a stitch where peaks were repaired, darker where there were more",
+        "<b>IN</b> and <b>OUT</b> true peak, <b>FIXES</b> counted (click to reset) and <b>DEEPEST</b>, which turns red past 3 dB: the stage before is pushing too hard",
+        "A help page behind <b>?</b>, a light paper look, a window you can resize",
+    ],
+    "uses": ["The last plugin on a master for streaming", "Masters for phones and earbuds", "Fixing true peaks without a true-peak limiter", "Checking how hard the limiter before it works"],
+    "latency": "About 2.8 ms at 48 kHz with LENGTH at 0.5 ms (from about 2.4 ms at 0.25 ms to 5.1 ms at 2 ms). Compensated by your DAW",
+    "quick": [
+        "Put STITCH last on the master, after your clipper and limiter.",
+        "Switch the limiter's own true-peak mode off: STITCH does that job.",
+        "Leave <b>CEILING</b> at <b>-0.2 dBTP</b> for streaming and phones.",
+        "Play the loudest part. A handful of stitches is normal. Many, and <b>DEEPEST</b> in red, means the limiter before is pushing too hard.",
+    ],
+    "workflow_title": "Where it goes in a master",
+    "workflow_lead": "STITCH does one job, at the very end. The loudness is made before it.",
+    "workflow": [
+        "<b>Make the master loud before STITCH</b>, with your clipper and limiter, true-peak mode off. STITCH does not raise the level or catch the samples' own overs.",
+        "<b>Put STITCH last</b>, with CEILING at -0.2 dBTP.",
+        "<b>Watch DEEPEST.</b> A fraction of a dB is a clean master. Past 3 dB it turns red: back the limiter off a little rather than letting STITCH dig deep.",
+        "<b>Hear what it takes</b> with DELTA. On a good master you hear short ticks on the loudest hits, nothing else.",
+        "<b>For a club (DJ) master</b> you can leave it out: club players feeding a mixer take inter-sample peaks in their stride.",
+    ],
+    "controls": [
+        ("SETTINGS", [
+            ("CEILING", "-3 – 0 dBTP · default -0.2 dBTP", "The highest true peak let through. STITCH aims 0.1 dB under it, so other true-peak meters agree. -0.2 dBTP suits streaming and phones."),
+            ("LENGTH", "0.25 – 2 ms · default 0.5 ms", "How long each dip is, its smooth sides included. Short touches the fewest samples; long is the softest on very dense peaks. Longer also means a little more latency."),
+            ("LINK", "On / Off · default On", "Both sides get the same dip, so the stereo image never moves. Off: each side is repaired on its own."),
+            ("DELTA", "On / Off · default Off", "Hear only what STITCH takes away. The DELTA button stays lit while it is on."),
+        ]),
+        ("The readouts", [
+            ("THE LAST 20 SECONDS", "", "Navy bars: the true peak going out. Faint red above them: what came in higher. The dashed red seam is CEILING; a stitch marks repairs, darker where there were more of them."),
+            ("IN · OUT", "dBTP", "The true peak coming in and going out, as the song plays."),
+            ("FIXES", "", "How many peaks were repaired. Click to reset the count."),
+            ("DEEPEST", "dB", "The deepest single dip since the reset. Past 3 dB it turns red and says the limiter may be too hot."),
+        ]),
+    ],
+    "chain_lead": "What happens to the sound, in this order.",
+    "chain": [
+        ("Find", "Every peak between the samples, read with 8x interpolation."),
+        ("Dip", "Each one over CEILING: the samples around it turned down by a short, smooth dip, just deep enough. Three passes."),
+        ("Pass", "Every other sample, untouched."),
+    ],
+    "presets_note": "No presets: STITCH has two settings, and the defaults are the right ones for almost every master.",
+    "presets": [],
+    "tips": [
+        "Many fixes are a message about the limiter, not about STITCH: give the limiter half a dB less and the stitches thin out.",
+        "Leave LINK on for a stereo master. Turn it off only for dual-mono material.",
+        "Use DELTA once, on the loudest part: short ticks mean STITCH is doing its job, a buzz means it is doing the limiter's.",
+        "Keep STITCH after anything that changes the level or the tone. Anything after it can make new peaks between the samples.",
+    ],
+    "trouble": [
+        ("STITCH shows no fixes", "The master's true peaks are already under CEILING. That is the good case: it passes the master untouched."),
+        ("Other meters still read a little over", "Meters read true peaks in different ways. STITCH aims 0.1 dB under CEILING so a standard true-peak meter agrees; set CEILING a little lower if yours does not."),
+        ("DEEPEST is red", "The limiter before STITCH is pushing very hard. Back it off a little; STITCH is for the last fraction of a dB."),
+        ("The master got no louder", "On purpose: STITCH only turns down the peaks between the samples. Make the master loud before it."),
+    ],
+},
+# ---------------------------------------------------------------------------------------------
+{
     "slug": "verdict", "name": "VERDICT", "title": "Verdict", "kind": "Resonance and tone balancer", "tagline": "Only what it can prove",
     "version": "1.1.0",
     "badge": "New: your own depth for each cut",
@@ -4880,7 +4963,7 @@ PLUGINS = [
 
 # site order = a sensible signal chain in a DAW, IN -> OUT: sound sources and tone first, then the bass bus and the
 # mix buses, the master last. The home page's chain and the plugin grid both follow it.
-ORDER = ["tare", "recall", "spotlight", "tarnish", "azimoth", "merge", "brunt", "hazmat", "flashover", "shear", "alloy", "quench", "solid", "bassyncer", "chainr", "sauce", "spectrakill", "verdict", "peakslayer", "transplant", "masterfuse", "snapline", "vitals"]
+ORDER = ["tare", "recall", "spotlight", "tarnish", "azimoth", "merge", "brunt", "hazmat", "flashover", "shear", "alloy", "quench", "solid", "bassyncer", "chainr", "sauce", "spectrakill", "verdict", "peakslayer", "transplant", "masterfuse", "snapline", "stitch", "vitals"]
 # retired plugins: replaced by SHEAR (KRUSH, SHRAPNEL, FEVER) or retired (DARK). They live on the legacy page, with their
 # manuals and their last downloads; their old pages redirect there.
 LEGACY_ORDER = ["krush", "shrapnel", "fever", "dark"]
@@ -4901,7 +4984,8 @@ PLUGINS.sort(key=lambda p: ORDER.index(p["slug"]))
 JOBS = [
     ("Loudness", "Loud, and still clean", "Clip, limit and finish the master.", "#46f08f", [
         ("peakslayer", "Shave the peaks so drums and masters sit louder without pumping."),
-        ("snapline", "The last plugin on the master: glue, focus, clip and limit."),
+        ("snapline", "Glue, focus, clip and limit on the master."),
+        ("stitch", "The very last plugin: repairs only the peaks between the samples, and leaves every other sample untouched."),
     ]),
     ("One knob", "One knob, a finished sound", "A whole chain behind a single control. Turn it up until it sounds right.", "#ffd9a8", [
         ("spotlight", "A whole vocal chain: gate, tune, compression, tone, de-essing and space, with 44 presets by genre."),

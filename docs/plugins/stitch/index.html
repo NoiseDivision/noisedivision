@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>STITCH: Free Inter-sample peak repair VST3 &amp; AU Plugin | Noise Division</title>
+<meta name="description" content="STITCH, a free inter-sample (true) peak repair plugin (VST3, AU and standalone) for Windows and macOS: the last plugin on the master, after your clipper and limiter. Every sample passes untouched, bit for bit, except where a peak between two samples would go over the ceiling; there a short, smooth dip turns down just that peak. No release, no gain riding, no phase turned.">
+<link rel="canonical" href="https://noisedivision.net/plugins/stitch/">
+<meta name="theme-color" content="#0c0d0f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Noise Division">
+<meta property="og:title" content="STITCH: Free Inter-sample peak repair VST3 &amp; AU Plugin | Noise Division">
+<meta property="og:description" content="STITCH, a free inter-sample (true) peak repair plugin (VST3, AU and standalone) for Windows and macOS: the last plugin on the master, after your clipper and limiter. Every sample passes untouched, bit for bit, except where a peak between two samples would go over the ceiling; there a short, smooth dip turns down just that peak. No release, no gain riding, no phase turned.">
+<meta property="og:url" content="https://noisedivision.net/plugins/stitch/">
+<meta property="og:image" content="https://noisedivision.net/img/og/stitch.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="STITCH: Free Inter-sample peak repair VST3 &amp; AU Plugin | Noise Division">
+<meta name="twitter:description" content="STITCH, a free inter-sample (true) peak repair plugin (VST3, AU and standalone) for Windows and macOS: the last plugin on the master, after your clipper and limiter. Every sample passes untouched, bit for bit, except where a peak between two samples would go over the ceiling; there a short, smooth dip turns down just that peak. No release, no gain riding, no phase turned.">
+<meta name="twitter:image" content="https://noisedivision.net/img/og/stitch.jpg">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#111214">
+<link rel="preload" href="../../assets/fonts/chakra-petch-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=8ee1f5e9">
+<style>:root { --accent: #e8e2d4; --on-accent: #0c0d0f; }</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://noisedivision.net/#org",
+   "name": "Noise Division",
+   "url": "https://noisedivision.net/",
+   "email": "noisedivision@proton.me",
+   "logo": "https://noisedivision.net/img/share.jpg"
+  },
+  {
+   "@type": "SoftwareApplication",
+   "name": "STITCH",
+   "url": "https://noisedivision.net/plugins/stitch/",
+   "description": "STITCH, a free inter-sample (true) peak repair plugin (VST3, AU and standalone) for Windows and macOS: the last plugin on the master, after your clipper and limiter. Every sample passes untouched, bit for bit, except where a peak between two samples would go over the ceiling; there a short, smooth dip turns down just that peak. No release, no gain riding, no phase turned.",
+   "applicationCategory": "MultimediaApplication",
+   "applicationSubCategory": "Audio plugin (Inter-sample peak repair)",
+   "operatingSystem": "Windows, macOS",
+   "softwareVersion": "1.0.0",
+   "image": "https://noisedivision.net/img/stitch.webp",
+   "author": {
+    "@id": "https://noisedivision.net/#org"
+   },
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+   },
+   "@id": "https://noisedivision.net/plugins/stitch/#app",
+   "downloadUrl": "https://noisedivision.net/plugins/stitch/",
+   "softwareHelp": {
+    "@type": "CreativeWork",
+    "url": "https://noisedivision.net/manuals/STITCH-User-Manual.pdf"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Noise Division",
+     "item": "https://noisedivision.net/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Plugins",
+     "item": "https://noisedivision.net/#plugins"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "STITCH",
+     "item": "https://noisedivision.net/plugins/stitch/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body data-page="stitch">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Noise Division home"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><line x1="0" y1="7" x2="9" y2="7" stroke="#777a82" stroke-width="1.6"/><rect x="9" y="1.5" width="16" height="11" fill="none" stroke="#c6c8cc" stroke-width="1.6"/><line x1="9" y1="7" x2="25" y2="7" stroke="#ff3038" stroke-width="1.8"/><line x1="25" y1="7" x2="34" y2="7" stroke="#777a82" stroke-width="1.6"/></svg> NOISE <b>DIVISION</b></a>
+    <nav class="links" aria-label="Main">
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-controls="dd-plugins" data-current>Plugins <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1.5 5 5.5l4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="dd-panel" id="dd-plugins">
+          <div class="dd-cols"><div class="dd-col"><div class="dd-sec" style="--jc:#46f08f"><p class="dd-h">Loudness</p><a href="../../plugins/peakslayer/" style="--c:#ff3038"><span class="n">PEAKSLAYER</span><span class="k">Clipper</span></a><a href="../../plugins/snapline/" style="--c:#46f08f"><span class="n">SNAPLINE</span><span class="k">Loudness limiter</span></a><a href="../../plugins/stitch/" style="--c:#e8e2d4" aria-current="page"><span class="n">STITCH</span><span class="k">Inter-sample peak repair</span></a></div><div class="dd-sec" style="--jc:#ffd9a8"><p class="dd-h">One knob</p><a href="../../plugins/spotlight/" style="--c:#ffd9a8"><span class="n">SPOTLIGHT</span><span class="k">One-knob vocal chain</span></a><a href="../../plugins/tarnish/" style="--c:#62c4a4"><span class="n">TARNISH</span><span class="k">The sound of a medium</span></a><a href="../../plugins/masterfuse/" style="--c:#ffa648"><span class="n">MASTERFUSE</span><span class="k">One-knob mastering</span></a></div><div class="dd-sec" style="--jc:#fff200"><p class="dd-h">Drums</p><a href="../../plugins/merge/" style="--c:#c8ff1f"><span class="n">MERGE</span><span class="k">Drum layering instrument</span></a><a href="../../plugins/hazmat/" style="--c:#fff200"><span class="n">HAZMAT</span><span class="k">Drum bus enhancer</span></a><a href="../../plugins/brunt/" style="--c:#ffd23f"><span class="n">BRUNT</span><span class="k">Transient shaper you draw</span></a></div></div><div class="dd-col"><div class="dd-sec" style="--jc:#ff4fd8"><p class="dd-h">Heat</p><a href="../../plugins/shear/" style="--c:#4aa8ff"><span class="n">SHEAR</span><span class="k">Split distortion</span></a><a href="../../plugins/flashover/" style="--c:#ff6a1a"><span class="n">FLASHOVER</span><span class="k">Harmonic loudness for leads</span></a></div><div class="dd-sec" style="--jc:#2ee6d6"><p class="dd-h">Mixing</p><a href="../../plugins/tare/" style="--c:#ff7a4d"><span class="n">TARE</span><span class="k">Gain and stereo utility</span></a><a href="../../plugins/sauce/" style="--c:#f64438"><span class="n">SAUCE</span><span class="k">Mix balancer</span></a><a href="../../plugins/quench/" style="--c:#ff9a3c"><span class="n">QUENCH</span><span class="k">Track compressor that sets itself</span></a><a href="../../plugins/solid/" style="--c:#e65a48"><span class="n">SOLID</span><span class="k">Bus compressor</span></a><a href="../../plugins/alloy/" style="--c:#ff9a3c"><span class="n">ALLOY</span><span class="k">Analog-digital EQ</span></a><a href="../../plugins/spectrakill/" style="--c:#e6dcc8"><span class="n">SPECTRAKILL</span><span class="k">Spectral compressor</span></a><a href="../../plugins/verdict/" style="--c:#ff7466"><span class="n">VERDICT</span><span class="k">Resonance and tone balancer</span></a><a href="../../plugins/transplant/" style="--c:#2ee6d6"><span class="n">TRANSPLANT</span><span class="k">Match EQ</span></a></div></div><div class="dd-col"><div class="dd-sec" style="--jc:#3d9bff"><p class="dd-h">Low end</p><a href="../../plugins/chainr/" style="--c:#2fd0ff"><span class="n">CHAINR</span><span class="k">Sidechain ducking</span></a><a href="../../plugins/bassyncer/" style="--c:#3d9bff"><span class="n">BASSYNCER</span><span class="k">Bass layering</span></a></div><div class="dd-sec" style="--jc:#ffc56b"><p class="dd-h">Space</p><a href="../../plugins/azimoth/" style="--c:#ffc56b"><span class="n">AZIMOTH</span><span class="k">Spatial reverb</span></a><a href="../../plugins/recall/" style="--c:#f3dcb4"><span class="n">RECALL</span><span class="k">Character delay</span></a></div><div class="dd-sec" style="--jc:#ff3d8b"><p class="dd-h">Metering</p><a href="../../plugins/vitals/" style="--c:#ff3d8b"><span class="n">VITALS</span><span class="k">Metering suite</span></a></div></div></div>
+          <a class="all" href="../../#plugins">All plugins <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a href="../../contact/">Contact</a>
+      <a class="hot" href="../../donate/">Donate</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="p-hero xwide" aria-labelledby="p-title">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Home</a></li><li><a href="../../#plugins">Plugins</a></li><li aria-current="page">STITCH</li></ol></nav>
+      <div class="info">
+        <p class="label kind">Only the peaks between the samples</p>
+        <h1 id="p-title">STITCH</h1>
+        
+        <p class="pitch">A limiter holds the samples under 0 dB, but the waveform a converter draws between the samples can still go over, sometimes by more than a dB. A limiter's true-peak mode fixes that by limiting harder, all the time, and that dulls the transients. STITCH does only the repair: where a peak between two samples would go over CEILING, it turns the few samples around it down with a short, smooth dip, just deep enough for that one peak. Everywhere else the master comes out exactly as it went in.</p>
+        <div class="ctas">
+          <a class="btn primary" href="#" data-download="stitch" data-os="win"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.6 6.6 1.8v5.5H1zM7.4 1.7 15 .6v6.7H7.4zM1 8.1h5.6v5.5L1 12.8zM7.4 8.1H15v6.8l-7.6-1.1z" fill="currentColor"/></svg> Stitch for Windows</a>
+          <a class="btn mac" href="#" data-download="stitch" data-os="mac"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M11.6 8.5c0-2 1.6-2.9 1.7-3-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7s-1.6-.7-2.6-.7C3.4 4 2.1 4.8 1.4 6c-1.5 2.6-.4 6.4 1.1 8.5.7 1 1.5 2.2 2.6 2.1 1-.1 1.4-.7 2.7-.7s1.6.7 2.7.6c1.1 0 1.8-1 2.5-2.1.8-1.2 1.1-2.3 1.1-2.4 0 0-2.5-.9-2.5-3.5zM9.6 2.5c.6-.7 1-1.6.9-2.5-.8 0-1.8.5-2.4 1.2-.5.6-1 1.6-.9 2.5.9.1 1.8-.5 2.4-1.2z" fill="currentColor"/></svg> Stitch for <span class="kc">macOS</span></a>
+        </div>
+        <p class="dl-note" data-note="stitch">Free · Windows: .zip with the VST3 and the app · macOS: installer with AU, VST3 and the app, for Apple Silicon and Intel</p>
+        <a class="manual-link" href="../../manuals/STITCH-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> User manual (PDF)</a>
+        <a class="suite-link" href="../../#suite">Want them all? Get the full suite of 24 <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="shot"><img src="../../img/stitch.webp" alt="STITCH on a well-limited master: a paper-coloured interface with navy lettering. Across the top a strip, THE LAST 20 SECONDS: navy bars for the true peak going out under a dashed red seam at the ceiling, with a few small red stitch marks where peaks were repaired. Below, four readouts: IN and OUT true peak, FIXES and DEEPEST, and on the right SETTINGS with the CEILING and LENGTH knobs, LINK and DELTA and the latency." width="1640" height="940" fetchpriority="high"></figure>
+    </div>
+  </section>
+
+  <nav class="toc" aria-label="On this page">
+    <div class="wrap">
+      <a href="#overview">Overview</a>
+      <a href="#screens">Screens</a>
+      <a href="#how">How it works</a>
+      <a href="#start">Quick start</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#controls">Controls</a>
+      <a href="#tips">Tips</a>
+      <a href="#install">Install</a>
+      <a href="#help">Help</a>
+    </div>
+  </nav>
+
+
+  <section class="sec" id="overview" aria-labelledby="ov-title">
+    <div class="wrap">
+      <p class="label">Overview</p>
+      <h2 id="ov-title">What it does</h2>
+      <div class="two">
+        <div class="prose">
+            <p>Digital audio is samples, but what you hear is the smooth waveform a converter draws through them, and between two samples that waveform can rise above both. A master limited to -0.1 dB on its samples can come out of a phone or a streaming encoder over 0 dB, and distort there. Those overs are inter-sample peaks, or true peaks.</p>
+            <p>The usual fix is the limiter's true-peak mode: a second limiter that works on every peak, all the time. STITCH works the other way round. It finds each peak between the samples that would go over CEILING and turns down only the few samples around it, with a short raised-cosine dip just deep enough for that peak. There is no release, no gain riding and no filter in the path: everything between the fixes passes through bit for bit, and its phase is never turned.</p>
+        </div>
+        <div style="display:grid;gap:28px;align-content:start">
+          <ul class="features">
+            <li><span><b>Inter-sample peak repair</b>: peaks between the samples found with 8x interpolation, each one over CEILING turned down by its own short, smooth dip; three passes catch what one dip uncovers next to it</span></li>
+            <li><span><b>Every other sample untouched</b>: a master that stays under CEILING comes out identical to the bit, only delayed by the latency</span></li>
+            <li><span><b>CEILING</b> from -3 to 0 dBTP, default -0.2. It aims 0.1 dB under it, so other true-peak meters agree</span></li>
+            <li><span><b>LENGTH</b> of each dip, 0.25 to 2 ms: short touches the fewest samples, long is the softest on very dense peaks</span></li>
+            <li><span><b>LINK</b> gives both sides the same dip, so the stereo image never moves. <b>DELTA</b> plays only what STITCH takes away</span></li>
+            <li><span><b>THE LAST 20 SECONDS</b>: the true peak going out, what came in above it, and a stitch where peaks were repaired, darker where there were more</span></li>
+            <li><span><b>IN</b> and <b>OUT</b> true peak, <b>FIXES</b> counted (click to reset) and <b>DEEPEST</b>, which turns red past 3 dB: the stage before is pushing too hard</span></li>
+            <li><span>A help page behind <b>?</b>, a light paper look, a window you can resize</span></li>
+          </ul>
+          <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">The last plugin on a master for streaming</span><span class="chip">Masters for phones and earbuds</span><span class="chip">Fixing true peaks without a true-peak limiter</span><span class="chip">Checking how hard the limiter before it works</span></div></div>
+        </div>
+      </div>
+      <dl class="specs">
+        <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
+        <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
+        <div><dt>Latency</dt><dd>About 2.8 ms at 48 kHz with LENGTH at 0.5 ms (from about 2.4 ms at 0.25 ms to 5.1 ms at 2 ms). Compensated by your DAW</dd></div>
+        <div><dt>Version · Price</dt><dd>1.0.0 · Free</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec" id="screens" aria-labelledby="gl-title">
+    <div class="wrap">
+      <p class="label">Screens</p>
+      <h2 id="gl-title">Two views</h2>
+      <p class="lead">What STITCH looks like as you switch it around. Use the arrows to flip through, click a picture to see it full size.</p>
+      <div class="flip" aria-roledescription="carousel" aria-label="STITCH screens">
+        <div class="flip-stage">
+          <figure class="gal-item on"><a href="../../img/gallery/stitch-hot.webp" aria-label="A master pushed too hard: full size"><img src="../../img/gallery/stitch-hot.webp" alt="STITCH: A master pushed too hard. A hard-clipped master: overs between the samples all the way along, stitched into a seam, and DEEPEST in red. STITCH still holds the ceiling, but this is the limiter&#x27;s job: back it off." width="1600" height="917" loading="eager" decoding="async"></a>
+            <figcaption><h3>A master pushed too hard</h3><p>A hard-clipped master: overs between the samples all the way along, stitched into a seam, and DEEPEST in red. STITCH still holds the ceiling, but this is the limiter's job: back it off.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/stitch-help.webp" aria-label="?: full size"><img src="../../img/gallery/stitch-help.webp" alt="STITCH: ?. The help: what STITCH does, what each control is for, and where it goes in the chain." width="1600" height="917" loading="lazy" decoding="async"></a>
+            <figcaption><h3>?</h3><p>The help: what STITCH does, what each control is for, and where it goes in the chain.</p></figcaption></figure>
+        </div>
+        <div class="flip-ui">
+          <button type="button" class="flip-prev" aria-label="Previous screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <span class="flip-count" aria-live="polite"><b>1</b> / 2</span>
+          <button type="button" class="flip-next" aria-label="Next screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+          <span class="flip-dots"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <p class="label">Under the hood</p>
+      <h2 id="how-title">How it works</h2>
+      <p class="lead">What happens to the sound, in this order.</p>
+      <ol class="chain">
+        <li><h3>Find</h3><p>Every peak between the samples, read with 8x interpolation.</p></li>
+        <li><h3>Dip</h3><p>Each one over CEILING: the samples around it turned down by a short, smooth dip, just deep enough. Three passes.</p></li>
+        <li><h3>Pass</h3><p>Every other sample, untouched.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="start" aria-labelledby="qs-title">
+    <div class="wrap">
+      <p class="label">Quick start</p>
+      <h2 id="qs-title">Up and running</h2>
+      <ol class="steps">
+          <li><span>Put STITCH last on the master, after your clipper and limiter.</span></li>
+          <li><span>Switch the limiter's own true-peak mode off: STITCH does that job.</span></li>
+          <li><span>Leave <b>CEILING</b> at <b>-0.2 dBTP</b> for streaming and phones.</span></li>
+          <li><span>Play the loudest part. A handful of stitches is normal. Many, and <b>DEEPEST</b> in red, means the limiter before is pushing too hard.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="workflow" aria-labelledby="wf-title">
+    <div class="wrap">
+      <p class="label">Workflow</p>
+      <h2 id="wf-title">Where it goes in a master</h2>
+      <p class="lead">STITCH does one job, at the very end. The loudness is made before it.</p>
+      <ol class="steps">
+          <li><span><b>Make the master loud before STITCH</b>, with your clipper and limiter, true-peak mode off. STITCH does not raise the level or catch the samples' own overs.</span></li>
+          <li><span><b>Put STITCH last</b>, with CEILING at -0.2 dBTP.</span></li>
+          <li><span><b>Watch DEEPEST.</b> A fraction of a dB is a clean master. Past 3 dB it turns red: back the limiter off a little rather than letting STITCH dig deep.</span></li>
+          <li><span><b>Hear what it takes</b> with DELTA. On a good master you hear short ticks on the loudest hits, nothing else.</span></li>
+          <li><span><b>For a club (DJ) master</b> you can leave it out: club players feeding a mixer take inter-sample peaks in their stride.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="controls" aria-labelledby="ct-title">
+    <div class="wrap">
+      <p class="label">Reference</p>
+      <h2 id="ct-title">Every control</h2>
+      <div class="ctls">
+          <div class="ctl-group"><h3>SETTINGS</h3>
+            <div class="ctl"><span class="n">CEILING</span><span class="r">-3 – 0 dBTP · default -0.2 dBTP</span><p class="d">The highest true peak let through. STITCH aims 0.1 dB under it, so other true-peak meters agree. -0.2 dBTP suits streaming and phones.</p></div>
+            <div class="ctl"><span class="n">LENGTH</span><span class="r">0.25 – 2 ms · default 0.5 ms</span><p class="d">How long each dip is, its smooth sides included. Short touches the fewest samples; long is the softest on very dense peaks. Longer also means a little more latency.</p></div>
+            <div class="ctl"><span class="n">LINK</span><span class="r">On / Off · default On</span><p class="d">Both sides get the same dip, so the stereo image never moves. Off: each side is repaired on its own.</p></div>
+            <div class="ctl"><span class="n">DELTA</span><span class="r">On / Off · default Off</span><p class="d">Hear only what STITCH takes away. The DELTA button stays lit while it is on.</p></div>
+          </div>
+          <div class="ctl-group"><h3>The readouts</h3>
+            <div class="ctl"><span class="n">THE LAST 20 SECONDS</span><span class="r"></span><p class="d">Navy bars: the true peak going out. Faint red above them: what came in higher. The dashed red seam is CEILING; a stitch marks repairs, darker where there were more of them.</p></div>
+            <div class="ctl"><span class="n">IN · OUT</span><span class="r">dBTP</span><p class="d">The true peak coming in and going out, as the song plays.</p></div>
+            <div class="ctl"><span class="n">FIXES</span><span class="r"></span><p class="d">How many peaks were repaired. Click to reset the count.</p></div>
+            <div class="ctl"><span class="n">DEEPEST</span><span class="r">dB</span><p class="d">The deepest single dip since the reset. Past 3 dB it turns red and says the limiter may be too hot.</p></div>
+          </div>
+      </div>
+      <p class="note">Every plugin window scales from 60% to 200%: drag the bottom-right corner. Double-click a knob to return it to its default.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="tips" aria-labelledby="tp-title">
+    <div class="wrap">
+      <p class="label">Tips</p>
+      <h2 id="tp-title">Getting the most out of it</h2>
+      <ul class="tips">
+        <li>Many fixes are a message about the limiter, not about STITCH: give the limiter half a dB less and the stitches thin out.</li>
+        <li>Leave LINK on for a stereo master. Turn it off only for dual-mono material.</li>
+        <li>Use DELTA once, on the loudest part: short ticks mean STITCH is doing its job, a buzz means it is doing the limiter's.</li>
+        <li>Keep STITCH after anything that changes the level or the tone. Anything after it can make new peaks between the samples.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="install" aria-labelledby="in-title">
+    <div class="wrap">
+      <p class="label">Install</p>
+      <h2 id="in-title">Up and running in a minute</h2>
+      <div class="os-cols">
+        <div class="os-col">
+          <h3 class="os-title">Windows</h3>
+          <ol class="steps">
+            <li><h3>Unzip</h3><p>Open the downloaded <code>.zip</code>. Inside is the plugin (<code>.vst3</code>) and a standalone app.</p></li>
+            <li><h3>Copy the .vst3</h3><p>Move the <code>.vst3</code> to <code>C:\Program Files\Common Files\VST3</code>. Every Windows DAW looks there.</p></li>
+            <li><h3>Rescan</h3><p>Let your DAW scan for new plugins. The plugin shows up under <b>Noise Division</b>.</p></li>
+          </ol>
+          <p class="reqs">Windows 10 or 11, 64-bit. VST3 host or the standalone app.</p>
+        </div>
+        <div class="os-col">
+          <h3 class="os-title"><span class="kc">macOS</span></h3>
+          <ol class="steps">
+            <li><h3>Open the installer</h3><p>Double-click the <code>.pkg</code>. It installs the Audio Unit, the VST3 and the standalone app.</p></li>
+            <li><h3>If macOS blocks it</h3><p>Open System Settings, Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. This shows once, because the installers aren't from the App Store.</p></li>
+            <li><h3>Open your DAW</h3><p>Logic and GarageBand find the AU on their next start. Ableton Live, FL Studio, Reaper, Bitwig and Studio One use the VST3.</p></li>
+          </ol>
+          <p class="reqs">macOS 10.13 or newer, Apple Silicon or Intel. AU or VST3 host, or the standalone app.</p>
+        </div>
+      </div>
+      <div class="manual-box">
+        <div class="ico" aria-hidden="true">PDF</div>
+        <div><h3>STITCH user manual</h3><p>Installation, every control, tips and troubleshooting in one PDF to keep next to your DAW.</p></div>
+        <a class="btn ghost" href="../../manuals/STITCH-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> Download PDF</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="help" aria-labelledby="hp-title">
+    <div class="wrap">
+      <p class="label">Help</p>
+      <h2 id="hp-title">Troubleshooting</h2>
+      <div class="faq">
+      <details><summary>STITCH shows no fixes</summary><p>The master's true peaks are already under CEILING. That is the good case: it passes the master untouched.</p></details>
+      <details><summary>Other meters still read a little over</summary><p>Meters read true peaks in different ways. STITCH aims 0.1 dB under CEILING so a standard true-peak meter agrees; set CEILING a little lower if yours does not.</p></details>
+      <details><summary>DEEPEST is red</summary><p>The limiter before STITCH is pushing very hard. Back it off a little; STITCH is for the last fraction of a dB.</p></details>
+      <details><summary>The master got no louder</summary><p>On purpose: STITCH only turns down the peaks between the samples. Make the master loud before it.</p></details>
+      <details><summary>The plugin doesn't show up</summary><p>Check the <code>.vst3</code> is in <code>C:\Program Files\Common Files\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW.</p></details>
+      <details><summary>No name, maker or category in FL Studio</summary><p>Rescan with <b>Verify plugins</b> ticked in the plugin manager.</p></details>
+      <details><summary>macOS says the installer can't be opened</summary><p>System Settings, Privacy &amp; Security, <b>Open Anyway</b>. The installers aren't signed with an Apple developer certificate yet.</p></details>
+      <details><summary>Windows SmartScreen warns about the app</summary><p>Click <b>More info</b>, then <b>Run anyway</b>. This only concerns the standalone app.</p></details>
+      <details><summary>The window is too big or too small</summary><p>Drag the bottom-right corner. Every plugin scales from 60% to 200% and remembers the size.</p></details>
+      <details><summary>Something else is wrong</summary><p>E-mail <a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a> with the plugin name, version, your DAW and your operating system.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec others" aria-labelledby="ot-title">
+    <div class="wrap">
+      <p class="label">More from Noise Division</p>
+      <h2 id="ot-title">The rest of the arsenal</h2>
+      <div class="cards">
+        <article class="card" style="--c:#ff7a4d">
+          <div class="stage"><img src="../../img/tare.webp" alt="" width="1920" height="1336" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Weigh it, then set it</p>
+            <h3><a href="../../plugins/tare/">TARE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#f3dcb4">
+          <div class="stage"><img src="../../img/recall.webp" alt="" width="1700" height="786" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Echoes with a past</p>
+            <h3><a href="../../plugins/recall/">RECALL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffd9a8">
+          <div class="stage"><img src="../../img/spotlight.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Put the voice in the light</p>
+            <h3><a href="../../plugins/spotlight/">SPOTLIGHT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#62c4a4">
+          <div class="stage"><img src="../../img/tarnish.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Give it a past</p>
+            <h3><a href="../../plugins/tarnish/">TARNISH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffc56b">
+          <div class="stage"><img src="../../img/azimoth.webp" alt="" width="2200" height="1409" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Every track in one room</p>
+            <h3><a href="../../plugins/azimoth/">AZIMOTH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#c8ff1f">
+          <div class="stage"><img src="../../img/merge.webp" alt="" width="2200" height="1513" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Layer fusion lab</p>
+            <h3><a href="../../plugins/merge/">MERGE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffd23f">
+          <div class="stage"><img src="../../img/brunt.webp" alt="" width="1760" height="880" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Draw the hit you want</p>
+            <h3><a href="../../plugins/brunt/">BRUNT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#fff200">
+          <div class="stage"><img src="../../img/hazmat.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Handle your drums with care</p>
+            <h3><a href="../../plugins/hazmat/">HAZMAT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff6a1a">
+          <div class="stage"><img src="../../img/flashover.webp" alt="" width="1840" height="1240" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Harmonic loudness</p>
+            <h3><a href="../../plugins/flashover/">FLASHOVER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#4aa8ff">
+          <div class="stage"><img src="../../img/shear.webp" alt="" width="2000" height="1433" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Split distortion</p>
+            <h3><a href="../../plugins/shear/">SHEAR</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff9a3c">
+          <div class="stage"><img src="../../img/alloy.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Old iron, new tricks</p>
+            <h3><a href="../../plugins/alloy/">ALLOY</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff9a3c">
+          <div class="stage"><img src="../../img/quench.webp" alt="" width="2000" height="880" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Pick the job, turn one knob</p>
+            <h3><a href="../../plugins/quench/">QUENCH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e65a48">
+          <div class="stage"><img src="../../img/solid.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The glue, made smarter</p>
+            <h3><a href="../../plugins/solid/">SOLID</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#3d9bff">
+          <div class="stage"><img src="../../img/bassyncer.webp" alt="" width="2560" height="1600" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Basses as one</p>
+            <h3><a href="../../plugins/bassyncer/">BASSYNCER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2fd0ff">
+          <div class="stage"><img src="../../img/chainr.webp" alt="" width="2200" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Precision sidechain</p>
+            <h3><a href="../../plugins/chainr/">CHAINR</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#f64438">
+          <div class="stage"><img src="../../img/sauce.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Mix balancer</p>
+            <h3><a href="../../plugins/sauce/">SAUCE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e6dcc8">
+          <div class="stage"><img src="../../img/spectrakill.webp" alt="" width="2080" height="1400" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Spectral compressor</p>
+            <h3><a href="../../plugins/spectrakill/">SPECTRAKILL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff7466">
+          <div class="stage"><img src="../../img/verdict.webp" alt="" width="2200" height="1493" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Only what it can prove</p>
+            <h3><a href="../../plugins/verdict/">VERDICT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3038">
+          <div class="stage"><img src="../../img/peakslayer.webp" alt="" width="2000" height="1320" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clipper</p>
+            <h3><a href="../../plugins/peakslayer/">PEAKSLAYER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2ee6d6">
+          <div class="stage"><img src="../../img/transplant.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Section-aware match EQ</p>
+            <h3><a href="../../plugins/transplant/">TRANSPLANT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffa648">
+          <div class="stage"><img src="../../img/masterfuse.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">One-knob mastering</p>
+            <h3><a href="../../plugins/masterfuse/">MASTERFUSE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#46f08f">
+          <div class="stage"><img src="../../img/snapline.webp" alt="" width="2780" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clean loudness</p>
+            <h3><a href="../../plugins/snapline/">SNAPLINE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3d8b">
+          <div class="stage"><img src="../../img/vitals.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The vital signs of your mix</p>
+            <h3><a href="../../plugins/vitals/">VITALS</a></h3>
+            
+            
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="donate slim" aria-labelledby="do-title">
+    <div class="wrap">
+      <div class="txt">
+        <p class="label" style="color:var(--orange)">Support</p>
+        <h2 id="do-title">Keep the plugins free</h2>
+        <p>Everything here is free and stays free. If a plugin made it into your tracks and you want to say thanks, a donation pays for the time that goes into new plugins and updates.</p>
+      </div>
+      <div>
+        <div class="donate-options">
+          <a class="donate-option beer" href="#" data-donate="bmc"><span><strong>Buy me a beer <span class="emoji" aria-hidden="true">🍺</span></strong><span>On Buy Me a Coffee: one beer, a round, or monthly</span></span><span class="go">Cheers →</span></a>
+          <a class="donate-option paypal" href="#" data-donate="paypal"><span><strong>PayPal</strong><span>Send any amount directly</span></span><span class="go">Donate →</span></a>
+        </div>
+        <p class="donate-msg" id="donate-msg" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="about">
+      <a class="brand" href="../../">NOISE <b>DIVISION</b></a>
+      <p>Free VST3 and AU plugins for Windows and macOS. Free to use in commercial and personal music.</p>
+      <p>© 2026 Noise Division</p>
+    </div>
+    <div class="f-plugins">
+      <h2>Plugins</h2>
+      <div class="f-secs">
+        <div class="f-col"><div class="f-sec" style="--jc:#46f08f"><h3>Loudness</h3><ul><li><a href="../../plugins/peakslayer/" style="--c:#ff3038">PEAKSLAYER</a></li><li><a href="../../plugins/snapline/" style="--c:#46f08f">SNAPLINE</a></li><li><a href="../../plugins/stitch/" style="--c:#e8e2d4">STITCH</a></li></ul></div><div class="f-sec" style="--jc:#ffd9a8"><h3>One knob</h3><ul><li><a href="../../plugins/spotlight/" style="--c:#ffd9a8">SPOTLIGHT</a></li><li><a href="../../plugins/tarnish/" style="--c:#62c4a4">TARNISH</a></li><li><a href="../../plugins/masterfuse/" style="--c:#ffa648">MASTERFUSE</a></li></ul></div></div><div class="f-col"><div class="f-sec" style="--jc:#fff200"><h3>Drums</h3><ul><li><a href="../../plugins/merge/" style="--c:#c8ff1f">MERGE</a></li><li><a href="../../plugins/hazmat/" style="--c:#fff200">HAZMAT</a></li><li><a href="../../plugins/brunt/" style="--c:#ffd23f">BRUNT</a></li></ul></div><div class="f-sec" style="--jc:#ff4fd8"><h3>Heat</h3><ul><li><a href="../../plugins/shear/" style="--c:#4aa8ff">SHEAR</a></li><li><a href="../../plugins/flashover/" style="--c:#ff6a1a">FLASHOVER</a></li></ul></div></div><div class="f-col"><div class="f-sec" style="--jc:#2ee6d6"><h3>Mixing</h3><ul><li><a href="../../plugins/tare/" style="--c:#ff7a4d">TARE</a></li><li><a href="../../plugins/sauce/" style="--c:#f64438">SAUCE</a></li><li><a href="../../plugins/quench/" style="--c:#ff9a3c">QUENCH</a></li><li><a href="../../plugins/solid/" style="--c:#e65a48">SOLID</a></li><li><a href="../../plugins/alloy/" style="--c:#ff9a3c">ALLOY</a></li><li><a href="../../plugins/spectrakill/" style="--c:#e6dcc8">SPECTRAKILL</a></li><li><a href="../../plugins/verdict/" style="--c:#ff7466">VERDICT</a></li><li><a href="../../plugins/transplant/" style="--c:#2ee6d6">TRANSPLANT</a></li></ul></div></div><div class="f-col"><div class="f-sec" style="--jc:#3d9bff"><h3>Low end</h3><ul><li><a href="../../plugins/chainr/" style="--c:#2fd0ff">CHAINR</a></li><li><a href="../../plugins/bassyncer/" style="--c:#3d9bff">BASSYNCER</a></li></ul></div><div class="f-sec" style="--jc:#ffc56b"><h3>Space</h3><ul><li><a href="../../plugins/azimoth/" style="--c:#ffc56b">AZIMOTH</a></li><li><a href="../../plugins/recall/" style="--c:#f3dcb4">RECALL</a></li></ul></div><div class="f-sec" style="--jc:#ff3d8b"><h3>Metering</h3><ul><li><a href="../../plugins/vitals/" style="--c:#ff3d8b">VITALS</a></li></ul></div></div>
+      </div>
+    </div>
+    <div>
+      <h2>Noise Division</h2>
+      <ul>
+        <li><a href="../../contact/">Contact</a></li>
+        <li><a href="../../donate/">Donate</a></li>
+        <li><a href="../../legacy/">Legacy plugins</a></li>
+        <li><a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+<script src="../../assets/site.js?v=37f87ff7" defer></script>
+</body>
+</html>
