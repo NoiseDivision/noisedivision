@@ -49,7 +49,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Mix balancer)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.1.1",
+   "softwareVersion": "1.2.0",
    "image": "https://noisedivision.net/img/sauce.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -171,6 +171,7 @@
             <li><span><b>ALIGN</b>: turns a bass's low end into phase with the kick before making room, with no routing and no latency</span></li>
             <li><span><b>QUICK</b> (zero latency) or <b>SLOW-COOKED</b> (exact per frequency; with a routed sidechain it looks ahead)</span></li>
             <li><span><b>AUTO SEASON</b>, <b>PLATE MATCH</b>, <b>STRAINED</b> (hear what it takes), <b>MONO CHECK</b>, A / B, UNDO and 24 recipes</span></li>
+            <li><span><b>PEAK ADDED</b> on the screen: how much higher the cuts leave the peaks over the loudness</span></li>
           </ul>
           <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Kick and bass</span><span class="chip">Vocal over the music</span><span class="chip">Snare through guitars</span><span class="chip">Pads and reverbs</span><span class="chip">Busy arrangements</span><span class="chip">Voice-over</span></div></div>
         </div>
@@ -179,7 +180,7 @@
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>Zero with COOK on QUICK; about 21 ms with SLOW-COOKED, reported to your DAW</dd></div>
-        <div><dt>Version · Price</dt><dd>1.1.1 · Free</dd></div>
+        <div><dt>Version · Price</dt><dd>1.2.0 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -272,6 +273,7 @@
             <div class="ctl"><span class="n">DEPTH</span><span class="r">1 – 24 dB · default 10 dB</span><p class="d">The deepest any single band is ever cut. REDUCE can't go past it.</p></div>
             <div class="ctl"><span class="n">BLEND</span><span class="r">0 – 100% · default 100%</span><p class="d">Mixes the untouched track back in, perfectly aligned.</p></div>
             <div class="ctl"><span class="n">LOW · HIGH</span><span class="r">20 Hz – 2 kHz · 500 Hz – 20 kHz · defaults 40 Hz, 16 kHz</span><p class="d">Drag the handles on the screen: SAUCE only cuts between them.</p></div>
+            <div class="ctl"><span class="n">PEAK ADDED</span><span class="r">on the screen · last 10 s</span><p class="d">How much higher the cuts leave the peaks standing over the loudness. A level change reads 0; peaks raised by a cut turning the phase read above it, in red over 0.5 dB. If it rises, try COOK on SLOW-COOKED on musical tracks, or less REDUCE.</p></div>
           </div>
           <div class="ctl-group"><h3>Roles and the group</h3>
             <div class="ctl"><span class="n">ROLE</span><span class="r">OFF · HERO · BODY · BASE · default OFF</span><p class="d">See The roles.</p></div>

@@ -49,7 +49,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Match EQ)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.8.1",
+   "softwareVersion": "1.9.0",
    "image": "https://noisedivision.net/img/transplant.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -171,6 +171,7 @@
             <li><span><b>Your own sections</b> (move, split, name, snapped to bars), <b>my presets</b> and <b>section templates</b></span></li>
             <li><span><b>MID/SIDE</b>: the mid and the width matched separately, with a WIDTH per section</span></li>
             <li><span><b>Linear or natural phase</b>, three references, A/B and undo</span></li>
+            <li><span><b>PEAK ADDED</b> in METERS: how much higher the curve leaves your peaks over the loudness, so a match that costs headroom shows</span></li>
           </ul>
           <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Master bus</span><span class="chip">Pre-masters</span><span class="chip">Matching a reference</span><span class="chip">Finding what your mix lacks</span><span class="chip">Low-end balance</span></div></div>
         </div>
@@ -179,7 +180,7 @@
         <div><dt>Format</dt><dd>VST3, AU</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>About 176 ms with LINEAR phase (192 ms at 44.1 kHz), compensated by your DAW; about 5 ms with NATURAL</dd></div>
-        <div><dt>Version · Price</dt><dd>1.8.1 · Free</dd></div>
+        <div><dt>Version · Price</dt><dd>1.9.0 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -337,6 +338,7 @@
             <div class="ctl"><span class="n">BYPASS</span><span class="r">On / Off</span><p class="d">The original sound, with the same latency, so A/B is fair.</p></div>
             <div class="ctl"><span class="n">A · B</span><span class="r"></span><p class="d">Two versions of the settings and points. Right-click to copy one to the other.</p></div>
             <div class="ctl"><span class="n">Undo · Redo</span><span class="r"></span><p class="d">For every change to the curve and the settings.</p></div>
+            <div class="ctl"><span class="n">PEAK ADDED</span><span class="r">METERS · last 10 s</span><p class="d">How much higher the curve leaves your peaks standing over the loudness, between INPUT and OUT. A level change reads 0; peaks raised by the curve read above it. Over 0.5 dB, try LINEAR instead of NATURAL, or a gentler curve.</p></div>
           </div>
       </div>
       <p class="note">Every plugin window scales from 60% to 200%: drag the bottom-right corner. Double-click a knob to return it to its default.</p>

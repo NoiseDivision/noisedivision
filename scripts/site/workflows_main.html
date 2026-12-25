@@ -84,6 +84,33 @@
     </div>
   </section>
 
+  <section class="sec" id="peaks" aria-labelledby="k-title">
+    <div class="wrap">
+      <p class="label">In every workflow</p>
+      <h2 id="k-title">Watch the peaks at every stage</h2>
+      <p class="lead">A filter that turns the phase can quietly raise the peaks of a bass, a pad or a voice that sits a little off centre, and every dB it adds is a dB the limiter has to take back. The plugins where that can happen show it.</p>
+      <ul class="tips">
+        <li><b>PEAK readouts.</b> <a href="{R}plugins/tare/" style="color:{accent:tare}">TARE</a>, <a href="{R}plugins/transplant/" style="color:{accent:transplant}">TRANSPLANT</a>, <a href="{R}plugins/spotlight/" style="color:{accent:spotlight}">SPOTLIGHT</a>, <a href="{R}plugins/sauce/" style="color:{accent:sauce}">SAUCE</a>, <a href="{R}plugins/bassyncer/" style="color:{accent:bassyncer}">BASSYNCER</a> and <a href="{R}plugins/alloy/" style="color:{accent:alloy}">ALLOY</a> each show how much they add to the peaks, over the last 10 seconds: the true peak against the loudness, with level changes, EQ boosts and ducking left out, so what shows is a phase turn, a resonance or saturation raising them. Red means over 0.5 dB; clipping and limiting read below 0.</li>
+        <li><b>Any chain, with a pair of TAREs.</b> Put one <a href="{R}plugins/tare/" style="color:{accent:tare}">TARE</a> on BEFORE in front of a few plugins and one on AFTER behind them, with MATCH PAIR. AFTER matches the loudness and shows how much the plugins between them raised the peaks at that loudness. Move the pair along the chain to find the stage that adds them.</li>
+        <li><b>Fix it at the source.</b> Where the peaks rise, take that stage back first: less width there, a gentler shape, a shelf instead of a cut. If that is not enough, use the linear-phase mode, where there is one and pre-ringing is no problem. Never on drums: they stay in minimum phase.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="latency" aria-labelledby="l-title">
+    <div class="wrap">
+      <p class="label">In every workflow</p>
+      <h2 id="l-title">Latency and sidechains</h2>
+      <p class="lead">Linear phase and look-ahead take time: <a href="{R}plugins/spotlight/" style="color:{accent:spotlight}">SPOTLIGHT</a>'s linear phase delays the sound by 3328 samples, about 69 ms at 48 kHz. Every plugin in the suite tells the DAW its delay, and the DAW holds every other track back by the same amount, so stems still meet in time on the buses and at the master. Our tests check that the delay each plugin reports is the delay it really adds.</p>
+      <ul class="tips">
+        <li><b>Sidechains.</b> A key from a track with a high-latency plugin on it can reach <a href="{R}plugins/chainr/" style="color:{accent:chainr}">CHAINR</a> late in a DAW that does not line up sidechain routes. Most current DAWs do, but check yours. Safe either way: send the key from before the high-latency plugin.</li>
+        <li><b>Plugins that link without routing.</b> <a href="{R}plugins/sauce/" style="color:{accent:sauce}">SAUCE</a>'s HERO and BODY talk to each other directly, not through the DAW, so a difference in delay between their tracks can put them out of step. Keep high-latency plugins off those tracks, or put them on the bus after them, where both are delayed alike. <a href="{R}plugins/tare/" style="color:{accent:tare}">TARE</a>'s MATCH PAIR follows loudness slowly, so a delay does not matter to it.</li>
+        <li><b>Recording and playing live.</b> You hear yourself late through a high-latency plugin. Bypass it while you track.</li>
+        <li><b>Changing a mode that changes the delay.</b> Some DAWs only line up again after you stop and start the playback.</li>
+      </ul>
+    </div>
+  </section>
+
   <section class="sec" id="measured" aria-labelledby="m-title">
     <div class="wrap">
       <p class="label">Tested</p>

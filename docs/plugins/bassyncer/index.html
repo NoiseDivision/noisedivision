@@ -49,7 +49,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Bass layering)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.0.2",
+   "softwareVersion": "1.1.0",
    "image": "https://noisedivision.net/img/bassyncer.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -206,6 +206,7 @@
             <li><span><b>TUNE</b>: each track's spectrum with its harmonics, an EQ that follows the note and its balance in the role</span></li>
             <li><span><b>EVEN NOTES</b>, <b>FOLLOW</b> (the main bass's envelope on the sub), <b>MONO BELOW</b> and <b>GLUE</b></span></li>
             <li><span><b>FOCUS</b>: the low end of a mix or master, with region SOLO, soft edges, GAIN MATCH, DELTA and 10 presets</span></li>
+            <li><span><b>PEAK ADDED</b> beside HEADROOM GAINED in FOCUS: how much higher FOCUS leaves the peaks over the loudness</span></li>
           </ul>
           <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Layered bass stacks (sub + growl + top)</span><span class="chip">808 with a mid bass</span><span class="chip">Reese and neuro basses</span><span class="chip">The low end of a mix or master (FOCUS)</span><span class="chip">Drum and bass, dubstep, trap, house</span></div></div>
         </div>
@@ -214,7 +215,7 @@
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>MIX: 0 (LIVE) or 40 ms (HQ). FOCUS: 47 ms (HQ: 87 ms). Compensated by your DAW</dd></div>
-        <div><dt>Version · Price</dt><dd>1.0.2 · Free</dd></div>
+        <div><dt>Version · Price</dt><dd>1.1.0 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -324,6 +325,7 @@
             <div class="ctl"><span class="n">REGION</span><span class="r">AUTO · MANUAL · default AUTO</span><p class="d">AUTO: below three times the note. MANUAL: between the handles in the display (20-300 Hz). The region is split off in linear phase: with every control at 0 the output is the input, bit for bit.</p></div>
             <div class="ctl"><span class="n">SOLO</span><span class="r">On / Off</span><p class="d">Hear only the region as FOCUS leaves it. With DELTA: only what it changes in the region.</p></div>
             <div class="ctl"><span class="n">EDGES</span><span class="r">SHARP · SOFT · default SHARP</span><p class="d">SHARP: the region ends at the handles. SOFT: it fades over about an octave beyond them.</p></div>
+            <div class="ctl"><span class="n">PEAK ADDED</span><span class="r">in HEADROOM GAINED · last 10 s</span><p class="d">How much higher FOCUS leaves the peaks standing over the loudness, before OUT. A level change reads 0; a phase turn that lines harmonics up reads above it. Over 0.5 dB, try less TIGHTEN or CONTRAST.</p></div>
           </div>
       </div>
       <p class="note">Every plugin window scales from 60% to 200%: drag the bottom-right corner. Double-click a knob to return it to its default.</p>

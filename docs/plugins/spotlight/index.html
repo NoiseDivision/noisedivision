@@ -49,7 +49,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (One-knob vocal chain)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.2.0",
+   "softwareVersion": "1.3.0",
    "image": "https://noisedivision.net/img/spotlight.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -208,6 +208,7 @@
             <li><span><b>A delay with eight machines</b>: clean, two tapes, two kinds of analogue chips, two early digital units and a smear. Every repeat goes through the machine again, so echoes age as they fade</span></li>
             <li><span>A <b>linear-phase high-pass</b>: the rumble goes without the voice's phase being turned, so a held vowel's peaks are not raised before the limiter</span></li>
             <li><span><b>LIVE</b> for zero latency, LEVEL MATCH, a trim per stage, a level for the delay, HEAR WHAT IS REMOVED, A / B and hover help</span></li>
+            <li><span><b>PEAK</b>: how much higher the chain leaves the voice's peaks over its loudness, measured before the safety limiter. In LIVE the high-pass turns the phase, and it shows</span></li>
           </ul>
           <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Lead vocals</span><span class="chip">Backing vocals, doubles and ad-libs</span><span class="chip">Rap and trap vocals</span><span class="chip">Podcasts, voiceover and streams</span><span class="chip">Demos that need a finished vocal fast</span><span class="chip">Tracking with no latency (LIVE)</span></div></div>
         </div>
@@ -216,7 +217,7 @@
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>About 69 ms, reported to your DAW (the high-pass runs in linear phase). LIVE: zero</dd></div>
-        <div><dt>Version · Price</dt><dd>1.2.0 · Free</dd></div>
+        <div><dt>Version · Price</dt><dd>1.3.0 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -310,6 +311,7 @@
             <div class="ctl"><span class="n">LEVEL MATCH</span><span class="r">On / Off · default On</span><p class="d">Keeps the processed voice as loud as the dry one, measured the way the ear hears loudness, averaged over a few seconds.</p></div>
             <div class="ctl"><span class="n">A | B</span><span class="r"></span><p class="d">Two snapshots of all settings.</p></div>
             <div class="ctl"><span class="n">?</span><span class="r"></span><p class="d">Hover help. Remembered for every SPOTLIGHT on the computer.</p></div>
+            <div class="ctl"><span class="n">PEAK</span><span class="r">last 10 s</span><p class="d">How much higher the chain leaves the voice's peaks standing over its loudness, before the safety limiter. A level change reads 0, compression reads below 0, peaks raised by a phase turn read above it (red over 0.5 dB). If it rises, take back TONE or AIR, or leave LIVE off so the high-pass runs in linear phase.</p></div>
           </div>
           <div class="ctl-group"><h3>The stages (the ring)</h3>
             <div class="ctl"><span class="n">GATE</span><span class="r"></span><p class="d">Closes between phrases and turns breaths down.</p></div>

@@ -49,7 +49,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Analog-digital EQ)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.1.1",
+   "softwareVersion": "1.2.0",
    "image": "https://noisedivision.net/img/alloy.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -210,6 +210,7 @@
             <li><span><b>PEAK GUARD</b> (the peaks no higher than the input's) and <b>LOW GUARD</b> (a tight, mono-safe low end)</span></li>
             <li><span><b>CIRCUIT</b>: IRON or VALVE colour, before or after the EQ, with <b>INPUT</b>, <b>DRIVE</b>, <b>OUTPUT</b> and <b>AUTO</b> level matching</span></li>
             <li><span>Real <b>VU meters</b>, a CRT analyzer, a <b>POWER</b> switch at the same latency, <b>UNDO</b>, <b>A / B</b> and 45 presets</span></li>
+            <li><span><b>PEAK</b> under the output VU: how much higher ALLOY leaves the peaks over the loudness, AUTO GAIN, PEAK GUARD and OUTPUT left out</span></li>
           </ul>
           <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Vocals</span><span class="chip">Mastering</span><span class="chip">Drum bus</span><span class="chip">Bass and 808</span><span class="chip">Piano and acoustic</span><span class="chip">Synths and pads</span></div></div>
         </div>
@@ -218,7 +219,7 @@
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>About 1 ms (the oversampled circuit); about 86 ms with a LIN band on, compensated by your DAW</dd></div>
-        <div><dt>Version · Price</dt><dd>1.1.1 · Free</dd></div>
+        <div><dt>Version · Price</dt><dd>1.2.0 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -331,6 +332,7 @@
             <div class="ctl"><span class="n">Band points</span><span class="r">1 – 4</span><p class="d">Drag them. 2 and 3 move anywhere; 1 and 4 move up for more BOOST and sideways to the next frequency.</p></div>
             <div class="ctl"><span class="n">Notches</span><span class="r">up to 4 · −24 – +6 dB · Q 1 – 24</span><p class="d">Double-click to add one, drag it, mouse wheel for its width, double-click it to remove it. Right-click: <b>Cut only when it rings</b> (a hollow dot; the curve shows how deep it cuts right now; a boost is always static).</p></div>
             <div class="ctl"><span class="n">FIND</span><span class="r">On / Off</span><p class="d">VERDICT's analysis on ALLOY's input: it marks up to six frequencies that ring, each with how sure it is (solid: sure enough to cut; faint: worth a listen; none below 30%). The marks stay and get surer while FIND listens, up to 12 minutes of sound. Click a mark for a notch at VERDICT's suggested width and depth that cuts only when that frequency rings. Click FIND again to stop and clear the marks.</p></div>
+            <div class="ctl"><span class="n">PEAK</span><span class="r">under the output VU · last 10 s</span><p class="d">How much higher ALLOY leaves the peaks standing over the loudness, before AUTO GAIN, PEAK GUARD and OUTPUT. A level change reads 0; peaks raised by a band or the drive read above it, red over 0.5 dB. Take back the band or the drive that does it, or turn LIN on for that band (not on drums: linear phase rings before the hit).</p></div>
           </div>
           <div class="ctl-group"><h3>CIRCUIT</h3>
             <div class="ctl"><span class="n">INPUT</span><span class="r">−18 – +18 dB · default 0 dB</span><p class="d">Gain staging: the level into the EQ and the circuit. Aim the INPUT meter at about 0 VU.</p></div>
