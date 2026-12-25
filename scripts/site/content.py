@@ -2920,8 +2920,8 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "spotlight", "name": "SPOTLIGHT", "title": "Spotlight", "kind": "One-knob vocal chain", "tagline": "Put the voice in the light",
-    "version": "1.1.0",
-    "badge": "New: eight delay machines",
+    "version": "1.2.0",
+    "badge": "New: a linear-phase high-pass",
     "accent": "#ffd9a8",
     "img": "spotlight.webp", "w": 1040, "h": 1360, "shape": "tall",
     "alt": "SPOTLIGHT: a black interface with one large lens in the middle, glowing warm white, at 100 percent. Around it a ring with eight segments named GATE, TUNE, COMP, TONE, DE-ESS, HEAT, WIDTH and SPACE, each lit as far as its stage is working. Above: the preset MODERN POP AIR with arrows, A / B and a help button. Below: IN and OUT meters and the LIVE, LEVEL MATCH and ADVANCED buttons",
@@ -2932,7 +2932,7 @@ PLUGINS = [
     "gallery": [
         ("spotlight-main.webp", 1600, 1040, "The lens", "One knob for the whole chain. The eight segments of the ring light up as far as each stage is working on the voice right now."),
         ("spotlight-tune.webp", 1600, 1040, "A preset is a character", "HARD TUNE MELODIC at 80: a preset decides how far every stage goes at 50 and at 100, so the same knob gives a different chain."),
-        ("spotlight-live.webp", 1600, 1040, "LIVE", "No latency, for tracking and streaming: TUNE and the limiter's look-ahead are switched off, everything else stays."),
+        ("spotlight-live.webp", 1600, 1040, "LIVE", "No latency, for tracking and streaming: TUNE and the limiter's look-ahead are switched off and the high-pass goes back to minimum phase; everything else stays."),
         ("spotlight-advanced.webp", 1600, 1040, "ADVANCED", "A trim for each stage, HEAR WHAT IS REMOVED, the key and speed of TUNE, the SPACE (three reverbs and six studios), and the delay's time, machine and level."),
     ],
     "intro": [
@@ -2947,10 +2947,11 @@ PLUGINS = [
         "<b>Clean-up</b>: de-plosive, dynamic cuts for mud and harshness, and a resonance suppressor",
         "<b>SPACE</b>: plate, room and hall, six studio rooms from AZIMOTH, and a tempo delay, all ducked by the voice",
         "<b>A delay with eight machines</b>: clean, two tapes, two kinds of analogue chips, two early digital units and a smear. Every repeat goes through the machine again, so echoes age as they fade",
+        "A <b>linear-phase high-pass</b>: the rumble goes without the voice's phase being turned, so a held vowel's peaks are not raised before the limiter",
         "<b>LIVE</b> for zero latency, LEVEL MATCH, a trim per stage, a level for the delay, HEAR WHAT IS REMOVED, A / B and hover help",
     ],
     "uses": ["Lead vocals", "Backing vocals, doubles and ad-libs", "Rap and trap vocals", "Podcasts, voiceover and streams", "Demos that need a finished vocal fast", "Tracking with no latency (LIVE)"],
-    "latency": "16 ms, reported to your DAW. LIVE: zero",
+    "latency": "About 69 ms, reported to your DAW (the high-pass runs in linear phase). LIVE: zero",
     "quick": [
         "Put SPOTLIGHT on the vocal track, first in the chain.",
         "Click the preset name and pick the kind of song. The default is <b>MODERN TAPE + REAL ROOM</b>.",
@@ -2977,7 +2978,7 @@ PLUGINS = [
         ("The ring", "A segment for each stage, lit as far as that stage is working right now."),
         ("AMOUNT", "Where the knob is. Double-click the number to type a value."),
         ("IN · OUT", "The voice's level going in and coming out."),
-        ("LIVE", "No latency: TUNE and the limiter's look-ahead are off."),
+        ("LIVE", "No latency: TUNE and the limiter's look-ahead are off, the high-pass is minimum phase."),
         ("LEVEL MATCH", "Keeps the result as loud as the dry voice."),
         ("ADVANCED", "Opens the drawer below."),
         ("Trims", "One per stage: −100 is off, +100 is twice the preset's amount."),
@@ -2993,7 +2994,7 @@ PLUGINS = [
         ("Main", [
             ("The lens (AMOUNT)", "0 – 100 · default 35", "How far the whole chain goes. At 0 it is the dry voice; at 50 and at 100 every stage is where the preset put it. Drag up or down, hold Shift for fine steps, use the wheel, double-click for the default. Double-click the number to type."),
             ("Presets", "44, in 12 groups", "A preset is a character: which stages work, how far, and with which reverb or room. Loading one resets the trims; the knob stays where it is."),
-            ("LIVE", "On / Off · default Off", "No latency, for recording and streaming through SPOTLIGHT. TUNE and the limiter's look-ahead are switched off; the de-esser works without look-ahead."),
+            ("LIVE", "On / Off · default Off", "No latency, for recording and streaming through SPOTLIGHT. TUNE and the limiter's look-ahead are switched off, the de-esser works without look-ahead, and the high-pass goes back to minimum phase."),
             ("LEVEL MATCH", "On / Off · default On", "Keeps the processed voice as loud as the dry one, measured the way the ear hears loudness, averaged over a few seconds."),
             ("A | B", "", "Two snapshots of all settings."),
             ("?", "", "Hover help. Remembered for every SPOTLIGHT on the computer."),
@@ -3002,7 +3003,7 @@ PLUGINS = [
             ("GATE", "", "Closes between phrases and turns breaths down."),
             ("TUNE", "", "Pitch correction to the KEY, at the SPEED set in ADVANCED."),
             ("COMP", "", "Level riding first (a slow fader move of up to 5 dB each way), then two compressors in series: a fast one for peaks and a slow one that rides. On the pop, rap, rock and broadcast presets a hard-squeezed copy is tucked under the voice for density."),
-            ("TONE", "", "Clean-up first: a high-pass, a de-plosive for P and B thumps, dynamic cuts for mud and harshness, and the resonance suppressor. Then the shape: body, mud, presence and air."),
+            ("TONE", "", "Clean-up first: a high-pass (in linear phase outside LIVE: it turns no phase, so the peaks of a held vowel are not raised for the limiter; on the hardest P and B pops a little of the cut rings just ahead, about 27 dB under the pop), a de-plosive for P and B thumps, dynamic cuts for mud and harshness, and the resonance suppressor. Then the shape: body, mud, presence and air."),
             ("DE-ESS", "", "Turns down S sounds. It learns how bright this voice and microphone are, cuts only the sibilance band (around 5 to 9.5 kHz), and leaves soft S sounds alone."),
             ("HEAT", "", "Saturation, from a little warmth to grit on the rock presets."),
             ("WIDTH", "", "A doubler: two short, detuned copies to the sides."),
@@ -3058,7 +3059,7 @@ PLUGINS = [
         "The limiter at the end is a safety net at −1 dBFS, not a loudness tool. Leave the loudness to the master.",
     ],
     "trouble": [
-        ("The voice is late while recording", "Switch on LIVE: it removes the 16 ms of latency (TUNE is off in LIVE)."),
+        ("The voice is late while recording", "Switch on LIVE: it removes the 69 ms of latency (TUNE is off in LIVE, and the high-pass is minimum phase)."),
         ("TUNE picks wrong notes", "Set KEY to the song's key and scale instead of Auto. For a melody that leaves the scale, choose Chromatic."),
         ("It sounds lispy or dull on S sounds", "Trim DE-ESS down in ADVANCED. HEAR WHAT IS REMOVED > S SOUNDS shows what it is taking."),
         ("The first word after pressing play is louder", "SPOTLIGHT needs about half a second of singing to find the level."),
@@ -4277,7 +4278,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "stitch", "name": "STITCH", "title": "Stitch", "kind": "Inter-sample peak repair", "tagline": "Only the peaks between the samples",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "badge": "New plugin",
     "accent": "#e8e2d4",
     "img": "stitch.webp", "w": 1640, "h": 940, "shape": "xwide",

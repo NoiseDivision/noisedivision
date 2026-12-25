@@ -37,6 +37,7 @@ SpotlightProcessor::SpotlightProcessor()
     : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true).withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "SPOTLIGHT", layout())
 {
+    startTimerHz (10);
     pAmount = apvts.getRawParameterValue ("amount");
     for (int s = 0; s < kStages; ++s) pTrim[s] = apvts.getRawParameterValue (kTrimIds[s]);
     pKey = apvts.getRawParameterValue ("key"); pScale = apvts.getRawParameterValue ("scale"); pSpeed = apvts.getRawParameterValue ("speed");
@@ -46,7 +47,7 @@ SpotlightProcessor::SpotlightProcessor()
     const auto& v = factory()[0].v;
     setParam ("speed", v.tuneSpeed); setParam ("dtime", (float) v.dlyTime); setParam ("dstyle", (float) v.dlyStyle); setParam ("dlevel", std::round (v.dlySend * 100.0f)); setParam ("stype", (float) v.space);
 }
-SpotlightProcessor::~SpotlightProcessor() { apvts.removeParameterListener ("live", this); apvts.removeParameterListener ("stype", this); cancelPendingUpdate(); }
+SpotlightProcessor::~SpotlightProcessor() { stopTimer(); apvts.removeParameterListener ("live", this); apvts.removeParameterListener ("stype", this); cancelPendingUpdate(); }
 
 bool SpotlightProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 {

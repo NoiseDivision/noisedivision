@@ -4,6 +4,7 @@
 // The vocal is first brought to a nominal level (kNominalDb RMS), so every threshold follows the voice: the chain behaves the same
 // whatever level the track was recorded at. The gain is taken out again at the end.
 #pragma once
+#include "LinearSplit.h"
 #include <cmath>
 #include <vector>
 #include <array>
@@ -490,7 +491,8 @@ public:
     void prepare (double rate, int maxBlock)
     {
         sr = rate; tuner.prepare (sr); la = (int) std::round (0.002 * sr);
-        dryL.init ((int) (0.05 * sr)); dryR.init ((int) (0.05 * sr)); limL.init (la + 8); limR.init (la + 8);
+        { const double f[1] = { 90.0 }; hpK.prepare (sr, 1, f, true); for (auto& s : hpS) s.prepare (hpK); hpWant.store (false); }
+        dryL.init ((int) (0.05 * sr) + hpK.latency()); dryR.init ((int) (0.05 * sr) + hpK.latency()); limL.init (la + 8); limR.init (la + 8);
         dblL.init ((int) (0.08 * sr)); dblR.init ((int) (0.08 * sr)); for (int c = 0; c < 2; ++c) dseg[c].prepare (sr, 2.1, (uint64_t) (11 + c)); pre.init ((int) (0.12 * sr));
         plate.init (sr); matcher.prepare (sr);
         tmpDry[0].assign ((size_t) maxBlock + 16, 0.0f); tmpDry[1] = tmpDry[0]; tmpMix = tmpDry[0];
@@ -511,7 +513,9 @@ public:
         heatE = 0; duckE = 0; lastSig = -1; limG = 1; matchG = 1; mixG = 0; lfo1 = lfo2 = 0; inPk = outPk = 0; for (auto& s : sm) s = 0; for (auto& a : actS) a = 0; first = true;
     }
     void setVoice (const Voice& v) { voice = v; c1.prepare (sr, v.c1); c2.prepare (sr, v.c2); }
-    int latency (bool live) const { return live ? 0 : tuner.latency() + la; }
+    int latency (bool live) const { return live ? 0 : tuner.latency() + hpK.latency() + la; }
+    // the low cut outside LIVE is linear phase: when it moves, the message thread designs it
+    void redesignIfWanted() { if (hpWant.exchange (false) && ! hpK.redesign()) hpWant.store (true); }
 
     void process (float* L, float* R, int n, const Control& ctl)
     {
@@ -525,7 +529,7 @@ public:
             for (int i = 0; i < m; ++i)
             {
                 tmpMix[(size_t) (done + i)] = (float) (mix0 + (mixG - mix0) * (i + 1) / m);
-                sample (L[done + i], R[done + i], tmpDry[0][(size_t) (done + i)], tmpDry[1][(size_t) (done + i)], ctl, live, live ? 0 : tuner.latency());
+                sample (L[done + i], R[done + i], tmpDry[0][(size_t) (done + i)], tmpDry[1][(size_t) (done + i)], ctl, live, live ? 0 : tuner.latency() + hpK.latency());
             }
             done += m;
         }
@@ -572,7 +576,9 @@ private:
         const double sT = sm[Tone];
         if (sT > 0)
         {
-            { const double f = 20 + (voice.hpf - 20) * std::min (1.0, 2 * sT); hpf.hp (sr, f, 0.541); hpf2.hp (sr, f, 1.307); }
+            { const double f = 20 + (voice.hpf - 20) * std::min (1.0, 2 * sT); hpf.hp (sr, f, 0.541); hpf2.hp (sr, f, 1.307);
+              const double fq = std::exp (std::round (std::log (f) / 0.02) * 0.02);      // (the linear one in 2 % steps: fewer redesigns while it moves)
+              if (hpK.want (&fq)) hpWant.store (true); }
             body.bell (sr, voice.bodyHz, voice.bodyDb * sT, 0.9); mud.bell (sr, voice.mudHz, voice.mudDb * sT, 1.2);
             pres.bell (sr, voice.presHz, voice.presDb * sT, 0.8); air.shelf (sr, voice.airHz, voice.airDb * sT, true, 1.25); airAtt.shelf (sr, voice.airHz * 0.7, -voice.airAtten * sT, true, 0.55);
             dynMudBp.bp (sr, 280, 1.0); dynHarshBp.bp (sr, 3200, 1.2);
@@ -692,9 +698,11 @@ private:
 
         // ---- clean-up: high-pass, and two bands that only cut when they stick out (mud, harshness)
         double toneDyn = 0;
+        if (! live && ! (sm[Tone] > 0)) { float b[2]; hpS[0].tick ((float) l, b, 1); l = b[0] + b[1]; hpS[1].tick ((float) r, b, 1); r = b[0] + b[1]; }   // (no cut: still as late as the dry)
         if (sm[Tone] > 0)
         {
-            l = hpf2.run (0, hpf.run (0, l)); r = hpf2.run (1, hpf.run (1, r));
+            if (live) { l = hpf2.run (0, hpf.run (0, l)); r = hpf2.run (1, hpf.run (1, r)); }      // LIVE: no latency to spare
+            else { float b[2]; hpS[0].tick ((float) l, b, 1); l = b[1]; hpS[1].tick ((float) r, b, 1); r = b[1]; }   // linear phase: no peaks raised by the cut
             {   // de-plosive: a P or B is a sudden thump below 150 Hz with little above it. For as long as it lasts, the lows are turned down.
                 const double pl = ploLp.run (0, l), pr = ploLp.run (1, r), lo = 0.5 * (pl + pr), all = 0.5 * (l + r);
                 ploLoE = lo * lo + pA * (ploLoE - lo * lo); ploAllE = all * all + pA * (ploAllE - all * all);
@@ -862,6 +870,7 @@ private:
     double sr = 48000; Voice voice; Tuner tuner; Compressor c1, c2, cp; Resonances resos; double remEssL = 0, remEssR = 0, remResL = 0, remResR = 0; int listen = 0; Ring scoreRing; int essAhead = 144; double vowelTone = -11, vowelSeen = 0, vowelA = 0, sibFc = 7000, sibFcA = 0, sibRel = -8, sibSeen = 0, sibRelA = 0; double sibE = 0, vowE = 0, zc = 0, zPrev = 0, sibA = 0, zcA = 0, sungDb = -20, sungA = 0, sungS = 0; double ploLoE = 0, ploAllE = 0, ploGr = 0, ploSlow = 0, pSlow = 0, pA = 0, pAtt = 0, pRel = 0, rideMs = 0, rideDb = 0, rideA = 0, rideS = 0; Over2 over; Plate plate; LevelMatcher matcher;
     recall::Segment dseg[2]; double dlyA = 0, dlyB = 0, dlyLevel = 0;
     Ring dryL, dryR, limL, limR, dblL, dblR, pre; int la = 96;
+    lps::Kernels hpK; lps::SplitN hpS[2]; std::atomic<bool> hpWant { false };   // the low cut in linear phase (outside LIVE)
     Biquad hpf, hpf2, dcHp, ploLp, sibBp, vowBp, zcHp, dynMudBp, dynHarshBp, dynMud, dynHarsh, essDet, essB1, essB2, body, mud, pres, air, airAtt, tapeLo, tapeHi, dblHp, sendHp, revLp;
     std::vector<float> tmpDry[2], tmpMix; double heatDrive = 1, heatPre = 1, heatPost = 1, heatBias = 0, heatB0 = 0;
     double envMs = 0, envA = 0, startPk = 0, startDb = -90, refDb = -90, refSeen = 0, settle = 19200, refUp = 0, refDn = 0, norm = 1;

@@ -5,7 +5,7 @@
 #include "Presets.h"
 #include "HostSafety.h"
 
-class SpotlightProcessor : public juce::AudioProcessor, private juce::AudioProcessorValueTreeState::Listener, private juce::AsyncUpdater
+class SpotlightProcessor : public juce::AudioProcessor, private juce::AudioProcessorValueTreeState::Listener, private juce::AsyncUpdater, private juce::Timer
 {
 public:
     SpotlightProcessor();
@@ -48,6 +48,7 @@ public:
     juce::String keyText() const;                      // "AUTO", "AUTO · G maj" or the chosen key
 
 private:
+    void timerCallback() override { engine.redesignIfWanted(); }      // the linear-phase low cut, redesigned when it moves
     void run (juce::AudioBuffer<float>&, bool bypassed);
     juce::AudioBuffer<float> monoTmp;
     void parameterChanged (const juce::String&, float) override;

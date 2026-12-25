@@ -49,7 +49,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (One-knob vocal chain)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.1.0",
+   "softwareVersion": "1.2.0",
    "image": "https://noisedivision.net/img/spotlight.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -206,6 +206,7 @@
             <li><span><b>Clean-up</b>: de-plosive, dynamic cuts for mud and harshness, and a resonance suppressor</span></li>
             <li><span><b>SPACE</b>: plate, room and hall, six studio rooms from AZIMOTH, and a tempo delay, all ducked by the voice</span></li>
             <li><span><b>A delay with eight machines</b>: clean, two tapes, two kinds of analogue chips, two early digital units and a smear. Every repeat goes through the machine again, so echoes age as they fade</span></li>
+            <li><span>A <b>linear-phase high-pass</b>: the rumble goes without the voice's phase being turned, so a held vowel's peaks are not raised before the limiter</span></li>
             <li><span><b>LIVE</b> for zero latency, LEVEL MATCH, a trim per stage, a level for the delay, HEAR WHAT IS REMOVED, A / B and hover help</span></li>
           </ul>
           <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Lead vocals</span><span class="chip">Backing vocals, doubles and ad-libs</span><span class="chip">Rap and trap vocals</span><span class="chip">Podcasts, voiceover and streams</span><span class="chip">Demos that need a finished vocal fast</span><span class="chip">Tracking with no latency (LIVE)</span></div></div>
@@ -214,8 +215,8 @@
       <dl class="specs">
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
-        <div><dt>Latency</dt><dd>16 ms, reported to your DAW. LIVE: zero</dd></div>
-        <div><dt>Version · Price</dt><dd>1.1.0 · Free</dd></div>
+        <div><dt>Latency</dt><dd>About 69 ms, reported to your DAW (the high-pass runs in linear phase). LIVE: zero</dd></div>
+        <div><dt>Version · Price</dt><dd>1.2.0 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -231,8 +232,8 @@
             <figcaption><h3>The lens</h3><p>One knob for the whole chain. The eight segments of the ring light up as far as each stage is working on the voice right now.</p></figcaption></figure>
           <figure class="gal-item"><a href="../../img/gallery/spotlight-tune.webp" aria-label="A preset is a character: full size"><img src="../../img/gallery/spotlight-tune.webp" alt="SPOTLIGHT: A preset is a character. HARD TUNE MELODIC at 80: a preset decides how far every stage goes at 50 and at 100, so the same knob gives a different chain." width="1600" height="1040" loading="lazy" decoding="async"></a>
             <figcaption><h3>A preset is a character</h3><p>HARD TUNE MELODIC at 80: a preset decides how far every stage goes at 50 and at 100, so the same knob gives a different chain.</p></figcaption></figure>
-          <figure class="gal-item"><a href="../../img/gallery/spotlight-live.webp" aria-label="LIVE: full size"><img src="../../img/gallery/spotlight-live.webp" alt="SPOTLIGHT: LIVE. No latency, for tracking and streaming: TUNE and the limiter&#x27;s look-ahead are switched off, everything else stays." width="1600" height="1040" loading="lazy" decoding="async"></a>
-            <figcaption><h3>LIVE</h3><p>No latency, for tracking and streaming: TUNE and the limiter's look-ahead are switched off, everything else stays.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/spotlight-live.webp" aria-label="LIVE: full size"><img src="../../img/gallery/spotlight-live.webp" alt="SPOTLIGHT: LIVE. No latency, for tracking and streaming: TUNE and the limiter&#x27;s look-ahead are switched off and the high-pass goes back to minimum phase; everything else stays." width="1600" height="1040" loading="lazy" decoding="async"></a>
+            <figcaption><h3>LIVE</h3><p>No latency, for tracking and streaming: TUNE and the limiter's look-ahead are switched off and the high-pass goes back to minimum phase; everything else stays.</p></figcaption></figure>
           <figure class="gal-item"><a href="../../img/gallery/spotlight-advanced.webp" aria-label="ADVANCED: full size"><img src="../../img/gallery/spotlight-advanced.webp" alt="SPOTLIGHT: ADVANCED. A trim for each stage, HEAR WHAT IS REMOVED, the key and speed of TUNE, the SPACE (three reverbs and six studios), and the delay&#x27;s time, machine and level." width="1600" height="1040" loading="lazy" decoding="async"></a>
             <figcaption><h3>ADVANCED</h3><p>A trim for each stage, HEAR WHAT IS REMOVED, the key and speed of TUNE, the SPACE (three reverbs and six studios), and the delay's time, machine and level.</p></figcaption></figure>
         </div>
@@ -305,7 +306,7 @@
           <div class="ctl-group"><h3>Main</h3>
             <div class="ctl"><span class="n">The lens (AMOUNT)</span><span class="r">0 – 100 · default 35</span><p class="d">How far the whole chain goes. At 0 it is the dry voice; at 50 and at 100 every stage is where the preset put it. Drag up or down, hold Shift for fine steps, use the wheel, double-click for the default. Double-click the number to type.</p></div>
             <div class="ctl"><span class="n">Presets</span><span class="r">44, in 12 groups</span><p class="d">A preset is a character: which stages work, how far, and with which reverb or room. Loading one resets the trims; the knob stays where it is.</p></div>
-            <div class="ctl"><span class="n">LIVE</span><span class="r">On / Off · default Off</span><p class="d">No latency, for recording and streaming through SPOTLIGHT. TUNE and the limiter's look-ahead are switched off; the de-esser works without look-ahead.</p></div>
+            <div class="ctl"><span class="n">LIVE</span><span class="r">On / Off · default Off</span><p class="d">No latency, for recording and streaming through SPOTLIGHT. TUNE and the limiter's look-ahead are switched off, the de-esser works without look-ahead, and the high-pass goes back to minimum phase.</p></div>
             <div class="ctl"><span class="n">LEVEL MATCH</span><span class="r">On / Off · default On</span><p class="d">Keeps the processed voice as loud as the dry one, measured the way the ear hears loudness, averaged over a few seconds.</p></div>
             <div class="ctl"><span class="n">A | B</span><span class="r"></span><p class="d">Two snapshots of all settings.</p></div>
             <div class="ctl"><span class="n">?</span><span class="r"></span><p class="d">Hover help. Remembered for every SPOTLIGHT on the computer.</p></div>
@@ -314,7 +315,7 @@
             <div class="ctl"><span class="n">GATE</span><span class="r"></span><p class="d">Closes between phrases and turns breaths down.</p></div>
             <div class="ctl"><span class="n">TUNE</span><span class="r"></span><p class="d">Pitch correction to the KEY, at the SPEED set in ADVANCED.</p></div>
             <div class="ctl"><span class="n">COMP</span><span class="r"></span><p class="d">Level riding first (a slow fader move of up to 5 dB each way), then two compressors in series: a fast one for peaks and a slow one that rides. On the pop, rap, rock and broadcast presets a hard-squeezed copy is tucked under the voice for density.</p></div>
-            <div class="ctl"><span class="n">TONE</span><span class="r"></span><p class="d">Clean-up first: a high-pass, a de-plosive for P and B thumps, dynamic cuts for mud and harshness, and the resonance suppressor. Then the shape: body, mud, presence and air.</p></div>
+            <div class="ctl"><span class="n">TONE</span><span class="r"></span><p class="d">Clean-up first: a high-pass (in linear phase outside LIVE: it turns no phase, so the peaks of a held vowel are not raised for the limiter; on the hardest P and B pops a little of the cut rings just ahead, about 27 dB under the pop), a de-plosive for P and B thumps, dynamic cuts for mud and harshness, and the resonance suppressor. Then the shape: body, mud, presence and air.</p></div>
             <div class="ctl"><span class="n">DE-ESS</span><span class="r"></span><p class="d">Turns down S sounds. It learns how bright this voice and microphone are, cuts only the sibilance band (around 5 to 9.5 kHz), and leaves soft S sounds alone.</p></div>
             <div class="ctl"><span class="n">HEAT</span><span class="r"></span><p class="d">Saturation, from a little warmth to grit on the rock presets.</p></div>
             <div class="ctl"><span class="n">WIDTH</span><span class="r"></span><p class="d">A doubler: two short, detuned copies to the sides.</p></div>
@@ -410,7 +411,7 @@
       <p class="label">Help</p>
       <h2 id="hp-title">Troubleshooting</h2>
       <div class="faq">
-      <details><summary>The voice is late while recording</summary><p>Switch on LIVE: it removes the 16 ms of latency (TUNE is off in LIVE).</p></details>
+      <details><summary>The voice is late while recording</summary><p>Switch on LIVE: it removes the 69 ms of latency (TUNE is off in LIVE, and the high-pass is minimum phase).</p></details>
       <details><summary>TUNE picks wrong notes</summary><p>Set KEY to the song's key and scale instead of Auto. For a melody that leaves the scale, choose Chromatic.</p></details>
       <details><summary>It sounds lispy or dull on S sounds</summary><p>Trim DE-ESS down in ADVANCED. HEAR WHAT IS REMOVED > S SOUNDS shows what it is taking.</p></details>
       <details><summary>The first word after pressing play is louder</summary><p>SPOTLIGHT needs about half a second of singing to find the level.</p></details>

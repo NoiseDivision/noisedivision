@@ -65,7 +65,7 @@ int main (int argc, char** argv)
     {   // 2. reported latency = measured latency with the chain working (cross-correlate the envelope)
         SpotlightProcessor p; p.loadPreset (4); p.setParam ("amount", 60); auto out = run (p, in, sr); const int lat = p.getLatencySamples();
         double best = -1; int bestLag = 0;
-        for (int lag = 0; lag < 2400; lag += 4) { double c = 0; for (int i = (int) sr; i < n - 2400; i += 3) c += in.getSample (0, i) * out.getSample (0, i + lag); if (c > best) { best = c; bestLag = lag; } }
+        for (int lag = 0; lag < lat + 2400; lag += 4) { double c = 0; for (int i = (int) sr; i < n - lat - 2400; i += 3) c += in.getSample (0, i) * out.getSample (0, i + lag); if (c > best) { best = c; bestLag = lag; } }
         check (std::abs (bestLag - lat) <= 48, "latency reported " + juce::String (lat) + ", measured " + juce::String (bestLag) + " samples");
     }
     {   // 3. the same take 24 dB quieter comes out the same, 24 dB quieter
@@ -192,7 +192,7 @@ int main (int argc, char** argv)
     }
     {   // DELAY LEVEL: the echoes on their own. Off = none; it brings a delay in on a preset without one; a preset sets its own
         juce::AudioBuffer<float> x (2, (int) (12 * sr)); x.clear(); for (int c = 0; c < 2; ++c) x.copyFrom (c, 0, in, c, 0, juce::jmin (n, (int) (7 * sr)));
-        auto tail = [&] (const char* preset, float level, int style) { SpotlightProcessor p; p.loadPreset (preset); p.setParam ("amount", 100); if (level >= 0) p.setParam ("dlevel", level); if (style >= 0) { p.setParam ("dstyle", (float) style); p.setParam ("dtime", 4); } auto o = run (p, x, sr); return rmsDb (o, (int) (7.45 * sr), (int) (7.9 * sr)); };
+        auto tail = [&] (const char* preset, float level, int style) { SpotlightProcessor p; p.loadPreset (preset); p.setParam ("amount", 100); if (level >= 0) p.setParam ("dlevel", level); if (style >= 0) { p.setParam ("dstyle", (float) style); p.setParam ("dtime", 4); } auto o = run (p, x, sr); const int lat = p.getLatencySamples(); return rmsDb (o, (int) (7.45 * sr) + lat, (int) (7.9 * sr) + lat); };   // (the window follows the reported latency)
         SpotlightProcessor q; q.loadPreset ("FAR-BACK AD-LIB"); const bool set = std::abs (q.param ("dlevel") - 80) < 0.5f; q.loadPreset ("HARD AND DRY"); const bool none = q.param ("dlevel") < 0.5f;
         const double dry = tail ("HARD AND DRY", -1, -1), with = tail ("HARD AND DRY", 100, 0), a80 = tail ("FAR-BACK AD-LIB", -1, -1), a0 = tail ("FAR-BACK AD-LIB", 0, -1), a150 = tail ("FAR-BACK AD-LIB", 150, -1);
         check (set && none && with > dry + 10 && a0 < a80 - 3 && a150 > a80 + 1.5,
