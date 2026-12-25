@@ -5,6 +5,7 @@
 // whatever level the track was recorded at. The gain is taken out again at the end.
 #pragma once
 #include "LinearSplit.h"
+#include "PeakChange.h"
 #include <cmath>
 #include <vector>
 #include <array>
@@ -470,6 +471,7 @@ struct Meters
 {
     std::atomic<float> act[kStages] {}; std::atomic<float> in { 0 }, out { 0 }, voice { 0 }, grDb { 0 }, matchDb { 0 }, cents { 0 }, limDb { 0 }, gr1Db { 0 }, gr2Db { 0 }, essDb { 0 }, ploDb { 0 }, rideDb { 0 }, resDb { 0 }, dbg[3] {};
     std::atomic<int> autoKey { -1 }, note { -100 };
+    std::atomic<float> peakDb { 0 }; std::atomic<bool> peakOk { false };   // PEAK: how much higher the chain leaves the peaks over the loudness (last 10 s, before the safety limiter)
 };
 
 struct Control                                   // what the processor hands the engine each block
@@ -494,7 +496,7 @@ public:
         { const double f[1] = { 90.0 }; hpK.prepare (sr, 1, f, true); for (auto& s : hpS) s.prepare (hpK); hpWant.store (false); }
         dryL.init ((int) (0.05 * sr) + hpK.latency()); dryR.init ((int) (0.05 * sr) + hpK.latency()); limL.init (la + 8); limR.init (la + 8);
         dblL.init ((int) (0.08 * sr)); dblR.init ((int) (0.08 * sr)); for (int c = 0; c < 2; ++c) dseg[c].prepare (sr, 2.1, (uint64_t) (11 + c)); pre.init ((int) (0.12 * sr));
-        plate.init (sr); matcher.prepare (sr);
+        plate.init (sr); matcher.prepare (sr); peakChange.prepare (sr);
         tmpDry[0].assign ((size_t) maxBlock + 16, 0.0f); tmpDry[1] = tmpDry[0]; tmpMix = tmpDry[0];
         resos.prepare (sr);
         scoreRing.init ((int) (0.05 * sr)); vowelA = 1 - coef (1.5, sr); sibFcA = 1 - coef (0.08, sr); sibRelA = 1 - coef (0.25, sr); essAhead = (int) (0.003 * sr); sibA = coef (0.0025, sr); zcA = coef (0.002, sr); sungA = coef (0.020, sr); sungS = 1 - coef (0.8, sr);
@@ -506,7 +508,7 @@ public:
     }
     void reset()
     {
-        tuner.reset(); for (auto* r : { &dryL, &dryR, &limL, &limR, &dblL, &dblR, &pre }) r->clear(); for (auto& d : dseg) d.reset(); dlyA = dlyB = 0; plate.clear(); matcher.reset();
+        tuner.reset(); peakChange.reset(); for (auto* r : { &dryL, &dryR, &limL, &limR, &dblL, &dblR, &pre }) r->clear(); for (auto& d : dseg) d.reset(); dlyA = dlyB = 0; plate.clear(); matcher.reset();
         for (auto* b : { &hpf, &hpf2, &dcHp, &ploLp, &sibBp, &vowBp, &zcHp, &dynMudBp, &dynHarshBp, &dynMud, &dynHarsh, &essDet, &essB1, &essB2, &body, &mud, &pres, &air, &airAtt, &tapeLo, &tapeHi, &dblHp, &sendHp, &revLp }) b->reset();
         over.reset(); c1.prepare (sr, voice.c1); c2.prepare (sr, voice.c2); cp.prepare (sr, Fet); ploLoE = ploAllE = ploGr = ploSlow = 0; rideMs = 0; rideDb = 0;
         envMs = 0; refDb = -90; refSeen = 0; norm = 1; startPk = 0; startDb = -90; settle = 0.4 * sr; gateG = 1; gateHold = 0; breathG = 1; essFull = essHi = 0; essGr = 0; sibE = vowE = zc = zPrev = 0; sungDb = kNominalDb; scoreRing.clear(); vowelTone = -11; vowelSeen = 0; sibFc = 7000; sibRel = -8; sibSeen = 0; mudE = harshE = fullE = 0; mudGr = harshGr = 0;
@@ -543,6 +545,7 @@ public:
         {
             const double g = g0 + (g1 - g0) * i / n, mx = ctl.listen != 0 ? 1.0 : tmpMix[(size_t) i];
             double l = tmpDry[0][(size_t) i] + mx * (L[i] * g - tmpDry[0][(size_t) i]), r = tmpDry[1][(size_t) i] + mx * (R[i] * g - tmpDry[1][(size_t) i]);
+            if (ctl.listen == 0) peakChange.push (tmpDry[0][(size_t) i], tmpDry[1][(size_t) i], l, r);      // PEAK: the voice as it came in against the chain's, before the safety limiter
             if (mx > 0)
             {   // safety limiter (only once the chain is in)
                 const double pk = std::max (std::abs (l), std::abs (r)), wantG = pk > ceil ? ceil / pk : 1.0;
@@ -556,6 +559,7 @@ public:
             outPk = std::max (std::max (std::abs (l), std::abs (r)), outPk * pkRel);
         }
         meters.limDb.store ((float) -lin2db (limMin)); limMin = 1;
+        { bool ok = false; const double d = peakChange.change (ok); meters.peakDb.store ((float) d); meters.peakOk.store (ok); }
         meters.matchDb.store ((float) lin2db (matchG)); meters.out.store ((float) outPk); meters.in.store ((float) inPk);
         for (int s = 0; s < kStages; ++s) meters.act[s].store ((float) clamp01 (actS[s]));
         meters.autoKey.store (tuner.autoKey); meters.cents.store ((float) tuner.cents); meters.note.store ((int) tuner.note);
@@ -870,6 +874,7 @@ private:
     double sr = 48000; Voice voice; Tuner tuner; Compressor c1, c2, cp; Resonances resos; double remEssL = 0, remEssR = 0, remResL = 0, remResR = 0; int listen = 0; Ring scoreRing; int essAhead = 144; double vowelTone = -11, vowelSeen = 0, vowelA = 0, sibFc = 7000, sibFcA = 0, sibRel = -8, sibSeen = 0, sibRelA = 0; double sibE = 0, vowE = 0, zc = 0, zPrev = 0, sibA = 0, zcA = 0, sungDb = -20, sungA = 0, sungS = 0; double ploLoE = 0, ploAllE = 0, ploGr = 0, ploSlow = 0, pSlow = 0, pA = 0, pAtt = 0, pRel = 0, rideMs = 0, rideDb = 0, rideA = 0, rideS = 0; Over2 over; Plate plate; LevelMatcher matcher;
     recall::Segment dseg[2]; double dlyA = 0, dlyB = 0, dlyLevel = 0;
     Ring dryL, dryR, limL, limR, dblL, dblR, pre; int la = 96;
+    nd::PeakChange peakChange;
     lps::Kernels hpK; lps::SplitN hpS[2]; std::atomic<bool> hpWant { false };   // the low cut in linear phase (outside LIVE)
     Biquad hpf, hpf2, dcHp, ploLp, sibBp, vowBp, zcHp, dynMudBp, dynHarshBp, dynMud, dynHarsh, essDet, essB1, essB2, body, mud, pres, air, airAtt, tapeLo, tapeHi, dblHp, sendHp, revLp;
     std::vector<float> tmpDry[2], tmpMix; double heatDrive = 1, heatPre = 1, heatPost = 1, heatBias = 0, heatB0 = 0;

@@ -10,7 +10,7 @@ SpotlightUI::SpotlightUI (SpotlightProcessor& p)
 {
     logo = juce::ImageCache::getFromMemory (BinaryData::spotlightlogo_png, BinaryData::spotlightlogo_pngSize);
     prev.glyph = 1; next.glyph = 2; adv.arrow = true; presetBtn.flat = true;
-    for (auto* c : std::initializer_list<juce::Component*> { &lens, &prev, &next, &presetBtn, &ab, &help, &live, &match, &adv, &meters, &readout, &key, &speed, &dly, &dstyle, &dlevel, &space, &hearOff, &hearEss, &hearRes }) addAndMakeVisible (c);
+    for (auto* c : std::initializer_list<juce::Component*> { &lens, &prev, &next, &presetBtn, &ab, &help, &live, &match, &adv, &meters, &peakR, &readout, &key, &speed, &dly, &dstyle, &dlevel, &space, &hearOff, &hearEss, &hearRes }) addAndMakeVisible (c);
     setOpaque (true); setLookAndFeel (&look);
     for (int s = 0; s < spot::kStages; ++s) { trims[s] = std::make_unique<Trim> (p, kOrder[s]); addAndMakeVisible (*trims[s]); }
     prev.onClick = [this] { proc.stepPreset (-1); refreshTexts(); }; next.onClick = [this] { proc.stepPreset (1); refreshTexts(); };
@@ -40,6 +40,9 @@ SpotlightUI::SpotlightUI (SpotlightProcessor& p)
     live.setTooltip ("LIVE: no latency, for recording through the plugin. TUNE and the limiter's look-ahead are off. Without LIVE the latency is 16 ms, and the host compensates for it.");
     match.setTooltip ("LEVEL MATCH: keeps the processed voice as loud as the untouched one, so the knob changes the sound and not the volume. It needs a few seconds of singing to settle.");
     adv.setTooltip ("ADVANCED: a trim for each stage, and the settings for tune, delay and space.");
+    peakR.setTooltip ("PEAK: how much higher the chain leaves the voice's peaks standing over its loudness, over the last 10 seconds (true peak, measured before the safety limiter). "
+                      "A level change reads 0; compression and limiting read below 0; peaks raised by the low cut or the EQ turning the phase read above. Red over 0.5 dB. "
+                      "If it rises, take back the stage that does it (TONE, AIR), or leave LIVE off so the low cut runs in linear phase.");
     meters.setTooltip ("IN: the level coming in. OUT: the level going out (the limiter keeps it under -1 dBFS).");
     readout.setTooltip ("The knob's value. Double-click to type a number.");
     key.setTooltip ("KEY for TUNE. Auto listens to the voice and finds the key after a few phrases; choose the key and Major / Minor yourself if it guesses wrong. Chromatic = nearest semitone.");
@@ -87,7 +90,7 @@ void SpotlightUI::resized()
 {
     prev.setBounds (172, 16, 28, 28); next.setBounds (378, 16, 28, 28); presetBtn.setBounds (200, 16, 178, 28); ab.setBounds (416, 14, 46, 32); help.setBounds (470, 14, 34, 32);
     lens.setBounds (0, 60, kW, 460); readout.setBounds (190, 522, 140, 40);
-    meters.setBounds (50, 620, 116, 30); live.setBounds (178, 611, 56, 44); match.setBounds (244, 611, 116, 44); adv.setBounds (370, 611, 134, 44);
+    meters.setBounds (50, 620, 116, 30); peakR.setBounds (16, 591, 150, 16); live.setBounds (178, 611, 56, 44); match.setBounds (244, 611, 116, 44); adv.setBounds (370, 611, 134, 44);
     const int w = (kW - 32 - 7 * 8) / 8;
     for (int s = 0; s < spot::kStages; ++s) { trims[s]->setBounds (16 + s * (w + 8), kH + 14, w, 58); trims[s]->setVisible (drawer); }
     const int c3 = (kW - 32 - 2 * 8) / 3; int i = 0;                   // tune and space on one row, the delay on the next
@@ -141,7 +144,7 @@ void SpotlightUI::tick()
 {
     if (proc.presetIndex() != shownPreset) refreshTexts();
     lens.tick();
-    auto& m = proc.meters(); meters.set (Meters::pos (m.in.load()), Meters::pos (m.out.load()));
+    auto& m = proc.meters(); meters.set (Meters::pos (m.in.load()), Meters::pos (m.out.load())); peakR.set (m.peakOk.load(), m.peakDb.load());
     if (! readout.isBeingEdited()) readout.setText (juce::String (juce::roundToInt (lens.amount * 100)), juce::dontSendNotification);
     if (drawer)
     {

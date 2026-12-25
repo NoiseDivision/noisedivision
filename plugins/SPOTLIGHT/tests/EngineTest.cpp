@@ -198,6 +198,13 @@ int main (int argc, char** argv)
         check (set && none && with > dry + 10 && a0 < a80 - 3 && a150 > a80 + 1.5,
                "DELAY LEVEL: a preset sets it (80 % / off); on HARD AND DRY it brings echoes in (" + juce::String (dry, 0) + " to " + juce::String (with, 0) + " dBFS after the last word); on FAR-BACK AD-LIB off / 80 / 150 % give " + juce::String (a0, 0) + " / " + juce::String (a80, 0) + " / " + juce::String (a150, 0) + " dBFS");
     }
+    {   // PEAK readout: 0 with the knob at 0; on the test voice with every stage, a finite reading, LIVE (minimum-phase low cut) and not
+        SpotlightProcessor z; z.setParam ("amount", 0); run (z, in, sr); const bool zok = z.meters().peakOk.load(); const float zd = z.meters().peakDb.load();
+        SpotlightProcessor a; a.loadPreset (1); a.setParam ("amount", 100); run (a, in, sr); const float ad = a.meters().peakDb.load();
+        SpotlightProcessor b; b.loadPreset (1); b.setParam ("amount", 100); b.setParam ("live", 1); run (b, in, sr); const float bd = b.meters().peakDb.load();
+        check (zok && std::abs (zd) < 0.05f && a.meters().peakOk.load() && std::isfinite (ad) && std::isfinite (bd),
+               "PEAK readout: " + juce::String (zd, 2) + " dB with the knob at 0; the first preset at 100 reads " + juce::String (ad, 2) + " dB, in LIVE " + juce::String (bd, 2) + " dB");
+    }
     {   // 7. CPU
         SpotlightProcessor p; p.loadPreset (1); p.setParam ("amount", 100); const auto t0 = juce::Time::getMillisecondCounterHiRes(); run (p, in, sr);
         const double ms = juce::Time::getMillisecondCounterHiRes() - t0; std::printf ("cpu: %.1f %% of one core (all stages on, 48 kHz)\n", 100 * ms / (1000.0 * n / sr));

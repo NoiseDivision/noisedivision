@@ -241,6 +241,18 @@ struct Meters : juce::Component, juce::SettableTooltipClient
     }
 };
 
+// PEAK: how much higher the chain leaves the voice's peaks over its loudness (last 10 s, before the safety limiter)
+struct PeakReadout : juce::Component, juce::SettableTooltipClient
+{
+    bool ok = false; float db = 0; juce::String shown;
+    void set (bool o, float d) { ok = o; db = d; const juce::String s = text(); if (s != shown) { shown = s; repaint(); } }
+    juce::String text() const { return ! ok ? juce::String ("--.-") : (db >= 0.05f ? "+" : (db <= -0.05f ? juce::String::fromUTF8 ("\xe2\x88\x92") : juce::String())) + juce::String (std::abs (db), 1) + " dB"; }
+    void paint (juce::Graphics& g) override
+    {   g.setColour (dim); g.setFont (font (10.5f)); g.drawText ("PEAK", 0, 0, 40, getHeight(), juce::Justification::centredLeft, false);
+        g.setColour (ok && db > 0.5f ? accent : text_); g.setFont (font (10.5f, false)); g.drawText (shown, 40, 0, getWidth() - 40, getHeight(), juce::Justification::centredRight, false); }
+    static inline const juce::Colour text_ { 0xffe9ecf2 };
+};
+
 // tooltips (the "?" help) and menus in the plugin's own look
 struct Look : juce::LookAndFeel_V4
 {
@@ -293,7 +305,7 @@ private:
     SpotlightProcessor& proc; juce::Image logo, back; float backScale = 0; bool backDrawer = false;
     sui::Look look; std::unique_ptr<juce::TooltipWindow> tips; std::unique_ptr<juce::PropertiesFile> settings; sui::Pill help { "?" }, hearOff { "OFF" }, hearEss { "S SOUNDS" }, hearRes { "RESONANCES" };
     sui::Lens lens; sui::Pill prev, next, presetBtn, ab { "A | B" }, live { "LIVE" }, match { "LEVEL MATCH" }, adv { "ADVANCED" };
-    sui::Meters meters; juce::Label readout;
+    sui::Meters meters; sui::PeakReadout peakR; juce::Label readout;
     std::unique_ptr<sui::Trim> trims[spot::kStages]; sui::Choice key { "KEY" }, speed { "SPEED" }, dly { "DELAY" }, dstyle { "DELAY STYLE" }, dlevel { "DELAY LEVEL" }, space { "SPACE" };
     juce::ParameterAttachment matchAtt, liveAtt, speedAtt, dlevelAtt; float speedVal = 25, speedFrom = 25, dlevelVal = 0, dlevelFrom = 0; bool drawer = false; int shownPreset = -1;
 };
