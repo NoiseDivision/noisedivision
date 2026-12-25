@@ -171,12 +171,13 @@ void UI::paint (juce::Graphics& g)
             { "", "just deep enough for that one peak. No release, no gain riding, nothing between the fixes." },
             { "", "" },
             { "CEILING", "The highest true peak let through. It aims 0.1 dB under it, so other meters agree." },
-            { "", "-0.2 dBTP suits streaming and phones." },
+            { "", "Streaming: -1 dBTP (-2 if the master is louder than -14 LUFS). A club master: -0.2." },
             { "LENGTH", "How long each dip is. Short: the least touched. Long: the softest dip on very dense peaks." },
             { "LINK", "Both sides get the same dip, so the stereo image never moves (on by default)." },
             { "DELTA", "Hear only what STITCH takes away." },
             { "", "" },
-            { "", "Put it last on the master, after the clipping and limiting, with the limiter's own true-peak mode off." },
+            { "", "Put it last on the master, after the clipping and limiting. Give the limiter the same ceiling as here," },
+            { "", "and switch its own true-peak mode off: the limiter takes the sample peaks, STITCH what lies between them." },
             { "", "A club (DJ) master can skip it: club players take inter-sample peaks in their stride." },
         };
         float y = h.getY() + 22; bool inTerms = false;

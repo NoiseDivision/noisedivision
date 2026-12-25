@@ -4298,7 +4298,7 @@ PLUGINS = [
     "features": [
         "<b>Inter-sample peak repair</b>: peaks between the samples found with 8x interpolation, each one over CEILING turned down by its own short, smooth dip; three passes catch what one dip uncovers next to it",
         "<b>Every other sample untouched</b>: a master that stays under CEILING comes out identical to the bit, only delayed by the latency",
-        "<b>CEILING</b> from -3 to 0 dBTP, default -0.2. It aims 0.1 dB under it, so other true-peak meters agree",
+        "<b>CEILING</b> from -3 to 0 dBTP: -1 for streaming (-2 for a master louder than -14 LUFS), -0.2 (the default) for a club master. It aims 0.1 dB under it, so other true-peak meters agree",
         "<b>LENGTH</b> of each dip, 0.25 to 2 ms: short touches the fewest samples, long is the softest on very dense peaks",
         "<b>LINK</b> gives both sides the same dip, so the stereo image never moves. <b>DELTA</b> plays only what STITCH takes away",
         "<b>THE LAST 20 SECONDS</b>: the true peak going out, what came in above it, and a stitch where peaks were repaired, darker where there were more",
@@ -4309,22 +4309,23 @@ PLUGINS = [
     "latency": "About 2.8 ms at 48 kHz with LENGTH at 0.5 ms (from about 2.4 ms at 0.25 ms to 5.1 ms at 2 ms). Compensated by your DAW",
     "quick": [
         "Put STITCH last on the master, after your clipper and limiter.",
-        "Switch the limiter's own true-peak mode off: STITCH does that job.",
-        "Leave <b>CEILING</b> at <b>-0.2 dBTP</b> for streaming and phones.",
+        "Set <b>CEILING</b>: <b>-1 dBTP</b> for streaming (<b>-2</b> if the master is louder than -14 LUFS), <b>-0.2</b> for a club master.",
+        "Set the limiter's ceiling the same, and switch its own true-peak mode off: STITCH does that job.",
         "Play the loudest part. A handful of stitches is normal. Many, and <b>DEEPEST</b> in red, means the limiter before is pushing too hard.",
     ],
     "workflow_title": "Where it goes in a master",
     "workflow_lead": "STITCH does one job, at the very end. The loudness is made before it.",
     "workflow": [
-        "<b>Make the master loud before STITCH</b>, with your clipper and limiter, true-peak mode off. STITCH does not raise the level or catch the samples' own overs.",
-        "<b>Put STITCH last</b>, with CEILING at -0.2 dBTP.",
+        "<b>Make the master loud before STITCH</b>, with your clipper and limiter, true-peak mode off. STITCH does not raise the level.",
+        "<b>Give the limiter the same ceiling as STITCH.</b> The limiter takes the peaks on the samples, STITCH only what lies between them. A limiter at 0 dB leaves every sample peak over the ceiling to STITCH, and it ends up doing the limiter's job.",
+        "<b>Put STITCH last.</b> CEILING -1 dBTP for streaming: encoding to AAC or Ogg adds peaks of its own. -2 if the master is louder than -14 LUFS. -0.2 for a club master, where nothing gets encoded.",
         "<b>Watch DEEPEST.</b> A fraction of a dB is a clean master. Past 3 dB it turns red: back the limiter off a little rather than letting STITCH dig deep.",
         "<b>Hear what it takes</b> with DELTA. On a good master you hear short ticks on the loudest hits, nothing else.",
         "<b>For a club (DJ) master</b> you can leave it out: club players feeding a mixer take inter-sample peaks in their stride.",
     ],
     "controls": [
         ("SETTINGS", [
-            ("CEILING", "-3 – 0 dBTP · default -0.2 dBTP", "The highest true peak let through. STITCH aims 0.1 dB under it, so other true-peak meters agree. -0.2 dBTP suits streaming and phones."),
+            ("CEILING", "-3 – 0 dBTP · default -0.2 dBTP", "The highest true peak let through. STITCH aims 0.1 dB under it, so other true-peak meters agree. Streaming: -1 dBTP, -2 if the master is louder than -14 LUFS. A club master: -0.2. Give the limiter before it the same ceiling."),
             ("LENGTH", "0.25 – 2 ms · default 0.5 ms", "How long each dip is, its smooth sides included. Short touches the fewest samples; long is the softest on very dense peaks. Longer also means a little more latency."),
             ("LINK", "On / Off · default On", "Both sides get the same dip, so the stereo image never moves. Off: each side is repaired on its own."),
             ("DELTA", "On / Off · default Off", "Hear only what STITCH takes away. The DELTA button stays lit while it is on."),
@@ -4345,7 +4346,7 @@ PLUGINS = [
     "presets_note": "No presets: STITCH has two settings, and the defaults are the right ones for almost every master.",
     "presets": [],
     "tips": [
-        "Many fixes are a message about the limiter, not about STITCH: give the limiter half a dB less and the stitches thin out.",
+        "Many fixes are a message about the limiter, not about STITCH: check that its ceiling is the same as STITCH's (not 0), then give it half a dB less and the stitches thin out.",
         "Leave LINK on for a stereo master. Turn it off only for dual-mono material.",
         "Use DELTA once, on the loudest part: short ticks mean STITCH is doing its job, a buzz means it is doing the limiter's.",
         "Keep STITCH after anything that changes the level or the tone. Anything after it can make new peaks between the samples.",
