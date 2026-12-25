@@ -793,7 +793,7 @@ void HeatBand::mouseDoubleClick (const MouseEvent&)
 #ifdef JucePlugin_VersionString
  #define SHEAR_VERSION_TEXT JucePlugin_VersionString
 #else
- #define SHEAR_VERSION_TEXT "1.1.0"
+ #define SHEAR_VERSION_TEXT "1.2.0"
 #endif
 // the date and time this was compiled, so a test build can be told apart from an older one
 static String buildStamp()
