@@ -9,6 +9,7 @@
 #include <atomic>
 #include <complex>
 #include <cstdlib>
+#include <cstring>
 #include <algorithm>
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter();
 
@@ -549,6 +550,106 @@ int main (int argc, char** argv)
             }
             say (worst > 0.5 ? "PHASE" : "ok", "phase cost at the defaults: " + line + " (peak against the same curve in linear phase; coherence " + juce::String (coh, 3) + ")");
         }
+    }
+    if (only == "prering_sc")
+    {   // PRE-RINGING UNDER DUCKING (only when asked): isolated sharp sounds on the main input (click, pluck, hat) while a hero
+        // plays, through the sidechain (ND_SC_HERO=1) or through a second instance of the plugin with ND_HERO_SET's settings
+        // (instances that hear each other, like SAUCE's roles). Anything out of the main path before a sound is smeared ahead of it.
+        // The output is lined up by the reported latency; ND_PHASE_SET sets this instance.
+        const double sr = 48000; r.make (sr, 512);
+        auto setAll = [&] (juce::AudioProcessor& proc, const char* set)
+        {
+            if (set == nullptr) return;
+            for (auto& kv : juce::StringArray::fromTokens (set, ",", ""))
+                for (auto* prm : proc.getParameters())
+                    if (auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*> (prm); w != nullptr && w->getParameterID() == kv.upToFirstOccurrenceOf ("=", false, false))
+                        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (prm)) rp->setValueNotifyingHost (rp->convertTo0to1 (kv.fromFirstOccurrenceOf ("=", false, false).getFloatValue()));
+        };
+        setAll (*r.p, std::getenv ("ND_PHASE_SET"));
+        std::unique_ptr<juce::AudioProcessor> hero;
+        if (const char* hs = std::getenv ("ND_HERO_SET"))
+        {
+            hero.reset (createPluginFilter()); hero->setPlayHead (&tp); hero->enableAllBuses(); hero->setRateAndBufferSizeDetails (sr, 512); hero->prepareToPlay (sr, 512);
+            setAll (*hero, hs);
+        }
+        const bool viaSc = std::getenv ("ND_SC_HERO") != nullptr;
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (300);
+        const int inCh = r.p->getMainBusNumInputChannels(), hch = hero ? hero->getTotalNumInputChannels() : 0;
+        const double pi = juce::MathConstants<double>::pi;
+        const char* names[] = { "click", "pluck", "hat" };
+        const int hits = 4, gap = (int) sr;
+        for (int s = 0; s < 3; ++s)
+        {
+            const int total = gap * (hits + 1); std::vector<float> xin ((size_t) total, 0.0f), hv ((size_t) total, 0.0f), yout ((size_t) total, 0.0f);
+            juce::Random nr (7); double prev = 0;
+            for (int i = 0; i < total; ++i)
+            {   // the hero: a voice-like buzz at 147 Hz with harmonics, all the time (so the cut is on when the sounds come)
+                const double t = i / sr; double v = 0; for (int h = 1; h < 40; ++h) v += std::sin (2 * pi * 147 * h * t) / std::pow (h, 1.1); hv[(size_t) i] = (float) (0.25 * v);
+            }
+            for (int h = 0; h < hits; ++h)
+            {
+                const int at = gap * (h + 1) - gap / 2;
+                for (int i = 0; i < (int) (sr * 0.4); ++i)
+                {
+                    const double t = i / sr; double v = 0;
+                    if (s == 0) v = i == 0 ? 0.7 : 0.0;
+                    else if (s == 1) { double q = 0; for (int k = 1; k < 25; ++k) q += std::sin (2 * pi * 440 * k * t) / k; v = 0.4 * std::exp (-t * 12) * q; }   // a pluck: a saw note, struck
+                    else { const double n = nr.nextFloat() * 2 - 1; v = 0.5 * std::exp (-t * 90) * (n - prev); prev = n; }
+                    xin[(size_t) (at + i)] = (float) v;
+                }
+            }
+            juce::MidiBuffer midi;
+            for (int at = 0; at < total; at += 512)
+            {
+                const int len = std::min (512, total - at); tp.sample = at;
+                if (hero) { juce::AudioBuffer<float> hb (std::max (2, hch), len); hb.clear(); for (int c = 0; c < std::min (2, hb.getNumChannels()); ++c) hb.copyFrom (c, 0, hv.data() + at, len); midi.clear(); hero->processBlock (hb, midi); }
+                juce::AudioBuffer<float> b (r.chans, len); b.clear();
+                for (int c = 0; c < inCh; ++c) b.copyFrom (c, 0, xin.data() + at, len);
+                if (viaSc) for (int c = inCh; c < r.chans; ++c) b.copyFrom (c, 0, hv.data() + at, len);
+                midi.clear(); r.p->processBlock (b, midi);
+                std::copy (b.getReadPointer (0), b.getReadPointer (0) + len, yout.data() + at);
+            }
+            juce::MessageManager::getInstance()->runDispatchLoopUntil (50);
+            const int lat = juce::jlimit (0, 48000, r.p->getLatencySamples()), onset = gap * hits - gap / 2 + lat;
+            float pk = 0; int pkAt = 0; for (int i = onset; i < onset + (int) (sr * 0.4); ++i) if (std::abs (yout[(size_t) i]) > pk) { pk = std::abs (yout[(size_t) i]); pkAt = i - onset; }
+            juce::String det; det << "   " << names[s] << ": latency " << lat << ", peak " << juce::String (20 * std::log10 (std::max (1e-9f, pk)), 1) << " dBFS at +" << juce::String (1000.0 * pkAt / sr, 2) << " ms |";
+            const double edges[] = { 0, 0.5, 1, 2, 5, 10, 20, 50 };
+            for (int e = 0; e + 1 < 8; ++e)
+            {
+                float m = 0; for (int i = onset - (int) (sr * edges[e + 1] / 1000); i < onset - (int) (sr * edges[e] / 1000); ++i) m = std::max (m, std::abs (yout[(size_t) i]));
+                det << " " << juce::String (edges[e], 1) << "-" << juce::String (edges[e + 1], 0) << " ms " << (m > 0 ? juce::String (20 * std::log10 (m / pk), 0) : juce::String ("-")) << " |";
+            }
+            std::printf ("%s\n", det.toRawUTF8());
+        }
+        if (hero) hero->releaseResources();
+    }
+    if (only == "render")
+    {   // RENDER (only when asked): a raw mono 32-bit float file (ND_IN, 48 kHz) through the plugin with ND_PHASE_SET's settings, written
+        // to ND_OUT lined up by the reported latency (the same length). For measuring real material; nothing is judged here.
+        const char* inPath = std::getenv ("ND_IN"); const char* outPath = std::getenv ("ND_OUT");
+        if (inPath == nullptr || outPath == nullptr) { std::printf ("render: set ND_IN and ND_OUT\n"); return 1; }
+        std::vector<float> xin; { juce::MemoryBlock mb; juce::File (inPath).loadFileAsData (mb); xin.resize (mb.getSize() / sizeof (float)); std::memcpy (xin.data(), mb.getData(), xin.size() * sizeof (float)); }
+        const double sr = 48000; r.make (sr, 512);
+        if (const char* set = std::getenv ("ND_PHASE_SET"))
+            for (auto& kv : juce::StringArray::fromTokens (set, ",", ""))
+                for (auto* prm : params)
+                    if (auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*> (prm); w != nullptr && w->getParameterID() == kv.upToFirstOccurrenceOf ("=", false, false))
+                        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (prm)) rp->setValueNotifyingHost (rp->convertTo0to1 (kv.fromFirstOccurrenceOf ("=", false, false).getFloatValue()));
+        juce::MessageManager::getInstance()->runDispatchLoopUntil (200);
+        const int inCh = r.p->getMainBusNumInputChannels();
+        int lat = juce::jlimit (0, 96000, r.p->getLatencySamples());
+        const int total = (int) xin.size() + 96000; std::vector<float> y ((size_t) total, 0.0f); juce::MidiBuffer midi;
+        for (int at = 0; at < total; at += 512)
+        {
+            const int len = std::min (512, total - at); juce::AudioBuffer<float> b (r.chans, len); b.clear();
+            for (int c = 0; c < inCh; ++c) for (int i = 0; i < len; ++i) if (at + i < (int) xin.size()) b.setSample (c, i, xin[(size_t) (at + i)]);
+            tp.sample = at; midi.clear(); r.p->processBlock (b, midi);
+            std::copy (b.getReadPointer (0), b.getReadPointer (0) + len, y.data() + at);
+            if (at == 0) { juce::MessageManager::getInstance()->runDispatchLoopUntil (50); lat = juce::jlimit (0, 96000, r.p->getLatencySamples()); }
+        }
+        juce::FileOutputStream os { juce::File (outPath) }; os.setPosition (0); os.truncate();
+        os.write (y.data() + lat, xin.size() * sizeof (float));
+        std::printf ("render: %d samples, latency %d\n", (int) xin.size(), lat);
     }
     if (only == "prering")
     {   // PRE-RINGING (not in the default run): sound that comes out BEFORE a hit. Linear-phase filters ring on both sides of a
