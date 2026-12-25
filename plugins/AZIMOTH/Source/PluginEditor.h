@@ -131,7 +131,7 @@ private:
             scB.setTooltip ("DUCK listens to the sidechain (another track, routed to AZIMOTH's sidechain input) instead of this track");
             scAttach = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, "duckKey", scB);
             stylePill (treeB, 9.5f, theme::dim); treeB.setButtonText ("TREE"); treeB.setClickingTogglesState (true);
-            treeB.setTooltip ("TREE: the reverb's width shaped like TARE's TREE: the low mids and upper mids opened, the top closed (it smears on small speakers), the mids as they are. The knob under it sets how much. Only the reverb's sides change, so its mono sum stays the same; off in every preset");
+            treeB.setTooltip ("TREE: the reverb's width shaped like TARE's TREE: the low mids and upper mids opened, the top closed (it smears on small speakers), the mids as they are. The TREE knob beside the pill sets how much. Only the reverb's sides change, so its mono sum stays the same; off in every preset");
             treeAttach = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, "tree", treeB);
             stylePill (syncB, 9.5f, theme::dim); syncB.setButtonText ("SYNC"); syncB.setClickingTogglesState (true);
             syncB.setColour (juce::TextButton::buttonOnColourId, theme::blue);
@@ -613,7 +613,7 @@ private:
                 scB.setBounds (duckK.getRight() - 30, orr.getY() + 3, 28, 16);
                 mixK.setBounds (x, orr.getY() + 6, big, orr.getHeight() - 10); x += big;
                 for (auto* k : { &monoK, &treeK, &widthK, &outK }) { k->setBounds (x, sy, small, Knob::heightFor (46)); x += small; }
-                treeB.setBounds (treeK.getBounds().getCentreX() - 20, orr.getY() + 3, 40, 16);
+                treeB.setBounds (treeK.getBounds().getCentreX() - 20, (int) outR.getBottom() - 19, 40, 15);      // (under its value: the pills above are taken)
             }
             overlay.setBounds (getLocalBounds());
             help.setBounds (getLocalBounds());
@@ -637,7 +637,7 @@ private:
                     "THIS TRACK|Where it sits (azimuth, elevation, distance) and how much of it goes into the room. ROOM / EARLY / DRY / TAIL: the full room, its first reflections only, placement only, or the tail only (no direct sound: for one AZIMOTH on a send, with the tracks on EARLY, so the room's tail runs once). ECO (top left): fewer reflections, about 40% less CPU, for every track in the room at once. Click another track on the stage, or pick it under TRACKS, to edit that track from here.",
                     "ROOM|Mode (SWELL: the room rises after each hit; REVERSE: it rises into the hit, the track arriving LENGTH later; IR: your own impulse response file), size, decay (AUTO: from the materials; LENGTH in SWELL, REVERSE and IR), pre-delay (SYNC: a note value at the song's tempo), brightness, MOD (a moving, chorus-like tail), LEVEL (the reverb's own level; presets set it, the direct sound doesn't move), and what the walls, floor and ceiling are made of (SIDES: a material per wall). SHAPE (on the stage): the floor plan. Every track on the same ROOM number shares these.",
                     "REVERB EQ|Blue: how long the room rings at each frequency. Amber: the EQ on the reverb. Click the panel or OPEN EQ VIEW to shape them; double-click to add dots.",
-                    "OUTPUT|DELAY (the pill) swaps these knobs for the delay: NORMAL or PING-PONG, times in ms or notes (SYNC), LINK, FEEDBACK, the band-pass FREQ and Q, DRIVE (dub), MIX, and its own presets. DUCK dips this track's reverb while it plays (SC: while the sidechain plays). GATE cuts the reverb when the track (or the sidechain) drops below its threshold; CLOSE sets how fast. FREEZE (the small pill) holds the tail. HEAT warms the reverb. TAIL locks the decay to the song's bars. MONO < keeps the reverb's lows in mono. TREE (the pill over its knob) shapes the reverb's width like TARE's TREE: the low and upper mids opened, the top closed; the knob sets how much. WIDTH, MIX and OUTPUT as usual.",
+                    "OUTPUT|DELAY (the pill) swaps these knobs for the delay: NORMAL or PING-PONG, times in ms or notes (SYNC), LINK, FEEDBACK, the band-pass FREQ and Q, DRIVE (dub), MIX, and its own presets. DUCK dips this track's reverb while it plays (SC: while the sidechain plays). GATE cuts the reverb when the track (or the sidechain) drops below its threshold; CLOSE sets how fast. FREEZE (the small pill) holds the tail. HEAT warms the reverb. TAIL locks the decay to the song's bars. MONO < keeps the reverb's lows in mono. TREE (the pill by its knob) shapes the reverb's width like TARE's TREE: the low and upper mids opened, the top closed; the knob sets how much. WIDTH, MIX and OUTPUT as usual.",
                     "ROOM LINK|Top bar: copies of AZIMOTH on the same ROOM share one space. OFF keeps this track on its own.",
                     "A / B, UNDO|Two settings to compare; undo and redo every change. PRESETS: search, tags and favourites; a preset is the room, so MIX, OUTPUT, DUCK and where the track sits stay as they are." };
                 for (auto* l : lines)

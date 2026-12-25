@@ -3230,7 +3230,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "azimoth", "name": "AZIMOTH", "title": "Azimoth", "kind": "Spatial reverb", "tagline": "Every track in one room",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "badge": "New: TREE for the reverb",
     "accent": "#ffc56b",
     "img": "azimoth.webp", "w": 2200, "h": 1409, "shape": "xwide",
@@ -3324,7 +3324,7 @@ PLUGINS = [
         ("GATE · CLOSE", "The room cuts when the track stops; how fast."),
         ("HEAT · TAIL", "Warmth; the decay locked to the song's bars."),
         ("MIX", "Dry / wet."),
-        ("MONO < · WIDTH · OUTPUT", "The room's lows in mono, its width, the level. (Since 1.1.0 a TREE knob, with its switch, sits between MONO < and WIDTH.)"),
+        ("MONO < · TREE · WIDTH · OUTPUT", "The room's lows in mono; TREE (its switch under the knob) shapes the reverb's width; its width; the level."),
         ("DELAY", "Swaps these knobs for the delay."),
         ("FREEZE", "Holds the tail."),
     ]),
@@ -3387,7 +3387,7 @@ PLUGINS = [
             ("FREEZE", "On / Off", "Holds the tail as it is."),
             ("MIX", "0 – 100 % · default 100 %", "Dry / wet."),
             ("MONO < · WIDTH · OUTPUT", "20 – 500 Hz · 0 – 150 % · −24 – +12 dB", "The room's lows in mono below this; its width; the level."),
-            ("TREE", "On / Off · default Off, in every preset", "Shapes the reverb's width like the TREE of TARE: its low mids (about 120 %) and upper mids (about 125 %) opened, its top above 10 kHz closed (about 25 %), its mids as they are; MONO < still looks after the lows. Only the reverb's sides change, so the dry sound and the reverb's mono sum stay exactly as they were. No latency, nothing before the hits. Why: a reverb is widest at the top, and a wide, fizzy top in the tail can smear on phones and laptop speakers and wash a mix out, while the low and upper mids are where a room feels big. TREE keeps the space where it counts and the top focused. Try it on vocal rooms, long halls and plates, and on a room shared by a whole mix; leave it off for an untouched, natural room."),
+            ("TREE", "On / Off · default Off, in every preset · the pill under (PLACE) or over (CLASSIC) its knob", "Shapes the reverb's width like the TREE of TARE: its low mids (about 120 %) and upper mids (about 125 %) opened, its top above 10 kHz closed (about 25 %), its mids as they are; MONO < still looks after the lows. Only the reverb's sides change, so the dry sound and the reverb's mono sum stay exactly as they were. No latency, nothing before the hits. Why: a reverb is widest at the top, and a wide, fizzy top in the tail can smear on phones and laptop speakers and wash a mix out, while the low and upper mids are where a room feels big. TREE keeps the space where it counts and the top focused. Try it on vocal rooms, long halls and plates, and on a room shared by a whole mix; leave it off for an untouched, natural room."),
             ("TREE amount", "0 – 100 % · default 100 %", "How much of the TREE shape: 0 % is the reverb as it is, 100 % the full shape. Unlike TARE, there is no phase floor: a reverb's left and right are unrelated to begin with, so a floor would only narrow the tail or block the shape, and the reverb's mono sum is the same either way."),
         ]),
         ("Delay", [

@@ -96,6 +96,7 @@ if (VITALS_TESTS)
     juce_add_console_app(VtShot PRODUCT_NAME "VtShot")
     target_sources(VtShot PRIVATE tests/VtShot.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/Engine.cpp Source/Modules.cpp
         Source/Modules2.cpp Source/Modules3.cpp Source/Modules4.cpp Source/Analysis.cpp Source/Reference.cpp Source/Strip.cpp Source/Link.cpp Source/Capture_other.cpp Source/AppBar_win.cpp)
-    target_compile_definitions(VtShot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_USE_MP3AUDIOFORMAT=1 JUCE_USE_FLAC=1 JUCE_MODAL_LOOPS_PERMITTED=1 VITALS_TESTHOOKS=1)
+    target_include_directories(VtShot PRIVATE Source)
+    target_compile_definitions(VtShot PRIVATE JucePlugin_VersionString="1.5.0" JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_USE_MP3AUDIOFORMAT=1 JUCE_USE_FLAC=1 JUCE_MODAL_LOOPS_PERMITTED=1 VITALS_TESTHOOKS=1)
     target_link_libraries(VtShot PRIVATE VtlsAssets juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
 endif()

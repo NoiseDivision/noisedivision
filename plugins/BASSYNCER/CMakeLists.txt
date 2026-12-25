@@ -64,3 +64,13 @@ target_link_libraries(BASSYNCER
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags)
+
+# BassyncerShot: the window as a PNG, for the website's pictures (cmake -DBASSYNCER_TESTS=ON)
+option(BASSYNCER_TESTS "Build the screenshot tool" OFF)
+if(BASSYNCER_TESTS)
+    juce_add_console_app(BassyncerShot PRODUCT_NAME "BassyncerShot")
+    target_sources(BassyncerShot PRIVATE tests/Shot.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+    target_include_directories(BassyncerShot PRIVATE Source)
+    target_compile_definitions(BassyncerShot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JucePlugin_Name="BASSYNCER" JucePlugin_Build_Standalone=0 JucePlugin_VersionString="1.1.0")
+    target_link_libraries(BassyncerShot PRIVATE BassyncerAssets juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
+endif()
