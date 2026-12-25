@@ -32,8 +32,8 @@ option(AZIMOTH_CLAP "Build the CLAP plugin too" ON)
 if(AZIMOTH_CLAP)
     FetchContent_Declare(clap-juce-extensions
         GIT_REPOSITORY https://github.com/free-audio/clap-juce-extensions.git
-        GIT_TAG cacbc07d54a86f35c2c4430ab37cdb57b6b746da   # main, December 2026 (supports JUCE 8)
-        GIT_SHALLOW TRUE)
+        GIT_TAG cacbc07d54a86f35c2c4430ab37cdb57b6b746da)  # main, December 2026 (supports JUCE 8). Not shallow: a shallow clone
+                                                          # holds only the newest commit, so a pinned older one can't be checked out
     FetchContent_MakeAvailable(clap-juce-extensions)
     clap_juce_extensions_plugin(TARGET AZIMOTH
         CLAP_ID "com.noisedivision.azimoth"

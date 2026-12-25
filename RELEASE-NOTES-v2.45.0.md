@@ -12,6 +12,9 @@
 - **No phase floor here, unlike TARE.** A reverb's left and right are unrelated by nature, and measured on a CLASSIC tail they were already a little opposed in the mids (−0.38 at 1 kHz). A floor of −0.3 narrowed the mids by 1.3 dB and blocked the opening, so TREE on a reverb applies the shape as set.
 - **Off in every preset**, and off when a factory or user preset is loaded, so every preset sounds as it did. It is up to you.
 
+## Build
+- AZIMOTH's CLAP build fetched clap-juce-extensions as a shallow clone pinned to a commit. When that library got newer commits, the pinned one was no longer in the shallow clone and the Windows and macOS builds failed before compiling. It now fetches the full history and stays on the same pinned commit, so the CLAP plugin is built from exactly the same library as before.
+
 ## Website
 - AZIMOTH: TREE and why you would use it, on its page and in its manual.
 - VITALS and TRANSPLANT: the TREE shape on their pages and in their manuals.
