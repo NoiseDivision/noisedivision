@@ -20,6 +20,7 @@ static const Preset kPresets[] = {
     { "FLIP POLARITY",                   { { "polL", 1 }, { "polR", 1 } } },
     { "SWAP LEFT AND RIGHT",             { { "swap", 1 } } },
     { "TREE: NARROW LOWS, CLOSED TOP",     { { "bands", 1 }, { "bw1", 50 }, { "bw2", 120 }, { "bw3", 100 }, { "bw4", 125 }, { "bw5", 25 } } },
+    { "TREE: MONO LOWS, CLOSED TOP",     { { "bands", 1 }, { "bw2", 120 }, { "bw4", 125 }, { "bw5", 25 }, { "bassOn", 1 }, { "bassHz", 90 } } },   // BASS MONO SUM (the default mode) makes the lows mono
 };
 static constexpr int kNumPresets = (int) (sizeof (kPresets) / sizeof (kPresets[0]));
 }
