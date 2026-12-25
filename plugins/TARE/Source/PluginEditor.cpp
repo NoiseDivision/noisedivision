@@ -93,7 +93,7 @@ UI::UI (TareProcessor& pr)
     solo (monL, 1); solo (monR, 2); solo (monMono, 3); solo (monSide, 4);
     dim.onClick = [this] { proc.dim.store (! proc.dim.load()); }; hear.onClick = [this] { proc.hearLows.store (! proc.hearLows.load()); };
     treeBtn.onClick = [this] { proc.undo.beginNewTransaction();
-                               for (auto [id, v] : std::initializer_list<std::pair<const char*, float>> { { "bands", 1 }, { "bw1", 0 }, { "bw2", 115 }, { "bw3", 130 }, { "bw4", 100 }, { "bxo1", 120 }, { "bxo2", 700 }, { "bxo3", 5000 }, { "floor", 0 } })
+                               for (auto [id, v] : std::initializer_list<std::pair<const char*, float>> { { "bands", 1 }, { "bw1", 50 }, { "bw2", 120 }, { "bw3", 100 }, { "bw4", 125 }, { "bw5", 25 }, { "bxo1", 90 }, { "bxo2", 500 }, { "bxo3", 2000 }, { "bxo4", 10000 }, { "floor", 0 } })
                                    proc.setParam (id, v); };
     tareBtn.onClick = [this] { if (proc.isTaring()) proc.finishTare(); else proc.startTare(); };
     apply.onClick = [this] { proc.applyFlip(); };
@@ -110,8 +110,8 @@ UI::UI (TareProcessor& pr)
     target.setTooltip ("TARGET: where the track should sit. TARE sets TRIM to reach it, and the dial shows how far off the track is. Drag up or down, or use the wheel."); trim.setTooltip ("TRIM IN: the level going in, before everything else. TARE sets it. Double-click = 0 dB.");
     gain.setTooltip ("GAIN OUT: the level going out, after everything else. The one to automate.");
     modeBal.setTooltip ("BALANCE: PAN turns the far side down. Nothing moves across."); modeStereo.setTooltip ("STEREO PAN: PAN moves the far side's sound across to the near side, so nothing is lost.");
-    bandsBtn.setTooltip ("BANDS: width by band, in four bands. Only the stereo part is touched; the middle passes untouched, so a mono sound never changes. WIDTH then scales every band.");
-    treeBtn.setTooltip ("TREE: a narrow trunk (the lows mono under 120 Hz), wide branches through the low mids and mids, a narrower tip on top, with the phase floor at 0.");
+    bandsBtn.setTooltip ("BANDS: width by band, in five bands, with gentle shelves. Only the stereo part is touched; the middle passes untouched, so a mono sound never changes. WIDTH then scales every band.");
+    treeBtn.setTooltip ("TREE: the lows at half width under 90 Hz, the low mids open, the mids a little narrower, the upper mids open again and the top over 10 kHz closed, with the phase floor at 0. Made with gentle shelves on the stereo part only, so peaks hardly move.");
     floorF.setTooltip ("PHASE FLOOR: the least that left and right of a band may agree (+1 the same, 0 unrelated, -1 opposed). At 0 no band ever goes out of phase, however wide; material already below it is brought up to it. Drag down to the end for off.");
     tree.setTooltip ("Each bar is one band's width, the lows at the bottom: drag it sideways. The marks are 100 %. Drag a frequency on the left up or down to move that split. Hatched: what the phase floor is holding back. Double-click: back to the default.");
     pan.setTooltip ("PAN: left or right. Double-click = centre."); width.setTooltip ("WIDTH: 0 % is mono, 100 % as it is, 200 % is twice as wide. Double-click = 100 %.");
@@ -255,7 +255,7 @@ void TreeView::paint (juce::Graphics& g)
     const auto& p = sh.pal; const float h = (float) getHeight();
     g.setColour (p.line); for (float x : { kCx - kUnit, kCx + kUnit }) for (float y = 0; y < h; y += 6.0f) g.fillRect (x - 0.5f, y, 1.0f, 3.0f);    // the 100 % marks
     g.setColour (p.line); g.fillRect (kCx - 0.5f, 0.0f, 1.0f, h);
-    for (int k = 0; k < 4; ++k)
+    for (int k = 0; k < tw::kBands; ++k)
     {
         const float top = rowTop (k), want = prm ("bw" + juce::String (k + 1))->convertFrom0to1 (prm ("bw" + juce::String (k + 1))->getValue()) / 100.0f * (float) proc.param ("width") / 100.0f;
         const float held = juce::jlimit (0.0f, want, proc.engine.meters.bandHeld[k].load()), got = want - held;
@@ -274,7 +274,7 @@ void TreeView::paint (juce::Graphics& g)
         g.drawText (juce::String (juce::roundToInt (want * 100.0f)) + " %", 268, (int) top, 64, (int) kRow - 2, juce::Justification::centredRight, false);
     }
     g.setColour (p.muted); g.setFont (sh.fonts.num (11.0f));
-    for (int s = 0; s < 3; ++s)
+    for (int s = 0; s < tw::kBands - 1; ++s)
     {   auto* x = prm ("bxo" + juce::String (s + 1)); const float y = rowTop (s) - 1.0f;
         g.fillRect (8.0f, y, 44.0f, 1.0f); g.drawText (x->getCurrentValueAsText(), 8, (int) y - 13, 52, 12, juce::Justification::centredLeft, false); }
 }
@@ -282,7 +282,7 @@ void TreeView::mouseDown (const juce::MouseEvent& e)
 {
     proc.undo.beginNewTransaction(); dragBand = dragSplit = -1;
     if (e.x < 64)
-    {   int best = -1; float bd = 1e9f; for (int s = 0; s < 3; ++s) { const float d = std::abs ((float) e.y - (rowTop (s) - 7.0f)); if (d < bd) { bd = d; best = s; } }
+    {   int best = -1; float bd = 1e9f; for (int s = 0; s < tw::kBands - 1; ++s) { const float d = std::abs ((float) e.y - (rowTop (s) - 7.0f)); if (d < bd) { bd = d; best = s; } }
         dragSplit = best; auto* x = prm ("bxo" + juce::String (best + 1)); splitFrom = x->getValue(); x->beginChangeGesture(); }
     else { dragBand = bandAt ((float) e.y); prm ("bw" + juce::String (dragBand + 1))->beginChangeGesture(); mouseDrag (e); }
 }
@@ -301,7 +301,7 @@ void TreeView::mouseUp (const juce::MouseEvent&)
 }
 void TreeView::mouseDoubleClick (const juce::MouseEvent& e)
 {
-    auto* x = e.x < 64 ? prm ("bxo" + juce::String (juce::jlimit (0, 2, bandAt ((float) e.y + 12.0f) - 1) + 1)) : prm ("bw" + juce::String (bandAt ((float) e.y) + 1));
+    auto* x = e.x < 64 ? prm ("bxo" + juce::String (juce::jlimit (0, tw::kBands - 2, bandAt ((float) e.y + 12.0f) - 1) + 1)) : prm ("bw" + juce::String (bandAt ((float) e.y) + 1));
     x->beginChangeGesture(); x->setValueNotifyingHost (x->getDefaultValue()); x->endChangeGesture();
 }
 

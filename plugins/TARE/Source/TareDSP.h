@@ -146,8 +146,8 @@ struct Meters
     std::atomic<float> outL { -120 }, outR { -120 }, corr { 0 };   // RMS of each side in dB, and how well they agree (-1..+1)
     std::atomic<float> inLufs { -120 }, outLufs { -120 };           // short-term, for MATCH PAIR
     std::atomic<float> dcOffset { 0 };                              // the input's standing offset (linear)
-    std::atomic<float> bandHeld[tw::kBands] { {0}, {0}, {0}, {0} };   // BANDS: how much width the phase floor is holding back, per band
-    std::atomic<float> bandAgree[tw::kBands] { {1}, {1}, {1}, {1} };  // and how well left and right agree in each band now
+    std::atomic<float> bandHeld[tw::kBands] { {0}, {0}, {0}, {0}, {0} };   // BANDS: how much width the phase floor is holding back, per band
+    std::atomic<float> bandAgree[tw::kBands] { {1}, {1}, {1}, {1}, {1} };  // and how well left and right agree in each band now
 };
 
 // ---------------------------------------------------------------------------------------------------- TARE: weigh the loudest part

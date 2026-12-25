@@ -90,9 +90,9 @@ int main()
             auto side = [&] (const Params& pp, double hz) { const Buf x = sine (N, sr, hz, 0.25, -0.25); const Buf y = through (pp, x); std::vector<float> s ((size_t) N), s0 ((size_t) N);
                                                             for (int i = 0; i < N; ++i) { s[(size_t) i] = 0.5f * (y.L[(size_t) i] - y.R[(size_t) i]); s0[(size_t) i] = 0.5f * (x.L[(size_t) i] - x.R[(size_t) i]); } return rmsDb (s, T, N) - rmsDb (s0, T, N); };
             Params t; t.bands.on = true; tw::treeShape (t.bands); t.bands.floorOn = false;
-            const double s40 = side (t, 40), s400 = side (t, 400), s2k = side (t, 2000), s10k = side (t, 10000);
-            check (s40 < -20 && std::abs (s400 - 20 * std::log10 (1.15)) < 1.0 && std::abs (s2k - 20 * std::log10 (1.3)) < 1.0 && std::abs (s10k) < 1.0,
-                   "TREE: the side " + f (s40) + " dB at 40 Hz, " + f (s400) + " at 400 Hz, " + f (s2k) + " at 2 k, " + f (s10k) + " at 10 k");
+            const double s40 = side (t, 45), s250 = side (t, 212), s1k = side (t, 1000), s4k = side (t, 4472), s16k = side (t, 16000);
+            check (std::abs (s40 - 20 * std::log10 (0.5)) < 1.0 && std::abs (s250 - 20 * std::log10 (1.2)) < 1.0 && std::abs (s1k) < 1.0 && std::abs (s4k - 20 * std::log10 (1.25)) < 1.0 && std::abs (s16k - 20 * std::log10 (0.25)) < 1.5,
+                   "TREE: the side " + f (s40) + " dB at 45 Hz, " + f (s250) + " at 212 Hz, " + f (s1k) + " at 1 k, " + f (s4k) + " at 4.5 k, " + f (s16k) + " at 16 k");
             // the floor: left and right opposed at 1 kHz with some middle, widened to 200 %: agreement brought up to 0 or above
             Buf opp (N); for (int i = 0; i < N; ++i) { const double v = 0.25 * std::sin (2 * kPi * 1000 * i / sr); opp.L[(size_t) i] = (float) v; opp.R[(size_t) i] = (float) (-0.7 * v); }
             Params fl; fl.bands.on = true; for (auto& w : fl.bands.width) w = 2.0; fl.bands.floorOn = true; fl.bands.floor = 0.0; const Buf o3 = through (fl, opp);

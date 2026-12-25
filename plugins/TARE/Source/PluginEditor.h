@@ -53,15 +53,15 @@ struct Slide : juce::Component, juce::SettableTooltipClient
     void mouseDoubleClick (const juce::MouseEvent&) override { att.setValueAsCompleteGesture (prm.convertFrom0to1 (prm.getDefaultValue())); }
 };
 
-// BANDS: the tree. Four bars, the lows at the bottom and the top on top, each as wide as its band. Drag a bar sideways for
+// BANDS: the tree. Five bars, the lows at the bottom and the top on top, each as wide as its band. Drag a bar sideways for
 // its width; drag the frequency between two bars up or down to move that split. What the phase floor holds back is hatched.
 struct TreeView : juce::Component, juce::SettableTooltipClient
 {
     Shared& sh; TareProcessor& proc; int dragBand = -1, dragSplit = -1; float splitFrom = 0;
     TreeView (Shared& s, TareProcessor& p) : sh (s), proc (p) { setMouseCursor (juce::MouseCursor::PointingHandCursor); }
-    static constexpr float kCx = 170.0f, kUnit = 46.0f, kRow = 25.0f;           // kUnit: half the bar at 100 %
+    static constexpr float kCx = 170.0f, kUnit = 46.0f, kRow = 20.0f;           // kUnit: half the bar at 100 %
     float rowTop (int band) const { return (float) getHeight() - (float) (band + 1) * kRow + 1.0f; }
-    int bandAt (float y) const { return juce::jlimit (0, 3, (int) (((float) getHeight() - y) / kRow)); }
+    int bandAt (float y) const { return juce::jlimit (0, tw::kBands - 1, (int) (((float) getHeight() - y) / kRow)); }
     juce::RangedAudioParameter* prm (const juce::String& id) const { return proc.apvts.getParameter (id); }
     void paint (juce::Graphics&) override;
     void mouseDown (const juce::MouseEvent&) override;

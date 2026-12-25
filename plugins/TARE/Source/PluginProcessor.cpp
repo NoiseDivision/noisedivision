@@ -15,7 +15,7 @@ PairSlot& pairSlot (int i) { static PairSlot slots[8]; return slots[juce::jlimit
 juce::File settingsFile() { return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Noise Division").getChildFile ("TARE.settings"); }
 // what a preset may set (everything else belongs to the track)
 const char* const kPresetIds[] = { "polL", "polR", "swap", "mono", "dc", "panMode", "pan", "width", "bassOn", "bassHz", "bassMode", "bassDepth", "lowCut", "highCut",
-                                    "bands", "bw1", "bw2", "bw3", "bw4", "bxo1", "bxo2", "bxo3", "floor" };
+                                    "bands", "bw1", "bw2", "bw3", "bw4", "bw5", "bxo1", "bxo2", "bxo3", "bxo4", "floor" };
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout TareProcessor::layout()
@@ -40,11 +40,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout TareProcessor::layout()
         auto pct = juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return juce::String (juce::roundToInt (v)) + " %"; });
         auto hz = juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return v >= 1000.0f ? juce::String (v / 1000.0f, v < 9950.0f ? 1 : 0) + " k" : juce::String (juce::roundToInt (v)); });
         l.add (std::make_unique<B> (pid ("bands"), "Width by band", false));
-        const char* names[] = { "Width, lows", "Width, low mids", "Width, mids", "Width, top" };
-        for (int k = 0; k < 4; ++k) l.add (std::make_unique<F> (pid ((juce::String ("bw") + juce::String (k + 1)).toRawUTF8()), names[k], R (0.0f, 200.0f, 1.0f), 100.0f, pct));
-        { R r (40.0f, 400.0f, 1.0f); r.setSkewForCentre (120.0f); l.add (std::make_unique<F> (pid ("bxo1"), "Band split, lows", r, 120.0f, hz)); }
-        { R r (200.0f, 3000.0f, 1.0f); r.setSkewForCentre (700.0f); l.add (std::make_unique<F> (pid ("bxo2"), "Band split, mids", r, 700.0f, hz)); }
-        { R r (1500.0f, 15000.0f, 10.0f); r.setSkewForCentre (5000.0f); l.add (std::make_unique<F> (pid ("bxo3"), "Band split, top", r, 5000.0f, hz)); }
+        const char* names[] = { "Width, lows", "Width, low mids", "Width, mids", "Width, upper mids", "Width, top" };
+        for (int k = 0; k < 5; ++k) l.add (std::make_unique<F> (pid ((juce::String ("bw") + juce::String (k + 1)).toRawUTF8()), names[k], R (0.0f, 200.0f, 1.0f), 100.0f, pct));
+        { R r (40.0f, 400.0f, 1.0f); r.setSkewForCentre (90.0f); l.add (std::make_unique<F> (pid ("bxo1"), "Band split, lows", r, 90.0f, hz)); }
+        { R r (180.0f, 1500.0f, 1.0f); r.setSkewForCentre (500.0f); l.add (std::make_unique<F> (pid ("bxo2"), "Band split, mids", r, 500.0f, hz)); }
+        { R r (700.0f, 6000.0f, 1.0f); r.setSkewForCentre (2000.0f); l.add (std::make_unique<F> (pid ("bxo3"), "Band split, upper mids", r, 2000.0f, hz)); }
+        { R r (3000.0f, 18000.0f, 10.0f); r.setSkewForCentre (10000.0f); l.add (std::make_unique<F> (pid ("bxo4"), "Band split, top", r, 10000.0f, hz)); }
         l.add (std::make_unique<F> (pid ("floor"), "Phase floor", R (-0.55f, 0.5f, 0.05f), 0.0f, juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int)
               { return v < -0.525f ? juce::String ("off") : (v > 0.0249f ? "+" : (v < -0.0249f ? juce::String::fromUTF8 ("\xe2\x88\x92") : juce::String())) + juce::String (std::abs (v), 2); })));
     }
@@ -70,7 +71,7 @@ TareProcessor::TareProcessor()
     auto g = [this] (const char* id) { return apvts.getRawParameterValue (id); };
     raw = { g ("trim"), g ("gain"), g ("target"), g ("meter"), g ("polL"), g ("polR"), g ("swap"), g ("mono"), g ("mute"), g ("dc"), g ("panMode"), g ("pan"), g ("width"), g ("bassOn"), g ("bassHz"), g ("bassMode"), g ("bassDepth"),
             g ("lowCut"), g ("highCut"), g ("delay"), g ("role"), g ("pair"), g ("hold"), g ("muteStop"),
-            g ("bands"), { g ("bw1"), g ("bw2"), g ("bw3"), g ("bw4") }, { g ("bxo1"), g ("bxo2"), g ("bxo3") }, g ("floor") };
+            g ("bands"), { g ("bw1"), g ("bw2"), g ("bw3"), g ("bw4"), g ("bw5") }, { g ("bxo1"), g ("bxo2"), g ("bxo3"), g ("bxo4") }, g ("floor") };
     capM.assign (kFlipN, 0.0f); capS.assign (kFlipN, 0.0f); snapM.assign (kFlipN, 0.0f); snapS.assign (kFlipN, 0.0f);
     { juce::PropertiesFile::Options o; juce::PropertiesFile f (settingsFile(), o); dark = f.getBoolValue ("dark", false); }
     startTimerHz (10);
@@ -186,8 +187,8 @@ void TareProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
     p.panMode = (int) raw.panMode->load(); p.pan = raw.pan->load() * 0.01; p.width = raw.width->load() * 0.01;
     p.bassOn = raw.bassOn->load() > 0.5f; p.bassHz = raw.bassHz->load(); p.bassMode = (int) raw.bassMode->load(); p.bassDepthDb = raw.bassDepth->load(); p.hearLows = hearLows.load();
     p.bands.on = raw.bands->load() > 0.5f;
-    for (int k = 0; k < 4; ++k) p.bands.width[k] = raw.bw[k]->load() / 100.0;
-    for (int k = 0; k < 3; ++k) p.bands.xo[k] = raw.bxo[k]->load();
+    for (int k = 0; k < tw::kBands; ++k) p.bands.width[k] = raw.bw[k]->load() / 100.0;
+    for (int k = 0; k < tw::kBands - 1; ++k) p.bands.xo[k] = raw.bxo[k]->load();
     { const float f = raw.floor->load(); p.bands.floorOn = f > -0.525f; p.bands.floor = juce::jlimit (-0.5f, 0.5f, f); }
     p.lowCutHz = raw.lowCut->load() < 19.5f ? 0.0 : (double) raw.lowCut->load(); p.highCutHz = raw.highCut->load() > 20000.0f ? 0.0 : (double) raw.highCut->load();
     const int d = delaySamplesSigned(); p.delaySamples = juce::jmax (0, d); latency.set (juce::jmax (0, -d));      // earlier: nothing is delayed here, the host moves the track
