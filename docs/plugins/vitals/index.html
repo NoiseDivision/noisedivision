@@ -191,25 +191,21 @@
       <h2 id="sp-peakmap">PEAKMAP: what eats your headroom</h2>
       <p class="lead">A limiter tells you that it's working. PEAKMAP tells you what it's working on.</p>
       <div class="prose spot-prose">
-          <p>When a master won't get louder, something in it is hitting the ceiling first. A peak meter shows you how high it goes, not what it is. PEAKMAP finds the peak events as the song plays (a kick, a snare, a drop) and measures each one: its true and sample peak, how long it lasts, the band that holds its energy, whether it's a sharp transient, a sustained peak, something tonal or noise, its crest and how much of it is side.</p>
-          <p>PEAK TERRAIN draws the spectrogram as a landscape with those moments lit, amber to red as they near 0 dBTP, and shows where the music's own louder neighbours hide what happens to a frequency. ENERGY SHARE splits one event into bands, mid and side. HEADROOM looks across the 20 loudest events and says what they have in common, why it matters, and what to look at, with how sure it is.</p>
-          <p>Pick the PEAKMAP layout, or put any of its four modules into a layout of your own.</p>
+          <div class="spot-glance"><div><svg viewBox="0 0 160 64" aria-hidden="true" focusable="false"><rect x="8" y="6" width="110" height="8" rx="2" fill="#e0484f" opacity="0.9"/><rect x="8" y="20" width="86" height="8" rx="2" fill="#f0a030" opacity="0.9"/><rect x="8" y="34" width="130" height="8" rx="2" fill="#e0484f" opacity="0.9"/><rect x="8" y="48" width="60" height="8" rx="2" fill="#9aa0aa" opacity="0.6"/></svg><h4>Every peak is an event</h4><p>A kick, a snare, a drop: each one measured for its peak, length, band and character.</p></div><div><svg viewBox="0 0 160 64" aria-hidden="true" focusable="false"><polyline points="8.0,46.0 9.5,44.1 11.0,42.2 12.5,40.4 14.0,38.6 15.5,36.9 17.0,35.3 18.5,33.8 20.0,32.4 21.5,31.2 23.0,30.1 24.5,29.2 26.0,28.4 27.5,27.8 29.0,27.4 30.5,27.2 32.0,27.2 33.5,27.3 35.0,27.6 36.5,28.1 38.0,28.8 39.5,29.5 41.0,30.5 42.5,31.5 44.0,32.7 45.5,33.9 47.0,35.3 48.5,36.6 50.0,38.1 51.5,37.3 53.0,35.6 54.5,34.0 56.0,32.5 57.5,31.1 59.0,29.7 60.5,28.5 62.0,27.4 63.5,26.5 65.0,25.7 66.5,25.1 68.0,24.6 69.5,24.4 71.0,24.3 72.5,24.4 74.0,24.7 75.5,25.2 77.0,25.8 78.5,26.7 80.0,27.7 81.5,28.8 83.0,30.1 84.5,31.5 86.0,33.1 87.5,34.7 89.0,36.4 90.5,38.1 92.0,40.0 93.5,40.4 95.0,39.1 96.5,37.9 98.0,36.7 99.5,35.6 101.0,34.6 102.5,33.7 104.0,32.9 105.5,32.2 107.0,31.7 108.5,31.3 110.0,31.1 111.5,31.1 113.0,31.3 114.5,31.6 116.0,32.1 117.5,32.2 119.0,32.3 120.5,32.6 122.0,33.1 123.5,33.7 125.0,34.4 126.5,35.2 128.0,36.2 129.5,37.3 131.0,38.4 132.5,39.6 134.0,40.8 135.5,41.5 137.0,39.7 138.5,37.9 140.0,36.1 141.5,34.4 143.0,32.8 144.5,31.3 146.0,29.9 147.5,28.7 149.0,27.6 150.5,26.7 152.0,25.9" fill="none" stroke="#9aa0aa" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="31" cy="25" r="4" fill="#e0484f"/><circle cx="104" cy="23" r="4" fill="#f0a030"/><circle cx="140" cy="27" r="3" fill="#f0a030"/></svg><h4>See where it peaks</h4><p>PEAK TERRAIN lights the loud moments, amber to red as they near 0 dBTP.</p></div><div><svg viewBox="0 0 160 64" aria-hidden="true" focusable="false"><rect x="8" y="22" width="68" height="18" rx="2" fill="#e0484f" opacity="1"/><rect x="78" y="22" width="32" height="18" rx="2" fill="#f0a030" opacity="1"/><rect x="112" y="22" width="20" height="18" rx="2" fill="#9aa0aa" opacity="0.5"/><rect x="134" y="22" width="12" height="18" rx="2" fill="#9aa0aa" opacity="0.5"/><rect x="148" y="22" width="2" height="18" rx="2" fill="#9aa0aa" opacity="0.5"/></svg><h4>Find the cause</h4><p>ENERGY SHARE splits an event into bands; HEADROOM sums up what the loudest ones share.</p></div></div>
       </div>
       <figure class="spot-fig"><img src="../../img/vitals-peakmap.webp" alt="The PEAKMAP layout: a lit spectrogram landscape, a list of peak events with their true peak, length, band and character, an energy share by band, the headroom findings and a true peak meter" width="2800" height="1720" loading="lazy" decoding="async"><figcaption>PEAKMAP on the loudest 40 seconds of a limited master: 636 peak events, most of them within 1 dB of the highest.</figcaption></figure>
       <h3 class="spot-h">How to use it</h3>
       <ol class="steps">
-          <li><span><b>Pick the PEAKMAP layout</b> from the layout list and play the loudest part of the song.</span></li>
-          <li><span><b>Read HEADROOM first.</b> It sums up the loudest events: the highest true peak, how often the music comes within 1 dB of it, how much of the energy is low end, and the median crest and side.</span></li>
-          <li><span><b>Click an event</b> in PEAK EVENTS to see it in ENERGY SHARE: the band that holds its energy is usually the one to treat. Click it again to follow the strongest.</span></li>
-          <li><span><b>Sort the events</b> (right-click): by true peak, sample peak, length or transient, or the newest. Set how many it finds, or look at the last 60 seconds only.</span></li>
-          <li><span><b>Fix the cause, then check again</b>: a kick that's all low end wants its sub tamed or clipped, a long sustained peak a slower limiter or less bass, a sharp transient a clipper.</span></li>
+          <li><span><b>Pick the PEAKMAP layout</b> and play the loudest part.</span></li>
+          <li><span><b>Read HEADROOM</b>, then click an event to see its bands.</span></li>
+          <li><span><b>Fix the cause</b> and check again.</span></li>
       </ol>
       <dl class="spot-facts">
-          <div><dt>Events, not samples</dt><dd>Peaks are grouped into events as they happen, so a kick is one line, not a thousand.</dd></div>
-          <div><dt>CHARACTER</dt><dd>Describes the signal (transient, sustained, tonal, noise-like, complex), not which instrument it is.</dd></div>
-          <div><dt>ENERGY SHARE</dt><dd>Shows where an event's energy is, not how much each band adds to the peak: phase decides that.</dd></div>
+          <div><dt>Events</dt><dd>A kick is one line, not a thousand samples.</dd></div>
+          <div><dt>CHARACTER</dt><dd>Describes the signal, not which instrument it is.</dd></div>
+          <div><dt>ENERGY SHARE</dt><dd>Where an event's energy is, not how much each band adds to the peak.</dd></div>
       </dl>
-      
+      <p class="spot-more">The full explanation is in the <a href="../../manuals/VITALS-User-Manual.pdf">user manual</a>.</p>
     </div>
   </section>
 
@@ -217,29 +213,25 @@
     <div class="wrap">
       <p class="label">New</p>
       <h2 id="sp-strip">THE STRIP: your mix, edge to edge</h2>
-      <p class="lead">A row of visuals docked on the edge of your screen, made to be watched rather than read.</p>
+      <p class="lead">VITALS out of its window: a row of visuals on the edge of your screen, made to be watched rather than read.</p>
       <div class="prose spot-prose">
-          <p>THE STRIP takes VITALS out of its window. It docks on the top or the bottom of your screen and runs the full width, always on top: levels, the waveform coloured by what sounds in it, the spectrum against your reference, the stereo image, the kick as a heartbeat. Each visual fills the strip's height, and the only text is the number that matters (the LUFS, the BPM, the bass note) in a small tag. Hover a visual to see its name.</p>
-          <p>Pick one of the 12 factory strips, or build your own: add any of the 20 visuals, drop one on another to swap them, drop one low on another to stack them, drag the lines between them to resize. One palette colours the whole strip (VITALS, MAGMA, MATRIX, TOXIC, HAZARD and fifteen more), and your strips are saved for every project.</p>
-          <p>On Windows the strip can be a toolbar: it reserves its edge like the taskbar does, so maximised windows end where it starts. Elsewhere it floats over your windows, solid or see-through.</p>
+          <div class="spot-glance"><div><svg viewBox="0 0 160 64" aria-hidden="true" focusable="false"><rect x="20" y="6" width="120" height="52" rx="4" fill="none" stroke="#9aa0aa" stroke-width="1.5"/><rect x="20" y="6" width="120" height="9" rx="2" fill="#3fd48a"/></svg><h4>Docked on the edge</h4><p>Top or bottom, the full width, always on top.</p></div><div><svg viewBox="0 0 160 64" aria-hidden="true" focusable="false"><rect x="8" y="16" width="44" height="30" rx="3" fill="none" stroke="#9aa0aa"/><polyline points="12.0,31.0 12.4,29.8 12.8,28.7 13.1,27.6 13.5,26.5 13.9,25.5 14.2,24.6 14.6,23.9 15.0,23.2 15.4,22.7 15.8,22.3 16.1,22.1 16.5,22.0 16.9,22.1 17.2,22.3 17.6,22.7 18.0,23.2 18.4,23.9 18.8,24.6 19.1,25.5 19.5,26.5 19.9,27.6 20.2,28.7 20.6,29.8 21.0,31.0 21.4,32.2 21.8,33.3 22.1,34.4 22.5,35.5 22.9,36.5 23.2,37.4 23.6,38.1 24.0,38.8 24.4,39.3 24.8,39.7 25.1,39.9 25.5,40.0 25.9,39.9 26.2,39.7 26.6,39.3 27.0,38.8 27.4,38.1 27.8,37.4 28.1,36.5 28.5,35.5 28.9,34.4 29.2,33.3 29.6,32.2 30.0,31.0 30.4,29.8 30.8,28.7 31.1,27.6 31.5,26.5 31.9,25.5 32.2,24.6 32.6,23.9 33.0,23.2 33.4,22.7 33.8,22.3 34.1,22.1 34.5,22.0 34.9,22.1 35.2,22.3 35.6,22.7 36.0,23.2 36.4,23.9 36.8,24.6 37.1,25.5 37.5,26.5 37.9,27.6 38.2,28.7 38.6,29.8 39.0,31.0 39.4,32.2 39.8,33.3 40.1,34.4 40.5,35.5 40.9,36.5 41.2,37.4 41.6,38.1 42.0,38.8 42.4,39.3 42.8,39.7 43.1,39.9 43.5,40.0 43.9,39.9 44.2,39.7 44.6,39.3 45.0,38.8 45.4,38.1 45.8,37.4 46.1,36.5 46.5,35.5 46.9,34.4 47.2,33.3 47.6,32.2 48.0,31.0" fill="none" stroke="#3fd48a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><rect x="58" y="16" width="44" height="30" rx="3" fill="none" stroke="#9aa0aa"/><rect x="62" y="26" width="4" height="18" fill="#f0a030"/><rect x="68" y="20" width="4" height="24" fill="#f0a030"/><rect x="74" y="30" width="4" height="14" fill="#f0a030"/><rect x="80" y="24" width="4" height="20" fill="#f0a030"/><rect x="86" y="34" width="4" height="10" fill="#f0a030"/><rect x="92" y="38" width="4" height="6" fill="#f0a030"/><rect x="108" y="16" width="44" height="30" rx="3" fill="none" stroke="#9aa0aa"/><circle cx="130" cy="31" r="10" fill="none" stroke="#3fd48a" stroke-width="1.8"/></svg><h4>20 visuals, your layout</h4><p>Pick one of 12 factory strips, or drop visuals where you want them.</p></div><div><svg viewBox="0 0 160 64" aria-hidden="true" focusable="false"><rect x="8" y="20" width="20" height="22" rx="3" fill="#3fd48a"/><rect x="32" y="20" width="20" height="22" rx="3" fill="#f0a030"/><rect x="56" y="20" width="20" height="22" rx="3" fill="#e0484f"/><rect x="80" y="20" width="20" height="22" rx="3" fill="#4aa8ff"/><rect x="104" y="20" width="20" height="22" rx="3" fill="#c070ff"/><rect x="128" y="20" width="20" height="22" rx="3" fill="#e8e04a"/></svg><h4>20 palettes</h4><p>One colour scheme for the whole strip, saved for every project.</p></div></div>
       </div>
       <figure class="spot-fig vid" style="--ar:1600/682">
         <video data-src="../../video/vitals/strips.mp4" data-src-mobile="../../video/vitals/strips-phone.mp4" data-poster-mobile="../../video/vitals/strips-poster-phone.webp" data-ar-mobile="720/512" poster="../../video/vitals/strips-poster.webp" width="1600" height="682" muted playsinline autoplay loop preload="auto" aria-label="THE STRIP: levels, a coloured waveform, the spectrum against a reference, a goniometer and a heartbeat trace in one thin row"></video>
         <figcaption>Eight of THE STRIP's looks, each a thin row on the edge of the screen, playing together.</figcaption></figure>
       <h3 class="spot-h">How to use it</h3>
       <ol class="steps">
-          <li><span><b>Click STRIP</b> at the top of VITALS. The strip opens on the top of your screen; the plugin window rests while it's on, so only one of them draws.</span></li>
-          <li><span><b>Pick a strip</b> with the arrows on the strip, or from its menu (≡). The factory strips come first, then yours.</span></li>
-          <li><span><b>Make it yours</b>: in the menu, <b>Edit</b>, then drop a visual on another to swap them, on an edge to move it, low to stack it; drag the lines to resize. <b>Add a visual</b> adds one; right-click a visual to remove it. <b>Done</b> when you're happy, then <b>Save as a new strip</b>.</span></li>
-          <li><span><b>Set the look</b>: Colours (20 palettes), Height (48 to 200 px), Dock to top or bottom, Background solid or see-through, and on Windows Mode: Toolbar or Overlay.</span></li>
-          <li><span><b>Close it</b> with × on the strip, or <b>CLOSE THE STRIP</b> in VITALS. The monitor comes back where you left it.</span></li>
+          <li><span><b>Click STRIP</b> at the top of VITALS.</span></li>
+          <li><span><b>Pick a strip</b> with its arrows, or Edit one from its menu (≡).</span></li>
+          <li><span><b>Close it</b> with ×: the monitor comes back where it was.</span></li>
       </ol>
       <dl class="spot-facts">
-          <div><dt>Standalone</dt><dd>The strip works best with the standalone app metering Computer audio: it then follows whatever plays, from any app, with no DAW open.</dd></div>
-          <div><dt>Toolbar</dt><dd>Windows only. macOS doesn't let apps reserve a screen edge, so there the strip floats on top.</dd></div>
-          <div><dt>CPU</dt><dd>The strip and the monitor never draw at the same time. Fewer, wider visuals and a lower height are lighter still.</dd></div>
+          <div><dt>Standalone</dt><dd>Best with the standalone app on Computer audio: it follows whatever plays, no DAW needed.</dd></div>
+          <div><dt>Toolbar</dt><dd>Windows only: the strip reserves its edge like the taskbar.</dd></div>
+          <div><dt>CPU</dt><dd>The strip and the monitor never draw at the same time.</dd></div>
       </dl>
-      
+      <p class="spot-more">The full explanation is in the <a href="../../manuals/VITALS-User-Manual.pdf">user manual</a>.</p>
     </div>
   </section>
 

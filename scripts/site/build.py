@@ -551,7 +551,7 @@ def workflow_sec(p):
     # a worked method, step by step (SNAPLINE: set the sound, calibrate, LEARN)
     if not p.get("workflow"):
         return ""
-    steps = "\n          ".join(f"<li><span>{t}</span></li>" for t in p["workflow"])
+    steps = "\n          ".join(f"<li><span>{t}</span></li>" for t in (p.get("site_workflow") or p["workflow"]))   # site_*: a shorter version for the page (the manual keeps the long one)
     return f"""
   <section class="sec" id="workflow" aria-labelledby="wf-title">
     <div class="wrap">
@@ -636,6 +636,42 @@ def glance_svg(key):
     elif key == "glow":      # a costly band: its red bar past its outline, and the badge
         body = (f'<rect x="8.5" y="22.5" width="60" height="16" rx="3" fill="none" stroke="{G}" stroke-dasharray="3 3"/><rect x="9" y="26" width="104" height="9" rx="2" fill="{RED}"/>'
                 f'<rect x="120" y="20" width="34" height="20" rx="5" fill="#2e2210" stroke="{A}"/><text x="137" y="34" text-anchor="middle" fill="{A}" font-size="11" font-weight="700">×2.0</text>')
+    elif key == "ramp":      # a bass wave, the gain ramped evenly across a swing
+        body = poly(wave(15, y0=24), G) + poly("8,44 48,44 104,58 152,58", A)
+    elif key == "zerostep":  # the same change made at the zero crossing
+        body = poly(wave(15, y0=24), G) + f'<line x1="80" x2="80" y1="6" y2="60" stroke="{OK}" stroke-width="1" stroke-dasharray="2 3"/>' + poly("8,44 79,44 81,58 152,58", OK)
+    elif key == "smart":     # a long ramp under a bass, a short one under a hit
+        body = (poly(wave(12, cyc=1.0, y0=22, x0=8, x1=84), G) + poly("96,34 99,6 102,34 105,30 152,30", G, 2.2)
+                + poly("8,44 30,44 70,56 84,56", OK) + poly("90,44 96,44 99,56 152,56", OK))
+    elif key == "crackle":   # the music's spectrum, the clipping's distortion sticking out above it
+        hump = " ".join(f"{8 + i * 1.5:.1f},{20 + 30 * (i / 96) ** 1.3 + 6 * math.sin(i / 5):.1f}" for i in range(97))
+        spikes = "".join(f'<line x1="{x}" x2="{x}" y1="{y}" y2="60" stroke="{A}" stroke-width="2"/>' for x, y in ((70, 26), (92, 30), (110, 28), (128, 32), (146, 36)))
+        body = poly(hump, G) + spikes
+    elif key == "masked":    # the same, the distortion kept under the music
+        hump = " ".join(f"{8 + i * 1.5:.1f},{20 + 30 * (i / 96) ** 1.3 + 6 * math.sin(i / 5):.1f}" for i in range(97))
+        spikes = "".join(f'<line x1="{x}" x2="{x}" y1="{y}" y2="60" stroke="{OK}" stroke-width="2"/>' for x, y in ((70, 50), (92, 52), (110, 54), (128, 55), (146, 57)))
+        body = poly(hump, G) + spikes
+    elif key == "push":      # DRIVE turned up: a dense wave pressed to the lines
+        body = line(14) + line(42) + poly(wave(13, cyc=6.0), OK, 2.0) + f'<path d="M150 50 L150 20 M144 26 L150 20 L156 26" stroke="{G}" stroke-width="2" fill="none"/>'
+    elif key == "events":    # peak events: one line each
+        for i, (w, c) in enumerate(((110, RED), (86, A), (130, RED), (60, G))):
+            body += f'<rect x="8" y="{6 + i * 14}" width="{w}" height="8" rx="2" fill="{c}" opacity="{0.9 if c != G else 0.6}"/>'
+    elif key == "terrain":   # a landscape with its peaks lit
+        ridge = " ".join(f"{8 + i * 1.5:.1f},{46 - 14 * abs(math.sin(i / 9)) - 8 * abs(math.sin(i / 23)):.1f}" for i in range(97))
+        body = poly(ridge, G) + f'<circle cx="31" cy="25" r="4" fill="{RED}"/><circle cx="104" cy="23" r="4" fill="{A}"/><circle cx="140" cy="27" r="3" fill="{A}"/>'
+    elif key == "energy":    # one event split into bands: the low end holds most of it
+        x = 8
+        for w, c in ((70, RED), (34, A), (22, G), (14, G), (4, G)):
+            body += f'<rect x="{x}" y="22" width="{w - 2}" height="18" rx="2" fill="{c}" opacity="{1 if c != G else 0.5}"/>'; x += w
+    elif key == "strip":     # a screen with a thin strip along its top
+        body = f'<rect x="20" y="6" width="120" height="52" rx="4" fill="none" stroke="{G}" stroke-width="1.5"/><rect x="20" y="6" width="120" height="9" rx="2" fill="{OK}"/>'
+    elif key == "visuals":   # a row of small visuals side by side
+        body = (f'<rect x="8" y="16" width="44" height="30" rx="3" fill="none" stroke="{G}"/>' + poly(wave(9, cyc=2.0, y0=31, x0=12, x1=48), OK, 1.8)
+                + f'<rect x="58" y="16" width="44" height="30" rx="3" fill="none" stroke="{G}"/>' + "".join(f'<rect x="{62 + k * 6}" y="{44 - h}" width="4" height="{h}" fill="{A}"/>' for k, h in enumerate((18, 24, 14, 20, 10, 6)))
+                + f'<rect x="108" y="16" width="44" height="30" rx="3" fill="none" stroke="{G}"/><circle cx="130" cy="31" r="10" fill="none" stroke="{OK}" stroke-width="1.8"/>')
+    elif key == "palettes":  # colour swatches
+        for k, c in enumerate(("#3fd48a", "#f0a030", "#e0484f", "#4aa8ff", "#c070ff", "#e8e04a")):
+            body += f'<rect x="{8 + k * 24}" y="20" width="20" height="22" rx="3" fill="{c}"/>'
     return f'<svg viewBox="0 0 160 64" aria-hidden="true" focusable="false">{body}</svg>'
 
 def spotlight_sec(p, sp=None):
@@ -763,8 +799,8 @@ def build_plugin(p):
                 path=f"plugins/{s}/", image=f"img/og/{s}.jpg", ld=ld, accent=p["accent"])
     page += header(R, s)
 
-    features = "\n            ".join(f"<li><span>{f}</span></li>" for f in p["features"])
-    intro = "\n            ".join(f"<p>{t}</p>" for t in p["intro"])
+    features = "\n            ".join(f"<li><span>{f}</span></li>" for f in (p.get("site_features") or p["features"]))
+    intro = "\n            ".join(f"<p>{t}</p>" for t in (p.get("site_intro") or p["intro"]))
     uses = "".join(f'<span class="chip">{esc(u)}</span>' for u in p["uses"])
     quick = "\n          ".join(f"<li><span>{t}</span></li>" for t in p["quick"])
     controls = "\n          ".join(
@@ -957,7 +993,7 @@ def build_plugin(p):
     </div>
   </section>
 """
-    tips = "\n        ".join(f"<li>{t}</li>" for t in p["tips"])
+    tips = "\n        ".join(f"<li>{t}</li>" for t in (p.get("site_tips") or p["tips"]))
     win = "\n            ".join(f"<li><h3>{a}</h3><p>{b}</p></li>" for a, b in for_plugin(p, INSTALL_WIN))
     mac = "\n            ".join(f"<li><h3>{a}</h3><p>{b}</p></li>" for a, b in for_plugin(p, INSTALL_MAC))
     faq = "\n      ".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in p["trouble"] + for_plugin(p, TROUBLE_COMMON) + [(f"Something else is wrong", f'E-mail <a href="mailto:{SITE["email"]}">{SITE["email"]}</a> with the plugin name, version, your DAW and your operating system.')])

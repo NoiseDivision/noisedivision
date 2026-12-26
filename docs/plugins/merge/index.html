@@ -156,25 +156,18 @@
       <h2 id="ov-title">What it does</h2>
       <div class="two">
         <div class="prose">
-            <p>MERGE is a lab for layered drums. Drop in up to 8 samples (two snares and a clap, a kick and a sub, anything that should hit as one) and press REACT. Every layer's attack is lined up with the LEAD's to a fraction of a sample, and its polarity flipped where that keeps more weight. Where the layers overlap, CATALYST turns each one's phase toward the lead's, so the body adds up instead of cancelling.</p>
-            <p>The spectral assay splits the hit into four bands (BODY, PUNCH, CRACK and AIR) and lets you choose who owns each one: one layer, several, or all. FOCUS turns the others down there, so they stop masking each other. Each band has its own ATTACK and SUSTAIN, the master shaper shapes the whole hit with ATTACK, PUMP and SUSTAIN, and a clipper at the end catches the peaks. KEY tunes the result to your song.</p>
-            <p>Each layer can be shaped before it joins the others. EDIT opens its own panel: lines you draw for its level, pitch, filter and drive, a filter, an EQ, drive, pan and its own transient shaper. A layer can give only its FRONT or only its BODY, so one sample's click sits on another's weight. + SUB adds a low tone made from the lead, and TUNE TO LEAD puts layers that are nearly in tune onto the same note.</p>
+            <p>MERGE is a lab for layered drums. Drop in up to 8 samples and press REACT: their attacks are lined up to a fraction of a sample, and their phases turned to add up instead of cancelling.</p>
+            <p>Then choose which layer owns each band (BODY, PUNCH, CRACK, AIR), shape each layer and the whole hit, and tune it to your song.</p>
         </div>
         <div style="display:grid;gap:28px;align-content:start">
           <ul class="features">
-            <li><span><b>Up to 8 layers</b> in one hit: WAV, AIFF, FLAC or MP3, dropped in or added from a file browser</span></li>
-            <li><span><b>ALIGN</b>: attacks lined up to a fraction of a sample, polarity picked for you (Ø turns it around)</span></li>
-            <li><span><b>CATALYST</b>: each layer's phase matched to the lead's where they overlap, without smearing the attack</span></li>
-            <li><span><b>Band owners</b>: BODY, PUNCH, CRACK and AIR, each from one layer, several or all, with FOCUS to set how far the others step back</span></li>
-            <li><span><b>EDIT every layer</b>: drawn envelopes for level, pitch, filter and drive, a filter (low pass, high pass, band pass, notch), drive (SOFT, HARD, FOLD, CRUSH), a three-band EQ, pan and a transient shaper, all on that layer alone</span></li>
-            <li><span><b>FRONT / BODY</b>: use only a layer's first moments or only what follows, with HAND setting where they change over</span></li>
-            <li><span><b>+ SUB</b>: a low tone made from the lead, at its note, as loud as its low end, starting in phase with it</span></li>
-            <li><span><b>TUNE TO LEAD</b>: layers within 2 semitones of the lead's note are put onto it, so their bodies don't beat</span></li>
-            <li><span><b>Nothing before the hit</b>: no layer sounds before its own attack, whatever CATALYST and FOCUS do to it</span></li>
-            <li><span><b>Transient shaping</b> per band (ATTACK, SUSTAIN) and for the whole hit (ATTACK, PUMP, SUSTAIN, SPEED)</span></li>
-            <li><span><b>CLIP</b> with a ceiling and a soft knee, 4x oversampled</span></li>
-            <li><span><b>KEY</b>: finds the hit's pitch and tunes it to your song's key</span></li>
-            <li><span><b>Play it or drop it</b>: MIDI (C3 at its own pitch, VEL sets how much velocity matters), TEST HIT, EXPORT WAV, or DRAG TO DAW</span></li>
+            <li><span>Up to 8 layers in one hit, dropped in</span></li>
+            <li><span>ALIGN and CATALYST: attacks lined up, phases matched, nothing smeared</span></li>
+            <li><span>BODY, PUNCH, CRACK, AIR: pick who owns each band, FOCUS the rest back</span></li>
+            <li><span>EDIT each layer: drawn envelopes, filter, drive, EQ, pan, transients</span></li>
+            <li><span>FRONT / BODY and + SUB: one layer's click on another's weight, a sub from the lead</span></li>
+            <li><span>TUNE TO LEAD and KEY: in tune with each other and with the song</span></li>
+            <li><span>Shape, clip and play: transient shaping, a soft clipper, MIDI, WAV or drag to your DAW</span></li>
           </ul>
           <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Snare and clap layers</span><span class="chip">Kick and sub</span><span class="chip">Toms and percussion</span><span class="chip">Making your own one-shots</span><span class="chip">Tuning drums to the key</span></div></div>
         </div>
@@ -346,18 +339,13 @@
       <p class="label">Tips</p>
       <h2 id="tp-title">Getting the most out of it</h2>
       <ul class="tips">
-        <li>Pick the layer with the best attack as the LEAD: the others are lined up to its transient.</li>
-        <li>Flip REACT off and on while you work. If the reacted hit isn't clearly bigger than the stack, check the coherence bar: a layer that drags it down may need a different TUNE.</li>
-        <li>Kick and sub: give BODY to the sub and PUNCH and up to the kick, FOCUS around 80%.</li>
-        <li>Snare and clap: give CRACK to both (tick both) and AIR to the clap; keep BODY with the snare.</li>
-        <li>Layers beating against each other in the body? Tune them a few cents apart or onto the same note with TUNE, then let CATALYST do the rest.</li>
-        <li>A clap that clouds the snare's ring: EDIT, pull its LEVEL line down after 100 ms and give it a HIGH PASS around 800 Hz.</li>
-        <li>A kick with no knock: EDIT, PITCH line from +6 st at the start to the middle at 20 ms.</li>
-        <li>One sample's click on another's weight: set the first to FRONT and the second to BODY, and move HAND until the join disappears.</li>
-        <li>+ SUB under a kick whose pitch falls can beat against its tail. Move the sub's TUNE until it sits still, or shorten it with its LEVEL line.</li>
-        <li>PUMP is the fastest way to a fatter snare: +3 dB on the master shaper, with SUSTAIN a little down to keep it tight.</li>
-        <li>Need it louder without a limiter? OUTPUT up a few dB into CLIP with SOFT at about 30%. Watch SHAVED: 1 to 3 dB is usually clean.</li>
-        <li>Drag the finished hit into your DAW and render a few variations with different TUNE or KEY settings for fills.</li>
+        <li>The layer with the best attack is the LEAD.</li>
+        <li>Kick and sub: BODY to the sub, PUNCH and up to the kick, FOCUS about 80 %.</li>
+        <li>Snare and clap: CRACK to both, AIR to the clap, BODY to the snare.</li>
+        <li>Layers beating? Bring them together with TUNE; CATALYST does the rest.</li>
+        <li>One layer's click on another's weight: FRONT and BODY, then move HAND.</li>
+        <li>A fatter snare: PUMP +3 dB.</li>
+        <li>Louder without a limiter: OUTPUT into CLIP, SOFT about 30 %. 1–3 dB SHAVED is clean.</li>
       </ul>
     </div>
   </section>

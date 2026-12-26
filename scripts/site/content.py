@@ -1420,6 +1420,17 @@ PLUGINS = [
         ("Snare Click Gap", "A short gap in the mids for the snare's crack"),
     ],
     "preset_dir": "CHAINR",
+    "site_tips": [   # (the page; the manual has the full tips)
+        "Watch the hatched cyan in WAVE: it should stop where the kick fades. Too early or too late? A longer or shorter shape.",
+        "Very long 808s: turn FIT LENGTH off and drag LENGTH.",
+        "SPLIT keeps the bass audible on small speakers; FULL gives a full pump.",
+        "PHASE only when the kick's tail and the bass play the same note.",
+        "MAP: bounce the drums from the start of the song. Click a fill in the MAP view to leave it alone.",
+        "The snare only needs a quick dip (Quick, Snap); keep Punch-Through or Hold on the kick.",
+        "A wide bass: set BAND's STEREO to M/S with SIDES at 0 %.",
+        "MIDI feels soft? Move the notes 3–4 ms earlier, or use SYNC or MAP.",
+        "Made a shape you like? SAVE SHAPE.",
+    ],
     "tips": [
         "Watch the hatched cyan in the WAVE view: it should cover the bass under the kick's body and stop where the kick fades. If it stops too early, try a longer shape (Punch-Through Long, Hold Long); too late, a shorter one (Tight, Quick).",
         "FIT LENGTH works best on kicks with a clear decay. On very long 808 kicks, turn it off and set LENGTH by dragging the LENGTH tab.",
@@ -1612,6 +1623,15 @@ PLUGINS = [
         ("SMART · …", "2: auto season, fair compare"),
     ],
     "presets_note": "Save your own from the recipe list: they're files in Noise Division/SAUCE/Presets, in AppData\\Roaming on Windows and ~/Library/Application Support on a Mac.",
+    "site_tips": [   # (the page; the manual has the full tips)
+        "Two or three heroes per group: if everything is a hero, nothing makes room.",
+        "On the bass, keep HIGH low (200–400 Hz).",
+        "A mono kick: Mid 100, Side 0, so wide synths keep their width.",
+        "Reverb and delay returns make great BASE tracks.",
+        "Sustained sounds: SLOW-COOKED. Making room for drums: QUICK, or the drum on SAUCE's sidechain with SLOW-COOKED.",
+        "ALIGN the bass before you set REDUCE, and keep SAUCE last on that track.",
+        "Judge it with PLATE MATCH, not your DAW's bypass.",
+    ],
     "tips": [
         "Fewer heroes is better: two or three per group. If everything is a hero, nothing makes room.",
         "On the bass, keep HIGH low (200 to 400 Hz) so only its low end gives way to the kick.",
@@ -1754,6 +1774,16 @@ PLUGINS = [
         "SNAPLINE is a mastering limiter built for loudness. A plain limiter does all the work in one place, and pushed hard it starts to pump and smear. SNAPLINE spreads the work: GLUE compresses the mix gently, LOW FOCUS takes the boom out from between the kicks, TRANSIENTS sharpens the attacks, the CLIPPER shaves the very tips of the peaks, and only then does GAIN push the result into the limiter, which has much less left to do.",
         "The display shows where the work happens: the output with the gain reduction hanging from the top, the clipped peaks marked on the ceiling, and the upward lift rising from the bottom. The CLIP view shows what the clipper cuts, and the SNAP view a test wave through the limiter at your settings. On the right: the loudness in LUFS, the highest true peak, how much punch is left and how clean the result is, and how far each streaming service would turn the song down.",
     ],
+    "site_features": [   # (the page; the manual has the full features)
+        "<b>GLUE</b>: a bus compressor first, with four characters",
+        "<b>LOW FOCUS</b>: a tighter or fuller low end, no phase shift",
+        "<b>Six clipper modes</b>, with MASK: the distortion hidden under the music",
+        "<b>Five STYLES</b>, with SNAP: gain changes where you hear them least",
+        "<b>LONG LOWS</b>: the bass turned down, not squared off",
+        "<b>LOAD</b>: what fills the limiter, band by band",
+        "<b>PARTS</b>: push the drop harder than the intro",
+        "<b>LEARN</b>: GAIN lands on your LUFS TARGET",
+    ],
     "features": [
         "<b>GLUE</b>: a bus compressor before everything else, with SOLID's and MASTERFUSE's sounds (LOUD, MEDIUM, SUBTLE, CLEAN WIDE)",
         "<b>LOW FOCUS</b>: tighter or fuller low end, without phase shift, plus PUSH to lift the lows where the limiter has room",
@@ -1873,6 +1903,25 @@ PLUGINS = [
         "figure": ("snapline-snap-zero.webp", 2200, 1040,
                    "A bass wave on top and two gain curves under it: an even ramp in amber that slopes down across a whole swing of the wave, and SNAP's in green that stays level, then drops in a quick step where the wave crosses zero",
                    "A 55 Hz bass that jumps in level, limited with TIME at 8 ms. The even ramp (amber, SNAP at 0%) bends the wave across a whole swing; SNAP at 100% (green) makes the same change at the zero crossing. In this test the distortion the limiter added was about 9 dB lower with SNAP (−55 dB against −46 dB of the sound)."),
+        "site": {
+            "lead": "Every limiter turns the gain down before a peak. SNAP chooses when, inside each cycle of the wave.",
+            "caption": "A 55 Hz bass that jumps in level: the even ramp (amber) bends a whole swing; SNAP (green) makes the same change at the zero crossing.",
+            "glance": [
+                ("ramp", "An even ramp bends the bass", "Spread over a few ms, the gain change lands mid-swing and bends the wave."),
+                ("zerostep", "SNAP moves at the zero crossing", "The same change, made where the wave passes zero: nothing to bend."),
+                ("smart", "SMART sets it for you", "Long, clean ramps under bass, short ones on hits, moment by moment."),
+            ],
+            "steps": [
+                "<b>Choose SNAP</b> under LIMITER, and start with SMART on.",
+                "<b>Or set it by hand:</b> TIME 8 to 15 ms for bass, SNAP at 100 %, BITE to taste.",
+                "<b>For the final bounce</b>, turn on HIGH LAT for more look-ahead.",
+            ],
+            "facts": [
+                ("Result", "In the test, the limiter's distortion about 9 dB lower with SNAP (−55 against −46 dB)."),
+                ("Latency", "Up to 15 ms more while SNAP is on (about 80 ms with HIGH LAT)."),
+                ("Best on", "Bass-heavy music: 808s, sub bass, kicks with long tails."),
+            ],
+        },
         "steps_title": "How to use it",
         "steps": [
             "<b>Choose the SNAP style</b> under LIMITER. TIME, SNAP and BITE take the places of RELEASE, LINK and TRANSIENTS (those move to ADVANCED), and the display gets a SNAP view.",
@@ -1899,6 +1948,25 @@ PLUGINS = [
         "figure": ("snapline-mask.webp", 2200, 1040,
                    "A spectrum: the music in grey, the distortion SOFT clipping adds in amber, and the much lower distortion MASK clipping adds in green, both at the same loudness",
                    "One mix, both versions at −5 LUFS integrated (Redline settings): what SOFT clipping adds (amber) and what MASK adds (green). By a hearing model, SOFT's distortion stood out above the music in 38% of moments, MASK's in 21%."),
+        "site": {
+            "lead": "Every clipper adds distortion. MASK puts it where the music hides it.",
+            "caption": "One mix at −5 LUFS: what SOFT clipping adds (amber) and what MASK adds (green).",
+            "glance": [
+                ("crackle", "Clipping crackles", "SOFT and HARD spread their distortion wherever the maths puts it, often right where you hear it."),
+                ("masked", "MASK hides it", "The distortion is kept under what the music itself covers, band by band."),
+                ("push", "Push harder", "6 to 9 dB of DRIVE before it sounds distorted, so the limiter has little left to do."),
+            ],
+            "steps": [
+                "<b>Turn the CLIPPER on and click MASK</b> (Club −7 and Redline −4 start with it).",
+                "<b>Drive it 6 to 9 dB</b> and keep LIMIT under about 1 dB.",
+                "<b>Check with DELTA:</b> thin and quiet is right; if you hear the melody, back off.",
+            ],
+            "facts": [
+                ("Result", "By a hearing model, SOFT's distortion stood out in 38 % of moments, MASK's in 21 %."),
+                ("Latency", "About 21 ms more while MASK is on."),
+                ("CLEAN reads lower", "CLEAN counts the distortion MASK has hidden too. Trust DELTA and your ears."),
+            ],
+        },
         "steps_title": "How to use it",
         "steps": [
             "<b>Turn the CLIPPER on and click MASK.</b> The Club −7 and Redline −4 presets start with it on.",
@@ -1915,6 +1983,16 @@ PLUGINS = [
     },
     "workflow_title": "The loudness workflow",
     "workflow_lead": "Set the sound first, then let LEARN set the level. GAIN comes after GLUE, LOW FOCUS and the CLIPPER, so turning it up adds limiting, never more clipping.",
+    "site_workflow": [   # (the page; the manual has the full workflow)
+        "<b>Loop the loudest part</b>: the drop or the last chorus.",
+        "<b>Shape it</b>: a little GLUE (SUBTLE, 20–40 %), LOW FOCUS towards TIGHT.",
+        "<b>Set the CLIPPER</b>: raise DRIVE until you just hear it, then back off. MASK for loud masters; DELTA lets you hear what it cuts.",
+        "<b>Pick a STYLE</b>: SNAP for bass-heavy music. TRANSIENTS if the drums go soft.",
+        "<b>Let it calibrate</b> for 10 seconds, then click <b>LEARN</b>: GAIN lands on your TARGET.",
+        "<b>Check LOAD</b>: a glowing band is worth fixing at the source.",
+        "<b>PARTS</b> (optional): push the drop harder than the intro.",
+        "<b>Compare</b> with BYPASS, then play the whole song for INTEGRATED and TP MAX.",
+    ],
     "workflow": [
         "<b>Loop the loudest part of the song</b>: the drop or the last chorus. That's where the limiter works hardest, so that's where you set it.",
         "<b>Shape it with GLUE and LOW FOCUS.</b> A little GLUE (SUBTLE, 20–40%) holds the mix together; LOW FOCUS towards TIGHT takes the boom out from between the kicks, which leaves the limiter less to catch.",
@@ -2201,6 +2279,15 @@ PLUGINS = [
     ],
     "workflow_title": "Matching a track",
     "workflow_lead": "TRANSPLANT needs to hear both songs once. After that, the curve is yours to shape.",
+    "site_workflow": [   # (the page; the manual has the full workflow)
+        "<b>Pick a reference</b>: the same genre, a similar tempo. Up to three.",
+        "<b>Check its sections</b> on the REFERENCE lane; drag an edge to fix one.",
+        "<b>LEARN your track</b>: play it once from the start, then STOP.",
+        "<b>Check the match</b> in SECTIONS and KEY.",
+        "<b>Shape the curve</b>: start from Gentle Polish; SMOOTH for broad strokes or detail.",
+        "<b>Listen</b>: flip YOURS and REF, then BYPASS to hear what the curve did.",
+        "<b>Compare on METERS</b>: loudness, punch, width and tonal balance.",
+    ],
     "workflow": [
         "<b>Choose a reference</b> in the same genre and at a similar tempo, ideally a finished master you'd like yours to sit next to. Up to three can be loaded; they're moved into your key and averaged.",
         "<b>Check the reference's sections first.</b> The REFERENCE lane under the display shows the parts TRANSPLANT found. If a drop starts a bar late or two parts are joined, fix it now: drag an edge, double-click to split, right-click to name a part or change its kind. Edges snap to bars. Every section of yours is matched to these, so this is where better results start.",
@@ -2395,6 +2482,17 @@ PLUGINS = [
         ("Natural Phase", "The Default curve with almost no latency"),
     ],
     "presets_note": "Presets set how the curve is made, for every section. Your references, your track and the points you've moved stay. Everything is saved with the project. Save your own with Save preset..., or a whole song's settings by kind of section with a SECTION TEMPLATE.",
+    "site_tips": [   # (the page; the manual has the full tips)
+        "Start gentle: Gentle Polish, or AMOUNT 30–60 %.",
+        "Give intros and breaks a lighter AMOUNT, and save it as a SECTION TEMPLATE.",
+        "Fix the REFERENCE lane before LEARN: a drop edge in the wrong place dulls the curve.",
+        "A thin breakdown? FULLNESS at 30–60 % on it.",
+        "Check Club, Car and Phone in HEAR ON against REF.",
+        "No reference? EDM BALANCE with Gentle Polish.",
+        "Only the bass balance? Low End Only.",
+        "Changed the mix a lot? LEARN again.",
+        "About 0.18 s of latency in LINEAR: switch to NATURAL for recording.",
+    ],
     "tips": [
         "Start gentle: Gentle Polish, or AMOUNT 30–60%. A match EQ shows you where to go; you rarely need all the way.",
         "Low end in a different key? Leave KEY MODE on AUTO. If the reading is wrong (check KEY), set the shift with MANUAL.",
@@ -2487,6 +2585,25 @@ PLUGINS = [
         "figure": ("vitals-peakmap.webp", 2800, 1720,
                    "The PEAKMAP layout: a lit spectrogram landscape, a list of peak events with their true peak, length, band and character, an energy share by band, the headroom findings and a true peak meter",
                    "PEAKMAP on the loudest 40 seconds of a limited master: 636 peak events, most of them within 1 dB of the highest."),
+        "site": {
+            "lead": "A limiter tells you that it's working. PEAKMAP tells you what it's working on.",
+            "caption": "PEAKMAP on the loudest 40 seconds of a limited master: 636 peak events, most of them within 1 dB of the highest.",
+            "glance": [
+                ("events", "Every peak is an event", "A kick, a snare, a drop: each one measured for its peak, length, band and character."),
+                ("terrain", "See where it peaks", "PEAK TERRAIN lights the loud moments, amber to red as they near 0 dBTP."),
+                ("energy", "Find the cause", "ENERGY SHARE splits an event into bands; HEADROOM sums up what the loudest ones share."),
+            ],
+            "steps": [
+                "<b>Pick the PEAKMAP layout</b> and play the loudest part.",
+                "<b>Read HEADROOM</b>, then click an event to see its bands.",
+                "<b>Fix the cause</b> and check again.",
+            ],
+            "facts": [
+                ("Events", "A kick is one line, not a thousand samples."),
+                ("CHARACTER", "Describes the signal, not which instrument it is."),
+                ("ENERGY SHARE", "Where an event's energy is, not how much each band adds to the peak."),
+            ],
+        },
         "steps_title": "How to use it",
         "steps": [
             "<b>Pick the PEAKMAP layout</b> from the layout list and play the loudest part of the song.",
@@ -2515,6 +2632,25 @@ PLUGINS = [
         "figure": ("vitals-strip.webp", 1918, 96,
                    "THE STRIP: levels, a coloured waveform, the spectrum against a reference, a goniometer and a heartbeat trace in one thin row",
                    "Eight of THE STRIP's looks, each a thin row on the edge of the screen, playing together."),
+        "site": {
+            "lead": "VITALS out of its window: a row of visuals on the edge of your screen, made to be watched rather than read.",
+            "caption": "Eight of THE STRIP's looks, each a thin row on the edge of the screen.",
+            "glance": [
+                ("strip", "Docked on the edge", "Top or bottom, the full width, always on top."),
+                ("visuals", "20 visuals, your layout", "Pick one of 12 factory strips, or drop visuals where you want them."),
+                ("palettes", "20 palettes", "One colour scheme for the whole strip, saved for every project."),
+            ],
+            "steps": [
+                "<b>Click STRIP</b> at the top of VITALS.",
+                "<b>Pick a strip</b> with its arrows, or Edit one from its menu (≡).",
+                "<b>Close it</b> with ×: the monitor comes back where it was.",
+            ],
+            "facts": [
+                ("Standalone", "Best with the standalone app on Computer audio: it follows whatever plays, no DAW needed."),
+                ("Toolbar", "Windows only: the strip reserves its edge like the taskbar."),
+                ("CPU", "The strip and the monitor never draw at the same time."),
+            ],
+        },
         "steps_title": "How to use it",
         "steps": [
             "<b>Click STRIP</b> at the top of VITALS. The strip opens on the top of your screen; the plugin window rests while it's on, so only one of them draws.",
@@ -2704,10 +2840,23 @@ PLUGINS = [
     "tags": ["Up to 8 layers", "Phase-matched", "Edit every layer"],
     "meta": "MERGE, a free drum layering instrument for Windows and macOS (VST3, AU and standalone). It merges up to 8 drum samples into one hit: attacks aligned to a fraction of a sample, polarity and phase matched, each band owned by the layers you pick, every layer shaped on its own (drawn envelopes for level, pitch, filter and drive, EQ, pan, a transient shaper), a generated sub, a transient shaper per band and for the whole hit, a clipper and KEY to tune it. Play it from MIDI or drag it into your DAW as a WAV.",
     "pitch": "Stack three snares and you usually get one smeared hit: the attacks land a few samples apart, the bodies cancel each other, and the sum sounds smaller than the best layer alone. MERGE lines the layers up, matches their phase and lets each band come from the layers that do it best, so they hit as one. Then it plays the result from MIDI, or you drag it into your DAW as a sample.",
+    "site_intro": [   # (the page; the manual has the full intro)
+        "MERGE is a lab for layered drums. Drop in up to 8 samples and press REACT: their attacks are lined up to a fraction of a sample, and their phases turned to add up instead of cancelling.",
+        "Then choose which layer owns each band (BODY, PUNCH, CRACK, AIR), shape each layer and the whole hit, and tune it to your song.",
+    ],
     "intro": [
         "MERGE is a lab for layered drums. Drop in up to 8 samples (two snares and a clap, a kick and a sub, anything that should hit as one) and press REACT. Every layer's attack is lined up with the LEAD's to a fraction of a sample, and its polarity flipped where that keeps more weight. Where the layers overlap, CATALYST turns each one's phase toward the lead's, so the body adds up instead of cancelling.",
         "The spectral assay splits the hit into four bands (BODY, PUNCH, CRACK and AIR) and lets you choose who owns each one: one layer, several, or all. FOCUS turns the others down there, so they stop masking each other. Each band has its own ATTACK and SUSTAIN, the master shaper shapes the whole hit with ATTACK, PUMP and SUSTAIN, and a clipper at the end catches the peaks. KEY tunes the result to your song.",
         "Each layer can be shaped before it joins the others. EDIT opens its own panel: lines you draw for its level, pitch, filter and drive, a filter, an EQ, drive, pan and its own transient shaper. A layer can give only its FRONT or only its BODY, so one sample's click sits on another's weight. + SUB adds a low tone made from the lead, and TUNE TO LEAD puts layers that are nearly in tune onto the same note.",
+    ],
+    "site_features": [   # (the page; the manual has the full features)
+        "Up to 8 layers in one hit, dropped in",
+        "ALIGN and CATALYST: attacks lined up, phases matched, nothing smeared",
+        "BODY, PUNCH, CRACK, AIR: pick who owns each band, FOCUS the rest back",
+        "EDIT each layer: drawn envelopes, filter, drive, EQ, pan, transients",
+        "FRONT / BODY and + SUB: one layer's click on another's weight, a sub from the lead",
+        "TUNE TO LEAD and KEY: in tune with each other and with the song",
+        "Shape, clip and play: transient shaping, a soft clipper, MIDI, WAV or drag to your DAW",
     ],
     "features": [
         "<b>Up to 8 layers</b> in one hit: WAV, AIFF, FLAC or MP3, dropped in or added from a file browser",
@@ -2870,6 +3019,15 @@ PLUGINS = [
         ("Output", "With KEY, the compound is resampled to the note (its pitch is its strongest low partial). Then OUTPUT and CLIP (4x oversampled, to the ceiling). It's played from MIDI or TEST HIT, or saved."),
     ],
     "modes": None,
+    "site_tips": [   # (the page; the manual has the full tips)
+        "The layer with the best attack is the LEAD.",
+        "Kick and sub: BODY to the sub, PUNCH and up to the kick, FOCUS about 80 %.",
+        "Snare and clap: CRACK to both, AIR to the clap, BODY to the snare.",
+        "Layers beating? Bring them together with TUNE; CATALYST does the rest.",
+        "One layer's click on another's weight: FRONT and BODY, then move HAND.",
+        "A fatter snare: PUMP +3 dB.",
+        "Louder without a limiter: OUTPUT into CLIP, SOFT about 30 %. 1–3 dB SHAVED is clean.",
+    ],
     "tips": [
         "Pick the layer with the best attack as the LEAD: the others are lined up to its transient.",
         "Flip REACT off and on while you work. If the reacted hit isn't clearly bigger than the stack, check the coherence bar: a layer that drags it down may need a different TUNE.",
@@ -3782,6 +3940,10 @@ PLUGINS = [
         ("alloy-iron.webp", 1600, 1000, "IRON circuit", "The CIRCUIT section on IRON (DRIVE 55%): it thickens the lows with odd harmonics, like transformers."),
         ("alloy-valve.webp", 1600, 1000, "VALVE circuit", "The CIRCUIT section on VALVE (DRIVE 55%): even harmonics and bloom."),
     ],
+    "site_intro": [   # (the page; the manual has the full intro)
+        "ALLOY is an equalizer built like vintage hardware: four bands that each borrow from a classic, and a CIRCUIT of transformers (IRON) or a valve (VALVE).",
+        "Each band can also go linear phase (LIN), dynamic (DYN) or mid/side, and FIND marks the frequencies that ring. PEAK GUARD keeps the peaks no higher than they came in; LOW GUARD keeps the low end tight.",
+    ],
     "intro": [
         "ALLOY is an equalizer built like a piece of vintage hardware, with four bands that each borrow from a classic. LOW has the tube program EQ's two knobs at one frequency: boost and attenuate together for weight with a dip just above it. LOW MID and HIGH MID are proportional-Q bells like the American console EQs: gentle when you move them a little, narrower and punchier the more you boost. AIR is a silky shelf from 5 to 20 kHz. Behind them, the CIRCUIT section can run the sound through IRON (transformers) or VALVE (a tube stage), before or after the EQ, with INPUT for gain staging and AUTO to keep the level where it was.",
         "Every band also has three switches from the digital world. <b>LIN</b> makes it linear phase: the curve moves with no phase shift at all (below 150 Hz, LOW GUARD keeps the band minimum phase, so nothing rings before the kick). <b>DYN</b> makes it dynamic: it only cuts when its frequencies jump above their own average, like taming harshness or mud only when it builds up. <b>ST / MID / SIDE</b> puts it on the whole sound, the middle only or the sides only. On the screen, double-click for up to four narrow notches, or turn on <b>FIND</b>: it listens to your track with VERDICT's analysis, marks the frequencies that ring with how sure it is of each, and one click on a mark sets a notch that cuts only while that frequency rings.",
@@ -4326,6 +4488,15 @@ PLUGINS = [
     "intro": [
         "Gain staging is the dull part of every session, and the part that decides how every plugin after it behaves. TARE does it the way you would weigh something on a kitchen scale: play the loudest part of the track, and it sets the trim so that part sits on your target. It is one fixed gain, set once: nothing pumps or rides afterwards.",
         "Around that sit the small jobs every track needs before the real work: balance and width, the bass in the middle, polarity and swap, a check of polarity and timing against another track, switches to hear left, right, mono or side, and a pair mode that plays a whole chain back at the loudness it went in, so you judge the change and not the level.",
+    ],
+    "site_features": [   # (the page; the manual has the full features)
+        "<b>TARE</b>: press it, play the loudest part, and TRIM puts the track on TARGET (PEAK, VU or LUFS)",
+        "<b>BALANCE, STEREO PAN and WIDTH</b>",
+        "<b>IN PHASE</b>: a spirit level for mono",
+        "<b>BASS MONO</b> below a frequency, without turning the middle's phase",
+        "<b>BANDS</b>: width in five bands, no ringing, no latency",
+        "<b>PEAK and MATCH PAIR</b>: see how much a chain raises the peaks",
+        "<b>FLIP CHECK, MONITOR</b>, polarity, delay, cuts, 15 presets, A/B and undo",
     ],
     "features": [
         "<b>TARE</b>: press it, play the loudest part, and TRIM is set so the track sits on <b>TARGET</b>, read as <b>PEAK</b>, <b>VU</b> or <b>LUFS</b>. Press it again at any time: TRIM goes back to 0 first and the track is weighed afresh",
