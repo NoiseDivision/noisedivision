@@ -491,6 +491,14 @@ kbd { font-family: var(--display); font-weight: 700; font-size: 0.8em; border: 1
 .spot-facts div { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 16px 18px; }
 .spot-facts dt { font-family: var(--display); font-weight: 600; font-size: 0.75rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
 .spot-facts dd { margin: 0; color: var(--silver); font-size: 0.93rem; }
+.spot-prose:has(.spot-glance) { max-width: none; }
+.spot-glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 22px; }
+.spot-glance > div { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 16px 18px; }
+.spot-glance svg { display: block; width: 100%; max-width: 220px; height: auto; margin-bottom: 12px; font-family: var(--display); }
+.spot-glance h4 { margin: 0 0 6px; font-family: var(--display); font-weight: 600; font-size: 0.8rem; letter-spacing: 0.16em; text-transform: uppercase; color: #fff; }
+.spot-glance p { margin: 0; color: var(--silver); font-size: 0.93rem; }
+.spot-more { margin-top: 18px; color: var(--steel); font-size: 0.9rem; }
+.spot-more a { color: var(--accent); }
 
 /* a row of clips that play one after another (VITALS: the strip), the full width of the window */
 .spot-fig.playlist { margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); }

@@ -596,12 +596,59 @@ def showcase_sec(R, p):
 """
 
 
+
+# ---- the "at a glance" drawings of a spotlight's site version: small and plain, one idea each
+def glance_svg(key):
+    import math
+    G, A, OK, RED = "#9aa0aa", "#f0a030", "#3fd48a", "#e0484f"
+    def wave(amp, cyc=2.0, clip=None, y0=28, x0=8, x1=152):
+        pts = []
+        for i in range(97):
+            x = x0 + (x1 - x0) * i / 96; v = amp * math.sin(2 * math.pi * cyc * i / 96)
+            if clip is not None: v = max(-clip, min(clip, v))
+            pts.append(f"{x:.1f},{y0 - v:.1f}")
+        return " ".join(pts)
+    def line(y, c=RED): return f'<line x1="6" x2="154" y1="{y}" y2="{y}" stroke="{c}" stroke-width="1.4" stroke-dasharray="4 4"/>'
+    def poly(pts, c, w=2.6): return f'<polyline points="{pts}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linejoin="round" stroke-linecap="round"/>'
+    body = ""
+    if key == "dips":     # a bass wave, and a gain that dips on every swing
+        gain = " ".join(f"{8 + 144 * i / 96:.1f},{50 + 7 * abs(math.sin(2 * math.pi * 2 * i / 96)):.1f}" for i in range(97))
+        body = poly(wave(15, y0=24), G) + poly(gain, A)
+    elif key == "held":   # the same wave, the gain held level
+        body = poly(wave(15, y0=24), OK) + poly("8,53 152,53", OK)
+    elif key == "tops":   # hi-hat ticks, their tips cut off at the line
+        pts = "8,40"; x = 8
+        for k in range(5):
+            x += 14; pts += f" {x},40 {x + 3},14 {x + 6},14 {x + 9},40"; x += 14
+        body = line(14) + poly(pts + " 152,40", G, 2.2)
+    elif key == "squared":   # a bass wave clipped flat
+        body = line(18) + line(38) + poly(wave(22, clip=10), A)
+    elif key == "lowered":   # the bass turned down, still round, under the line
+        body = line(18) + line(38) + poly(wave(9), OK)
+    elif key == "meters":    # the short-term bar with the target marked
+        body = (f'<text x="8" y="26" fill="{A}" font-size="22" font-weight="700">−8.1</text><text x="66" y="26" fill="{G}" font-size="11">LUFS</text>'
+                f'<rect x="8" y="40" width="144" height="6" rx="3" fill="#222630"/><rect x="8" y="40" width="112" height="6" rx="3" fill="{A}"/>'
+                f'<rect x="102" y="34" width="3" height="18" fill="{OK}"/>')
+    elif key == "bars":      # three bands: the share of the limiting (red) in the share of the loudness (dashed)
+        for i, (lim, loud) in enumerate(((20, 64), (34, 56), (96, 70))):
+            y = 8 + i * 18
+            body += f'<rect x="8.5" y="{y + .5}" width="{loud}" height="12" rx="3" fill="none" stroke="{G}" stroke-dasharray="3 3"/><rect x="9" y="{y + 3}" width="{lim}" height="7" rx="2" fill="{RED}" opacity="{1 if lim > loud else .4}"/>'
+    elif key == "glow":      # a costly band: its red bar past its outline, and the badge
+        body = (f'<rect x="8.5" y="22.5" width="60" height="16" rx="3" fill="none" stroke="{G}" stroke-dasharray="3 3"/><rect x="9" y="26" width="104" height="9" rx="2" fill="{RED}"/>'
+                f'<rect x="120" y="20" width="34" height="20" rx="5" fill="#2e2210" stroke="{A}"/><text x="137" y="34" text-anchor="middle" fill="{A}" font-size="11" font-weight="700">×2.0</text>')
+    return f'<svg viewBox="0 0 160 64" aria-hidden="true" focusable="false">{body}</svg>'
+
 def spotlight_sec(p, sp=None):
     # a feature in depth (SNAPLINE: MASK clipping): what it is, a figure, how to use it, the small print.
     # "spotlight" is the main one (the hero links to it); "spotlights" adds more, each its own section
     if sp is None:
         return "".join(spotlight_sec(p, x) for x in p.get("spotlights", []) + ([p["spotlight"]] if p.get("spotlight") else []))   # (the extra ones are the newer: first)
-    paras = "\n          ".join(f"<p>{t}</p>" for t in sp["paras"])
+    site = sp.get("site")   # a short version for the page (the manual keeps the long one)
+    if site:
+        cards = "".join(f'<div>{glance_svg(k)}<h4>{esc(t)}</h4><p>{d}</p></div>' for k, t, d in site["glance"])
+        paras = f'<div class="spot-glance">{cards}</div>'
+    else:
+        paras = "\n          ".join(f"<p>{t}</p>" for t in sp["paras"])
     fig = ""
     if sp.get("videos") and len(sp["videos"]) == 1:
         # one clip, on a loop: full width, scaled to fit (phones too)
@@ -623,15 +670,17 @@ def spotlight_sec(p, sp=None):
         <figcaption><span class="pl-dots">{dots}</span>{cap}</figcaption></figure>'''
     elif sp.get("figure"):
         img, w, h, alt, cap = sp["figure"]
+        if site and site.get("caption"): cap = site["caption"]
         fig = f'<figure class="spot-fig"><img src="../../img/{img}" alt="{esc(alt)}" width="{w}" height="{h}" loading="lazy" decoding="async"><figcaption>{cap}</figcaption></figure>'
-    steps = "\n          ".join(f"<li><span>{t}</span></li>" for t in sp["steps"])
-    facts = "\n          ".join(f"<div><dt>{esc(a)}</dt><dd>{b}</dd></div>" for a, b in sp.get("facts", []))
+    steps = "\n          ".join(f"<li><span>{t}</span></li>" for t in (site["steps"] if site else sp["steps"]))
+    facts = "\n          ".join(f"<div><dt>{esc(a)}</dt><dd>{b}</dd></div>" for a, b in ((site.get("facts") if site else None) or sp.get("facts", [])))
+    more = f'<p class="spot-more">The full explanation is in the <a href="../../manuals/{manual_file(p)}">user manual</a>.</p>' if site else ""
     return f"""
   <section class="sec spotlight" id="{sp['id']}" aria-labelledby="sp-{sp['id']}">
     <div class="wrap">
       <p class="label">{esc(sp['label'])}</p>
       <h2 id="sp-{sp['id']}">{esc(sp['title'])}</h2>
-      <p class="lead">{sp['lead']}</p>
+      <p class="lead">{site.get("lead", sp["lead"]) if site else sp["lead"]}</p>
       <div class="prose spot-prose">
           {paras}
       </div>
@@ -643,6 +692,7 @@ def spotlight_sec(p, sp=None):
       <dl class="spot-facts">
           {facts}
       </dl>
+      {more}
     </div>
   </section>
 """

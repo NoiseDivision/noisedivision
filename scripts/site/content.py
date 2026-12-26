@@ -104,6 +104,25 @@ PLUGINS = [
         "figure": ("peakslayer-longlows.webp", 2200, 1040,
                    "Three waveforms of a 55 Hz bass with hi-hat hits: the input pushed far over the ceiling, then CLEAN with the clip band at its default, where the bass is flattened into a square wave, then CLEAN with LONG LOWS at 150 Hz, where the bass is lower but still a round wave and only the hats are clipped",
                    "A 55 Hz bass with hi-hats, the clip line at −10 dB in CLEAN mode, out of the real plugin. The default clip band squares the bass (23 % harmonics on the bass alone); LONG LOWS at 150 Hz lowers it and keeps it round (3 %), and the hats are still clipped."),
+        "site": {
+            "lead": "Clip the fast tops hard, and turn the lows down smoothly instead of squaring them.",
+            "caption": "A 55 Hz bass with hi-hats: the default clip band squares the bass; LONG LOWS lowers it and keeps it round, and the hats are still clipped.",
+            "glance": [
+                ("squared", "Clipping squares a bass", "A long bass peak clipped flat turns into a square wave: a buzz under the music."),
+                ("lowered", "LONG LOWS lowers it", "A smooth gain keeps the lows just under the line, so the wave stays round."),
+                ("tops", "The tops still clip", "Hats and snare cracks are clipped as before: short and fast."),
+            ],
+            "steps": [
+                "<b>Check the switch</b> left of the clip band reads LONG LOWS (the default; old sessions open in SPLIT).",
+                "<b>Set the left handle</b> where the lows end: about 100 to 150 Hz.",
+                "<b>Push CLIP</b> and compare in the Long lows demo above.",
+            ],
+            "facts": [
+                ("Result", "A 55 Hz bass: 3 % harmonics instead of 23 %, and the hats still clipped."),
+                ("Cost", "About 0.5 dB of loudness on the demo mix."),
+                ("Latency", "2 ms more while the HPF is on."),
+            ],
+        },
         "steps_title": "How to use it",
         "steps": [
             "<b>Check that the switch at the left of the clip band bar reads LONG LOWS</b> (the default). Old sessions and presets open in SPLIT; click the switch to change it.",
@@ -1766,6 +1785,25 @@ PLUGINS = [
         "figure": ("snapline-longlows.webp", 2200, 1040,
                    "Three panels: a kick's waveform pushed past a dashed ceiling; two gain curves under it, an amber one that bounces up between the swings of the bass and a green one that stays level through the kick; and the two outputs, the amber tail swelling more than the green",
                    "A kick from a drum loop at DENSE, GAIN +10. Without LONG LOWS (amber) the limiter lets go between the swings of the bass and grabs again; with it (green) the gain holds through the kick and lets go after. Over the whole loop, the change in the low end's shape measured −22.2 dB without and −38.9 dB with LONG LOWS (lower is cleaner), at 0.3 dB less loudness."),
+        "site": {
+            "lead": "A fast limiter bends a bass wave. LONG LOWS turns the lows down slowly and keeps the fast work for the tops.",
+            "caption": "A kick from a drum loop at DENSE, GAIN +10. Without LONG LOWS (amber) the gain bounces between the swings; with it (green) it holds through the kick.",
+            "glance": [
+                ("dips", "Fast limiting bends the bass", "The gain lets go between the swings of a bass note and grabs again, so the wave comes out bent."),
+                ("held", "LONG LOWS holds the lows", "What the lows need is held through each swing: the bass turned down, still round."),
+                ("tops", "The tops stay fast", "Hats, snares and vocals are still caught at once."),
+            ],
+            "steps": [
+                "<b>Limiter:</b> leave LONG LOWS on (the button under LINK).",
+                "<b>Clipper:</b> its LONG LOWS is in the drawer (MORE). Turn it off when the bass must be as loud as it can be.",
+                "<b>Hear it</b> in the Long lows demo above: Without LL against With LL.",
+            ],
+            "facts": [
+                ("Result", "A drum loop's low end 9 to 17 dB cleaner. A held bass at DRIVE 8: −49 dB of distortion instead of −18."),
+                ("Cost", "0 to 0.3 dB in the limiter. From the clipper, a little loudness on bass-led songs."),
+                ("Older projects", "Open with it off, so they sound as they did."),
+            ],
+        },
         "steps_title": "How to use it",
         "steps": [
             "<b>Leave the limiter's LONG LOWS on</b> (the button under LINK). It costs almost no loudness and matters most on kicks and 808s that push the limiter.",
@@ -1790,6 +1828,25 @@ PLUGINS = [
         "figure": ("snapline-meters.webp", 1512, 1010,
                    "SNAPLINE's meter column twice: on the left the METERS page with SHORT-TERM −8.1 LUFS, INTEGRATED −8.2 LUFS, TP MAX −0.1 dBTP, LIMIT −8.0 dB and CLEAN 0 %; on the right the LOAD page, with the BASS and SUB bars glowing x1.4 and x2.0",
                    "The demo mix pushed too hard (DENSE, GAIN +14). METERS: LIMIT −8 dB and CLEAN 0 %, so the short-term number is red. LOAD: the sub and the bass do most of the limiting (×2.0 and ×1.4 their share of the loudness), almost all of it from held notes, and the lows are close to mono."),
+        "site": {
+            "lead": "METERS shows how loud the song is and what that costs. LOAD shows which part of the song the limiter is working on.",
+            "caption": "The demo mix pushed too hard: LIMIT −8 dB and CLEAN 0 % on METERS; on LOAD the sub and the bass glow.",
+            "glance": [
+                ("meters", "METERS", "SHORT-TERM against your TARGET. It turns amber or red when SNAPLINE works too hard."),
+                ("bars", "LOAD", "Red: a band's share of the limiting. Dashed: its share of the loudness."),
+                ("glow", "Fix what glows", "A glowing band takes more headroom than it gives. Hover it to see where and why."),
+            ],
+            "steps": [
+                "<b>Loop the loudest part</b> and reset: click INTEGRATED, and click the LOAD panel.",
+                "<b>Set the loudness</b>: keep LIMIT small and the number out of the red.",
+                "<b>On LOAD, hover a glowing band</b>, fix it in the mix, play the part again and see the bar shrink.",
+            ],
+            "facts": [
+                ("Measured over", "Since the last click. SHORT-TERM: the last 3 seconds."),
+                ("The sound", "Unchanged: LOAD only measures."),
+                ("Not a LUFS button", "Fixing a band makes the limiting cleaner. The LUFS reading hardly moves."),
+            ],
+        },
         "steps_title": "How to use them",
         "steps": [
             "<b>Loop the loudest part</b> and start fresh: click the INTEGRATED box, and on LOAD click the panel.",
