@@ -64,12 +64,12 @@ DEMOS = {
         ("mix", "Mix", "PEAKSLAYER_MIX_DRY.flac", "Clean Master", [], "clip",
          ctl("CLIP", [0, 1.5, 2.5, 3.5, 5], 3.5, dec=1, to_param=lambda v: v / 11, mark=3.5, mark_label="Clean Master"),
          "CLEAN mode · Preset: Clean Master"),
-        # the clip band, pushed hard so it shows: the same mix through CLEAN with the clip band at its default (everything
+        # the clip band, pushed so it shows (the clip line at -10 dB): the same mix through CLEAN with the clip band at its default (everything
         # clipped) and with LONG LOWS at 150 Hz; each against the same Before
-        ("mixclean", "Mix · CLEAN", "PEAKSLAYER_MIX_DRY.flac", None, ["mode=0", "clip=0.81818"], None, None,
-         "CLEAN mode · CLIP 9 · clip band at its default: everything clipped, the lows squared too"),
-        ("mixll", "Mix · LONG LOWS", "PEAKSLAYER_MIX_DRY.flac", None, ["mode=0", "clip=0.81818", "lows=1", "hpf=150"], None, None,
-         "CLEAN mode · CLIP 9 · clip band LONG LOWS at 150 Hz: under 150 Hz the lows turned down smoothly instead of clipped square, the tops clipped"),
+        ("mixclean", "Mix · CLEAN", "PEAKSLAYER_MIX_DRY.flac", None, ["mode=0", "clip=0.66667"], None, None,
+         "CLEAN mode · the clip line at −10 dB · clip band at its default: everything clipped, the lows squared too"),
+        ("mixll", "Mix · LONG LOWS", "PEAKSLAYER_MIX_DRY.flac", None, ["mode=0", "clip=0.66667", "lows=1", "hpf=150"], None, None,
+         "CLEAN mode · the clip line at −10 dB · clip band LONG LOWS at 150 Hz: under 150 Hz the lows turned down smoothly instead of clipped square, the tops clipped"),
     ]),
     "hazmat": ("hazmat", False,
         "The drum loop went through HAZMAT five times, at the marks under the slider, with the plugin's window recorded "

@@ -103,7 +103,7 @@ PLUGINS = [
         ],
         "figure": ("peakslayer-longlows.webp", 2200, 1040,
                    "Three waveforms of a 55 Hz bass with hi-hat hits: the input pushed far over the ceiling, then CLEAN with the clip band at its default, where the bass is flattened into a square wave, then CLEAN with LONG LOWS at 150 Hz, where the bass is lower but still a round wave and only the hats are clipped",
-                   "A 55 Hz bass with hi-hats, pushed by CLIP 9 in CLEAN mode, out of the real plugin. The default clip band squares the bass (28 % harmonics on the bass alone); LONG LOWS at 150 Hz lowers it and keeps it round (5 %), and the hats are still clipped."),
+                   "A 55 Hz bass with hi-hats, the clip line at −10 dB in CLEAN mode, out of the real plugin. The default clip band squares the bass (23 % harmonics on the bass alone); LONG LOWS at 150 Hz lowers it and keeps it round (3 %), and the hats are still clipped."),
         "steps_title": "How to use it",
         "steps": [
             "<b>Check that the switch at the left of the clip band bar reads LONG LOWS</b> (the default). Old sessions and presets open in SPLIT; click the switch to change it.",
@@ -114,7 +114,7 @@ PLUGINS = [
         "facts": [
             ("Latency", "2 ms more while the HPF is on, compensated by your DAW. With the HPF off nothing changes, not even the latency."),
             ("Peaks", "Held like the full band: the clip is the last thing and works on the whole sound. Measured, the true peak came out the same or lower than with no band; SPLIT let the lows go up to 6.5 dBTP."),
-            ("What it costs", "A little loudness: the lows are turned down rather than clipped, about 0.7 dB on the demo mix at CLIP 9. Drums get slightly peakier against their loudness, since the kick is lowered instead of flattened."),
+            ("What it costs", "A little loudness: the lows are turned down rather than clipped, about 0.5 dB on the demo mix with the clip line at −10 dB. Drums get slightly peakier against their loudness, since the kick is lowered instead of flattened."),
             ("SPLIT", "The clip band as before 1.3: only the band between the handles is clipped, the rest passes unclipped. Use SAFE or lower OUTPUT with it."),
         ],
     },
