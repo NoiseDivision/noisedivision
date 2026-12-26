@@ -1756,7 +1756,7 @@ PLUGINS = [
     ],
     "spotlights": [{
         "id": "longlows", "nav": "LONG LOWS", "nav_long": "LONG LOWS", "label": "Limiter and clipper",
-        "title": "LONG LOWS: short tops, long lows",
+        "title": "Long lows, short tops",
         "lead": "A limiter or a clipper that works as fast on the bass as on the hats bends the bass. LONG LOWS gives the low end a slow, even gain and leaves the fast work to the tops.",
         "paras": [
             "A bass note or the body of a kick is a slow wave: at 50 Hz one swing lasts 20 ms. When it pushes the limiter, a fast style lets go between the swings and grabs again on the next one, so the gain moves inside the wave. That reshapes it: the tail swells and bends, the peaks flatten, and harmonics appear that weren't in the bass. A clipper does the same in one step: it cuts the top off every swing.",
