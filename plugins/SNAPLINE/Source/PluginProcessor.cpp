@@ -82,8 +82,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout FlatlineProcessor::createLay
     l.add (std::make_unique<F> (v3 ("maskHide"), "Mask Hide", juce::NormalisableRange<float> (0.0f, 20.0f, 0.1f), 10.0f, db (false, 1)));
     l.add (std::make_unique<F> (v3 ("maskTilt"), "Mask Tilt", juce::NormalisableRange<float> (-100.0f, 100.0f, 1.0f), 0.0f, sided ("DARK", "BRIGHT", "CENTRE", 1.0f, 0)));
     // GLUE: a compressor before everything. LOUD / MEDIUM / SUBTLE = SOLID's Loud master bus / Classic center /
-    // Subtle glue presets, MODERN WIDE = MASTERFUSE's main knob (without its limiter). GLUE dials it in
-    l.add (std::make_unique<C> (idv2 ("glueType"), "Glue Type", juce::StringArray { "Loud", "Medium", "Subtle", "Modern Wide" }, 2));
+    // Subtle glue presets, CLEAN WIDE = MASTERFUSE's main knob in its CLEAN way (without its limiter). GLUE dials it in
+    l.add (std::make_unique<C> (idv2 ("glueType"), "Glue Type", juce::StringArray { "Loud", "Medium", "Subtle", "Clean Wide" }, 2));
     l.add (std::make_unique<F> (idv2 ("glue"), "Glue", juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pct));
     return l;
 }

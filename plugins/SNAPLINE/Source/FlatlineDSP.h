@@ -23,7 +23,7 @@
 #include <vector>
 #include <deque>
 #include "SolidDSP.h"     // GLUE: LOUD / MEDIUM / SUBTLE (SOLID's presets)
-#include "KnobDSP.h"      // GLUE: MODERN WIDE (MASTERFUSE's main knob in its CLEAN way, without its limiter)
+#include "KnobDSP.h"      // GLUE: CLEAN WIDE (MASTERFUSE's main knob in its CLEAN way, without its limiter)
 
 namespace fl
 {
@@ -52,7 +52,7 @@ struct Settings
     // the clipper's drawer (PEAKSLAYER's curves): SHAPE -1 soft .. 0 the mode's own .. +1 hard (CLEAN, DRUMS, SLAY);
     // ASYM: the top (-) or bottom (+) line lower by this much; SLAY: SHRED (dB), TILT, EDGE, STEREO; MASK: TILT
     double clipShape = 0.0, clipAsymDb = 0.0, slayShredDb = 3.0, slayTilt = 0.0, slayEdge = 0.7, slayStereo = 1.0, maskTilt = 0.0;
-    // GLUE: a compressor before everything else. 0 LOUD, 1 MEDIUM, 2 SUBTLE (SOLID's presets), 3 MODERN WIDE (MASTERFUSE)
+    // GLUE: a compressor before everything else. 0 LOUD, 1 MEDIUM, 2 SUBTLE (SOLID's presets), 3 CLEAN WIDE (MASTERFUSE, its CLEAN way; MODERN WIDE up to 1.3.2)
     int glueType = 2;
     double glueAmount = 0.0;         // 0..1: dials it in           // MASK: the clipping distortion moved to where the music hides it (+21 ms latency while on)
     double maskDb = 10.0;            // how far under the masking threshold the clipping error stays
@@ -891,7 +891,7 @@ public:
         lookMax = maxLookahead (fs);
         // GLUE: both compressors ready; MASTERFUSE's oversampler sets a small fixed latency for all of GLUE
         solid.prepare (fs, kGlueChunk);
-        // MODERN WIDE glue: MASTERFUSE's main knob in its CLEAN way (1.1): its crossovers only listen, so the band split
+        // CLEAN WIDE glue: MASTERFUSE's main knob in its CLEAN way (1.1): its crossovers only listen, so the band split
         // doesn't turn the phase of the bass and the mids against each other (a held bass or a vowel about 0.5 dB more peak
         // instead of 2.2), and the limiter after it has less to catch
         fuse.limiterEnabled = false; fuse.airEnabled = true; fuse.cleanSplit = true; fuse.treeOn = false; fuse.prepare (fs);

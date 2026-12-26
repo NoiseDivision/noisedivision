@@ -7,9 +7,9 @@
   - A time change while echoes are still ringing glides as before (that is the tape sound).
 
 ## SNAPLINE 1.3.3
-- **GLUE MODERN WIDE now uses MASTERFUSE's CLEAN way.** The three bands are still compressed, widened and given air as before, with the same tone (fitted to MASTERFUSE's MODERN WIDE within about half a dB). But the crossovers only listen, so the band split no longer turns the phase of the bass and the mids against each other, and the limiter after GLUE has less to catch.
-  - **Phase test with GLUE MODERN WIDE at 100 %:** a held saw bass now gains +1.26 dB of peak (was +1.73), a sung vowel +1.13 dB (was +1.89), music +0.12 dB (was +0.58). The rest comes from SNAPLINE's other stages at their defaults.
-  - **On the demo mix:** with GLUE MODERN WIDE at 100 % and GAIN +8, the output is 0.4 dB louder at the same ceiling (−9.85 against −10.24 dB RMS), because the limiter works less. At GAIN +4 it's also 0.4 dB louder; at GLUE 60 %, 0.35 dB.
+- **GLUE's MODERN WIDE type is now CLEAN WIDE, and uses MASTERFUSE's CLEAN way.** Sessions that used MODERN WIDE open with CLEAN WIDE. The three bands are still compressed, widened and given air as before, with the same tone (fitted to MASTERFUSE's MODERN WIDE within about half a dB). But the crossovers only listen, so the band split no longer turns the phase of the bass and the mids against each other, and the limiter after GLUE has less to catch.
+  - **Phase test with GLUE CLEAN WIDE at 100 %:** a held saw bass now gains +1.26 dB of peak (was +1.73), a sung vowel +1.13 dB (was +1.89), music +0.12 dB (was +0.58). The rest comes from SNAPLINE's other stages at their defaults.
+  - **On the demo mix:** with GLUE CLEAN WIDE at 100 % and GAIN +8, the output is 0.4 dB louder at the same ceiling (−9.85 against −10.24 dB RMS), because the limiter works less. At GAIN +4 it's also 0.4 dB louder; at GLUE 60 %, 0.35 dB.
   - **The other glue types** (LOUD, MEDIUM, SUBTLE) and the defaults are unchanged, sample for sample.
 - SNAPLINE carries MASTERFUSE 1.1's engine for this (its limiter isn't used here).
 

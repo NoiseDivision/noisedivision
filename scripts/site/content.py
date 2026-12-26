@@ -1735,7 +1735,7 @@ PLUGINS = [
         "The display shows where the work happens: the output with the gain reduction hanging from the top, the clipped peaks marked on the ceiling, and the upward lift rising from the bottom. The CLIP view shows what the clipper cuts, and the SNAP view a test wave through the limiter at your settings. On the right: the loudness in LUFS, the highest true peak, how much punch is left and how clean the result is, and how far each streaming service would turn the song down.",
     ],
     "features": [
-        "<b>GLUE</b>: a bus compressor before everything else, with SOLID's and MASTERFUSE's sounds (LOUD, MEDIUM, SUBTLE, MODERN WIDE)",
+        "<b>GLUE</b>: a bus compressor before everything else, with SOLID's and MASTERFUSE's sounds (LOUD, MEDIUM, SUBTLE, CLEAN WIDE)",
         "<b>LOW FOCUS</b>: tighter or fuller low end, without phase shift, plus PUSH to lift the lows where the limiter has room",
         "<b>Six clipper modes</b>: CLEAN, SOFT, HARD, MASK (the distortion hidden under the music), and PEAKSLAYER's DRUMS and SLAY, with a drawer of curve controls and a CLIP view",
         "<b>Five STYLES</b>: Transparent, Punch, Dense, Safe and SNAP, which makes each gain change where the wave crosses zero or a hit covers it, so you hear it least",
@@ -1833,7 +1833,7 @@ PLUGINS = [
         ("PARTS", "The song's parts: where each starts, and its own push and settings."),
         ("SECTIONS", "The part that is playing (its GAIN shows on the GAIN tank). Click it to open PARTS."),
         ("GLUE", "AMOUNT: how much of the bus compressor."),
-        ("Glue type", "LOUD, MEDIUM, SUBTLE or WIDE (MODERN WIDE: MASTERFUSE's main knob in its CLEAN way, so its bands don't raise the peaks the limiter has to catch)."),
+        ("Glue type", "LOUD, MEDIUM, SUBTLE or CLEAN WIDE (CLEAN WIDE: MASTERFUSE's main knob in its CLEAN way, so its bands don't raise the peaks the limiter has to catch)."),
         ("LOW FOCUS", "LOW END: DENSE (fuller) to TIGHT (clearer), with the timing it chose under it."),
         ("PUSH", "Lifts the lows where the limiter has room, up to +6 dB."),
         ("LIMITER", "CEILING, RELEASE with AUTO, LINK and TRANSIENTS (TIME, SNAP and BITE with the SNAP style)."),

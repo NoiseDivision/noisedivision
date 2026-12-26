@@ -903,7 +903,7 @@ FlatContent::FlatContent (FlatlineProcessor& p, FlatLookAndFeel& l)
         { &snapTime, "snapTime", "TIME", 620, 584, "TIME (SNAP): how far ahead the limiter sees, from CLIP (0: the gain jumps sample by sample, a hard clip) to 20 ms (smooth limiting). Longer is cleaner and a little quieter; to catch a bass note's own steep moments, it needs about half its cycle (10-15 ms).", false },
         { &snapAmt, "snapAmount", "SNAP", 714, 584, "SNAP: where each change of gain happens. 0%: spread evenly over TIME (a normal limiter). 100%: gathered into the moments where the wave moves fastest (a saw's drop, a sine's zero crossings, the front of a hit), where a change of level bends the wave least and the hit itself covers it.", false },
         { &focus, "lowFocus", "LOW END", 415, 584, "LOW FOCUS: the contrast of the low end (under about 120 Hz), by how loud the bass is against the bass around it, not against a threshold. Right (TIGHT): the tails of 808s, the boom between kicks and the mud under a bass line go down, the hits stay: a tighter, clearer low end, and the limiter has less to do, so it can go louder. Left (DENSE): loud and quiet bass come closer together, for a fuller, steadier low end. It picks its own timing: quick on kicks (PUNCHY), slower on bass notes (SMOOTH). The split has no phase shift: at 0 nothing changes. Under it, PUSH lifts the lows where the limiter has room. 15 ms latency (always).", true },
-        { &glue, "glue", "AMOUNT", 280, 584, "GLUE: a bus compressor before everything else, dialled in from nothing (0%) to the full sound of the type below it. LOUD, MEDIUM and SUBTLE are SOLID's Loud master bus, Classic center and Subtle glue; MODERN WIDE is MASTERFUSE's main knob (its multiband glue, width and air) in its CLEAN way, without its limiter. Use it on a mix that isn't already squashed: on a finished loud master it mostly turns things down.", false },
+        { &glue, "glue", "AMOUNT", 280, 584, "GLUE: a bus compressor before everything else, dialled in from nothing (0%) to the full sound of the type below it. LOUD, MEDIUM and SUBTLE are SOLID's Loud master bus, Classic center and Subtle glue; CLEAN WIDE is MASTERFUSE's main knob (its multiband glue, width and air) in its CLEAN way, without its limiter. Use it on a mix that isn't already squashed: on a finished loud master it mostly turns things down.", false },
         { &snapBite, "snapBite", "BITE", 812, 584, "BITE: how quickly the limiter lets go between peaks, set by the music's own pitch. 0%: the normal release. 100%: within about two cycles, so the highs are handled almost like a clip (louder, keeps the body up) while bass stays smooth. Listen for grit as you turn it up.", false },
     };
     for (const auto& d : defs)
@@ -1002,13 +1002,13 @@ FlatContent::FlatContent (FlatlineProcessor& p, FlatLookAndFeel& l)
     addAndMakeVisible (drawerBtn);
     if ((bool) proc.apvts.state.getProperty ("clipDrawer", false)) juce::MessageManager::callAsync ([sp = juce::Component::SafePointer<FlatContent> (this)] { if (sp != nullptr) sp->setDrawer (true); });
 
-    // GLUE's type: LOUD / MEDIUM / SUBTLE / MODERN WIDE
+    // GLUE's type: LOUD / MEDIUM / SUBTLE / CLEAN WIDE
     auto* glueP = proc.apvts.getParameter ("glueType");
-    const char* glueNames[4] = { "LOUD", "MEDIUM", "SUBTLE", "WIDE" };
+    const char* glueNames[4] = { "LOUD", "MEDIUM", "SUBTLE", "CLEAN WIDE" };
     const char* glueTips[4] = { "LOUD: SOLID's Loud master bus: 2:1, 1 ms attack, AUTO release, +7.3 dB makeup: dense and loud, the peaks caught.",
                                 "MEDIUM: SOLID's Classic center: 2:1, 30 ms attack, 0.1 s release: barely touching, the centre firmer.",
                                 "SUBTLE: SOLID's Subtle glue: 2:1, 10 ms attack, AUTO release: a few dB that hold the mix together.",
-                                "MODERN WIDE: MASTERFUSE's main knob in its CLEAN way, without its limiter: three-band glue that doesn't turn the phase of the bands against each other (less for the limiter to catch), a wider top and some air." };
+                                "CLEAN WIDE: MASTERFUSE's main knob in its CLEAN way, without its limiter: three-band glue that doesn't turn the phase of the bands against each other (less for the limiter to catch), a wider top and some air." };
     for (int i = 0; i < 4; ++i)
     {
         auto& b = glueBtn[i];

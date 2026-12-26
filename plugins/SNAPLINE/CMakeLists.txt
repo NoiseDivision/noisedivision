@@ -71,3 +71,13 @@ if (FL_TESTS)
     target_link_libraries(FlShot PRIVATE FlatAssets juce::juce_audio_utils juce::juce_dsp juce::juce_audio_formats
         PUBLIC juce::juce_recommended_config_flags)
 endif()
+
+# The window as a PNG, for the website's pictures (local only): cmake -DSN_SHOT=ON
+option(SN_SHOT "Build the SNAPLINE screenshot tool" OFF)
+if (SN_SHOT)
+    juce_add_console_app(SnShot PRODUCT_NAME "SnShot")
+    target_sources(SnShot PRIVATE tests/Shot.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+    target_compile_definitions(SnShot PRIVATE JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="SNAPLINE" JucePlugin_VersionString="1.3.3")
+    target_include_directories(SnShot PRIVATE Source)
+    target_link_libraries(SnShot PRIVATE FlatAssets juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
+endif()
