@@ -61,7 +61,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "peakslayer", "name": "PEAKSLAYER", "title": "Peakslayer", "kind": "Clipper",
-    "version": "1.2.2",
+    "version": "1.3.0", "badge": "New: LONG LOWS clip band",
     "badge": "New: CLEAN, MASK and SLAY modes",
     "accent": "#ff3038",
     "img": "peakslayer.webp", "w": 2000, "h": 1320, "shape": "xwide",
@@ -107,13 +107,13 @@ PLUGINS = [
     "features": [
         "<b>Four modes</b>: CLEAN (transparent), DRUMS (the original curve), MASK (the distortion hidden under the music) and SLAY (a grainy crunch instead of aliasing)",
         "<b>Clip lines on the display</b>: drag them, split them for a lopsided clip, and see how deep every peak was cut",
-        "<b>Transient shapers</b> before and after the clipper (TRAN and SUST), and a <b>clip band</b> to leave the sub or the highs unclipped",
+        "<b>Transient shapers</b> before and after the clipper (TRAN and SUST), and a <b>clip band</b> with <b>LONG LOWS</b>: the lows turned down smoothly instead of clipped square, the tops clipped short",
         "<b>HQ</b> oversampling up to 16×, a HARD or SMOOTH ceiling, and <b>SAFE</b> to hold the final output",
         "<b>DELTA</b> to hear what is cut, <b>DITHER</b>, and <b>PARTS</b> to set the push for each part of the song",
         "<b>IN, OUT, RMS and LU meters</b>, MIX, and 14 factory presets plus your own",
     ],
     "uses": ["Drum bus and single drums (kick, snare, 808)", "Mix bus and master, before or instead of a limiter", "Taming peaks before a compressor", "Loud electronic, trap and hip hop mixes"],
-    "latency": "0 with HQ off (MASK: about 21 ms) · a little with HQ on, more at higher oversampling · 1 ms more with a SMOOTH ceiling",
+    "latency": "0 with HQ off (MASK: about 21 ms) · a little with HQ on, more at higher oversampling · 1 ms more with a SMOOTH ceiling · 2 ms more with LONG LOWS while the clip band's HPF is on",
     "quick": [
         "Put PEAKSLAYER on a drum bus or the master, last or before your limiter.",
         "Pick a mode: DRUMS for punch, CLEAN for the most transparent loudness, MASK to push harder without hearing it, SLAY for grit.",
@@ -147,7 +147,7 @@ PLUGINS = [
         ("MIX", "The clipped sound against the untouched input."),
         ("OUTPUT", "Gain after the clipper."),
         ("OUT SHAPE", "TRAN and SUST after the clipper: punch back, or a tighter tail."),
-        ("CLIP BAND", "Only the frequencies between the handles are clipped."),
+        ("CLIP BAND", "LONG LOWS: the lows under the left handle are turned down smoothly, the rest clipped. SPLIT: only the frequencies between the handles are clipped."),
         ("PARTS", "The song's parts: where each starts, its push, CLIP and clip band."),
         ("SECTIONS", "The part that plays and its gain."),
         ("DELTA", "Hear only what the clipping takes away."),
@@ -214,7 +214,8 @@ PLUGINS = [
             ("DITHER", "OFF · 24-BIT · 16-BIT · 16-BIT SHAPED", "Only when PEAKSLAYER is the last plugin before a fixed-point export. SHAPED pushes the noise up into the highs. Presets don't change it."),
         ]),
         ("Clip band and parts", [
-            ("CLIP BAND", "20 Hz – 20 kHz", "Two handles: only the frequencies between them are clipped. Raise the left one to keep the sub clean, lower the right one to keep the highs clean. Unclipped parts can go over the ceiling, so lower OUTPUT or turn on SAFE."),
+            ("LONG LOWS · SPLIT", "LONG LOWS · SPLIT · default LONG LOWS", "The clip band's way; click the switch at the left of the bar. LONG LOWS: short tops, long lows. The left handle (HPF) says where the lows end, but nothing is split off: a look-ahead gain (2 ms ahead, 40 ms to let go) turns the whole sound down by as much as the lows alone would go over the line (aimed 1 dB under it), so a bass note is lowered instead of squared, and the clipper takes what the tops still put over. The clip lands on the sound's real peaks and nothing is filtered, so the peaks don't come out higher than they went in. The right handle has no part (the tops are all clipped). 2 ms of latency while the HPF is on; with the HPF off it is the plain clipper, exactly as before. SPLIT: the clip band as before 1.3: only the band between the handles is clipped, the rest passes unclipped. Its filters turn the band against the rest, so the peaks can come out higher than they went in (up to about 1.5 dB measured). Sessions and presets from before 1.3 open in SPLIT."),
+            ("CLIP BAND", "20 Hz – 20 kHz", "Two handles. LONG LOWS: only the left one counts: the lows under it are turned down smoothly, not clipped. SPLIT: only the frequencies between them are clipped; raise the left one to keep the sub clean, lower the right one to keep the highs clean. Unclipped parts can go over the ceiling, so lower OUTPUT or turn on SAFE."),
             ("PARTS", "up to 32 parts", "The song's parts: where each starts, its GAIN (on top of the push, never under 0 dB in all), its FADE, and its own CLIP and clip band, which move the knobs while the part plays. See PARTS above."),
             ("SECTIONS", "", "Shows the part that plays and its gain. Click it to open PARTS."),
         ]),
@@ -249,15 +250,15 @@ PLUGINS = [
     "preset_dir": "PeakSlayer",
     "tips": [
         "Clip a little in several places (each drum, then the drum bus, then the master) rather than a lot in one place. It sounds cleaner for the same loudness.",
-        "On a kick or 808, raise the left CLIP BAND handle so the sub passes untouched and only the click is clipped.",
+        "On a kick, an 808 or a full mix, raise the left CLIP BAND handle (LONG LOWS) to about 100 – 150 Hz: the sub is turned down round instead of clipped square, the click and the tops are clipped short.",
         "Compare at equal loudness: turn OUTPUT down until bypassing sounds just as loud, then judge whether the clipping sounds better. DELTA tells you what you're cutting.",
         "Want more punch after the clip? OUT SHAPE TRAN brings the attacks back (turn on SAFE to hold them under the ceiling).",
         "If cymbals start to fizz, try CLEAN, raise the oversampling, or switch the CEILING to SMOOTH.",
         "Watch the strip and the ticks: steel means the music hides that cut, red means you'll hear it.",
     ],
     "trouble": [
-        ("The output goes over 0 dB", "The clip band, MIX below 100%, OUT SHAPE or OUTPUT above 0 lets sound past the ceiling. Lower OUTPUT or turn on SAFE."),
-        ("It adds latency", "HQ adds a little delay (more at 8x and 16x, 1 ms more with a SMOOTH ceiling), and MASK about 21 ms. Turn HQ off and avoid MASK for zero latency while recording."),
+        ("The output goes over 0 dB", "The clip band in SPLIT, MIX below 100%, OUT SHAPE or OUTPUT above 0 lets sound past the ceiling. Lower OUTPUT or turn on SAFE. (LONG LOWS clips everything, so it holds the ceiling like the full band.)"),
+        ("It adds latency", "HQ adds a little delay (more at 8x and 16x, 1 ms more with a SMOOTH ceiling), MASK about 21 ms, and LONG LOWS 2 ms while the clip band's HPF is on. Turn HQ off, avoid MASK and leave the HPF off for zero latency while recording."),
         ("My old session sounds different", "Sessions from 1.0 load in DRUMS and sound exactly as before. A fresh PEAKSLAYER and the Default preset now start at CLIP 0."),
         ("A part starts in the wrong place", "Bars follow the DAW's tempo. With tempo automation, set the starts with + ADD AT CURSOR or SET (they keep both bars and time), or type a time."),
     ],

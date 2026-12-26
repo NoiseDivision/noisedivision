@@ -77,6 +77,8 @@ public:
                 {
                     if (xml->hasAttribute (rp->paramID))
                         setParam (rp->paramID, (float) xml->getDoubleAttribute (rp->paramID));
+                    else if (rp->paramID == "lows")
+                        setParam ("lows", 0.0f);        // a preset saved before 1.3: the clip band as it was (SPLIT)
                     else if (rp->paramID != "hq" && rp->paramID != "safe")
                         setNormalised (*rp, rp->getDefaultValue());
                 }

@@ -192,6 +192,8 @@ private:
     juce::ToggleButton hqButton { "HQ" }, safeButton { "SAFE" }, deltaButton { "DELTA" };
     juce::ComboBox osBox, ditherBox;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> ditherAttach;
+    juce::TextButton lowsButton;        // the clip band bar's left: LONG LOWS / SPLIT (the clip band's way)
+    std::unique_ptr<juce::ParameterAttachment> lowsAttach;
     juce::TextButton ceilButton;        // on the display's top left: CEILING HARD / SMOOTH
     std::unique_ptr<juce::ParameterAttachment> ceilAttach;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> osAttach;

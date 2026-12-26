@@ -5,6 +5,7 @@
 #include "LoudnessMeter.h"
 #include "PresetManager.h"
 #include "ClipModes.h"
+#include "LongLows.h"
 #include "Sections.h"
 #include "PartsUI.h"
 #include <array>
@@ -202,6 +203,20 @@ private:
     // the 1 ms peak limiter (and its latency) is in when CEILING is SMOOTH and there is oversampling or SAFE is on
     bool guardFor (int stages) const noexcept { return smoothCeiling() && (stages > 0 || safeOn()); }
     bool hpActive = false, lpActive = false;
+    // LONG LOWS (the clip band's way since 1.3): the look-ahead gain driven by the lows, its gains this block and the
+    // last few of the block before (to line them up with the oversampler)
+    ps::LongLows longLows;
+    std::vector<float> llGain;
+    static constexpr int kLlHist = 256;
+    float llHist[kLlHist] {};
+    bool lastLows = true;
+    // it only works (and only adds its latency) while the HPF is on: with the clip band at its default the clipper is
+    // exactly as before 1.3. (SECTIONS - MANUAL can set the HPF per part: the block's own value is used there)
+    bool longLowsOn() const noexcept
+    {
+        return apvts.getRawParameterValue ("lows")->load() > 0.5f
+            && (partsManual ? parts.value (1) : apvts.getRawParameterValue ("hpf")->load()) > kFilterMin + 0.5f;
+    }
     double baseSampleRate = 44100.0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PeakSlayerProcessor)

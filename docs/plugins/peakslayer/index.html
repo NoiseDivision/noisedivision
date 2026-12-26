@@ -49,7 +49,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Clipper)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.2.2",
+   "softwareVersion": "1.3.0",
    "image": "https://noisedivision.net/img/peakslayer.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -201,7 +201,7 @@
           <ul class="features">
             <li><span><b>Four modes</b>: CLEAN (transparent), DRUMS (the original curve), MASK (the distortion hidden under the music) and SLAY (a grainy crunch instead of aliasing)</span></li>
             <li><span><b>Clip lines on the display</b>: drag them, split them for a lopsided clip, and see how deep every peak was cut</span></li>
-            <li><span><b>Transient shapers</b> before and after the clipper (TRAN and SUST), and a <b>clip band</b> to leave the sub or the highs unclipped</span></li>
+            <li><span><b>Transient shapers</b> before and after the clipper (TRAN and SUST), and a <b>clip band</b> with <b>LONG LOWS</b>: the lows turned down smoothly instead of clipped square, the tops clipped short</span></li>
             <li><span><b>HQ</b> oversampling up to 16×, a HARD or SMOOTH ceiling, and <b>SAFE</b> to hold the final output</span></li>
             <li><span><b>DELTA</b> to hear what is cut, <b>DITHER</b>, and <b>PARTS</b> to set the push for each part of the song</span></li>
             <li><span><b>IN, OUT, RMS and LU meters</b>, MIX, and 14 factory presets plus your own</span></li>
@@ -212,8 +212,8 @@
       <dl class="specs">
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
-        <div><dt>Latency</dt><dd>0 with HQ off (MASK: about 21 ms) · a little with HQ on, more at higher oversampling · 1 ms more with a SMOOTH ceiling</dd></div>
-        <div><dt>Version · Price</dt><dd>1.2.2 · Free</dd></div>
+        <div><dt>Latency</dt><dd>0 with HQ off (MASK: about 21 ms) · a little with HQ on, more at higher oversampling · 1 ms more with a SMOOTH ceiling · 2 ms more with LONG LOWS while the clip band&#x27;s HPF is on</dd></div>
+        <div><dt>Version · Price</dt><dd>1.3.0 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -341,7 +341,8 @@
             <div class="ctl"><span class="n">DITHER</span><span class="r">OFF · 24-BIT · 16-BIT · 16-BIT SHAPED</span><p class="d">Only when PEAKSLAYER is the last plugin before a fixed-point export. SHAPED pushes the noise up into the highs. Presets don't change it.</p></div>
           </div>
           <div class="ctl-group"><h3>Clip band and parts</h3>
-            <div class="ctl"><span class="n">CLIP BAND</span><span class="r">20 Hz – 20 kHz</span><p class="d">Two handles: only the frequencies between them are clipped. Raise the left one to keep the sub clean, lower the right one to keep the highs clean. Unclipped parts can go over the ceiling, so lower OUTPUT or turn on SAFE.</p></div>
+            <div class="ctl"><span class="n">LONG LOWS · SPLIT</span><span class="r">LONG LOWS · SPLIT · default LONG LOWS</span><p class="d">The clip band's way; click the switch at the left of the bar. LONG LOWS: short tops, long lows. The left handle (HPF) says where the lows end, but nothing is split off: a look-ahead gain (2 ms ahead, 40 ms to let go) turns the whole sound down by as much as the lows alone would go over the line (aimed 1 dB under it), so a bass note is lowered instead of squared, and the clipper takes what the tops still put over. The clip lands on the sound's real peaks and nothing is filtered, so the peaks don't come out higher than they went in. The right handle has no part (the tops are all clipped). 2 ms of latency while the HPF is on; with the HPF off it is the plain clipper, exactly as before. SPLIT: the clip band as before 1.3: only the band between the handles is clipped, the rest passes unclipped. Its filters turn the band against the rest, so the peaks can come out higher than they went in (up to about 1.5 dB measured). Sessions and presets from before 1.3 open in SPLIT.</p></div>
+            <div class="ctl"><span class="n">CLIP BAND</span><span class="r">20 Hz – 20 kHz</span><p class="d">Two handles. LONG LOWS: only the left one counts: the lows under it are turned down smoothly, not clipped. SPLIT: only the frequencies between them are clipped; raise the left one to keep the sub clean, lower the right one to keep the highs clean. Unclipped parts can go over the ceiling, so lower OUTPUT or turn on SAFE.</p></div>
             <div class="ctl"><span class="n">PARTS</span><span class="r">up to 32 parts</span><p class="d">The song's parts: where each starts, its GAIN (on top of the push, never under 0 dB in all), its FADE, and its own CLIP and clip band, which move the knobs while the part plays. See PARTS above.</p></div>
             <div class="ctl"><span class="n">SECTIONS</span><span class="r"></span><p class="d">Shows the part that plays and its gain. Click it to open PARTS.</p></div>
           </div>
@@ -390,7 +391,7 @@
       <h2 id="tp-title">Getting the most out of it</h2>
       <ul class="tips">
         <li>Clip a little in several places (each drum, then the drum bus, then the master) rather than a lot in one place. It sounds cleaner for the same loudness.</li>
-        <li>On a kick or 808, raise the left CLIP BAND handle so the sub passes untouched and only the click is clipped.</li>
+        <li>On a kick, an 808 or a full mix, raise the left CLIP BAND handle (LONG LOWS) to about 100 – 150 Hz: the sub is turned down round instead of clipped square, the click and the tops are clipped short.</li>
         <li>Compare at equal loudness: turn OUTPUT down until bypassing sounds just as loud, then judge whether the clipping sounds better. DELTA tells you what you're cutting.</li>
         <li>Want more punch after the clip? OUT SHAPE TRAN brings the attacks back (turn on SAFE to hold them under the ceiling).</li>
         <li>If cymbals start to fizz, try CLEAN, raise the oversampling, or switch the CEILING to SMOOTH.</li>
@@ -436,8 +437,8 @@
       <p class="label">Help</p>
       <h2 id="hp-title">Troubleshooting</h2>
       <div class="faq">
-      <details><summary>The output goes over 0 dB</summary><p>The clip band, MIX below 100%, OUT SHAPE or OUTPUT above 0 lets sound past the ceiling. Lower OUTPUT or turn on SAFE.</p></details>
-      <details><summary>It adds latency</summary><p>HQ adds a little delay (more at 8x and 16x, 1 ms more with a SMOOTH ceiling), and MASK about 21 ms. Turn HQ off and avoid MASK for zero latency while recording.</p></details>
+      <details><summary>The output goes over 0 dB</summary><p>The clip band in SPLIT, MIX below 100%, OUT SHAPE or OUTPUT above 0 lets sound past the ceiling. Lower OUTPUT or turn on SAFE. (LONG LOWS clips everything, so it holds the ceiling like the full band.)</p></details>
+      <details><summary>It adds latency</summary><p>HQ adds a little delay (more at 8x and 16x, 1 ms more with a SMOOTH ceiling), MASK about 21 ms, and LONG LOWS 2 ms while the clip band's HPF is on. Turn HQ off, avoid MASK and leave the HPF off for zero latency while recording.</p></details>
       <details><summary>My old session sounds different</summary><p>Sessions from 1.0 load in DRUMS and sound exactly as before. A fresh PEAKSLAYER and the Default preset now start at CLIP 0.</p></details>
       <details><summary>A part starts in the wrong place</summary><p>Bars follow the DAW's tempo. With tempo automation, set the starts with + ADD AT CURSOR or SET (they keep both bars and time), or type a time.</p></details>
       <details><summary>The plugin doesn't show up</summary><p>Check the <code>.vst3</code> is in <code>C:\Program Files\Common Files\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW.</p></details>

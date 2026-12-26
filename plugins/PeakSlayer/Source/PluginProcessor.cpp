@@ -126,6 +126,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout PeakSlayerProcessor::createL
         Attr().withLabel ("dB").withStringFromValueFunction ([] (float v, int) { return juce::String (v, 1) + " dB"; })));
     // DELTA: hear only what the clipping takes away. DITHER: for a fixed-point export
     layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "delta", 3 }, "Delta", false));
+    // the clip band's way. LONG LOWS (1.3): short tops, long lows - under the HPF nothing is split off; a look-ahead gain
+    // turns the sound down by as much as the lows alone would go over, then everything is clipped (the LPF has no
+    // part). SPLIT (before 1.3): only the band between HPF and LPF is clipped, the rest passes unclipped
+    layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "lows", 4 }, "Clip Band Way",
+                                                              juce::StringArray { "SPLIT", "LONG LOWS" }, 1));
     // SECTIONS: the intro and breakdown get less push into the clipper than the drop (0 = as before)
     layout.add (std::make_unique<juce::AudioParameterFloat> (juce::ParameterID { "sections", 3 }, "Sections",
         juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f,
@@ -195,7 +200,8 @@ int PeakSlayerProcessor::latencyFor (int mode, int stages) const noexcept
 {
     auto* os = osFor (mode, stages);
     const int osLat = os != nullptr ? (int) std::round (os->getLatencyInSamples()) : 0;
-    return (masked (mode) ? maskClipper.latency() : 0) + osLat + (guardFor (stages) ? peakGuard.latency() : 0);
+    return (masked (mode) ? maskClipper.latency() : 0) + osLat + (guardFor (stages) ? peakGuard.latency() : 0)
+         + (longLowsOn() ? longLows.latency() : 0);
 }
 
 void PeakSlayerProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
@@ -218,6 +224,9 @@ void PeakSlayerProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     peakGuard.prepare (sampleRate, 4);
     maskWet.setSize (2, samplesPerBlock);
 
+    longLows.prepare (sampleRate, juce::jmax (2, getTotalNumOutputChannels()));
+    llGain.assign ((size_t) samplesPerBlock + 64, 1.0f); std::fill (std::begin (llHist), std::end (llHist), 1.0f);
+    lastLows = longLowsOn();
     maskClipper.prepare (sampleRate);
     maskClipper.reset();
     for (auto* d : { &maskBandDelay, &maskRestDelay }) for (auto& x : *d) x.setSize (maskClipper.latency());
@@ -373,9 +382,11 @@ void PeakSlayerProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     // 20 ms (no click, and the DAW has time to re-align)
     const bool smooth = smoothCeiling();
     const int guardAt = (guard ? 1 : 0) + (safeGuard ? 2 : 0);
-    if (hq != lastHq || mode != lastMode || stages != lastStages || smooth != lastSmooth || guardAt != lastGuard)
+    const bool longL = longLowsOn();
+    if (hq != lastHq || mode != lastMode || stages != lastStages || smooth != lastSmooth || guardAt != lastGuard || longL != lastLows)
     {
-        lastHq = hq; lastMode = mode; lastStages = stages; lastSmooth = smooth; lastGuard = guardAt;
+        lastHq = hq; lastMode = mode; lastStages = stages; lastSmooth = smooth; lastGuard = guardAt; lastLows = longL;
+        longLows.reset(); std::fill (std::begin (llHist), std::end (llHist), 1.0f);
         for (auto* a : { &osIir, &osFir, &osQuad }) for (auto& o : *a) if (o) o->reset();
         maskClipper.reset();
         for (auto* d : { &maskBandDelay, &maskRestDelay, &maskDryDelay }) for (auto& x : *d) x.clear();
@@ -425,9 +436,34 @@ void PeakSlayerProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     const bool hpOn = hpHz > kFilterMin + 0.5f;
     const bool lpOn = lpHz < kFilterMax - 0.5f;
 
-    if (hpOn) { if (! hpActive) hpFilter[r].reset(); hpFilter[r].setCutoffFrequency (juce::jmin (hpHz, maxHz)); }
-    if (lpOn) { if (! lpActive) lpFilter[r].reset(); lpFilter[r].setCutoffFrequency (juce::jmin (lpHz, maxHz)); }
-    hpActive = hpOn; lpActive = lpOn;
+    // LONG LOWS: nothing is split off (the filters only measure, in longLows); SPLIT: the band between them is clipped
+    const bool wayLong = apvts.getRawParameterValue ("lows")->load() > 0.5f;     // LONG LOWS chosen (it works when the HPF is on)
+    const bool splitHp = hpOn && ! wayLong, splitLp = lpOn && ! wayLong;
+    if (splitHp) { if (! hpActive) hpFilter[r].reset(); hpFilter[r].setCutoffFrequency (juce::jmin (hpHz, maxHz)); }
+    if (splitLp) { if (! lpActive) lpFilter[r].reset(); lpFilter[r].setCutoffFrequency (juce::jmin (lpHz, maxHz)); }
+    hpActive = splitHp; lpActive = splitLp;
+
+    // LONG LOWS: the sound waits 2 ms (in place) while the lows say how far to turn it down; the gain per sample is
+    // applied where the clipper sees the sound (the dry, DELTA and the display keep it unturned)
+    if (longL)
+    {
+        longLows.setLowsHz ((double) hpHz);
+        const float driveNow = juce::Decibels::decibelsToGain (ownDb + partDb);
+        // the lows are aimed 1 dB under the ceiling: the lows filter is a little behind and under a low note's real
+        // peak, so aimed at the ceiling itself the clip still squares some of it. Measured, a held 60 / 100 Hz tone
+        // pushed 6 dB over: 3.1 / 7.6 % harmonics aimed at the ceiling, 2.1 / 3.9 % at -1 dB, 0.2 to 0.5 dB quieter;
+        // further down the loudness drops and the drums get peakier for little more roundness
+        constexpr float llAim = 0.89125094f;      // -1 dB
+        if ((int) llGain.size() < numSamples) llGain.resize ((size_t) numSamples, 1.0f);   // (never: prepared with the block size)
+        float frame[8];
+        const int fc = juce::jmin (numCh, 8);
+        for (int i = 0; i < numSamples; ++i)
+        {
+            for (int ch = 0; ch < fc; ++ch) frame[ch] = buffer.getSample (ch, i);
+            llGain[(size_t) i] = longLows.process (frame, fc, driveNow, kCeilingLin * llAim, true);
+            for (int ch = 0; ch < fc; ++ch) buffer.setSample (ch, i, frame[ch]);
+        }
+    }
 
     const int startPos = scopeWrite.load (std::memory_order_relaxed);
     const int smask = scopeSize - 1;
@@ -453,9 +489,23 @@ void PeakSlayerProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         if (mode == Erode && tilt != lastEroTilt) { erodeNoise.setTilt (tilt); lastEroTilt = tilt; setErodeFilters (rate); }
         const float dcK = 1.0f - std::exp (-2.0f * juce::MathConstants<float>::pi * 5.0f / (float) rate);
         float erodeSum = 0.0f;
+        // LONG LOWS: the gain at the clipper's rate, lined up with the oversampler's delay (the gain is smooth, so its
+        // low-frequency delay is the one that counts), from this block's gains after the last few of the one before
+        const float osLat = os != nullptr ? (float) os->getLatencyInSamples() : 0.0f;
+        auto gainAt = [&] (int i) noexcept -> float
+        {
+            if (! longL) return 1.0f;
+            const float t = (float) i / (float) factor - osLat;          // in base-rate samples, from this block's start
+            const float u = t + (float) kLlHist;                          // into [history | this block]
+            const int j = juce::jlimit (0, kLlHist + numSamples - 2, (int) std::floor (u));
+            const float f = juce::jlimit (0.0f, 1.0f, u - (float) j);
+            auto at = [&] (int k) { return k < kLlHist ? llHist[k] : llGain[(size_t) (k - kLlHist)]; };
+            return at (j) + f * (at (j + 1) - at (j));
+        };
 
         for (int i = 0; i < n; ++i)
         {
+            const float gl = gainAt (i);
             const float d = driveSmoothed.getNextValue();
             const float k = kneeSmoothed.getNextValue();
             const float m = mixSmoothed.getNextValue();
@@ -473,11 +523,12 @@ void PeakSlayerProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
                 float* p = block.getChannelPointer ((size_t) ch);
                 const float dry  = p[i];
                 const float full = dry * d;             // drive on the whole signal keeps the tonal balance
+                const float fullG = full * gl;          // LONG LOWS: turned down by what the lows put over
 
-                float band = full;                      // the part that gets clipped
-                if (hpOn) band = hpFilter[r].processSample (ch, band);
-                if (lpOn) band = lpFilter[r].processSample (ch, band);
-                const float rest = full - band;         // the part that passes unclipped
+                float band = fullG;                     // the part that gets clipped
+                if (splitHp) band = hpFilter[r].processSample (ch, band);
+                if (splitLp) band = lpFilter[r].processSample (ch, band);
+                const float rest = fullG - band;        // the part that passes unclipped (SPLIT)
 
                 float clipped;
                 if (mode == Erode)
@@ -604,16 +655,25 @@ void PeakSlayerProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
             // clipper: CEILING SMOOTH turns it down with the 1 ms peak limiter, HARD pins it (as in 1.0)
             if (guard && ! safeGuard)
             {
-                if (! hpOn && ! lpOn && mix >= 0.999f && ! mixSmoothed.isSmoothing())
+                if (! splitHp && ! splitLp && mix >= 0.999f && ! mixSmoothed.isSmoothing())
                     for (int i = 0; i < numSamples; ++i) peakGuard.process (buffer.getArrayOfWritePointers(), numCh, i, kCeilingLin, numCh);
                 else
                     for (int i = 0; i < numSamples; ++i) peakGuard.process (buffer.getArrayOfWritePointers(), numCh, i, 1.0e9f, numCh);   // only the delay (the latency stays the same)
             }
-            else if (! hpOn && ! lpOn && mix >= 0.999f && ! mixSmoothed.isSmoothing())
+            else if (! splitHp && ! splitLp && mix >= 0.999f && ! mixSmoothed.isSmoothing())
                 for (int ch = 0; ch < numCh; ++ch)
                     juce::FloatVectorOperations::clip (buffer.getWritePointer (ch), buffer.getReadPointer (ch),
                                                        -kCeilingLin, kCeilingLin, numSamples);
         }
+    }
+
+    // LONG LOWS: the last gains, for lining the next block up
+    if (longL && numSamples >= kLlHist)
+        for (int k = 0; k < kLlHist; ++k) llHist[k] = llGain[(size_t) (numSamples - kLlHist + k)];
+    else if (longL)
+    {
+        for (int k = 0; k < kLlHist - numSamples; ++k) llHist[k] = llHist[k + numSamples];
+        for (int k = 0; k < numSamples; ++k) llHist[kLlHist - numSamples + k] = llGain[(size_t) k];
     }
 
     // Output gain
@@ -684,7 +744,7 @@ void PeakSlayerProcessor::processMask (juce::AudioBuffer<float>& buffer, int sta
     const int numCh = buffer.getNumChannels(), n = buffer.getNumSamples();
     const float hide = apvts.getRawParameterValue ("hide")->load();
     maskClipper.setTilt (apvts.getRawParameterValue ("mtilt")->load() * 0.01);
-    const bool hpOn = hpActive, lpOn = lpActive;
+    const bool hpOn = hpActive, lpOn = lpActive, llOn = longLowsOn();
     const float inGain = juce::Decibels::decibelsToGain (apvts.getRawParameterValue ("in")->load());
     const int startPos = scopeWrite.load (std::memory_order_relaxed);
     const int smask = scopeSize - 1;
@@ -705,13 +765,14 @@ void PeakSlayerProcessor::processMask (juce::AudioBuffer<float>& buffer, int sta
             const int src = juce::jmin (ch, numCh - 1);
             dry[ch] = buffer.getSample (src, i);
             full[ch] = dry[ch] * d;
-            float b = full[ch];
+            float b = full[ch] * (llOn ? llGain[(size_t) i] : 1.0f);      // LONG LOWS: turned down by what the lows put over
+            const float fullG = b;
             if (ch < numCh)
             {
                 if (hpOn) b = hpFilter[0].processSample (ch, b);
                 if (lpOn) b = lpFilter[0].processSample (ch, b);
             }
-            band[ch] = b; rest[ch] = full[ch] - b;
+            band[ch] = b; rest[ch] = fullG - b;
         }
         double l = band[0], rr = band[1];
         maskClipper.process (l, rr, true, (double) cT, (double) hide, (double) cB);
@@ -801,7 +862,11 @@ void PeakSlayerProcessor::setStateInformation (const void* data, int size)
     if (auto xml = getXmlFromBinary (data, size))
         if (xml->hasTagName (apvts.state.getType()))
         {
+            // a session from before 1.3 has no clip band way: it keeps SPLIT, so it sounds as it did
+            bool hasLows = false;
+            for (auto* e : xml->getChildIterator()) if (e->getStringAttribute ("id") == "lows") hasLows = true;
             apvts.replaceState (juce::ValueTree::fromXml (*xml));
+            if (! hasLows) if (auto* prm = apvts.getParameter ("lows")) prm->setValueNotifyingHost (0.0f);
             sections.refKIn.store ((float) (double) apvts.state.getProperty ("secRefK", -120.0));   // (none: CALIBRATE)
             sections.refLowIn.store ((float) (double) apvts.state.getProperty ("secRefLow", -120.0)); sections.refPending.store (true);
             partsModel.fromTree (apvts.state.getChildWithName ("PARTS")); partsModel.apply (parts);

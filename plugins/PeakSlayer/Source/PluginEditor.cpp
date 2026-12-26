@@ -1057,10 +1057,11 @@ PeakSlayerUI::PeakSlayerUI (PeakSlayerProcessor& p)
     filterSlider.setSkewFactorFromMidPoint (1000.0);
     filterSlider.setMinAndMaxValues ((double) PeakSlayerProcessor::kFilterMin, (double) PeakSlayerProcessor::kFilterMax,
                                      juce::dontSendNotification);
-    filterSlider.setTooltip ("CLIP BAND: only the frequencies between the two handles are clipped. Everything "
-                             "outside passes through unclipped. Raise the left handle to keep the low end clean, "
-                             "lower the right handle to keep the highs clean. Unclipped parts can go over the "
-                             "ceiling, so lower OUTPUT or turn on SAFE.");
+    filterSlider.setTooltip ("CLIP BAND. LONG LOWS: the left handle (HPF) says where the lows end. The lows aren't clipped "
+                             "square: a smooth look-ahead gain turns the sound down by as much as they go over, and the clip takes "
+                             "what the tops still put over. The right handle has no part here. SPLIT: only the frequencies "
+                             "between the two handles are clipped; everything outside passes unclipped and can go over the "
+                             "ceiling (lower OUTPUT or turn on SAFE).");
     addAndMakeVisible (filterSlider);
 
     hpfAttach = std::make_unique<juce::ParameterAttachment> (*p.apvts.getParameter ("hpf"), [this] (float v)
@@ -1089,6 +1090,26 @@ PeakSlayerUI::PeakSlayerUI (PeakSlayerProcessor& p)
         addAndMakeVisible (*l);
     }
     bandLabel.setText ("CLIP BAND", juce::dontSendNotification);
+    // the clip band's way: a click switches it
+    lowsButton.setTooltip ("LONG LOWS (the default): short tops, long lows. Under the HPF nothing is split off: a smooth look-ahead gain "
+                           "(2 ms ahead, 40 ms to let go) turns the sound down by as much as the lows alone would go over the ceiling, "
+                           "so a bass wave is lowered, not squared; the clip then takes what the tops still put over. The clip lands "
+                           "on the sound's real peaks, and nothing is filtered, so nothing turns the phase. 2 ms of latency. "
+                           "SPLIT (before 1.3): only the band between HPF and LPF is clipped; the rest passes unclipped. Its filters "
+                           "turn the band against the rest, so the peaks can come out higher than they went in.");
+    lowsButton.onClick = [this] { if (lowsAttach) lowsAttach->setValueAsCompleteGesture (processor.apvts.getRawParameterValue ("lows")->load() > 0.5f ? 0.0f : 1.0f); };
+    lowsAttach = std::make_unique<juce::ParameterAttachment> (*p.apvts.getParameter ("lows"), [this] (float v)
+    {
+        lowsButton.setButtonText (v > 0.5f ? "LONG LOWS" : "SPLIT");
+        lowsButton.setToggleState (v > 0.5f, juce::dontSendNotification);
+        updateFilterLabels();
+    });
+    lowsAttach->sendInitialUpdate();
+    lowsButton.setColour (juce::TextButton::buttonOnColourId, partsButton.findColour (juce::TextButton::buttonColourId));   // dark, as PARTS
+    lowsButton.setColour (juce::TextButton::textColourOnId, juce::Colour (0xffff5a60));                                     // the way lit in red
+    lowsButton.setColour (juce::TextButton::textColourOffId, Palette::text);
+    addAndMakeVisible (lowsButton);
+    bandLabel.setVisible (false);
 
     // ---- SECTIONS
     secLabel.setText ("SECTIONS", juce::dontSendNotification);
@@ -1235,10 +1256,11 @@ void PeakSlayerUI::updateFilterLabels()
     const bool hpOn = hp > (double) PeakSlayerProcessor::kFilterMin + 0.5;
     const bool lpOn = lp < (double) PeakSlayerProcessor::kFilterMax - 0.5;
 
+    const bool longLows = processor.apvts.getRawParameterValue ("lows")->load() > 0.5f;
     hpLabel.setText (hpOn ? hz (hp) : juce::String ("HPF"), juce::dontSendNotification);
-    lpLabel.setText (lpOn ? hz (lp) : juce::String ("LPF"), juce::dontSendNotification);
+    lpLabel.setText (longLows ? juce::String ("ALL") : (lpOn ? hz (lp) : juce::String ("LPF")), juce::dontSendNotification);   // (LONG LOWS: the tops are all clipped)
     hpLabel.setColour (juce::Label::textColourId, hpOn ? Palette::white : Palette::text);
-    lpLabel.setColour (juce::Label::textColourId, lpOn ? Palette::white : Palette::text);
+    lpLabel.setColour (juce::Label::textColourId, (lpOn && ! longLows) ? Palette::white : Palette::text);
 }
 
 //==============================================================================
@@ -1464,6 +1486,7 @@ void PeakSlayerUI::resized()
     filterArea = juce::Rectangle<float> (20.0f, 610.0f, (float) W - 40.0f, 38.0f);
     const int fy = (int) filterArea.getY();
     bandLabel.setBounds    (26, fy + 10, 80, 18);
+    lowsButton.setBounds   (24, fy + 8, 82, 22);
     hpLabel.setBounds      (108, fy + 10, 60, 18);
     lpLabel.setBounds      (414, fy + 10, 40, 18);
     partsButton.setBounds  (452, fy + 8, 50, 22);

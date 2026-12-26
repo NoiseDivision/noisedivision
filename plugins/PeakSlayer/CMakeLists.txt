@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 # for macOS 10.13 and newer. (Ignored on Windows.) Must be set before project().
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Mac architectures")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Oldest macOS supported")
-project(PeakSlayer VERSION 1.2.2)
+project(PeakSlayer VERSION 1.3.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -70,5 +70,16 @@ if (PS_TESTS)
     target_compile_definitions(PsTest PRIVATE PS_TEST_HOOKS=1 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="PEAKSLAYER")
     target_include_directories(PsTest PRIVATE Source)
     target_link_libraries(PsTest PRIVATE PeakSlayerAssets juce::juce_audio_utils juce::juce_dsp juce::juce_audio_formats
+        PUBLIC juce::juce_recommended_config_flags)
+endif()
+
+# The window as a PNG, for the website's pictures (local only): cmake -DPS_SHOT=ON
+option(PS_SHOT "Build the PEAKSLAYER screenshot tool" OFF)
+if (PS_SHOT)
+    juce_add_console_app(PsShot PRODUCT_NAME "PsShot")
+    target_sources(PsShot PRIVATE tests/Shot.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+    target_compile_definitions(PsShot PRIVATE JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Name="PEAKSLAYER" JucePlugin_VersionString="1.3.0")
+    target_include_directories(PsShot PRIVATE Source)
+    target_link_libraries(PsShot PRIVATE PeakSlayerAssets juce::juce_audio_utils juce::juce_dsp juce::juce_audio_formats
         PUBLIC juce::juce_recommended_config_flags)
 endif()
