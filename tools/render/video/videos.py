@@ -154,6 +154,10 @@ DEMOS = {
         ("vocal", "Vocal", "AZIMOTH_VOCAL.flac", "PLATE \u00b7 VOCAL GOLD", ["place=1"], "mix", MIX(), "CLASSIC \u00b7 Preset: PLATE \u00b7 VOCAL GOLD"),
         ("drums", "Drums", "drums", "MICS \u00b7 LONDON SCORING ROOM", ["mix=100"], "dist",
          ctl("DISTANCE", [0.5, 1, 2.5, 5, 10], 2.5, dec=1, suffix=" m"), "Preset: MICS \u00b7 LONDON SCORING ROOM \u00b7 MIX 100 % \u00b7 the kit from 0.5 m to 10 m away"),
+        # TREE: the same kit in the same room, the tree-shaped stereo from none to full (AMOUNT)
+        ("tree", "Tree", "drums", "MICS \u00b7 LONDON SCORING ROOM", ["mix=100", "tree=1"], "treeAmt",
+         ctl("TREE AMOUNT", [0, 25, 50, 75, 100], 100, **PCT),
+         "Preset: MICS \u00b7 LONDON SCORING ROOM \u00b7 MIX 100 % \u00b7 TREE on, AMOUNT from 0 (the room's own width) to 100 %: the reverb's low mids and upper mids a little wider, its top above 10 kHz closed (the room's lows stay with MONO <)"),
     ]),
     "flashover": ("flashover", True,
         "Bounced through FLASHOVER five times each, at the marks under the slider, with the plugin's window recorded on "
