@@ -92,6 +92,32 @@ PLUGINS = [
              "Slay Drums · Slay Bass Grit · Slay Air · Slay Shredder"),
         ],
     },
+    "spotlight": {
+        "id": "clip-band", "nav": "CLIP BAND", "nav_long": "the clip band with LONG LOWS", "label": "Clip band",
+        "title": "The clip band: short tops, long lows",
+        "lead": "Clip the fast tops hard, and turn the lows down smoothly instead of squaring them. That's what LONG LOWS does with the clip band.",
+        "paras": [
+            "A clipper flattens every peak that goes over the line. On a hi-hat or a snare's crack that's fine: the flat top lasts a fraction of a millisecond and you hear it as a little more bite. A loud bass note is different. Its peaks are long, so clipping turns a round wave into a square one, and the square wave brings a buzz of new harmonics with it. The more you push, the more the low end sounds fuzzy and small.",
+            "The old way around that was a split: clip only the band between two filters and let the lows pass. It keeps the bass round, but nothing holds it any more, so it can go far over the ceiling. And the filters turn the band against the rest, so the peaks can come out higher than they went in: in our measurements up to about 1.5 dB above the input, before anything was clipped.",
+            "LONG LOWS splits nothing off. The clip band's left handle (HPF) only says where the lows end. A filter measures how far the lows alone would go over the line, and a smooth gain that looks 2 ms ahead turns the whole sound down by that much, aimed 1 dB under the line, then lets go over 40 ms. The bass is lowered, not flattened. Whatever the tops still put over the line is clipped, short and fast. The clip lands on the sound's real peaks, nothing filters the sound itself, and with the HPF off it's the plain clipper, exactly as it always was.",
+        ],
+        "figure": ("peakslayer-longlows.webp", 2200, 1040,
+                   "Three waveforms of a 55 Hz bass with hi-hat hits: the input pushed far over the ceiling, then CLEAN with the clip band at its default, where the bass is flattened into a square wave, then CLEAN with LONG LOWS at 150 Hz, where the bass is lower but still a round wave and only the hats are clipped",
+                   "A 55 Hz bass with hi-hats, pushed by CLIP 9 in CLEAN mode, out of the real plugin. The default clip band squares the bass (28 % harmonics on the bass alone); LONG LOWS at 150 Hz lowers it and keeps it round (5 %), and the hats are still clipped."),
+        "steps_title": "How to use it",
+        "steps": [
+            "<b>Check that the switch at the left of the clip band bar reads LONG LOWS</b> (the default). Old sessions and presets open in SPLIT; click the switch to change it.",
+            "<b>Raise the left handle</b> to where the lows end: about 100 – 150 Hz for a kick, an 808 or a full mix, a little higher for a bass that lives in the low mids. The right handle has no part here (the readout says ALL: every top is clipped).",
+            "<b>Push CLIP as usual</b> and listen to the low end: it should stay round and solid where the full band starts to buzz. Compare in the demo above: Mix · CLEAN against Mix · LONG LOWS.",
+            "<b>Use DELTA</b> to hear what's taken away. With LONG LOWS the lows' dip is in it too, as a soft swell, under the clicks of the clipped tops.",
+        ],
+        "facts": [
+            ("Latency", "2 ms more while the HPF is on, compensated by your DAW. With the HPF off nothing changes, not even the latency."),
+            ("Peaks", "Held like the full band: the clip is the last thing and works on the whole sound. Measured, the true peak came out the same or lower than with no band; SPLIT let the lows go up to 6.5 dBTP."),
+            ("What it costs", "A little loudness: the lows are turned down rather than clipped, about 0.7 dB on the demo mix at CLIP 9. Drums get slightly peakier against their loudness, since the kick is lowered instead of flattened."),
+            ("SPLIT", "The clip band as before 1.3: only the band between the handles is clipped, the rest passes unclipped. Use SAFE or lower OUTPUT with it."),
+        ],
+    },
     "gallery": [
         ("peakslayer-clean.webp", 1600, 1056, "CLEAN", "Transparent: a tighter knee, anti-aliased (it clips the wave between samples too, so the corners fold back far less), and with HQ 8x linear-phase oversampling: no phase smear."),
         ("peakslayer-drums.webp", 1600, 1056, "DRUMS", "The original PEAKSLAYER curve, matched to a classic drum clipper. Punchy, a little colour. Sessions and presets from 1.0 load in DRUMS and sound exactly as before."),

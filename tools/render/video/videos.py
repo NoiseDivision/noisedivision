@@ -35,11 +35,12 @@ PEAK_LIMIT_DB = -1.0
 SHARED = {"drums": "Before_Drumloop.wav", "bass": "Before_Bassloop.wav", "vocal": "Before_Vocal.wav", "mix": "Before_Mix.wav"}
 
 
-def ctl(name, values, start, dec=0, suffix="", to_param=None, mark=None, mark_label="", prefix=""):
+def ctl(name, values, start, dec=0, suffix="", to_param=None, mark=None, mark_label="", prefix="", names=None):
     """A slider: what it's called, the five marks (in the units shown), where it starts, how its value reads,
     how a shown value becomes the parameter's value, and an optional mark for the preset's own setting."""
+    # names: a word for each mark, shown in place of its value (a choice of settings rather than an amount)
     return {"name": name, "values": values, "start": start, "dec": dec, "suffix": suffix, "prefix": prefix,
-            "to_param": to_param or (lambda v: v), "mark": mark, "markLabel": mark_label}
+            "to_param": to_param or (lambda v: v), "mark": mark, "markLabel": mark_label, "names": names}
 
 
 PCT = dict(dec=0, suffix=" %")
@@ -63,6 +64,12 @@ DEMOS = {
         ("mix", "Mix", "PEAKSLAYER_MIX_DRY.flac", "Clean Master", [], "clip",
          ctl("CLIP", [0, 1.5, 2.5, 3.5, 5], 3.5, dec=1, to_param=lambda v: v / 11, mark=3.5, mark_label="Clean Master"),
          "CLEAN mode · Preset: Clean Master"),
+        # the clip band, pushed hard so it shows: the same mix through CLEAN with the clip band at its default (everything
+        # clipped) and with LONG LOWS at 150 Hz; each against the same Before
+        ("mixclean", "Mix · CLEAN", "PEAKSLAYER_MIX_DRY.flac", None, ["mode=0", "clip=0.81818"], None, None,
+         "CLEAN mode · CLIP 9 · clip band at its default: everything clipped, the lows squared too"),
+        ("mixll", "Mix · LONG LOWS", "PEAKSLAYER_MIX_DRY.flac", None, ["mode=0", "clip=0.81818", "lows=1", "hpf=150"], None, None,
+         "CLEAN mode · CLIP 9 · clip band LONG LOWS at 150 Hz: under 150 Hz the lows turned down smoothly instead of clipped square, the tops clipped"),
     ]),
     "hazmat": ("hazmat", False,
         "The drum loop went through HAZMAT five times, at the marks under the slider, with the plugin's window recorded "
@@ -316,6 +323,7 @@ def render(slug, tool, keep, demo, src, tools, jobs=1):
              "beforeLufs": round(before_lufs, 2), "passes": passes}
     if slider:
         entry["control"] = {k2: slider[k2] for k2 in ("name", "start", "dec", "suffix", "prefix", "mark", "markLabel")}
+        if slider.get("names"): entry["control"]["names"] = slider["names"]
     print(f"{slug}/{cid}: headroom {20 * np.log10(g):+.1f} dB, {len(values)} passes, {size[0]}x{size[1]}, "
           + ", ".join(f"{p['v']}: {p['lufs'] - before_lufs:+.1f} LU" for p in passes if p["v"] is not None), flush=True)
     return entry

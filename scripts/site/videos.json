@@ -137,6 +137,36 @@
      "mark": 3.5,
      "markLabel": "Clean Master"
     }
+   },
+   {
+    "id": "mixclean",
+    "label": "Mix · CLEAN",
+    "setting": "CLEAN mode · CLIP 9 · clip band at its default: everything clipped, the lows squared too",
+    "w": 1000,
+    "h": 660,
+    "dur": 33.125,
+    "beforeLufs": -13.09,
+    "passes": [
+     {
+      "v": null,
+      "lufs": -3.11
+     }
+    ]
+   },
+   {
+    "id": "mixll",
+    "label": "Mix · LONG LOWS",
+    "setting": "CLEAN mode · CLIP 9 · clip band LONG LOWS at 150 Hz: under 150 Hz the lows turned down smoothly instead of clipped square, the tops clipped",
+    "w": 1000,
+    "h": 660,
+    "dur": 33.125,
+    "beforeLufs": -13.09,
+    "passes": [
+     {
+      "v": null,
+      "lufs": -3.7
+     }
+    ]
    }
   ],
   "matchOn": false
