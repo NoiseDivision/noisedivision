@@ -23,4 +23,4 @@ Short tops, long lows: the low end is turned down instead of squared off, and a 
 Checked: pluginval at strictness 10 with three seeds (Linux build). Measured, not listened to; not run in a DAW, not built on Windows or macOS here.
 
 ## Website
-- **SNAPLINE:** version 1.4.0, the new controls in the features, controls and workflow (a LOAD step), a LOAD picture in the gallery and the manual, the new buttons in the pictures (and numbers 28 and 29 on the overview, 11 on the drawer). All four demos rendered again with 1.4.0, which a new instance starts with.
+- **SNAPLINE:** version 1.4.0, the new controls in the features, controls and workflow (a LOAD step), a LOAD picture in the gallery and the manual, the new buttons in the pictures (and numbers 28 and 29 on the overview, 11 on the drawer). All four demos rendered again with 1.4.0, which a new instance starts with. A LONG LOWS section on the page and in the manual (short tops, long lows), with a figure: a kick from a drum loop at DENSE, the limiter's gain without and with LONG LOWS.

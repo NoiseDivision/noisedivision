@@ -121,7 +121,7 @@
       <div class="info">
         <p class="label kind">Clean loudness</p>
         <h1 id="p-title">SNAPLINE</h1>
-        <a class="new-link" href="#snap">Limiter: SNAP limiting <span aria-hidden="true">→</span></a>
+        <a class="new-link" href="#longlows">Limiter and clipper: LONG LOWS <span aria-hidden="true">→</span></a>
         <p class="pitch">The last plugin on your master. SNAPLINE pushes a mix as loud as it will go and keeps it clean. GLUE holds the mix together, LOW FOCUS tightens the low end so the limiter has less to catch, the CLIPPER shaves the tips (MASK hides its distortion under the music), and the limiter, with its SNAP style, puts its gain changes where you hear them least. Set a loudness TARGET and LEARN sets the gain for you.</p>
         <div class="ctas">
           <a class="btn primary" href="#" data-download="snapline" data-os="win"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.6 6.6 1.8v5.5H1zM7.4 1.7 15 .6v6.7H7.4zM1 8.1h5.6v5.5L1 12.8zM7.4 8.1H15v6.8l-7.6-1.1z" fill="currentColor"/></svg> Snapline for Windows</a>
@@ -139,6 +139,7 @@
     <div class="wrap">
       <a href="#listen">Listen</a>
       <a href="#overview">Overview</a>
+      <a href="#longlows">LONG LOWS</a>
       <a href="#snap">SNAP</a>
       <a href="#mask">MASK</a>
       <a href="#screens">Screens</a>
@@ -220,6 +221,32 @@
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>About 33 ms at 48 kHz (LOW FOCUS&#x27;s split, UPWARD&#x27;s and LONG LOWS&#x27; look-ahead and the limiter&#x27;s); about 21 ms more with MASK, up to 15 ms more with SNAP (about 80 ms with HIGH LAT). Compensated by your DAW</dd></div>
         <div><dt>Version · Price</dt><dd>1.4.0 · Free</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec spotlight" id="longlows" aria-labelledby="sp-longlows">
+    <div class="wrap">
+      <p class="label">Limiter and clipper</p>
+      <h2 id="sp-longlows">LONG LOWS: short tops, long lows</h2>
+      <p class="lead">A limiter or a clipper that works as fast on the bass as on the hats bends the bass. LONG LOWS gives the low end a slow, even gain and leaves the fast work to the tops.</p>
+      <div class="prose spot-prose">
+          <p>A bass note or the body of a kick is a slow wave: at 50 Hz one swing lasts 20 ms. When it pushes the limiter, a fast style lets go between the swings and grabs again on the next one, so the gain moves inside the wave. That reshapes it: the tail swells and bends, the peaks flatten, and harmonics appear that weren't in the bass. A clipper does the same in one step: it cuts the top off every swing.</p>
+          <p>LONG LOWS measures the lows on their own (under 120 Hz). In the limiter, the part of the limiting they need is held for 20 ms, a whole swing, and let go over 60 ms, so the bass is turned down as a whole and keeps its shape. Whatever the hats, the snare or the vocal add on top is still caught as fast as the style says: short tops, long lows. Before the clipper, a smooth look-ahead gain keeps the lows just under the clip line, so the clipper cuts only the tops' peaks. Neither turns the sound down more than the whole sound needs.</p>
+          <p>It costs little. In the limiter: on a drum loop pushed 10 dB, how much the low end's shape changed (more than a level change) dropped by 9 to 17 dB depending on the style, for 0 to 0.3 dB of loudness. Before the clipper: on a held 50 Hz bass at DRIVE 8, the distortion went from −18 to −49 dB. A bass on its own comes out 1.5 to 2 dB less loud from the clipper, because that loudness came from squaring it; a full mix kept its loudness in the test.</p>
+      </div>
+      <figure class="spot-fig"><img src="../../img/snapline-longlows.webp" alt="Three panels: a kick&#x27;s waveform pushed past a dashed ceiling; two gain curves under it, an amber one that bounces up between the swings of the bass and a green one that stays level through the kick; and the two outputs, the amber tail swelling more than the green" width="2200" height="1040" loading="lazy" decoding="async"><figcaption>A kick from a drum loop at DENSE, GAIN +10. Without LONG LOWS (amber) the limiter lets go between the swings of the bass and grabs again; with it (green) the gain holds through the kick and lets go after. Over the whole loop, the change in the low end's shape measured −22.2 dB without and −38.9 dB with LONG LOWS (lower is cleaner), at 0.3 dB less loudness.</figcaption></figure>
+      <h3 class="spot-h">How to use it</h3>
+      <ol class="steps">
+          <li><span><b>Leave the limiter's LONG LOWS on</b> (the button under LINK). It costs almost no loudness and matters most on kicks and 808s that push the limiter.</span></li>
+          <li><span><b>The clipper's LONG LOWS is in its drawer</b> (MORE). On, the clipper takes the tops and leaves the bass round: the cleaner sound.</span></li>
+          <li><span><b>Turn the clipper's off when the bass must be as loud as it can be</b>, grit and all. Compare both on the loudest part with BYPASS · LEVEL MATCHED.</span></li>
+          <li><span><b>Look at LOAD</b> to see whether the lows are what fill the limiter. If the sub or the bass glows, the cleanest fix is at the source.</span></li>
+      </ol>
+      <dl class="spot-facts">
+          <div><dt>Latency</dt><dd>The clipper's LONG LOWS looks 5 ms ahead. That's part of SNAPLINE's latency either way, so switching doesn't move it. The limiter's adds none.</dd></div>
+          <div><dt>The cost</dt><dd>On bass-led material, a little less loudness from the clipper: that loudness came from squaring the bass. The limiter's costs 0 to 0.3 dB.</dd></div>
+          <div><dt>Older projects</dt><dd>Projects from before 1.4 open with both off, so they sound as they did. A new SNAPLINE starts with both on.</dd></div>
       </dl>
     </div>
   </section>

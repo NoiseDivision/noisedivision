@@ -1755,6 +1755,30 @@ PLUGINS = [
         "Click <b>BYPASS · LEVEL MATCHED</b> to hear the original at the same loudness. It should sound better, not just louder.",
     ],
     "spotlights": [{
+        "id": "longlows", "nav": "LONG LOWS", "nav_long": "LONG LOWS", "label": "Limiter and clipper",
+        "title": "LONG LOWS: short tops, long lows",
+        "lead": "A limiter or a clipper that works as fast on the bass as on the hats bends the bass. LONG LOWS gives the low end a slow, even gain and leaves the fast work to the tops.",
+        "paras": [
+            "A bass note or the body of a kick is a slow wave: at 50 Hz one swing lasts 20 ms. When it pushes the limiter, a fast style lets go between the swings and grabs again on the next one, so the gain moves inside the wave. That reshapes it: the tail swells and bends, the peaks flatten, and harmonics appear that weren't in the bass. A clipper does the same in one step: it cuts the top off every swing.",
+            "LONG LOWS measures the lows on their own (under 120 Hz). In the limiter, the part of the limiting they need is held for 20 ms, a whole swing, and let go over 60 ms, so the bass is turned down as a whole and keeps its shape. Whatever the hats, the snare or the vocal add on top is still caught as fast as the style says: short tops, long lows. Before the clipper, a smooth look-ahead gain keeps the lows just under the clip line, so the clipper cuts only the tops' peaks. Neither turns the sound down more than the whole sound needs.",
+            "It costs little. In the limiter: on a drum loop pushed 10 dB, how much the low end's shape changed (more than a level change) dropped by 9 to 17 dB depending on the style, for 0 to 0.3 dB of loudness. Before the clipper: on a held 50 Hz bass at DRIVE 8, the distortion went from −18 to −49 dB. A bass on its own comes out 1.5 to 2 dB less loud from the clipper, because that loudness came from squaring it; a full mix kept its loudness in the test.",
+        ],
+        "figure": ("snapline-longlows.webp", 2200, 1040,
+                   "Three panels: a kick's waveform pushed past a dashed ceiling; two gain curves under it, an amber one that bounces up between the swings of the bass and a green one that stays level through the kick; and the two outputs, the amber tail swelling more than the green",
+                   "A kick from a drum loop at DENSE, GAIN +10. Without LONG LOWS (amber) the limiter lets go between the swings of the bass and grabs again; with it (green) the gain holds through the kick and lets go after. Over the whole loop, the change in the low end's shape measured −22.2 dB without and −38.9 dB with LONG LOWS (lower is cleaner), at 0.3 dB less loudness."),
+        "steps_title": "How to use it",
+        "steps": [
+            "<b>Leave the limiter's LONG LOWS on</b> (the button under LINK). It costs almost no loudness and matters most on kicks and 808s that push the limiter.",
+            "<b>The clipper's LONG LOWS is in its drawer</b> (MORE). On, the clipper takes the tops and leaves the bass round: the cleaner sound.",
+            "<b>Turn the clipper's off when the bass must be as loud as it can be</b>, grit and all. Compare both on the loudest part with BYPASS · LEVEL MATCHED.",
+            "<b>Look at LOAD</b> to see whether the lows are what fill the limiter. If the sub or the bass glows, the cleanest fix is at the source.",
+        ],
+        "facts": [
+            ("Latency", "The clipper's LONG LOWS looks 5 ms ahead. That's part of SNAPLINE's latency either way, so switching doesn't move it. The limiter's adds none."),
+            ("The cost", "On bass-led material, a little less loudness from the clipper: that loudness came from squaring the bass. The limiter's costs 0 to 0.3 dB."),
+            ("Older projects", "Projects from before 1.4 open with both off, so they sound as they did. A new SNAPLINE starts with both on."),
+        ],
+    }, {
         "id": "snap", "nav": "SNAP", "nav_long": "SNAP limiting", "label": "Limiter",
         "title": "SNAP: limiting that lands where you can't hear it",
         "lead": "Every limiter has to turn the gain down before a peak. SNAP decides when, within each cycle of the wave.",
