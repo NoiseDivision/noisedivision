@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MASTERFUSE: Free One-knob mastering VST3 &amp; AU Plugin | Noise Division</title>
-<meta name="description" content="Free one-knob mastering VST3 and AU plugin for Windows and macOS. Three-band compression, saturation, stereo width, air EQ and a two-stage limiter behind a single AMOUNT knob.">
+<meta name="description" content="Free one-knob mastering VST3 and AU plugin for Windows and macOS. Three-band compression, saturation, stereo width, air EQ and a true-peak limiter behind a single AMOUNT knob, with three presets.">
 <link rel="canonical" href="https://noisedivision.net/plugins/masterfuse/">
 <meta name="theme-color" content="#0c0d0f">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Noise Division">
 <meta property="og:title" content="MASTERFUSE: Free One-knob mastering VST3 &amp; AU Plugin | Noise Division">
-<meta property="og:description" content="Free one-knob mastering VST3 and AU plugin for Windows and macOS. Three-band compression, saturation, stereo width, air EQ and a two-stage limiter behind a single AMOUNT knob.">
+<meta property="og:description" content="Free one-knob mastering VST3 and AU plugin for Windows and macOS. Three-band compression, saturation, stereo width, air EQ and a true-peak limiter behind a single AMOUNT knob, with three presets.">
 <meta property="og:url" content="https://noisedivision.net/plugins/masterfuse/">
 <meta property="og:image" content="https://noisedivision.net/img/og/masterfuse.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="MASTERFUSE: Free One-knob mastering VST3 &amp; AU Plugin | Noise Division">
-<meta name="twitter:description" content="Free one-knob mastering VST3 and AU plugin for Windows and macOS. Three-band compression, saturation, stereo width, air EQ and a two-stage limiter behind a single AMOUNT knob.">
+<meta name="twitter:description" content="Free one-knob mastering VST3 and AU plugin for Windows and macOS. Three-band compression, saturation, stereo width, air EQ and a true-peak limiter behind a single AMOUNT knob, with three presets.">
 <meta name="twitter:image" content="https://noisedivision.net/img/og/masterfuse.jpg">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -45,11 +45,11 @@
    "@type": "SoftwareApplication",
    "name": "MASTERFUSE",
    "url": "https://noisedivision.net/plugins/masterfuse/",
-   "description": "Free one-knob mastering VST3 and AU plugin for Windows and macOS. Three-band compression, saturation, stereo width, air EQ and a two-stage limiter behind a single AMOUNT knob.",
+   "description": "Free one-knob mastering VST3 and AU plugin for Windows and macOS. Three-band compression, saturation, stereo width, air EQ and a true-peak limiter behind a single AMOUNT knob, with three presets.",
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (One-knob mastering)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.0.1",
+   "softwareVersion": "1.1.0",
    "image": "https://noisedivision.net/img/masterfuse.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -131,7 +131,7 @@
         <a class="manual-link" href="../../manuals/MASTERFUSE-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> User manual (PDF)</a>
         <a class="suite-link" href="../../#suite">Want them all? Get the full suite of 24 <span aria-hidden="true">→</span></a>
       </div>
-      <figure class="shot"><img src="../../img/masterfuse.webp" alt="MASTERFUSE: a dark circuit-board interface with one large knob at 68 percent, a glowing red LED ring, a fuse-shaped on switch and a Level Match button" width="1040" height="1360" fetchpriority="high"></figure>
+      <figure class="shot"><img src="../../img/masterfuse.webp" alt="MASTERFUSE: a dark circuit-board interface with three preset buttons (MODERN WIDE, CLEAN lit, TREE) under the title, one large knob at 68 percent with a glowing red LED ring, a fuse-shaped on switch and a Level Match button" width="1040" height="1360" fetchpriority="high"></figure>
     </div>
   </section>
 
@@ -143,6 +143,7 @@
       <a href="#how">How it works</a>
       <a href="#start">Quick start</a>
       <a href="#controls">Controls</a>
+      <a href="#presets">Presets</a>
       <a href="#tips">Tips</a>
       <a href="#install">Install</a>
       <a href="#help">Help</a>
@@ -194,12 +195,14 @@
         <div class="prose">
             <p>MASTERFUSE is a complete mastering chain controlled by one knob. As you turn AMOUNT up, it compresses three frequency bands, adds saturation, widens the stereo image, lifts the air and pushes the result into a two-stage limiter, all in balance with each other.</p>
             <p>It is meant for quick, good-sounding loudness on a mix, a beat or a demo, without setting up a chain of separate plugins. LEVEL MATCH lets you hear what it does at the same loudness as the original, so you judge the sound and not the volume.</p>
+            <p>Three presets under the title choose its character. <b>MODERN WIDE</b> is the original MASTERFUSE. <b>CLEAN</b> keeps the same tone and push but stops the band split from turning the phase, so the limiter works on the music instead of on peaks the crossovers made. <b>TREE</b> is CLEAN with the stereo shaped like a tree (narrower lows, closed top) and the limiter set for the most level.</p>
         </div>
         <div style="display:grid;gap:28px;align-content:start">
           <ul class="features">
             <li><span><b>One AMOUNT knob</b> from untouched to fully mastered</span></li>
             <li><span><b>Three-band processing</b> with compression, saturation and width on each band, plus an air boost</span></li>
-            <li><span><b>Two-stage limiter</b> with look-ahead for a clean, loud finish</span></li>
+            <li><span><b>Three presets</b>: MODERN WIDE (the original), CLEAN (the band split no longer raises peaks: about 0.5 dB instead of 2.2 on a held bass or vowel) and TREE (narrower lows, closed top)</span></li>
+            <li><span><b>Two-stage limiter</b> with look-ahead for a clean, loud finish, and <b>TRUE PEAK</b> to hold the peaks between the samples under −0.1 dBTP</span></li>
             <li><span><b>LEVEL MATCH</b> plays it back at the original loudness, so you judge the sound, not the volume</span></li>
             <li><span><b>Advanced drawer</b> with input, limiter gain and output</span></li>
           </ul>
@@ -209,8 +212,8 @@
       <dl class="specs">
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
-        <div><dt>Latency</dt><dd>Under 1 ms (look-ahead limiter), compensated by your DAW</dd></div>
-        <div><dt>Version · Price</dt><dd>1.0.1 · Free</dd></div>
+        <div><dt>Latency</dt><dd>About 4 ms (look-ahead limiter and the true-peak reading; the same with TRUE PEAK on or off), compensated by your DAW</dd></div>
+        <div><dt>Version · Price</dt><dd>1.1.0 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -222,10 +225,10 @@
       <p class="lead">What MASTERFUSE looks like as you switch it around. Use the arrows to flip through, click a picture to see it full size.</p>
       <div class="flip" aria-roledescription="carousel" aria-label="MASTERFUSE screens">
         <div class="flip-stage">
-          <figure class="gal-item on"><a href="../../img/gallery/masterfuse-main.webp" aria-label="The one knob: full size"><img src="../../img/gallery/masterfuse-main.webp" alt="MASTERFUSE: The one knob. AMOUNT drives the whole mastering chain; LEVEL MATCH lets you compare at the same loudness." width="1600" height="1040" loading="eager" decoding="async"></a>
-            <figcaption><h3>The one knob</h3><p>AMOUNT drives the whole mastering chain; LEVEL MATCH lets you compare at the same loudness.</p></figcaption></figure>
-          <figure class="gal-item"><a href="../../img/gallery/masterfuse-advanced.webp" aria-label="ADVANCED: full size"><img src="../../img/gallery/masterfuse-advanced.webp" alt="MASTERFUSE: ADVANCED. The drawer under the knob: INPUT, LIMITER GAIN and OUTPUT." width="1600" height="1040" loading="lazy" decoding="async"></a>
-            <figcaption><h3>ADVANCED</h3><p>The drawer under the knob: INPUT, LIMITER GAIN and OUTPUT.</p></figcaption></figure>
+          <figure class="gal-item on"><a href="../../img/gallery/masterfuse-main.webp" aria-label="The one knob: full size"><img src="../../img/gallery/masterfuse-main.webp" alt="MASTERFUSE: The one knob. AMOUNT drives the whole mastering chain; the presets above it choose the character; LEVEL MATCH lets you compare at the same loudness." width="1600" height="1040" loading="eager" decoding="async"></a>
+            <figcaption><h3>The one knob</h3><p>AMOUNT drives the whole mastering chain; the presets above it choose the character; LEVEL MATCH lets you compare at the same loudness.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/masterfuse-advanced.webp" aria-label="ADVANCED: full size"><img src="../../img/gallery/masterfuse-advanced.webp" alt="MASTERFUSE: ADVANCED. The drawer under the knob: INPUT, LIMITER GAIN, OUTPUT and TRUE PEAK." width="1600" height="1040" loading="lazy" decoding="async"></a>
+            <figcaption><h3>ADVANCED</h3><p>The drawer under the knob: INPUT, LIMITER GAIN, OUTPUT and TRUE PEAK.</p></figcaption></figure>
         </div>
         <div class="flip-ui">
           <button type="button" class="flip-prev" aria-label="Previous screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -243,12 +246,13 @@
       <h2 id="how-title">How it works</h2>
       <p class="lead">Everything below moves together when you turn the knob, in this order.</p>
       <ol class="chain">
-        <li><h3>Three-band split</h3><p>The mix is split into lows, mids and highs.</p></li>
+        <li><h3>Three-band split</h3><p>The mix is split into lows, mids and highs. In MODERN WIDE those bands are what you hear. In CLEAN and TREE they only listen and drive the compressors; what you hear is split by gentle bands that add back to the mix exactly, so a band left as it is changes nothing.</p></li>
         <li><h3>Compression</h3><p>Each band is compressed on its own, with its own make-up gain, so a loud bass doesn&#x27;t push the vocals down.</p></li>
         <li><h3>Width</h3><p>Each band&#x27;s side signal is lifted a little, widening the stereo image.</p></li>
         <li><h3>Saturation</h3><p>Soft tape-style saturation adds density. The high band is oversampled 4× to stay clean.</p></li>
         <li><h3>Air</h3><p>A gentle tone curve adds warmth around 700 Hz and openness above about 4 kHz.</p></li>
-        <li><h3>Limiter</h3><p>A slow leveller followed by a fast look-ahead stage, with a ceiling of −0.1 dBFS.</p></li>
+        <li><h3>Tree (TREE preset)</h3><p>The stereo narrowed by band: the deep lows to half, the low mids and upper mids opened a little, the air above 10 kHz closed. Only the side is touched; the middle and anything mono pass as they are, and no band is ever pulled out of phase.</p></li>
+        <li><h3>Limiter</h3><p>A slow leveller followed by a fast look-ahead stage, with a ceiling of −0.1 dBFS. The fast stage is so quick that on bass it rounds single wave peaks, like a soft clipper; that is much of the loudness. With TRUE PEAK on, a slower third stage then takes off what is left between the samples.</p></li>
       </ol>
     </div>
   </section>
@@ -259,6 +263,7 @@
       <h2 id="qs-title">Up and running</h2>
       <ol class="steps">
           <li><span>Put MASTERFUSE last on your master bus.</span></li>
+          <li><span>Pick a preset: <b>CLEAN</b> for most masters, <b>MODERN WIDE</b> for the original, fuller sound, <b>TREE</b> for a loud club master with a solid centre.</span></li>
           <li><span>Turn <b>AMOUNT</b> up until the mix sounds full and loud. 40–70% suits most mixes.</span></li>
           <li><span>Turn on <b>LEVEL MATCH</b> and switch the fuse on and off to compare at equal loudness.</span></li>
           <li><span>Turn LEVEL MATCH <b>off</b> again before you export.</span></li>
@@ -272,6 +277,7 @@
       <h2 id="ct-title">Every control</h2>
       <div class="ctls">
           <div class="ctl-group"><h3>Main</h3>
+            <div class="ctl"><span class="n">Presets</span><span class="r">MODERN WIDE · CLEAN · TREE · default CLEAN</span><p class="d">Choose the character: how the bands are split, whether the stereo is shaped like a tree, and TRUE PEAK. MODERN WIDE: the original MASTERFUSE, true peak on. CLEAN: the same tone, the crossovers only listen, true peak on. TREE: CLEAN plus the tree-shaped stereo, true peak off for the most level. Projects saved with an older MASTERFUSE open in MODERN WIDE, so they sound as they did.</p></div>
             <div class="ctl"><span class="n">AMOUNT</span><span class="r">0 – 100% · default 50%</span><p class="d">How much MASTERFUSE does, from untouched (0%) to full (100%). Compression, saturation, width, air and limiting all rise together. Double-click to return to 50%.</p></div>
             <div class="ctl"><span class="n">Fuse (ON / BYPASS)</span><span class="r">On / Off</span><p class="d">Switches the processing on or off to compare with the untouched sound.</p></div>
             <div class="ctl"><span class="n">LEVEL MATCH</span><span class="r">On / Off · default off</span><p class="d">Turns the processed sound down to the loudness of the untouched sound, so switching on and off compares the sound, not the volume. Turn it off before exporting.</p></div>
@@ -279,10 +285,24 @@
           <div class="ctl-group"><h3>Advanced drawer</h3>
             <div class="ctl"><span class="n">INPUT</span><span class="r">−12 – +12 dB · default 0</span><p class="d">Level going into the processing. Higher drives the compression and saturation harder.</p></div>
             <div class="ctl"><span class="n">LIMITER GAIN</span><span class="r">0 – 12 dB · default 5 dB</span><p class="d">How hard the result is pushed into the limiter. This is the loudness push.</p></div>
-            <div class="ctl"><span class="n">OUTPUT</span><span class="r">−24 – 0 dB · default 0</span><p class="d">Final level after the limiter. The limiter's ceiling is −0.1 dBFS.</p></div>
+            <div class="ctl"><span class="n">OUTPUT</span><span class="r">−24 – 0 dB · default 0</span><p class="d">Final level after the limiter. The limiter's ceiling is −0.1 dBFS (−0.1 dBTP with TRUE PEAK on).</p></div>
+            <div class="ctl"><span class="n">TRUE PEAK</span><span class="r">On / Off · set by the preset</span><p class="d">On: the limiter also holds the peaks between the samples, so the output stays under −0.1 dBTP, what streaming services and converters see. Off: it holds the samples only, a little louder, with overs between the samples (on loud material up to about +1.5 dBTP). The presets set it; you can change it on its own.</p></div>
           </div>
       </div>
       <p class="note">Every plugin window scales from 60% to 200%: drag the bottom-right corner. Double-click a knob to return it to its default.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="presets" aria-labelledby="pr-title">
+    <div class="wrap">
+      <p class="label">Presets</p>
+      <h2 id="pr-title">3 factory presets</h2>
+      <ul class="presets">
+        <li><span class="n">MODERN WIDE</span><span class="d">The original MASTERFUSE: the crossover bands are what you hear. Fuller and a little smeared; a held bass or a sung vowel peaks about 2 dB higher for the limiter to catch. TRUE PEAK on.</span></li>
+        <li><span class="n">CLEAN</span><span class="d">The same tone and push; the crossovers only listen. The phase hardly turns (about 0.5 dB on the same bass or vowel), so the limiter works on music. TRUE PEAK on. The default.</span></li>
+        <li><span class="n">TREE</span><span class="d">CLEAN with the stereo shaped like a tree: narrower lows, a little more width in the low and upper mids, the very top closed. A solid centre for a loud club master. TRUE PEAK off, for the most level.</span></li>
+      </ul>
+      <p class="note">Your own settings are saved with the project.</p>
     </div>
   </section>
 
@@ -293,7 +313,9 @@
       <ul class="tips">
         <li>Leave a few dB of headroom in the mix (peaks around −6 dB). MASTERFUSE has more room to work and sounds cleaner.</li>
         <li>If the mix starts to sound flat or crunchy, lower AMOUNT a little and raise LIMITER GAIN instead, or the other way round.</li>
-        <li>Lower OUTPUT to −1 dB if the file is going to streaming services that convert it to lossy formats.</li>
+        <li>Lower OUTPUT to −1 dB if the file is going to streaming services that convert it to lossy formats, and keep TRUE PEAK on.</li>
+        <li>Why CLEAN: a crossover that turns the phase shifts the harmonics of a bass note or a vowel against each other, so their peaks stack higher at the same loudness. The limiter then spends its work on those peaks. CLEAN gives that headroom back as loudness or as a gentler limiter.</li>
+        <li>Why TREE: a tree-shaped stereo keeps the lows narrow so the kick and bass stay solid and translate to mono and club systems, opens the mids where the width is heard, and closes the very top so it doesn't sound harsh or phasey. Watch the low end in mono when you compare.</li>
       </ul>
     </div>
   </section>
@@ -324,7 +346,7 @@
       </div>
       <div class="manual-box">
         <div class="ico" aria-hidden="true">PDF</div>
-        <div><h3>MASTERFUSE user manual</h3><p>Installation, every control, tips and troubleshooting in one PDF to keep next to your DAW.</p></div>
+        <div><h3>MASTERFUSE user manual</h3><p>Installation, every control, presets, tips and troubleshooting in one PDF to keep next to your DAW.</p></div>
         <a class="btn ghost" href="../../manuals/MASTERFUSE-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> Download PDF</a>
       </div>
     </div>

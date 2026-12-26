@@ -666,7 +666,7 @@ int main (int argc, char** argv)
         const int inCh = r.p->getMainBusNumInputChannels();
         const double pi = juce::MathConstants<double>::pi;
         const char* names[] = { "kick", "snare", "hat", "click", "plosive" };
-        const int hits = 4, gap = (int) sr;                     // a hit each second; the last one is measured
+        const int hits = 4, gap = (int) (sr * (std::getenv ("ND_PRE_GAP") != nullptr ? std::atof (std::getenv ("ND_PRE_GAP")) : 1.0));   // a hit each second (ND_PRE_GAP: seconds, for long tails); the last one is measured
         juce::String line; double worstDb = -200, worstMs = 0;
         for (int s = 0; s < 5; ++s)
         {

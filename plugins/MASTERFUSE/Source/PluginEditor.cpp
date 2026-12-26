@@ -178,15 +178,18 @@ void FuseLookAndFeel::drawToggleButton (juce::Graphics& g, juce::ToggleButton& b
     const bool on = b.getToggleState();
     const auto area = b.getLocalBounds().toFloat();
 
-    // ---- level match: chamfered steel outline, green when on (designed 128 x 24)
+    // ---- level match, the presets and TRUE PEAK: chamfered steel outline, lit when on (designed 24 high; level match is
+    // green, the others orange)
     if ((bool) b.getProperties().getWithDefault ("pill", false))
     {
-        const float u = area.getWidth() / 128.0f;
+        const float u = area.getHeight() / 24.0f, wd = area.getWidth() / u;
+        const String label = b.getButtonText().isEmpty() ? String ("LEVEL MATCH") : b.getButtonText();
+        const Colour lit = (bool) b.getProperties().getWithDefault ("orange", false) ? Pal::orange : Pal::green;
         Path shape;
         shape.startNewSubPath (7.5f * u, 0.5f * u);
-        shape.lineTo (127.5f * u, 0.5f * u);
-        shape.lineTo (127.5f * u, 16.5f * u);
-        shape.lineTo (120.5f * u, 23.5f * u);
+        shape.lineTo ((wd - 0.5f) * u, 0.5f * u);
+        shape.lineTo ((wd - 0.5f) * u, 16.5f * u);
+        shape.lineTo ((wd - 7.5f) * u, 23.5f * u);
         shape.lineTo (0.5f * u, 23.5f * u);
         shape.lineTo (0.5f * u, 7.5f * u);
         shape.closeSubPath();
@@ -195,10 +198,10 @@ void FuseLookAndFeel::drawToggleButton (juce::Graphics& g, juce::ToggleButton& b
         g.fillPath (shape);
         if (on)
         {
-            g.setColour (Pal::green.withAlpha (0.07f));
+            g.setColour (lit.withAlpha (0.07f));
             g.fillPath (shape);
         }
-        g.setColour (on ? Pal::green : (highlighted ? Pal::steel : Colour (0xff4a4d55)));
+        g.setColour (on ? lit : (highlighted ? Pal::steel : Colour (0xff4a4d55)));
         g.strokePath (shape, PathStrokeType (1.0f * u));
 
         const Font f = chakraFont (10.0f * u, 0.3f);
@@ -207,13 +210,13 @@ void FuseLookAndFeel::drawToggleButton (juce::Graphics& g, juce::ToggleButton& b
         {
             Path text;
             GlyphArrangement ga;
-            ga.addFittedText (f, "LEVEL MATCH", textArea.getX(), textArea.getY(), textArea.getWidth(), textArea.getHeight(), Justification::centred, 1);
+            ga.addFittedText (f, label, textArea.getX(), textArea.getY(), textArea.getWidth(), textArea.getHeight(), Justification::centred, 1);
             ga.createPath (text);
-            DropShadow (Pal::green.withAlpha (0.5f), jmax (1, roundToInt (6.0f * u)), {}).drawForPath (g, text);
+            DropShadow (lit.withAlpha (0.5f), jmax (1, roundToInt (6.0f * u)), {}).drawForPath (g, text);
         }
         g.setFont (f);
-        g.setColour (on ? Pal::green : (highlighted ? Pal::silver : Pal::steel));
-        g.drawText ("LEVEL MATCH", textArea, Justification::centred, false);
+        g.setColour (on ? lit : (highlighted ? Pal::silver : Pal::steel));
+        g.drawText (label, textArea, Justification::centred, false);
         return;
     }
 
@@ -336,7 +339,30 @@ MasterFuseEditor::MasterFuseEditor (MasterFuseProcessor& p)
     matchAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "match", matchSwitch);
     matchSwitch.onClick = [this] { startTimerHz (30); };
 
-    // ---- advanced drawer: input, limiter gain, output
+    // ---- the presets
+    for (int i = 0; i < MasterFuseProcessor::kNumPresets; ++i)
+    {
+        auto& b = presetButtons[i];
+        b.setButtonText (MasterFuseProcessor::kPresets[i].name);
+        b.getProperties().set ("pill", true); b.getProperties().set ("orange", true);
+        b.setMouseCursor (juce::MouseCursor::PointingHandCursor);
+        b.setTooltip (MasterFuseProcessor::kPresets[i].tip);
+        b.setClickingTogglesState (false);
+        b.onClick = [this, i] { processor.applyPreset (i); showPreset(); };
+        addAndMakeVisible (b);
+    }
+    cleanWatch = std::make_unique<juce::ParameterAttachment> (*p.apvts.getParameter ("clean"), [this] (float) { showPreset(); });
+    treeWatch  = std::make_unique<juce::ParameterAttachment> (*p.apvts.getParameter ("tree"),  [this] (float) { showPreset(); });
+    showPreset();
+
+    // ---- advanced drawer: input, limiter gain, output, true peak
+    truePeakButton.setButtonText ("TRUE PEAK");
+    truePeakButton.getProperties().set ("pill", true); truePeakButton.getProperties().set ("orange", true);
+    truePeakButton.setMouseCursor (juce::MouseCursor::PointingHandCursor);
+    truePeakButton.setTooltip ("TRUE PEAK: the limiter holds the peaks between the samples too, so the output stays under -0.1 dBTP (what streaming services and converters see). Off: it holds the samples only; a little louder, with overs between the samples. The presets set it; it can be changed on its own.");
+    addAndMakeVisible (truePeakButton);
+    truePeakAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (p.apvts, "truepeak", truePeakButton);
+
     advancedButton.getProperties().set ("drawer", true);
     advancedButton.setMouseCursor (juce::MouseCursor::PointingHandCursor);
     advancedButton.setToggleState ((bool) p.apvts.state.getProperty ("advancedOpen", false), juce::dontSendNotification);
@@ -413,6 +439,13 @@ void MasterFuseEditor::timerCallback()
     }
 }
 
+void MasterFuseEditor::showPreset()
+{
+    const int cur = processor.currentPreset();
+    for (int i = 0; i < MasterFuseProcessor::kNumPresets; ++i)
+        presetButtons[i].setToggleState (i == cur, juce::dontSendNotification);
+}
+
 // keeps the current width (and so the zoom) and sets the height for the drawer position
 void MasterFuseEditor::applyHeight()
 {
@@ -476,6 +509,9 @@ void MasterFuseEditor::resized()
     matchSwitch.setBounds (box (196.0f, 548.0f, 128.0f, 24.0f));
     enableSwitch.setBounds (box (190.0f, 580.0f, 140.0f, 58.0f));
     advancedButton.setBounds (box (190.0f, 646.0f, 140.0f, 20.0f));
+    for (int k = 0; k < MasterFuseProcessor::kNumPresets; ++k)
+        presetButtons[k].setBounds (box (78.0f + 124.0f * (float) k, 142.0f, 116.0f, 22.0f));
+    truePeakButton.setBounds (box (204.0f, (float) kHeight + 156.0f, 112.0f, 22.0f));
 
     // drawer contents sit below the main panel; they are simply out of view while it is shut
     int i = 0;

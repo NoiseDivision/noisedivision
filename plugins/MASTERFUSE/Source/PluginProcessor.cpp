@@ -27,6 +27,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout MasterFuseProcessor::createL
     layout.add (std::make_unique<juce::AudioParameterBool> (
         juce::ParameterID { "match", 1 }, "Level Match", false));
 
+    // ---- the character (set together by the presets, see kPresets)
+    // CLEAN: the crossovers only listen; what you hear is split by gentle bands that add back exactly (less phase turn)
+    layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "clean", 1 }, "Clean Split", true));
+    // TREE: the side narrowed by band after the bands: narrower lows, closed top
+    layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "tree", 1 }, "Tree", false));
+    // TRUE PEAK: the limiter holds the peaks between the samples too (dBTP); off, only the samples (louder, overs between them)
+    layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "truepeak", 1 }, "True Peak", true));
+
     // ---- advanced section
     auto db = [] (float v, int) { return juce::String (v, 1); };
 
@@ -62,6 +70,7 @@ void MasterFuseProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     // the limiter works at 0 dB and its output is then trimmed to the ceiling,
     // so the gain into it is the limiter gain plus the (negative) ceiling
     dsp.outputGainDb = apvts.getRawParameterValue ("limiter")->load() + dsp.ceilingDb;
+    readCharacter();
     dsp.prepare (sampleRate);
 
     inputGain.reset (sampleRate, 0.03);
@@ -107,6 +116,7 @@ void MasterFuseProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
 
     dsp.setAmount (apvts.getRawParameterValue ("amount")->load() * kReferenceScale);
     dsp.outputGainDb = apvts.getRawParameterValue ("limiter")->load() + dsp.ceilingDb;
+    readCharacter();
     inputGain.setTargetValue (juce::Decibels::decibelsToGain (apvts.getRawParameterValue ("input")->load()));
     outputGain.setTargetValue (juce::Decibels::decibelsToGain (apvts.getRawParameterValue ("output")->load()));
     wetMix.setTargetValue (apvts.getRawParameterValue ("enabled")->load() > 0.5f ? 1.0f : 0.0f);
@@ -177,6 +187,29 @@ void MasterFuseProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     }
 }
 
+void MasterFuseProcessor::readCharacter() noexcept
+{
+    dsp.cleanSplit = apvts.getRawParameterValue ("clean")->load() > 0.5f;
+    dsp.treeOn     = apvts.getRawParameterValue ("tree")->load() > 0.5f;
+    dsp.truePeak   = apvts.getRawParameterValue ("truepeak")->load() > 0.5f;
+}
+
+void MasterFuseProcessor::applyPreset (int index)
+{
+    if (index < 0 || index >= kNumPresets) return;
+    const auto& pr = kPresets[index];
+    auto set = [this] (const char* id, bool v) { if (auto* prm = apvts.getParameter (id)) prm->setValueNotifyingHost (v ? 1.0f : 0.0f); };
+    set ("clean", pr.clean); set ("tree", pr.tree); set ("truepeak", pr.truePeak);
+}
+
+int MasterFuseProcessor::currentPreset() const
+{   // which preset the split and the tree match (TRUE PEAK can be changed on its own)
+    const bool clean = apvts.getRawParameterValue ("clean")->load() > 0.5f, tree = apvts.getRawParameterValue ("tree")->load() > 0.5f;
+    for (int i = 0; i < kNumPresets; ++i)
+        if (kPresets[i].clean == clean && kPresets[i].tree == tree) return i;
+    return -1;
+}
+
 juce::AudioProcessorEditor* MasterFuseProcessor::createEditor()
 {
     return new MasterFuseEditor (*this);
@@ -192,7 +225,15 @@ void MasterFuseProcessor::setStateInformation (const void* data, int size)
 {
     if (auto xml = getXmlFromBinary (data, size))
         if (xml->hasTagName (apvts.state.getType()))
+        {
+            // a session saved before 1.1.0 has no "clean": it keeps the sound it was made with (MODERN WIDE)
+            bool hasClean = false;
+            for (auto* e : xml->getChildIterator())
+                if (e->getStringAttribute ("id") == "clean") hasClean = true;
             apvts.replaceState (juce::ValueTree::fromXml (*xml));
+            if (! hasClean)
+                if (auto* prm = apvts.getParameter ("clean")) prm->setValueNotifyingHost (0.0f);
+        }
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()

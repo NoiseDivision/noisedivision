@@ -59,8 +59,14 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> attachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> enableAttachment, matchAttachment;
 
+    // the presets, under the title: they set the split, the tree and true peak
+    juce::ToggleButton presetButtons[MasterFuseProcessor::kNumPresets];
+    void showPreset();
+    std::unique_ptr<juce::ParameterAttachment> cleanWatch, treeWatch;     // light the right preset when the host changes them
+
     // advanced drawer: slides out below the main panel
-    juce::ToggleButton advancedButton;
+    juce::ToggleButton advancedButton, truePeakButton;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> truePeakAttachment;
     juce::Slider inputKnob, limiterKnob, outputKnob;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> inputAttachment, limiterAttachment, outputAttachment;
     float drawerOpen = 0.0f;            // 0 = shut, 1 = fully open
@@ -78,7 +84,7 @@ private:
     float flowIn = 0.0f, flowOut = 0.0f;
 
     // the design is drawn on a 520 x 680 canvas, plus the drawer when open
-    static constexpr int kWidth = 520, kHeight = 680, kDrawerHeight = 160;
+    static constexpr int kWidth = 520, kHeight = 680, kDrawerHeight = 196;
     static constexpr int kKnobCentreY = 340;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MasterFuseEditor)

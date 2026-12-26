@@ -49,11 +49,23 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
 
+    // the presets set the character: the split, the tree and true peak
+    struct Preset { const char* name; bool clean, tree, truePeak; const char* tip; };
+    static constexpr int kNumPresets = 3;
+    static constexpr Preset kPresets[kNumPresets] = {
+        { "MODERN WIDE", false, false, true,  "MODERN WIDE: the original MASTERFUSE. The bands you hear are the crossover bands, which turn the phase of the bass and the mids against each other: fuller, a little smeared, and peaks about 2 dB higher for the limiter to catch. True peak on." },
+        { "CLEAN",       true,  false, true,  "CLEAN: the same tone and push, but the crossovers only listen. What you hear is split by gentle bands that add back to the input exactly, so the phase hardly turns and the limiter works on music, not on phase peaks. True peak on." },
+        { "TREE",        true,  true,  false, "TREE: CLEAN, then the stereo shaped like a tree: the deep lows narrowed to half, the low mids and the upper mids opened a little, the air above 10 kHz closed, and no band ever pulled out of phase. A solid centre for a loud club master. True peak off: the limiter holds the samples only, for the most level." },
+    };
+    void applyPreset (int index);
+    int currentPreset() const;     // -1 when the split and the tree match none
+
     // gain the MATCH switch applies (dB), for display
     std::atomic<float> matchGainDb { 0.0f };
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
+    void readCharacter() noexcept;
 
     knobdsp::Processor dsp;
 
