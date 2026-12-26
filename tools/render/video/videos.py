@@ -132,7 +132,8 @@ DEMOS = {
          ctl("THROW LEVEL", [0, 15, 30, 45, 60], 45, **PCT), "RACK \u00b7 THROW AUTO after LEARN, with CUT \u00b7 Preset: VOCAL: QUIET UNDER, THROW AT THE END"),
         ("echo", "Old echo", "RECALL_DEMO_VOX.wav", "VOCAL: OLD ECHO", ["bpm=123"], "wet",
          ctl("WET", [0, 15, 30, 45, 60], 45, **PCT), "LOOP \u00b7 Preset: VOCAL: OLD ECHO"),
-        ("keys", "Keys", "RECALL_DEMO_KEYS.wav", "KEYS: NEARLY NEW TAPE", ["bpm=174"], "wet",
+        # (the keys clip starts inside a note left over from before the cut: the demo starts at the first clean note, 1.95 s)
+        ("keys", "Keys", "RECALL_DEMO_KEYS.wav#1.95", "KEYS: NEARLY NEW TAPE", ["bpm=174"], "wet",
          ctl("WET", [0, 15, 30, 45, 60], 45, **PCT), "LOOP \u00b7 Preset: KEYS: NEARLY NEW TAPE"),
         ("lead", "Lead", "RECALL_DEMO_LEAD.wav", "LEAD: RACK QUARTER", ["bpm=175"], "wet",
          ctl("WET", [0, 15, 30, 45, 60], 45, **PCT), "RACK \u00b7 Preset: LEAD: RACK QUARTER"),
@@ -254,9 +255,13 @@ TMP = pathlib.Path(tempfile.mkdtemp(prefix="nd-videos-"))
 
 def source(src, name):
     """The clip as a float WAV for the renderer, and as audio: the shared clips set to TARGET_LUFS."""
+    name, _, start = name.partition("#")         # "file#1.95": the clip from 1.95 s, faded in over 15 ms (a clean first note)
     name, _, trim = name.partition("@")          # "file@-5.5": the clip turned down 5.5 dB before the plugin
     path = src / (SHARED.get(name, name))
     x, sr = sf.read(str(path), always_2d=True)
+    if start:
+        x = x[int(float(start) * sr):].copy()
+        f = int(0.015 * sr); x[:f] *= np.linspace(0.0, 1.0, f)[:, None]
     if trim:
         x = x * 10 ** (float(trim) / 20)
     if x.shape[1] == 1:
