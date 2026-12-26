@@ -23,7 +23,7 @@
 #include <vector>
 #include <deque>
 #include "SolidDSP.h"     // GLUE: LOUD / MEDIUM / SUBTLE (SOLID's presets)
-#include "KnobDSP.h"      // GLUE: MODERN WIDE (MASTERFUSE's main knob, without its limiter)
+#include "KnobDSP.h"      // GLUE: MODERN WIDE (MASTERFUSE's main knob in its CLEAN way, without its limiter)
 
 namespace fl
 {
@@ -891,7 +891,10 @@ public:
         lookMax = maxLookahead (fs);
         // GLUE: both compressors ready; MASTERFUSE's oversampler sets a small fixed latency for all of GLUE
         solid.prepare (fs, kGlueChunk);
-        fuse.limiterEnabled = false; fuse.airEnabled = true; fuse.prepare (fs);
+        // MODERN WIDE glue: MASTERFUSE's main knob in its CLEAN way (1.1): its crossovers only listen, so the band split
+        // doesn't turn the phase of the bass and the mids against each other (a held bass or a vowel about 0.5 dB more peak
+        // instead of 2.2), and the limiter after it has less to catch
+        fuse.limiterEnabled = false; fuse.airEnabled = true; fuse.cleanSplit = true; fuse.treeOn = false; fuse.prepare (fs);
         glueLat = fuse.getLatency();
         for (auto& d : glueDelay) { d.assign ((size_t) std::max (1, glueLat), 0.0f); }
         glueDelayPos = 0; glueMix = 0.0; glueTypeNow = -1;

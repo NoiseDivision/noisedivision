@@ -1715,7 +1715,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "snapline", "name": "SNAPLINE", "title": "Snapline", "kind": "Loudness limiter", "tagline": "Clean loudness",
-    "version": "1.3.2",
+    "version": "1.3.3",
     "badge": "New: SNAP limiting and PARTS",
     "accent": "#46f08f",
     "img": "snapline.webp", "w": 2780, "h": 1440, "shape": "xwide",
@@ -1833,7 +1833,7 @@ PLUGINS = [
         ("PARTS", "The song's parts: where each starts, and its own push and settings."),
         ("SECTIONS", "The part that is playing (its GAIN shows on the GAIN tank). Click it to open PARTS."),
         ("GLUE", "AMOUNT: how much of the bus compressor."),
-        ("Glue type", "LOUD, MEDIUM, SUBTLE or WIDE (MODERN WIDE)."),
+        ("Glue type", "LOUD, MEDIUM, SUBTLE or WIDE (MODERN WIDE: MASTERFUSE's main knob in its CLEAN way, so its bands don't raise the peaks the limiter has to catch)."),
         ("LOW FOCUS", "LOW END: DENSE (fuller) to TIGHT (clearer), with the timing it chose under it."),
         ("PUSH", "Lifts the lows where the limiter has room, up to +6 dB."),
         ("LIMITER", "CEILING, RELEASE with AUTO, LINK and TRANSIENTS (TIME, SNAP and BITE with the SNAP style)."),

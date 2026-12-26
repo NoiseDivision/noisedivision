@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <vector>
+#include "TreeWidth.h"
 
 // MASTERFUSE's audio processing. Plain C++ with no JUCE dependency, so it can be
 // tested on its own.
@@ -13,6 +14,17 @@
 //   sum of bands -> air EQ -> two-stage limiter (slow leveller, then a fast look-ahead stage)
 //
 // The high band's saturator runs at 4x the sample rate to avoid aliasing.
+//
+// Two ways to split (cleanSplit):
+//   MODERN WIDE (off): the bands above are what you hear, summed back after the per-band processing. The crossovers turn
+//              the phase of the bass and the mids against each other, which raises peaks (a held saw bass about 1.5 dB,
+//              a sung vowel about 2.4 dB, before any processing).
+//   CLEAN (on): the Linkwitz-Riley bands only listen (they drive each band's compressor). What you hear is split by
+//              gentle first-order filters whose bands add back to the input exactly, so a band at unity leaves the sound
+//              as it is; only the gain differences between bands turn the phase, as a gentle shelving EQ would.
+// TREE: a width-by-band EQ on the side after the bands (TreeWidth.h): narrower lows, closed top, the middle untouched.
+//
+// The limiter catches true peaks (between the samples, 4x), so the output stays under the ceiling in dBTP.
 //
 // Every amount-dependent value is a 5-point table measured at reference amounts of
 // 0, 50, 100, 150 and 200 %, interpolated linearly in between.
@@ -97,6 +109,20 @@ private:
     }
 
     double b0 = 1.0, b1 = 0.0, b2 = 0.0, a1 = 0.0, a2 = 0.0, z1 = 0.0, z2 = 0.0;
+};
+
+// First-order low-pass (bilinear). Its complement, input minus output, is the matching first-order high-pass:
+// the two add back to the input exactly.
+struct OnePole
+{
+    double b = 0.0, a = 0.0, x1 = 0.0, y1 = 0.0;
+    void setLowpass (double fc, double fs) noexcept
+    {
+        const double k = std::tan (3.14159265358979323846 * std::min (fc, fs * 0.45) / fs);
+        b = k / (1.0 + k); a = (k - 1.0) / (k + 1.0);
+    }
+    void reset() noexcept { x1 = y1 = 0.0; }
+    double tick (double x) noexcept { const double y = b * (x + x1) - a * y1; x1 = x; y1 = y; return y; }
 };
 
 // 4th-order Linkwitz-Riley = two Butterworth sections in series
@@ -204,6 +230,12 @@ private:
 
 //==============================================================================
 // Stereo-linked limiter in two stages. The output never exceeds the ceiling.
+// With truePeak on, the level it reacts to is the true peak: the samples and the wave between them (read 4x with a
+// 48-tap windowed sinc, flat to 22 kHz), so the output stays under the ceiling in dBTP too. Off, it reacts to the samples alone (louder,
+// with overs between the samples). The 24 samples of latency the reading needs are there either way, so switching it
+// never moves the timing.
+// A fast gain moves the wave between the samples by itself (on bass the fast stage shapes single peaks), so reading
+// true peaks going in is not enough: the Processor puts a second, slower true-peak stage after it (tpGuard).
 //   1. a slow leveller takes up sustained overshoot beyond a small margin
 //   2. a fast look-ahead stage catches what is left. Its window is so short that
 //      on bass it shapes individual peaks (like a soft clipper), while from the
@@ -212,6 +244,10 @@ class Limiter
 {
 public:
     float slowMarginDb = 2.54f, slowAttackMs = 8.0f, slowReleaseMs = 440.0f;
+    bool truePeak = true;                          // may change while running
+    bool enabled = true;                           // off: passes the sound, delayed by the same latency (may change while running)
+    static constexpr int kTpTaps = 48, kTpHalf = 24, kMaxUp = 8;
+    int tpUp = 4;                                  // how finely the wave is read between samples (4 or 8); set before prepare()
 
     void prepare (double sampleRate, double lookaheadMs, double releaseMs, float ceilingGain)
     {
@@ -223,6 +259,22 @@ public:
         delayL.assign ((size_t) n, 0.0f); delayR.assign ((size_t) n, 0.0f);
         avg.assign ((size_t) n, 1.0f);
         dqVal.assign ((size_t) (n + 2), 1.0f); dqIdx.assign ((size_t) (n + 2), 0);
+        tpDelay = kTpHalf;
+        tpUp = std::clamp (tpUp, 2, kMaxUp);
+        for (int f = 1; f < tpUp; ++f)
+        {   // the wave at each step (a quarter, an eighth) of the way from the centre sample to the next
+            double sum = 0.0;
+            for (int j = 0; j < kTpTaps; ++j)
+            {
+                const double t = (double) (j - (kTpHalf - 1)) - (double) f / (double) tpUp;      // taps from 23 before the centre to 24 after
+                const double x = 3.14159265358979323846 * t;
+                const double sinc = std::abs (t) < 1.0e-9 ? 1.0 : std::sin (x) / x;
+                const double r = t / (kTpHalf + 0.5);
+                const double win = std::abs (r) < 1.0 ? besselI0 (6.0 * std::sqrt (1.0 - r * r)) / besselI0 (6.0) : 0.0;
+                tpH[f - 1][j] = (float) (sinc * win); sum += sinc * win;
+            }
+            for (auto& v : tpH[f - 1]) v = (float) (v / sum);
+        }
         reset();
     }
 
@@ -231,15 +283,37 @@ public:
         std::fill (delayL.begin(), delayL.end(), 0.0f); std::fill (delayR.begin(), delayR.end(), 0.0f);
         std::fill (avg.begin(), avg.end(), 1.0f);
         sum = (double) n; env = 1.0f; pos = 0; head = 0; count = 0; index = 0; reduction = 1.0f; slowDb = 0.0f;
+        for (auto& h : tpHist) std::fill (std::begin (h), std::end (h), 0.0f);
+        tpPos = 0; tpLastGap = 0.0f;
     }
 
-    int latency() const noexcept { return n; }
+    int latency() const noexcept { return n + tpDelay; }
     float currentGain() const noexcept { return reduction; }
 
     void process (float& l, float& r) noexcept
     {
+        float pk;
+        if (tpDelay > 0)
+        {   // the sample limited now is 24 behind the newest; its level is the highest of itself and the wave on either side
+            tpHist[0][tpPos] = tpHist[0][tpPos + kTpTaps] = l; tpHist[1][tpPos] = tpHist[1][tpPos + kTpTaps] = r;
+            if (++tpPos == kTpTaps) tpPos = 0;
+            const float* hl = tpHist[0] + tpPos; const float* hr = tpHist[1] + tpPos;    // oldest first: hl[23] is the centre
+            l = hl[kTpHalf - 1]; r = hr[kTpHalf - 1];
+            float gap = 0.0f;                                                               // the wave between the centre and the next
+            for (int f = 0; f < (truePeak ? tpUp - 1 : 0); ++f)
+            {
+                float a = 0.0f, b = 0.0f;
+                for (int j = 0; j < kTpTaps; ++j) { a += tpH[f][j] * hl[j]; b += tpH[f][j] * hr[j]; }
+                gap = std::max (gap, std::max (std::abs (a), std::abs (b)));
+            }
+            pk = std::max (std::max (std::abs (l), std::abs (r)), std::max (gap, tpLastGap));
+            tpLastGap = gap;
+        }
+        else
+            pk = std::max (std::abs (l), std::abs (r));
+        if (! enabled) pk = 0.0f;
+
         // ---- stage 1: slow leveller
-        float pk = std::max (std::abs (l), std::abs (r));
         const float overDb = pk > ceiling ? 8.685889638f * std::log (pk / ceiling) : 0.0f;
         const float wanted = std::max (0.0f, overDb - slowMarginDb);
         slowDb += wanted > slowDb ? slowAttack * (wanted - slowDb) : -slowRelease * slowDb;
@@ -284,6 +358,15 @@ public:
     }
 
 private:
+    static double besselI0 (double x) noexcept
+    {
+        double sum = 1.0, term = 1.0;
+        for (int k = 1; k < 60; ++k) { term *= (x / (2.0 * k)) * (x / (2.0 * k)); sum += term; if (term < 1e-14 * sum) break; }
+        return sum;
+    }
+    float tpH[kMaxUp - 1][kTpTaps] = {}, tpHist[2][2 * kTpTaps] = {}, tpLastGap = 0.0f;
+    int tpPos = 0, tpDelay = 0;
+
     std::vector<float> delayL, delayR, avg, dqVal;
     std::vector<long long> dqIdx;
     double sum = 1.0;
@@ -371,6 +454,14 @@ public:
     float limiterLookaheadMs = 0.39f, limiterReleaseMs = 0.3f;
     bool  airEnabled = true;           // the air curve, which rises with the knob
     bool  saturateMidSide = false;     // saturate mid and side separately instead of left and right
+    bool  cleanSplit = false;          // CLEAN: the crossovers only listen (may change while running; it crossfades)
+    bool  treeOn = false;              // TREE on the side after the bands (may change while running; it fades)
+    bool  truePeak = true;             // the limiter holds true peaks, not only samples (may change while running)
+    // CLEAN's own fit against MODERN WIDE (which is the fitted model of the reference), over every AMOUNT point and
+    // input levels from -30 to -8 dB RMS (pink noise in third octaves, and the harmonics of 60 Hz, 1 kHz and 5 kHz):
+    // where its gentle splits sit, relative to the crossovers, and how much harder it saturates. With these the tone
+    // stays within 0.56 dB of MODERN WIDE (0.13 dB rms) and the distortion within 0.7 dB rms. Set before prepare().
+    float cleanLowScale = 1.0f, cleanHighScale = 0.9f, cleanDrive = 1.1f;
 
     void setParams (const Params& newParams) noexcept { params = newParams; if (sampleRate > 0.0) updateFixed(); }
     Limiter& getLimiter() noexcept { return limiter; }
@@ -382,7 +473,13 @@ public:
         osLatency = oversampler[0].latency();
         for (auto& d : bandDelay) d.assign ((size_t) osLatency, 0.0f);
         limiter.prepare (sampleRate, limiterLookaheadMs, limiterReleaseMs, dbToGain (ceilingDb));
+        tpGuard.slowMarginDb = 200.0f;                 // no slow stage: it only takes off what is left over the ceiling
+        tpGuard.tpUp = 8;                              // read 8x: at 4x a peak of 20 kHz between two readings can hide 0.5 dB
+        tpGuard.prepare (sampleRate, 1.5, 40.0, dbToGain (ceilingDb));
         air.prepare (sampleRate);
+        tree.prepare (sampleRate);
+        { tw::Settings ts; tw::treeShape (ts); ts.on = true; tree.set (ts); }
+        cleanFadeStep = (float) (1.0 / (0.02 * sampleRate));
         updateFixed();
         reset();
     }
@@ -393,13 +490,17 @@ public:
         {
             auto& f = filters[ch];
             f.lowLp.reset(); f.lowHp.reset(); f.lowApLp.reset(); f.lowApHp.reset(); f.highLp.reset(); f.highHp.reset();
+            f.gentleLow.reset(); f.gentleHigh.reset();
             oversampler[ch].reset();
             std::fill (bandDelay[ch].begin(), bandDelay[ch].end(), 0.0f);
         }
         delayPos = 0;
         for (int b = 0; b < kNumBands; ++b) { meanSquare[b] = 0.0; level[b] = -120.0f; redFast[b] = redSlow[b] = 0.0f; }
         limiter.reset();
+        tpGuard.reset();
         air.reset();
+        tree.reset();
+        cleanMix = cleanSplit ? 1.0f : 0.0f; treeMix = treeOn ? 1.0f : 0.0f;
         amount = targetAmount;
         updateTargets();
         for (int b = 0; b < kNumBands; ++b) { makeup[b] = makeupTarget[b]; width[b] = widthTarget[b]; }
@@ -410,7 +511,7 @@ public:
     // amount is on the reference scale: 0 .. 200
     void setAmount (float newAmount) noexcept { targetAmount = std::clamp (newAmount, 0.0f, kMaxAmount); }
 
-    int getLatency() const noexcept { return osLatency + (limiterEnabled ? limiter.latency() : 0); }
+    int getLatency() const noexcept { return osLatency + (limiterEnabled ? limiter.latency() + tpGuard.latency() : 0); }
 
     // gain reduction of each band's compressor (dB, positive) and of the limiter, for metering
     float bandReductionDb[kNumBands] = { 0.0f, 0.0f, 0.0f };
@@ -433,19 +534,23 @@ public:
             widthInc[b]  = (widthTarget[b] - width[b]) * inv;
         }
         const float satInc = (satMixTarget - satMix) * inv;
-        const float drive = params.satDrive, invDrive = 1.0f / params.satDrive;
         const float outInc = (dbToGain (outputGainDb) - outGain) * inv;
 
         for (int i = 0; i < numSamples; ++i)
         {
             const float mix = (satMix += satInc);
+
+            // ---- split into bands: the Linkwitz-Riley bands always drive the compressors; what is heard is either them
+            // (MODERN WIDE) or the gentle first-order bands that add back to the input exactly (CLEAN). Switching crossfades.
+            cleanMix = cleanSplit ? std::min (1.0f, cleanMix + cleanFadeStep) : std::max (0.0f, cleanMix - cleanFadeStep);
+            // CLEAN's gentle bands overlap, so a tone is shared between them and each saturates less: its drive is
+            // raised to match MODERN WIDE's distortion (kCleanDrive, fitted)
+            const float drive = params.satDrive * (1.0f + cleanMix * (cleanDrive - 1.0f)), invDrive = 1.0f / drive;
             auto saturate = [mix, drive, invDrive] (float x) noexcept
             {
                 return x + mix * (std::tanh (drive * x) * invDrive - x);
             };
-
-            // ---- split into bands
-            float band[kNumBands][2];
+            float band[kNumBands][2], heard[kNumBands][2];
             for (int ch = 0; ch < 2; ++ch)
             {
                 auto& f = filters[ch];
@@ -454,6 +559,11 @@ public:
                 band[0][ch] = (float) (f.lowApLp.tick (low) + f.lowApHp.tick (low));   // all-pass, keeps the bands in phase
                 band[1][ch] = (float) f.highLp.tick (rest);
                 band[2][ch] = (float) f.highHp.tick (rest);
+                const double gLow = f.gentleLow.tick (x), gRest = x - gLow, gMid = f.gentleHigh.tick (gRest);
+                const double gentle[kNumBands] = { gLow, gMid, gRest - gMid };
+                for (int b = 0; b < kNumBands; ++b)
+                    heard[b][ch] = cleanMix <= 0.0f ? band[b][ch] : cleanMix >= 1.0f ? (float) gentle[b]
+                                                    : band[b][ch] + cleanMix * ((float) gentle[b] - band[b][ch]);
             }
 
             // ---- per band: detect on the mono sum, compress, makeup, width
@@ -486,8 +596,8 @@ public:
 
                 const float g = (makeup[b] += makeupInc[b]) * dbToGain (-red);
                 const float w = (width[b] += widthInc[b]);
-                const float mid = 0.5f * (band[b][0] + band[b][1]) * g;
-                const float side = 0.5f * (band[b][0] - band[b][1]) * g * w;
+                const float mid = 0.5f * (heard[b][0] + heard[b][1]) * g;
+                const float side = 0.5f * (heard[b][0] - heard[b][1]) * g * w;
                 // saturate either left/right or mid/side
                 band[b][0] = saturateMidSide ? mid : mid + side;
                 band[b][1] = saturateMidSide ? side : mid - side;
@@ -516,12 +626,24 @@ public:
                 out[1] = m - sd;
             }
 
-            if (limiterEnabled) limiter.process (out[0], out[1]);
+            // ---- TREE: the side narrowed by band (the middle untouched); switching fades over 20 ms
+            if (treeOn && treeMix <= 0.0f) tree.reset();           // starts fresh, then fades in
+            treeMix = treeOn ? std::min (1.0f, treeMix + cleanFadeStep) : std::max (0.0f, treeMix - cleanFadeStep);
+            if (treeMix > 0.0f)
+            {
+                const double m = 0.5 * ((double) out[0] + (double) out[1]), sd = 0.5 * ((double) out[0] - (double) out[1]);
+                const double ts = tree.process (m, sd), s2 = sd + (double) treeMix * (ts - sd);
+                out[0] = (float) (m + s2); out[1] = (float) (m - s2);
+            }
+
+            // ---- the limiter, then (TRUE PEAK) a slower stage for what its fast gain left between the samples
+            limiter.truePeak = truePeak; tpGuard.enabled = truePeak;
+            if (limiterEnabled) { limiter.process (out[0], out[1]); tpGuard.process (out[0], out[1]); }
             left[i] = out[0];
             right[i] = out[1];
         }
 
-        limiterReductionDb = limiterEnabled ? -8.685889638f * std::log (std::max (limiter.currentGain(), 1.0e-6f)) : 0.0f;
+        limiterReductionDb = limiterEnabled ? -8.685889638f * std::log (std::max (limiter.currentGain() * tpGuard.currentGain(), 1.0e-6f)) : 0.0f;
     }
 
 private:
@@ -532,6 +654,8 @@ private:
             f.lowLp.setLowpass (params.crossoverLowHz, sampleRate);    f.lowHp.setHighpass (params.crossoverLowHz, sampleRate);
             f.lowApLp.setLowpass (params.crossoverHighHz, sampleRate); f.lowApHp.setHighpass (params.crossoverHighHz, sampleRate);
             f.highLp.setLowpass (params.crossoverHighHz, sampleRate);  f.highHp.setHighpass (params.crossoverHighHz, sampleRate);
+            f.gentleLow.setLowpass (params.crossoverLowHz * cleanLowScale, sampleRate);
+            f.gentleHigh.setLowpass (params.crossoverHighHz * cleanHighScale, sampleRate);
         }
         for (int b = 0; b < kNumBands; ++b)
         {
@@ -557,7 +681,7 @@ private:
         air.setAmount (airEnabled ? (amount <= 100.0f ? amount / 100.0f : 1.0f + 0.6f * (amount - 100.0f) / 100.0f) : 0.0f);
     }
 
-    struct ChannelFilters { LR4 lowLp, lowHp, lowApLp, lowApHp, highLp, highHp; };
+    struct ChannelFilters { LR4 lowLp, lowHp, lowApLp, lowApHp, highLp, highHp; OnePole gentleLow, gentleHigh; };
 
     Params params = measuredParams();
     double sampleRate = 0.0;
@@ -565,10 +689,12 @@ private:
 
     ChannelFilters filters[2];
     AirEQ air;
+    tw::Engine tree;
+    float cleanMix = 0.0f, treeMix = 0.0f, cleanFadeStep = 0.001f;
     Oversampler4x oversampler[2];
     std::vector<float> bandDelay[2];
     int osLatency = 0, delayPos = 0;
-    Limiter limiter;
+    Limiter limiter, tpGuard;
 
     double meanSquare[kNumBands] = { 0.0, 0.0, 0.0 }, detectorCoef[kNumBands] = {};
     float level[kNumBands] = { -120.0f, -120.0f, -120.0f }, redFast[kNumBands] = {}, redSlow[kNumBands] = {};
