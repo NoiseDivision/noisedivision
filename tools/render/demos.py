@@ -11,7 +11,8 @@ Level: every clip is first set to TARGET_LUFS (about where a stem or a mix bus s
 and that is what the plugins get, so presets and drive behave like they would in a session.
 Loudness: all "before" clips are set to the same loudness (TARGET_LUFS). For plugins whose job is
 not loudness, each "after" is matched to its "before", so you hear the character, not a volume jump.
-For PEAKSLAYER and MASTERFUSE the real level change is kept; the player has a switch to match it.
+For PEAKSLAYER the real level change is kept; the player has a switch to match it.
+MASTERFUSE (masterfuse_demos.py) and TARE (tare_demos.py) have scripts of their own; their entries are kept here.
 """
 import json
 import pathlib
@@ -49,12 +50,6 @@ SETTINGS = {
         "bass": ("Preset: Diode Fuzz", ["--preset", "Diode Fuzz"]),
         "vocal": ("Preset: Tube Amp", ["--preset", "Tube Amp"]),
         "mix": ("Preset: Clean Tape", ["--preset", "Clean Tape"]),
-    }),
-    "masterfuse": ("masterfuse", True, {
-        "drums": ("AMOUNT 70%", ["--set", "amount=70"]),
-        "bass": ("AMOUNT 60%", ["--set", "amount=60"]),
-        "vocal": ("AMOUNT 50%", ["--set", "amount=50"]),
-        "mix": ("AMOUNT 60%", ["--set", "amount=60"]),
     }),
     "spectrakill": ("spectrakill", False, {
         "drums": ("Preset: Drum Detail", ["--preset", "Drum Detail"]),
@@ -193,9 +188,9 @@ def main(src, tools):
                 }
                 print(f"{slug}/{cid}: {label}; change {diff:+.1f} LU, heard {after_lufs - lufs(x, sr):+.1f} LU, peak {20 * np.log10(np.abs(y).max()):.1f} dB")
             out["plugins"][slug] = entry
-    # CHAINR's and FLASHOVER's players come from DAW bounces (bounces.py): keep them
+    # CHAINR's and FLASHOVER's players come from DAW bounces (bounces.py), MASTERFUSE's and TARE's from their own scripts: keep them
     old = json.loads((REPO / "scripts" / "site" / "demos.json").read_text()) if (REPO / "scripts" / "site" / "demos.json").exists() else {}
-    for plugin, prefix in (("chainr", "rc"), ("flashover", "py")):
+    for plugin, prefix in (("chainr", "rc"), ("flashover", "py"), ("masterfuse", "mf"), ("tare", "ta")):
         if plugin in old.get("plugins", {}):
             out["clips"] += [c for c in old["clips"] if c["id"].startswith(prefix)]
             out["plugins"][plugin] = old["plugins"][plugin]

@@ -181,13 +181,16 @@ DEMOS = {
          ctl("GLUE", [0, 25, 50, 75, 100], 100, **PCT), "Default · ceiling −0.1 dB · GAIN +3 dB · GLUE type LOUD"),
     ]),
     "masterfuse": ("masterfuse", True,
-        "Each clip went through MASTERFUSE five times, at the marks under the AMOUNT slider, with the plugin's window "
-        "recorded on every pass. The level change is real here, since loudness is what it's for; tick Match loudness "
-        "to compare at equal volume.", [
-        ("drums", "Drums", "drums", None, [], "amount", ctl("AMOUNT", [0, 25, 50, 75, 100], 70, **PCT), "The one knob: AMOUNT · LEVEL MATCH off"),
-        ("bass", "Bass", "bass", None, [], "amount", ctl("AMOUNT", [0, 25, 50, 75, 100], 60, **PCT), "The one knob: AMOUNT · LEVEL MATCH off"),
-        ("vocal", "Vocal", "vocal", None, [], "amount", ctl("AMOUNT", [0, 25, 50, 75, 100], 50, **PCT), "The one knob: AMOUNT · LEVEL MATCH off"),
-        ("mix", "Mix", "mix", None, [], "amount", ctl("AMOUNT", [0, 25, 50, 75, 100], 60, **PCT), "The one knob: AMOUNT · LEVEL MATCH off"),
+        "MASTERFUSE belongs on the master bus, so every tab is the same mix, through one of the three presets. Each went "
+        "through MASTERFUSE five times, at the marks under the AMOUNT slider, with the plugin's window recorded on every "
+        "pass. The level change is real here, since loudness is what it's for; tick Match loudness to compare at equal "
+        "volume.", [
+        ("mfmodern", "MODERN WIDE", "mix", None, ["clean=0", "tree=0", "truepeak=1"], "amount", ctl("AMOUNT", [0, 25, 50, 75, 100], 60, **PCT),
+         "Mix · Preset: MODERN WIDE, the original: the crossover bands are what you hear · TRUE PEAK on · LEVEL MATCH off"),
+        ("mfclean", "CLEAN", "mix", None, ["clean=1", "tree=0", "truepeak=1"], "amount", ctl("AMOUNT", [0, 25, 50, 75, 100], 60, **PCT),
+         "Mix · Preset: CLEAN, the crossovers only listen, so the phase hardly turns · TRUE PEAK on · LEVEL MATCH off"),
+        ("mftree", "TREE", "mix", None, ["clean=1", "tree=1", "truepeak=0"], "amount", ctl("AMOUNT", [0, 25, 50, 75, 100], 60, **PCT),
+         "Mix · Preset: TREE, CLEAN with narrower lows and a closed top · TRUE PEAK off · LEVEL MATCH off"),
     ]),
     "alloy": ("alloy", False,
         "Each clip went through ALLOY five times, at the marks under the circuit's DRIVE, with the plugin's window "

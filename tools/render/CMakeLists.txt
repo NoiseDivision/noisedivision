@@ -22,6 +22,9 @@ target_include_directories(ndjuce INTERFACE $<TARGET_PROPERTY:ndjuce,INCLUDE_DIR
 target_compile_definitions(ndjuce INTERFACE $<TARGET_PROPERTY:ndjuce,COMPILE_DEFINITIONS>)
 
 function(nd_renderer name dir cls presets curveprop)
+  if(NOT EXISTS ${P}/${dir}/Source/PluginProcessor.cpp)    # a plugin kept outside this repository
+    return()
+  endif()
   file(GLOB assets ${P}/${dir}/Assets/*.png ${P}/${dir}/Assets/*.ttf)
   juce_add_binary_data(${name}_data SOURCES ${assets})
   add_executable(${name}_render render.cpp ${P}/${dir}/Source/PluginProcessor.cpp ${P}/${dir}/Source/PluginEditor.cpp)
