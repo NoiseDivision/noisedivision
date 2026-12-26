@@ -108,7 +108,7 @@ PLUGINS = [
         "steps": [
             "<b>Check that the switch at the left of the clip band bar reads LONG LOWS</b> (the default). Old sessions and presets open in SPLIT; click the switch to change it.",
             "<b>Raise the left handle</b> to where the lows end: about 100 – 150 Hz for a kick, an 808 or a full mix, a little higher for a bass that lives in the low mids. The right handle has no part here (the readout says ALL: every top is clipped).",
-            "<b>Push CLIP as usual</b> and listen to the low end: it should stay round and solid where the full band starts to buzz. Compare in the demo above: Mix · CLEAN against Mix · LONG LOWS.",
+            "<b>Push CLIP as usual</b> and listen to the low end: it should stay round and solid where the full band starts to buzz. Compare in the demo above: the Long lows tab, Without LL against With LL.",
             "<b>Use DELTA</b> to hear what's taken away. With LONG LOWS the lows' dip is in it too, as a soft swell, under the clicks of the clipped tops.",
         ],
         "facts": [

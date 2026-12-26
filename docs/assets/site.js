@@ -315,9 +315,11 @@ for (const vd of document.querySelectorAll(".vd")) {
   const valueAt = (t) => { const v = vals(); return v[0] + (v[v.length - 1] - v[0]) * t; };      // t: 0..1 along the slider
   const tOf = (x) => { const v = vals(); return v.length > 1 ? (x - v[0]) / (v[v.length - 1] - v[0]) : 1; };
   const fmt = (x) => { const c = ctl(); const s = Math.abs(x) < 1e-9 ? 0 : x; return (c.prefix && s > 0 ? c.prefix : "") + s.toFixed(c.dec).replace("-", "−") + c.suffix; };
+  const choices = () => (clip.control && clip.control.choices) || null;    // a choice between passes (buttons) instead of a slider
   function weights() {
     const n = clip.passes.length, w = new Array(n).fill(0);
     if (n === 1) { w[0] = 1; return { w, near: 0 }; }
+    if (choices()) { const k = side === "after2" ? 1 : 0; w[k] = 1; return { w, near: k, i: k, t: 0, pick: k }; }
     const v = vals(), x = valueAt(range.value / 1000);
     let i = 0; while (i < n - 2 && (x - v[i + 1]) * Math.sign(v[n - 1] - v[0]) > 0) i++;
     const t = Math.min(1, Math.max(0, (x - v[i]) / (v[i + 1] - v[i])));
@@ -325,13 +327,13 @@ for (const vd of document.querySelectorAll(".vd")) {
     return { w, near: t < 0.5 ? i : i + 1, i, t };
   }
   function louder() {
-    const { w, i, t } = weights(), P = clip.passes;
-    const l = P.length === 1 ? P[0].lufs : P[i].lufs + (P[i + 1].lufs - P[i].lufs) * t;
+    const { w, i, t, pick } = weights(), P = clip.passes;
+    const l = P.length === 1 ? P[0].lufs : pick !== undefined ? P[pick].lufs : P[i].lufs + (P[i + 1].lufs - P[i].lufs) * t;
     return l - clip.beforeLufs;
   }
   function apply(ramp = 0.03) {
     const c = ctl(), { w, near } = weights();
-    if (c) { const x = valueAt(range.value / 1000); valEl.textContent = fmt(x); range.style.setProperty("--p", (range.value / 10) + "%"); range.setAttribute("aria-valuetext", fmt(x)); }
+    if (c && !choices()) { const x = valueAt(range.value / 1000); valEl.textContent = fmt(x); range.style.setProperty("--p", (range.value / 10) + "%"); range.setAttribute("aria-valuetext", fmt(x)); }
     vids.forEach((v, k) => v.classList.toggle("on", k === near));
     if (data.keepLevel) {
       const L = louder();
@@ -341,12 +343,13 @@ for (const vd of document.querySelectorAll(".vd")) {
     if (!ctx || !gB) return;
     const now = ctx.currentTime, match = data.keepLevel && matchBox && matchBox.checked;
     gB.gain.setTargetAtTime(side === "before" ? 1 : 0, now, ramp);
-    gains.forEach((g, k) => g.gain.setTargetAtTime(side === "after" ? w[k] * (match ? Math.pow(10, -(clip.passes[k].lufs - clip.beforeLufs) / 20) : 1) : 0, now, ramp));
+    gains.forEach((g, k) => g.gain.setTargetAtTime(side !== "before" ? w[k] * (match ? Math.pow(10, -(clip.passes[k].lufs - clip.beforeLufs) / 20) : 1) : 0, now, ramp));
   }
   function setSide(s) {
     side = s; vd.dataset.side = s;
     sides.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.side === s)));
-    badge.textContent = s === "before" ? "Before · plugin off" : `After · ${data.name} on`;
+    const ch = choices();
+    badge.textContent = s === "before" ? "Before · plugin off" : ch ? `${ch[s === "after2" ? 1 : 0]} · ${data.name} on` : `After · ${data.name} on`;
     apply(0.015);
   }
   function showClip() {
@@ -362,8 +365,12 @@ for (const vd of document.querySelectorAll(".vd")) {
       v.muted = true; v.playsInline = true; v.loop = true; v.preload = "none"; v.dataset.src = `${data.base}${clip.id}/p${k}.mp4`;
       v.setAttribute("aria-hidden", "true"); v.style.zIndex = k + 1; screen.insertBefore(v, badge); vids.push(v);
     });
-    amount.hidden = !c;
-    if (c) {
+    // a choice between passes: a button for each next to Before, no slider
+    const ch = choices(), sw = vd.querySelector(".ab-switch"), a1 = sw.querySelector('[data-side="after"]'), a2 = sw.querySelector('[data-side="after2"]');
+    sw.classList.toggle("three", !!ch); a2.hidden = !ch; a1.textContent = ch ? ch[0] : "After"; if (ch) a2.textContent = ch[1];
+    if (!ch && side === "after2") { side = "after"; vd.dataset.side = side; sides.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.side === side))); }
+    amount.hidden = !c || !!ch;
+    if (c && !ch) {
       nameEl.textContent = c.name;
       range.setAttribute("aria-label", c.name);
       range.value = Math.round(tOf(c.start) * 1000);
@@ -374,7 +381,7 @@ for (const vd of document.querySelectorAll(".vd")) {
         ticks.append(s);
       }
     }
-    vd.classList.toggle("no-amount", !c);
+    vd.classList.toggle("no-amount", !c || !!ch);
     apply();
   }
   async function load() {

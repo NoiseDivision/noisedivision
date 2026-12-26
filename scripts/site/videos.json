@@ -139,34 +139,36 @@
     }
    },
    {
-    "id": "mixclean",
-    "label": "Mix · CLEAN",
-    "setting": "CLEAN mode · the clip line at −10 dB · clip band at its default: everything clipped, the lows squared too",
+    "id": "longlows",
+    "label": "Long lows",
+    "setting": "Pushed far too hard on purpose, to make the difference easy to hear · CLEAN mode, the clip line at −10 dB · Without LL: the clip band at its default, everything clipped · With LL: LONG LOWS at 150 Hz, the lows turned down smoothly instead of clipped square",
     "w": 1000,
     "h": 660,
     "dur": 33.125,
     "beforeLufs": -13.09,
     "passes": [
      {
-      "v": null,
+      "v": 0,
       "lufs": -4.4
-     }
-    ]
-   },
-   {
-    "id": "mixll",
-    "label": "Mix · LONG LOWS",
-    "setting": "CLEAN mode · the clip line at −10 dB · clip band LONG LOWS at 150 Hz: under 150 Hz the lows turned down smoothly instead of clipped square, the tops clipped",
-    "w": 1000,
-    "h": 660,
-    "dur": 33.125,
-    "beforeLufs": -13.09,
-    "passes": [
+     },
      {
-      "v": null,
+      "v": 1,
       "lufs": -4.86
      }
-    ]
+    ],
+    "control": {
+     "name": "CLIP BAND",
+     "start": 0,
+     "dec": 0,
+     "suffix": "",
+     "prefix": "",
+     "mark": null,
+     "markLabel": "",
+     "choices": [
+      "Without LL",
+      "With LL"
+     ]
+    }
    }
   ],
   "matchOn": false

@@ -531,6 +531,7 @@ def video_section(R, p, v):
           <div class="ab-switch" role="group" aria-label="Before or after">
             <button type="button" data-side="before" aria-pressed="true">Before</button>
             <button type="button" data-side="after" aria-pressed="false">After</button>
+            <button type="button" data-side="after2" aria-pressed="false" hidden>After</button>
           </div>
         </div>
         <div class="ab-foot">

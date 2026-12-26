@@ -396,7 +396,8 @@ footer .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) minmax(0, 0.
 .ab-switch button + button { border-left: 1px solid var(--line-2); }
 .ab-switch button:hover { color: var(--silver); }
 .ab-switch button[aria-pressed="true"] { color: #fff; background: var(--charcoal); }
-.ab-switch button[data-side="after"][aria-pressed="true"] { background: var(--accent); color: var(--on-accent, #fff); }
+.ab-switch button[data-side="after"][aria-pressed="true"], .ab-switch button[data-side="after2"][aria-pressed="true"] { background: var(--accent); color: var(--on-accent, #fff); }
+.ab-switch.three { grid-template-columns: 1fr 1fr 1fr; }
 .ab-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; font-size: 0.88rem; color: var(--steel); }
 .ab-setting { color: var(--silver); font-family: var(--display); font-weight: 600; letter-spacing: 0.08em; }
 .ab-level { font-variant-numeric: tabular-nums; }
