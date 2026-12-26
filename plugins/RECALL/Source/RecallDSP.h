@@ -150,7 +150,7 @@ struct Segment
     void reset()
     {
         line.clear(); for (auto* b : { &fbHP, &fbLP, &aa1, &aa2, &aa3, &rc1, &rc2, &rc3, &hp, &bump, &top }) b->reset(); blepNow = blepNext = 0; heldOut = 0; for (auto& a : ap) a.reset();
-        soft.reset(); nzLP.reset(); os.reset(); prog = 0; revPh = 0; modNow = modStep = 0; modCount = 0; quietFor = 0; asleep = false; phase = held = prevIn = envC = envE = 0; xf = 1.0; cur = target; xfFrom = target; lastOut = 0;
+        soft.reset(); nzLP.reset(); os.reset(); prog = 0; revPh = 0; modNow = modStep = 0; modCount = 0; quietFor = 0; asleep = true; phase = held = prevIn = envC = envE = 0; xf = 1.0; cur = target; xfFrom = target; lastOut = 0;
     }
     void sleep() { asleep = true; for (auto* b : { &fbHP, &fbLP, &aa1, &aa2, &aa3, &rc1, &rc2, &rc3, &hp, &bump, &top }) b->reset(); for (auto& a : ap) a.reset(); soft.reset(); nzLP.reset(); os.reset(); prog = 0; envC = envE = 0; held = prevIn = heldOut = blepNow = blepNext = 0; }
     void setStyle (int s) { style = s; update(); }
@@ -234,7 +234,14 @@ struct Segment
             if (++quietFor > line.mask + (int) sr) { sleep(); if (cur != target) snap(); return 0.0; }
             if (cur != target && quietFor > (int) std::max (cur, target) + (int) (0.1 * sr)) snap();
         }
-        else { quietFor = 0; asleep = false; }
+        else
+        {
+            // Waking up: the pass holds nothing yet, so it takes the delay time it should have at once, before the sound
+            // goes in. (Just after prepare the time was set from the default tempo; the host's tempo arrives with the first
+            // block, and gliding there under the first notes bent the first echoes.)
+            if (asleep && cur != target) snap();
+            quietFor = 0; asleep = false;
+        }
         // into the machine
         x = fbLP.tick (fbHP.tick (x));
         { const double a = std::abs (x); if (a > 0.9) x = std::copysign (0.9 + 0.5 * std::tanh ((a - 0.9) / 0.5), x); }   // nothing in the loop can pass 1.4: feedback above 1 sings, it does not explode

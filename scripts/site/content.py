@@ -4550,7 +4550,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "recall", "name": "RECALL", "title": "Recall", "kind": "Character delay", "tagline": "Echoes with a past",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "badge": "New plugin",
     "accent": "#f3dcb4",
     "img": "recall.webp", "w": 1700, "h": 786, "shape": "xwide", "hero_top": True,
