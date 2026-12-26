@@ -1417,7 +1417,9 @@ public:
                     const double heldS = st.minHoldS.push (req);
                     const double dS = -20.0 * std::log10 (heldS);
                     st.fastS = std::max (dS, fastCNow * st.fastS + (1 - fastCNow) * dS);
-                    const double hS = std::pow (10.0, -st.fastS / 20.0);
+                    // LONG LOWS holds the short path too (1.4.1): what the lows alone need stays held through the bass,
+                    // what the tops add stays as fast as SMART wants
+                    const double hS = std::pow (10.0, -std::max (st.fastS, s.limLows ? st.lowEnv : 0.0) / 20.0);
                     const double gS = st.gainDelayS.push (snapRampS.process (c, hS));
                     g[c] = alpha * g[c] + (1.0 - alpha) * gS;
                 }

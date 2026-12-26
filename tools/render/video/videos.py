@@ -179,8 +179,8 @@ DEMOS = {
         ("mix", "Mix", "mix", "MASTER · KISS", [], "mix", MIX(), "Preset: MASTER · KISS"),
     ]),
     "snapline": ("snapline", True,
-        "One mix, four of SNAPLINE's tricks, each bounced five times at the marks under the slider with the plugin's "
-        "window recorded. All start from the Default preset with the ceiling at −0.1 dB. The level change is real here; "
+        "One mix, five of SNAPLINE's tricks: four bounced five times at the marks under the slider, and LONG LOWS bounced "
+        "off and on, with the plugin's window recorded. All start from the Default preset with the ceiling at −0.1 dB. The level change is real here; "
         "tick Match loudness to compare at equal volume.", [
         ("slmask", "Mask", "SNAPLINE_MIX_DRY.flac", "Default", ["ceiling=-0.1", "clipOn=1", "clipMode=3"], "clipDrive",
          ctl("CLIP (MASK)", [0, 2.5, 5, 7.5, 10], 10, dec=1, suffix=" dB", prefix="+"), "Default · ceiling −0.1 dB · clipper on MASK: the CLIP knob pushed"),
@@ -190,6 +190,10 @@ DEMOS = {
          ctl("LOW FOCUS", [-100, -50, 0, 50, 100], 100, dec=0), "Default · ceiling −0.1 dB · GAIN +3 dB · PUSH +2.5 dB · DENSE ← → TIGHT"),
         ("slglue", "Glue", "SNAPLINE_MIX_DRY.flac", "Default", ["ceiling=-0.1", "gain=3", "glueType=0"], "glue",
          ctl("GLUE", [0, 25, 50, 75, 100], 100, **PCT), "Default · ceiling −0.1 dB · GAIN +3 dB · GLUE type LOUD"),
+        # Before (the clipper driven 12 dB at DENSE: pushed too hard on purpose, so the difference is easy to hear)
+        ("sllows", "Long lows", "SNAPLINE_MIX_DRY.flac", "Default", ["ceiling=-0.1", "style=2", "gain=2", "clipOn=1", "clipMode=0", "clipDrive=12"], "limLows+clipLows",
+         ctl("LONG LOWS", [0, 1], 0, choices=["Without LL", "With LL"]),
+         "Pushed far too hard on purpose, to make the difference easy to hear · Default · ceiling −0.1 dB · DENSE · GAIN +2 dB · clipper on CLEAN, DRIVE +12 dB · Without LL: both LONG LOWS off, the bass clipped and limited with the rest · With LL: both on, the lows turned down smoothly and the clipper on the tops"),
     ]),
     "masterfuse": ("masterfuse", True,
         "MASTERFUSE belongs on the master bus, so every tab is the same mix, through one of the three presets. Each went "

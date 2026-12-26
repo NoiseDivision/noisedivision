@@ -429,7 +429,7 @@
  },
  "snapline": {
   "keepLevel": true,
-  "lead": "One mix, four of SNAPLINE's tricks, each bounced five times at the marks under the slider with the plugin's window recorded. All start from the Default preset with the ceiling at −0.1 dB. The level change is real here; tick Match loudness to compare at equal volume.",
+  "lead": "One mix, five of SNAPLINE's tricks: four bounced five times at the marks under the slider, and LONG LOWS bounced off and on, with the plugin's window recorded. All start from the Default preset with the ceiling at −0.1 dB. The level change is real here; tick Match loudness to compare at equal volume.",
   "clips": [
    {
     "id": "slmask",
@@ -498,7 +498,7 @@
      },
      {
       "v": 10,
-      "lufs": -9.6
+      "lufs": -9.61
      }
     ],
     "control": {
@@ -589,6 +589,38 @@
      "prefix": "",
      "mark": null,
      "markLabel": ""
+    }
+   },
+   {
+    "id": "sllows",
+    "label": "Long lows",
+    "setting": "Pushed far too hard on purpose, to make the difference easy to hear · Default · ceiling −0.1 dB · DENSE · GAIN +2 dB · clipper on CLEAN, DRIVE +12 dB · Without LL: both LONG LOWS off, the bass clipped and limited with the rest · With LL: both on, the lows turned down smoothly and the clipper on the tops",
+    "w": 1100,
+    "h": 570,
+    "dur": 14.015,
+    "beforeLufs": -16.68,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -5.76
+     },
+     {
+      "v": 1,
+      "lufs": -6.56
+     }
+    ],
+    "control": {
+     "name": "LONG LOWS",
+     "start": 0,
+     "dec": 0,
+     "suffix": "",
+     "prefix": "",
+     "mark": null,
+     "markLabel": "",
+     "choices": [
+      "Without LL",
+      "With LL"
+     ]
     }
    }
   ],

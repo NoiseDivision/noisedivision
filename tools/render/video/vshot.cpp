@@ -176,7 +176,10 @@ int main (int argc, char** argv)
             if (preset.isNotEmpty() && ! loadPreset (*typed, preset)) { std::cerr << "no preset " << preset << "\n"; return 1; }
             for (auto& s : sets) if (! setParam (*proc, s.upToFirstOccurrenceOf ("=", false, false), s.fromFirstOccurrenceOf ("=", false, false).getFloatValue())) return 1;
         }
-        if (sweepId.isNotEmpty() && ! setParam (*proc, sweepId, sweepVals[pass].getFloatValue())) return 1;
+        // (ids joined with + are set together: one button for two switches)
+        if (sweepId.isNotEmpty())
+            for (auto& id : juce::StringArray::fromTokens (sweepId, "+", ""))
+                if (! setParam (*proc, id, sweepVals[pass].getFloatValue())) return 1;
         for (auto& s : props) if (! setProp (*typed, s.upToFirstOccurrenceOf ("=", false, false), s.fromFirstOccurrenceOf ("=", false, false))) return 1;
         if (scan && ! startScan (*typed)) return 1;
         // the other copies (linked tracks): each with its own file and settings

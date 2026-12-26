@@ -1715,7 +1715,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "snapline", "name": "SNAPLINE", "title": "Snapline", "kind": "Loudness limiter", "tagline": "Clean loudness",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "badge": "New: LONG LOWS and the LOAD meter",
     "accent": "#46f08f",
     "img": "snapline.webp", "w": 2780, "h": 1440, "shape": "xwide",
@@ -1777,6 +1777,32 @@ PLUGINS = [
             ("Latency", "The clipper's LONG LOWS looks 5 ms ahead. That's part of SNAPLINE's latency either way, so switching doesn't move it. The limiter's adds none."),
             ("The cost", "On bass-led material, a little less loudness from the clipper: that loudness came from squaring the bass. The limiter's costs 0 to 0.3 dB."),
             ("Older projects", "Projects from before 1.4 open with both off, so they sound as they did. A new SNAPLINE starts with both on."),
+        ],
+    }, {
+        "id": "meters", "nav": "METERS", "nav_long": "Meters and LOAD", "label": "Meters",
+        "title": "Reading the meters and LOAD",
+        "lead": "The meters tell you how loud the song is and what that loudness costs. LOAD tells you where the cost comes from.",
+        "paras": [
+            "<b>METERS</b> is the column's first page. SHORT-TERM is the loudness of the last 3 seconds, with your TARGET marked on the bar under it. Its number turns amber when the limiter takes more than 4.5 dB or CLEAN falls under 88 %, and red past 9 dB or under 70 %. INTEGRATED is the loudness of everything since the last click on that box, and TP MAX the highest true peak (amber when a peak between the samples gets over the ceiling in sample-peak mode). LIMIT, CLIP and LIFT show what the limiter and the clipper take off and UPWARD adds, right now. PUNCH LEFT is the true peak minus the integrated loudness: the lower it is, the more squashed the song. CLEAN is how little the clipper and limiter change the sound.",
+            "<b>LOAD</b> is the second page (the switch on the INTEGRATED box). It splits what goes into the limiter into six bands, from SUB to TOP. The red bar is a band's share of the limiting: how much of what goes over the ceiling is that band, weighted by how far over it is. The dashed outline is its share of the loudness. A band whose red bar is longer than its outline takes more headroom than it gives loudness: it glows, with how many times more and how much less the limiter would work if it were 3 dB lower. Under the bands: whether held bass notes or kicks fill the limiter, and whether the lows are too wide. Hover a band for everything measured about it: its range, the frequency where it pushes, its level against the ceiling and the mix, its crest, held notes or hits, and its width.",
+            "LOAD shows where to fix, not a way to more LUFS. On a hard-limited master, turning a glowing band down at the source let the limiter work 0.6 to 0.9 dB less, but the loudness reading hardly moved: the meter counts the bass you took away, and the freed room fills again. What you gain is cleaner limiting, and the parts you didn't touch come forward.",
+        ],
+        "figure": ("snapline-meters.webp", 1512, 1010,
+                   "SNAPLINE's meter column twice: on the left the METERS page with SHORT-TERM −8.1 LUFS, INTEGRATED −8.2 LUFS, TP MAX −0.1 dBTP, LIMIT −8.0 dB and CLEAN 0 %; on the right the LOAD page, with the BASS and SUB bars glowing x1.4 and x2.0",
+                   "The demo mix pushed too hard (DENSE, GAIN +14). METERS: LIMIT −8 dB and CLEAN 0 %, so the short-term number is red. LOAD: the sub and the bass do most of the limiting (×2.0 and ×1.4 their share of the loudness), almost all of it from held notes, and the lows are close to mono."),
+        "steps_title": "How to use them",
+        "steps": [
+            "<b>Loop the loudest part</b> and start fresh: click the INTEGRATED box, and on LOAD click the panel.",
+            "<b>Set the loudness</b> with GAIN or LEARN and watch SHORT-TERM against TARGET. If the number turns amber or red, SNAPLINE is working too hard for that loudness.",
+            "<b>Read LIMIT and CLIP.</b> The clipper should take the peaks and the limiter only a little: if LIMIT reads several dB, give the clipper more DRIVE, or ease off the loudness.",
+            "<b>Switch to LOAD</b> and let the loud part play for half a minute. Look for a band that glows, and hover it: where it pushes (around 48 Hz, say), held notes or hits, steady or peaky.",
+            "<b>Fix it at the source</b>, in the mix: an EQ on the bass at that frequency for held notes, the kick's body or click for hits, a narrower low end if it's too wide. Then reset LOAD and play the part again: the band's red bar should shrink, and LIMIT with it.",
+            "<b>Play the whole song once</b> for INTEGRATED, TP MAX and PUNCH LEFT, and check the streaming row: how much each service would turn the song down.",
+        ],
+        "facts": [
+            ("Measured over", "INTEGRATED and LOAD: everything since the last click on them. SHORT-TERM: the last 3 seconds. LIMIT, CLIP and LIFT: right now."),
+            ("The sound", "Neither page changes it. LOAD is metering only: the sound is the same, sample for sample."),
+            ("True peak", "In sample-peak mode (the default) peaks between the samples can go over the ceiling; TP MAX turns amber then. For streaming, turn on true peak in ADVANCED."),
         ],
     }, {
         "id": "snap", "nav": "SNAP", "nav_long": "SNAP limiting", "label": "Limiter",
