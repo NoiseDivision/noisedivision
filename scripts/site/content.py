@@ -1715,8 +1715,8 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "snapline", "name": "SNAPLINE", "title": "Snapline", "kind": "Loudness limiter", "tagline": "Clean loudness",
-    "version": "1.3.3",
-    "badge": "New: SNAP limiting and PARTS",
+    "version": "1.4.0",
+    "badge": "New: LONG LOWS and the LOAD meter",
     "accent": "#46f08f",
     "img": "snapline.webp", "w": 2780, "h": 1440, "shape": "xwide",
     "alt": "SNAPLINE: a dark interface with a green phosphor display showing a limited waveform under a glowing ceiling line, red gain reduction from the top, loudness readouts in LUFS on the right, a round GAIN tank, and GLUE, LOW FOCUS, LIMITER, UPWARD and CLIPPER sections with knobs",
@@ -1728,6 +1728,7 @@ PLUGINS = [
         ("snapline-spectrum.webp", 1600, 829, "SPECTRUM", "The sound going into the limiter, and coming out."),
         ("snapline-clip-slay.webp", 1600, 829, "CLIP view and the clipper drawer (SLAY)", "The sound going into the clipper, before its DRIVE, and the lines it cuts at. It opens with the clipper's drawer. MORE opens it over LIMITER and UPWARD; LESS closes it, and the project remembers. The knobs it shows depend on the mode (here SLAY)."),
         ("snapline-snap.webp", 1600, 829, "The SNAP style", "With the SNAP style, the limiter gets its own knobs and the display a test: a wave with a loud burst through the limiter at your settings. It opens when you turn a SNAP knob and goes back after 4 seconds."),
+        ("snapline-load.webp", 1600, 829, "LOAD", "What fills the limiter, band by band: the red bar is a band's share of the limiting, the dashed outline its share of the loudness. Here the sub and bass glow: they take more headroom than they give. Hover a band for the details."),
         ("snapline-parts.webp", 1600, 829, "PARTS", "Tell SNAPLINE where the song's parts start, so the intro and the breakdown aren't pushed into the limiter like the drop. Up to 32 parts, saved with the project."),
     ],
     "intro": [
@@ -1740,10 +1741,12 @@ PLUGINS = [
         "<b>Six clipper modes</b>: CLEAN, SOFT, HARD, MASK (the distortion hidden under the music), and PEAKSLAYER's DRUMS and SLAY, with a drawer of curve controls and a CLIP view",
         "<b>Five STYLES</b>: Transparent, Punch, Dense, Safe and SNAP, which makes each gain change where the wave crosses zero or a hit covers it, so you hear it least",
         "<b>PARTS</b>: tell it where the intro, the breakdown and the drops start, and set the push and settings for each",
+        "<b>LONG LOWS</b>: short tops, long lows. The limiter holds the part of its work the lows alone need for a bass cycle, so bass and kicks are turned down, not squared off; before the clipper, the lows are kept under the clip line, so it takes the tops and leaves the bass round",
+        "<b>LOAD</b>: a second page for the meters that shows what fills the limiter, band by band: each band's share of the limiting against its share of the loudness, and on hover where it pushes, how steady or peaky it is, and what turning it down at the source would save",
         "<b>LEARN</b>: play the loud part, click, and GAIN lands on your LUFS TARGET. Meters for LUFS, true peak, punch left, CLEAN and streaming",
     ],
     "uses": ["Master bus", "Club and DJ masters", "Streaming masters", "Loud bass music", "Stems and pre-masters"],
-    "latency": "About 22 ms at 48 kHz (LOW FOCUS's split and the limiter's lookahead); about 21 ms more with MASK, up to 15 ms more with SNAP (about 80 ms with HIGH LAT). Compensated by your DAW",
+    "latency": "About 33 ms at 48 kHz (LOW FOCUS's split, UPWARD's and LONG LOWS' look-ahead and the limiter's); about 21 ms more with MASK, up to 15 ms more with SNAP (about 80 ms with HIGH LAT). Compensated by your DAW",
     "quick": [
         "Put SNAPLINE last on the master bus, after everything else.",
         "Pick a preset close to what you want, or start from Default. Every preset starts at GAIN 0.",
@@ -1812,6 +1815,7 @@ PLUGINS = [
         "<b>Then the limiter</b>: pick a STYLE (try SNAP on bass-heavy music), add TRANSIENTS if the drums lose their snap, and UPWARD if the quiet parts get lost.",
         "<b>Let the loud part play for about 10 seconds.</b> The bar under the button fills up while it reads CALIBRATING: SNAPLINE is learning how loud the song gets with these settings. Changing any setting starts it again, so do this last.",
         "<b>Click LEARN.</b> SNAPLINE sets GAIN so the loudest moment hits your TARGET, then listens once more to fine-tune. The button reads TARGET HIT when it's done. Watch LIMIT: if it reads several dB, get more of the loudness from DRIVE instead.",
+        "<b>Look at LOAD.</b> Switch the meters to LOAD while the loud part plays. If a band glows, it takes more of the limiter than it gives loudness: hover it to see where it pushes (around 48 Hz, say) and whether it's held notes or hits, and turn it down at the source (an EQ on the bass, a shorter 808, a softer kick). Then let it calibrate and click LEARN again.",
         "<b>Set the parts (optional).</b> Click PARTS and add the song's intro, breakdown and drops, so the quieter parts aren't pushed as hard as the drop.",
         "<b>Check it</b>: BYPASS to compare at equal loudness, CLEAN and TP MAX on the right, and play the whole song once to see the INTEGRATED loudness and what streaming would do with it.",
     ],
@@ -1843,6 +1847,8 @@ PLUGINS = [
         ("Clipper modes", "CLEAN, DRUMS, SOFT, HARD, MASK and SLAY."),
         ("BYPASS · DELTA · ADVANCED", "Level-matched bypass, the difference only, and the peak mode, lookahead and dither."),
         ("Info", "Latency, peak mode, clipper oversampling, dither and lookahead at a glance."),
+        ("LONG LOWS", "The limiter's LONG LOWS: the part of the limiting the lows alone need is held for a bass cycle, so bass and kicks are turned down, not squared off."),
+        ("METERS · LOAD", "Switches the lower meters to LOAD: what fills the limiter, band by band. Hover a band for its details."),
     ]),
     "visuals": [
         ("WAVE", "snapline-wave.jpg", "The output over the last 4 seconds, with everything that shapes it.", [
@@ -1883,6 +1889,7 @@ PLUGINS = [
             ("Mode", "The clipper mode the drawer is showing. With MASK it shows HIDE (how far under the masking the distortion stays) and TILT."),
             ("LESS", "Closes the drawer."),
             ("Modes", "CLEAN, DRUMS, SOFT, HARD, MASK, SLAY."),
+            ("LONG LOWS", "The clipper's LONG LOWS: before the clipper, the lows are kept just under the clip line with a smooth gain, so it clips the tops and leaves the bass wave round."),
         ]),
         ("SNAP", "snapline-snap.jpg", "With the SNAP style, the limiter gets its own knobs and the display a test: a wave with a loud burst through the limiter at your settings. It opens when you turn a SNAP knob and goes back after 4 seconds.", [
             ("SNAP style", "Turns it on."),
@@ -1898,6 +1905,15 @@ PLUGINS = [
             ("SMART", "SNAPLINE sets TIME and BITE moment by moment from what's coming: a long, clean ramp where it's bass-heavy, a short one on hits. The knobs show what it picked."),
             ("HIGH LAT", "More look-ahead for SNAP (about 80 ms latency in all): for mastering and bouncing, not for playing live."),
             ("Info", "SNAP's lookahead and the latency."),
+        ]),
+        ("LOAD", "snapline-load.jpg", "METERS · LOAD switches the lower meters to what fills the limiter, measured over the song (click the panel to start again). Hover a band for everything measured about it: its range, where it pushes the limiter (around 48 Hz, say), its level against the ceiling and the mix, its crest, held notes or hits, its width, and what 3 dB less of it at the source would save.", [
+            ("SHORT-TERM", "The loudness stays in view while you balance."),
+            ("METERS · LOAD", "Switches between the meters and this page. The project remembers which."),
+            ("Share of the limiting", "Red: how much of the limiting each band causes (where it is over the ceiling, weighted by how far)."),
+            ("Share of the loudness", "Dashed: how much each band gives to the loudness (BS.1770's weighting)."),
+            ("Costly", "A band whose red bar is longer than its outline glows, with how many times more headroom it takes than loudness it gives (x2.0) and how many dB less the limiter would work with it 3 dB lower (the small arrow)."),
+            ("Held · hits", "Of the lows' part of the limiting, how much comes from held notes (the bassline, a long 808) and how much from hits (kicks)."),
+            ("Width", "The lows' width: a tick when they're close to mono, ! when they're wide (amber) or too wide (red)."),
         ]),
         ("PARTS", "snapline-parts.jpg", "Tell SNAPLINE where the song's parts start, so the intro and the breakdown aren't pushed into the limiter like the drop. Up to 32 parts, saved with the project.", [
             ("SHOW", "Starts in BARS or TIME. Bars follow the tempo; time doesn't."),
@@ -1923,7 +1939,7 @@ PLUGINS = [
         ]),
         ("Glue", [
             ("AMOUNT", "0 – 100% · default 0%", "A bus compressor before everything else, from nothing to the full sound of the type. Use it on a mix that isn't already squashed: on a finished loud master it mostly turns things down."),
-            ("LOUD · MEDIUM · SUBTLE · WIDE", "default SUBTLE", "LOUD, MEDIUM and SUBTLE are SOLID's Loud master bus (dense, the peaks caught), Classic center (barely touching, the centre firmer) and Subtle glue (a few dB that hold the mix together). WIDE is MASTERFUSE's main knob without its limiter: three-band glue, a wider top and some air."),
+            ("LOUD · MEDIUM · SUBTLE · CLEAN WIDE", "default SUBTLE", "LOUD, MEDIUM and SUBTLE are SOLID's Loud master bus (dense, the peaks caught), Classic center (barely touching, the centre firmer) and Subtle glue (a few dB that hold the mix together). CLEAN WIDE is MASTERFUSE's main knob in its CLEAN way, without its limiter: three-band glue, a wider top and some air, with bands that don't raise the peaks the limiter has to catch."),
         ]),
         ("Low focus", [
             ("LOW END", "DENSE – TIGHT · default 0 (off)", "The contrast of the low end (under about 120 Hz), by how loud the bass is against the bass around it. TIGHT: the tails of 808s, the boom between kicks and the mud under a bass line go down, the hits stay, and the limiter has less to do. DENSE: loud and quiet bass come closer together, fuller and steadier. It picks its own timing (PUNCHY on kicks, SMOOTH on bass notes). No phase shift: at 0 nothing changes."),
@@ -1936,23 +1952,26 @@ PLUGINS = [
             ("AUTO", "On / Off · default On", "STYLE picks a fast and a slow release and blends them with the music: fast on short peaks, slow on long, loud passages."),
             ("LINK", "0 – 100% · default 100%", "How much the two sides are limited together. 100% keeps the stereo image still; lower is a little louder but can move the image on hard peaks."),
             ("TRANSIENTS", "0 – 100% · default 0%", "Turns up the attack of each hit (up to +8 dB) before the clipper and limiter, so drums keep their snap when you push hard. Costs a little loudness."),
+            ("LONG LOWS", "On / Off · default On (Off in projects from before 1.4)", "Short tops, long lows: the part of the limiting the lows alone need is held for 20 ms (a bass cycle) and let go over 60 ms, so a bass wave or a kick is turned down, not squared off by the gain moving inside it. What the tops add is still caught fast. In a test on a drum loop pushed 10 dB, the change in the low end's shape was 9 to 17 dB smaller, for 0 to 0.3 dB of loudness."),
             ("TIME · SNAP · BITE", "SNAP style", "In place of RELEASE, LINK and TRANSIENTS (those move to ADVANCED). TIME 0–20 ms (60 with HIGH LAT), default 8 ms; SNAP 0–100%, default 100%; BITE 0–100%, default 0%. With SMART and HIGH LAT under them. See SNAP limiting above."),
         ]),
         ("Upward", [
             ("On / Off", "default Off", "Turns the upward compressor on."),
             ("AMOUNT", "0 – 12 dB · default +3 dB", "The most the quiet parts are lifted. The peaks aren't touched."),
-            ("BELOW", "−6 – −40 dB · default −14 dB", "How far under the recent peaks a sound has to be to count as quiet. Closer to −6 lifts more of the music."),
+            ("BELOW", "−6 – −40 dB · default −14 dB", "How far under the recent peaks a sound has to be to count as quiet. Closer to −6 lifts more of the music. Since 1.4 UPWARD looks 5 ms ahead, so a hit after a quiet part isn't lifted with it (before, its front could come up by several dB, and the limiter had to catch it)."),
         ]),
         ("Clipper", [
             ("On / Off", "default Off", "Turns the clipper on. It sits before GAIN and the limiter and clips at the ceiling."),
             ("DRIVE", "0 – 12 dB · default +1.5 dB", "How hard the sound hits the clipper. The more it takes, the less the limiter has to. The drawer has it in 0.01 dB steps."),
             ("CLEAN · DRUMS · SOFT · HARD · MASK · SLAY", "default CLEAN", "CLEAN: a tight knee, the most transparent. DRUMS: PEAKSLAYER's original curve, punchy. SOFT rounds the tips off; HARD cuts them flat. MASK moves the clipping distortion to where the music hides it (about 21 ms more latency). SLAY: PEAKSLAYER's erosion clipper, a fine grainy crunch in place of aliasing tones. All but MASK are 4x oversampled."),
             ("MORE · LESS", "", "Opens and closes the clipper's drawer: SHAPE, SPLIT, and each mode's own controls. See the drawer above."),
+            ("LONG LOWS", "On / Off · default On (Off in projects from before 1.4)", "In the drawer. Before the clipper the lows alone are measured, and the whole sound is turned down, smoothly and just enough, so they stay under the clip line: the clipper takes the tops and leaves the bass round. A held 50 Hz bass at DRIVE 8 came out with −49 dB of distortion instead of −18. A bass-heavy mix gets less loud from the clipper (1.5 to 2 dB on bass alone, unchanged on a full mix in the test): turn it off when the bass must be as loud as it can, grit and all."),
         ]),
         ("Monitoring", [
             ("BYPASS · LEVEL MATCHED", "On / Off", "The untouched sound, turned to the same loudness as SNAPLINE's output, so you judge the sound and not the volume."),
             ("DELTA", "On / Off", "Plays only what the clipper and limiter remove. If it sounds like the music, they are working too hard."),
             ("CLIP · WAVE · SPECTRUM", "", "The views of the display (and SNAP's test with the SNAP style)."),
+            ("METERS · LOAD", "default METERS", "Switches the lower meters to LOAD: what fills the limiter, band by band (see LOAD above). Metering only: the sound doesn't change."),
             ("? (Help)", "On / Off · default Off", "Pop-up explanations when you hover over a control. Remembered for every project."),
         ]),
         ("Advanced", [

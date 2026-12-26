@@ -71,6 +71,10 @@ struct Settings
     double lowFocus = 0.0;           // LOW FOCUS: -1 (DENSE: the lows evened out) .. 0 (off) .. +1 (TIGHT: the lows' tails and mud down)
     bool snapSmart = false;          // SMART: TIME and BITE chosen moment by moment from what's coming 
     bool snapHigh = false;           // HIGH latency: room for 60 ms of TIME (~70 ms in all)
+    // LONG LOWS (short tops, long lows): the part of the gain the lows alone need is held for a bass cycle and let go
+    // slowly, so a bass wave is turned down, not squared off; what the tops add stays short. In the limiter (limLows)
+    // and before the clipper (clipLows). Old sessions: both off (as before 1.4)
+    bool limLows = false, clipLows = false;
 };
 
 struct StyleParams { double lookaheadMs, fastMs, slowMs, slowAttackMs; };
@@ -564,6 +568,173 @@ private:
 // they are in the lookahead). Summed over the changes still ramping, that is h[t-L] + C[t] * A - B with
 // A = sum d/S_k and B = sum d * C[k-1] / S_k: two running sums, so it costs the same at any lookahead.
 // The slews are shared by both channels (so they move together); each channel has its own changes.
+// ---------------------------------------------------------------- LOAD (1.4): what fills the limiter (metering only)
+// Reads the limiter's input (after GAIN) and splits it into six bands without turning the phase (running averages;
+// the meter has its own delay, the sound doesn't wait for it). Wherever the sound is over the ceiling, each band's part
+// of that peak is counted, weighted by how far over it is: its share of the limiting. Next to it, each band's share of
+// the loudness (BS.1770's weighting), what 3 dB less of the band would save the limiter (on average, over the whole
+// song), how much of the lows' share comes from hits (kicks) or held notes, and how wide the lows are.
+class LoadMeter
+{
+public:
+    static constexpr int kBands = 6;
+    std::array<std::atomic<float>, kBands> limShare {}, loudShare {}, saveDb {};
+    std::atomic<float> heldFrac { 0.0f }, sideDb { -100.0f }, limitedFrac { 0.0f };
+    // each band in detail (for the hover readout): its own loudness, peak and crest, the frequency it pushes the limiter
+    // at (zero crossings, weighted by its part of each over), held notes against hits, and its width
+    std::array<std::atomic<float>, kBands> bandLufs {}, bandPeakDb {}, bandCrest {}, bandFreq {}, bandHeld {}, bandSideDb {};
+    std::array<float, kBands + 1> edgesHz {};   // the bands' edges at this rate (0 .. Nyquist)
+    std::atomic<bool> resetReq { false };
+
+    void prepare (double sampleRate)
+    {
+        fs = sampleRate;
+        const double cuts[5] = { 40.0, 120.0, 500.0, 2000.0, 8000.0 };
+        int dMax = 0;
+        for (int i = 0; i < 5; ++i)
+        {
+            m[i] = std::max (3, (int) std::lround (0.976 * fs / (kPi * cuts[i])) | 1);
+            d[i] = 3 * 2 * (m[i] - 1); dMax = std::max (dMax, d[i]);   // sharpened: 3 H^2 - 2 H^3 (H = four running averages)
+        }
+        D = dMax;
+        for (auto& c : ch)
+        {
+            for (int i = 0; i < 5; ++i) { for (auto& r : c.run[(size_t) i]) r.setSize (m[i]); c.pad[(size_t) i].setSize (std::max (1, D - d[i])); c.h2d[(size_t) i].setSize (2 * (m[i] - 1)); }
+            c.xd.setSize (D);
+            for (auto& kb : c.k)
+            {
+                // BS.1770's two stages, at this rate (as in Loudness)
+                const double f0 = 1681.974450955533, G = 3.999843853973347, Q = 0.7071752369554196;
+                const double K = std::tan (kPi * f0 / fs), Vh = std::pow (10.0, G / 20.0), Vb = std::pow (Vh, 0.4996667741545416), a0 = 1 + K / Q + K * K;
+                kb[0] = {}; kb[0].b0 = (Vh + Vb * K / Q + K * K) / a0; kb[0].b1 = 2 * (K * K - Vh) / a0; kb[0].b2 = (Vh - Vb * K / Q + K * K) / a0;
+                kb[0].a1 = 2 * (K * K - 1) / a0; kb[0].a2 = (1 - K / Q + K * K) / a0;
+                const double f1 = 38.13547087602444, Q1 = 0.5003270373238773, K1 = std::tan (kPi * f1 / fs), d1 = 1 + K1 / Q1 + K1 * K1;
+                kb[1] = {}; kb[1].b0 = 1; kb[1].b1 = -2; kb[1].b2 = 1; kb[1].a1 = 2 * (K1 * K1 - 1) / d1; kb[1].a2 = (1 - K1 / Q1 + K1 * K1) / d1;
+            }
+        }
+        fastC = 1.0 - std::exp (-1.0 / (0.005 * fs)); slowC = 1.0 - std::exp (-1.0 / (0.200 * fs));
+        edgesHz[0] = 0.0f; for (int i = 0; i < 5; ++i) edgesHz[(size_t) i + 1] = (float) (0.976 * fs / (kPi * m[i])); edgesHz[kBands] = (float) (0.5 * fs);
+        {   // zero-crossing windows: several periods of each band's lower edge
+            const double win[kBands] = { 0.200, 0.100, 0.030, 0.010, 0.004, 0.002 };
+            for (int i = 0; i < kBands; ++i) { zcBuf[(size_t) i].setSize (std::max (2, (int) std::lround (win[i] * fs))); zcLen[(size_t) i] = std::max (2, (int) std::lround (win[i] * fs)); }
+        }
+        clear();
+    }
+    void clear()
+    {
+        A.fill (0.0); E.fill (0.0); S.fill (0.0); W = 0; N = 0; over = 0; hitW = heldW = 0; eM = eS = 0; lowFast = lowSlow = 0;
+        R.fill (0.0); Pk.fill (0.0); F.fill (0.0); FW.fill (0.0); Hh.fill (0.0); Hd.fill (0.0); bM.fill (0.0); bS.fill (0.0); bFast.fill (0.0); bSlow.fill (0.0); zc.fill (0); prevSign.fill (0); nAct = 0;
+        for (auto* a : { &bandLufs, &bandPeakDb, &bandCrest, &bandFreq, &bandHeld, &bandSideDb }) for (auto& v : *a) v.store (0.0f);
+        for (auto& v : limShare) v.store (0.0f);
+        for (auto& v : loudShare) v.store (0.0f);
+        for (auto& v : saveDb) v.store (0.0f);
+        heldFrac.store (0.0f); sideDb.store (-100.0f); limitedFrac.store (0.0f);
+    }
+    void process (double xl, double xr, double ceil)
+    {
+        double b[2][kBands], xd[2];
+        const double in[2] = { xl, xr };
+        for (int c = 0; c < 2; ++c)
+        {
+            auto& q = ch[(size_t) c];
+            xd[c] = q.xd.push (in[c]);
+            double lp[5];
+            for (int i = 0; i < 5; ++i)
+            {
+                // H applied three times: H^2 after 8 averages, H^3 after 12; 3 H^2 (delayed to line up) - 2 H^3: flatter in
+                // the pass band and steeper past the crossover, still without turning the phase
+                double v = in[c], h2 = 0;
+                for (int k = 0; k < 12; ++k) { v = q.run[(size_t) i][(size_t) k].push (v); if (k == 7) h2 = v; }
+                const double sharp = 3.0 * q.h2d[(size_t) i].push (h2) - 2.0 * v;
+                lp[i] = D > d[i] ? q.pad[(size_t) i].push (sharp) : sharp;
+            }
+            b[c][0] = lp[0]; for (int i = 1; i < 5; ++i) b[c][i] = lp[i] - lp[i - 1]; b[c][5] = xd[c] - lp[4];
+            for (int i = 0; i < kBands; ++i) { const double kv = q.k[(size_t) i][1].process (q.k[(size_t) i][0].process (b[c][i])); if (std::abs (xd[c]) > 1e-5) E[(size_t) i] += kv * kv; }
+        }
+        ++N;
+        const bool active = std::abs (xd[0]) > 1e-5 || std::abs (xd[1]) > 1e-5;
+        if (active) ++nAct;
+        double fNow[kBands];
+        for (int i = 0; i < kBands; ++i)
+        {
+            const double m0 = 0.5 * (b[0][i] + b[1][i]), s0 = 0.5 * (b[0][i] - b[1][i]);
+            if (active) { R[(size_t) i] += 0.5 * (b[0][i] * b[0][i] + b[1][i] * b[1][i]); bM[(size_t) i] += m0 * m0; bS[(size_t) i] += s0 * s0; }
+            Pk[(size_t) i] = std::max (Pk[(size_t) i], std::max (std::abs (b[0][i]), std::abs (b[1][i])));
+            const int sg = m0 > 0 ? 1 : (m0 < 0 ? -1 : prevSign[(size_t) i]);
+            const double cross = (sg != prevSign[(size_t) i] && prevSign[(size_t) i] != 0) ? 1.0 : 0.0; prevSign[(size_t) i] = sg;
+            zc[(size_t) i] += (int) cross - (int) zcBuf[(size_t) i].push (cross);
+            fNow[i] = zc[(size_t) i] * fs / (2.0 * zcLen[(size_t) i]);
+            const double e = m0 * m0; bFast[(size_t) i] += fastC * (e - bFast[(size_t) i]); bSlow[(size_t) i] += slowC * (e - bSlow[(size_t) i]);
+        }
+        const double pk = std::max (std::abs (xd[0]), std::abs (xd[1]));
+        const int c = std::abs (xd[0]) >= std::abs (xd[1]) ? 0 : 1;
+        const double d0 = pk > ceil ? 20.0 * std::log10 (pk / ceil) : 0.0;
+        if (pk > ceil)
+        {
+            ++over; W += d0;
+            const double sgn = xd[c] > 0 ? 1.0 : -1.0, inv = 1.0 / std::abs (xd[c]);
+            for (int i = 0; i < kBands; ++i)
+            {
+                const double part = b[c][i] * sgn * inv; A[(size_t) i] += d0 * part;
+                const double wgt = d0 * std::max (0.0, part);
+                F[(size_t) i] += wgt * fNow[i]; FW[(size_t) i] += wgt;
+                if (bFast[(size_t) i] > 2.5 * bSlow[(size_t) i]) Hh[(size_t) i] += wgt; else Hd[(size_t) i] += wgt;
+            }
+            const double lowPart = std::max (0.0, (b[c][0] + b[c][1]) * sgn * inv) * d0;
+            if (lowFast > 2.5 * lowSlow) hitW += lowPart; else heldW += lowPart;
+        }
+        // 3 dB less of each band: the peak it would leave (both sides), against the ceiling
+        if (pk > ceil * 0.7)
+            for (int i = 0; i < kBands; ++i)
+            {
+                const double p2 = std::max (std::abs (xd[0] - 0.29205 * b[0][i]), std::abs (xd[1] - 0.29205 * b[1][i]));
+                S[(size_t) i] += d0 - (p2 > ceil ? 20.0 * std::log10 (p2 / ceil) : 0.0);
+            }
+        {   // the lows: hits or held, and how wide
+            const double l0 = b[0][0] + b[0][1], l1 = b[1][0] + b[1][1], e = 0.5 * (l0 * l0 + l1 * l1);
+            lowFast += fastC * (e - lowFast); lowSlow += slowC * (e - lowSlow);
+            eM += 0.25 * (l0 + l1) * (l0 + l1); eS += 0.25 * (l0 - l1) * (l0 - l1);
+        }
+    }
+    void publish()
+    {
+        if (resetReq.exchange (false)) { clear(); return; }
+        double eTot = 0; for (double v : E) eTot += v;
+        for (int i = 0; i < kBands; ++i)
+        {
+            limShare[(size_t) i].store (W > 0 ? (float) std::max (0.0, A[(size_t) i] / W) : 0.0f);
+            loudShare[(size_t) i].store (eTot > 0 ? (float) (E[(size_t) i] / eTot) : 0.0f);
+            saveDb[(size_t) i].store (N > 0 ? (float) (S[(size_t) i] / N) : 0.0f);
+        }
+        heldFrac.store (hitW + heldW > 0 ? (float) (heldW / (hitW + heldW)) : 0.0f);
+        for (int i = 0; i < kBands; ++i)
+        {
+            const double na = (double) std::max<int64_t> (1, nAct);
+            bandLufs[(size_t) i].store (E[(size_t) i] > 0 ? (float) (-0.691 + 10.0 * std::log10 (E[(size_t) i] / na)) : -120.0f);
+            const double pkDb = 20.0 * std::log10 (Pk[(size_t) i] + 1e-12), rmsDb = 10.0 * std::log10 (R[(size_t) i] / na + 1e-24);
+            bandPeakDb[(size_t) i].store ((float) pkDb); bandCrest[(size_t) i].store ((float) (pkDb - rmsDb));
+            bandFreq[(size_t) i].store (FW[(size_t) i] > 0 ? (float) (F[(size_t) i] / FW[(size_t) i]) : 0.0f);
+            bandHeld[(size_t) i].store (Hh[(size_t) i] + Hd[(size_t) i] > 0 ? (float) (Hd[(size_t) i] / (Hh[(size_t) i] + Hd[(size_t) i])) : -1.0f);
+            bandSideDb[(size_t) i].store (bM[(size_t) i] > 1e-12 ? (float) (10.0 * std::log10 ((bS[(size_t) i] + 1e-20) / bM[(size_t) i])) : -100.0f);
+        }
+        sideDb.store (eM > 1e-12 ? (float) (10.0 * std::log10 ((eS + 1e-20) / eM)) : -100.0f);
+        limitedFrac.store (N > 0 ? (float) ((double) over / (double) N) : 0.0f);
+    }
+private:
+    struct Run
+    {
+        void setSize (int n) { len = std::max (1, n); buf.assign ((size_t) len, 0.0); sum = 0; pos = 0; k = 0; }
+        double push (double v) { sum += v - buf[(size_t) pos]; buf[(size_t) pos] = v; pos = (pos + 1) % len; if (++k >= 8192) { k = 0; sum = 0; for (double q : buf) sum += q; } return sum / len; }
+        std::vector<double> buf; double sum = 0; int len = 1, pos = 0, k = 0;
+    };
+    struct Ch { std::array<std::array<Run, 12>, 5> run; std::array<Delay<double>, 5> pad, h2d; Delay<double> xd; std::array<std::array<Biquad, 2>, kBands> k; };
+    std::array<Ch, 2> ch;
+    std::array<double, kBands> A {}, E {}, S {}, R {}, Pk {}, F {}, FW {}, Hh {}, Hd {}, bM {}, bS {}, bFast {}, bSlow {};
+    std::array<Delay<double>, kBands> zcBuf; std::array<int, kBands> zc {}, zcLen {}, prevSign {}; int64_t nAct = 0;
+    double fs = 48000, W = 0, hitW = 0, heldW = 0, eM = 0, eS = 0, lowFast = 0, lowSlow = 0, fastC = 0.01, slowC = 0.001;
+    int64_t N = 0, over = 0; int m[5] { 373, 125, 29, 7, 3 }, d[5] { 744, 248, 56, 12, 4 }, D = 744;
+};
+
 class SnapRamp
 {
 public:
@@ -880,7 +1051,7 @@ public:
     // SNAP's TIME reaches 20 ms (a bass cycle), the other styles 5 ms: the latency is longer only while SNAP is on
     static constexpr double kSnapMaxMs = 20.0, kSnapMaxHighMs = 60.0;
     int maxLookahead (double fs) const { return (int) std::ceil ((snapPath ? (snapHighPath ? kSnapMaxHighMs : kSnapMaxMs) : 5.0) * 0.001 * fs); }
-    int latency() const { return glueLat + focus.latency() + OsClipper::kLatency + (maskPath ? maskLat : 0) + TruePeak::kTaps / 2 + lookMax; }
+    int latency() const { return glueLat + upLa + llLa + focus.latency() + OsClipper::kLatency + (maskPath ? maskLat : 0) + TruePeak::kTaps / 2 + lookMax; }
     // MASK adds its latency only while it's on: set it before prepare (from the saved settings) or let process() switch it
     void setMaskPath (bool on) { maskPath = on; }
     void setSnapPath (bool on, bool high = false) { snapPath = on; snapHighPath = on && high; }
@@ -899,6 +1070,18 @@ public:
         for (auto& d : glueDelay) { d.assign ((size_t) std::max (1, glueLat), 0.0f); }
         glueDelayPos = 0; glueMix = 0.0; glueTypeNow = -1;
         focus.prepare (fs);
+        load.prepare (fs);
+        // UPWARD's look-ahead and the clipper's LONG LOWS look-ahead: 5 ms each, always (the latency doesn't move with them)
+        upLa = (int) std::lround (0.005 * fs); llLa = (int) std::lround (0.005 * fs);
+        for (auto& d : upD) { d.setSize (upLa); }
+        upPk.setSize (upLa + 1); upAvg.setSize (upLa);
+        for (auto& d : llD) { d.setSize (llLa); }
+        llAvg.setSize (llLa); llMinL.setSize (llLa + 1); llMinF.setSize (llLa + 1); llHoldN = -1; llEnv = 1.0;
+        for (auto& z : llZ) z = { 0.0, 0.0 };
+        {   // where the lows end: a 2nd-order Butterworth low-pass at 120 Hz (for measuring only; LOW FOCUS splits there too)
+            const double w = 2.0 * kPi * 120.0 / fs, c = std::cos (w), al = std::sin (w) / (2.0 * 0.70710678), a0 = 1.0 + al;
+            lpB0 = (1.0 - c) * 0.5 / a0; lpB1 = (1.0 - c) / a0; lpA1 = -2.0 * c / a0; lpA2 = (1.0 - al) / a0;
+        }
         for (int c = 0; c < 2; ++c) ch[(size_t) c].clip.prepareSlay (4.0 * fs, 0x2468u + 7919u * (std::uint32_t) c);
         switchFadeLen = (int) (0.04 * fs); switchFade = switchFadeLen;
         mclip.prepare (fs);
@@ -911,9 +1094,10 @@ public:
             c.preOs.setSize (OsClipper::kLatency + maskLat); c.preOs.setSize (OsClipper::kLatency + (maskPath ? maskLat : 0));   // (room for both)
             c.pre.setSize (TruePeak::kTaps / 2 + lookMax);
             { const bool m = maskPath; maskPath = true; c.dry.setSize (latency()); maskPath = m; } c.dry.setSize (latency());
-            c.fast = c.slow = 0;
+            c.fast = c.slow = 0; c.lowEnv = 0; c.lz = { 0.0, 0.0 };
         }
-        curLook = -1;
+        curLook = -1; limHoldN = -1;
+        llRelC = 1.0 - std::exp (-1.0 / (0.040 * fs)); limRelC = std::exp (-1.0 / (0.060 * fs));
         loudOut.prepare (fs, 2); loudIn.prepare (fs, 2);
         sec.prepare (fs);
         upEnv = 1e-9; upRef = -120; upLiftDb = 0; trFast = trSlow = 1e-12;
@@ -962,6 +1146,7 @@ public:
         if (look != curLook || snap != snapWas || s.snapSmart != smartWas)
         {
             curLook = look; snapWas = snap; smartWas = s.snapSmart;
+            limHoldN = -1;
             for (auto& c : ch) { c.minHold.setSize (look + 1); c.avg.setSize (look); c.gainDelay.setSize (std::max (1, lookMax - look), 1.0); }
             snapRamp.setSize (look, TruePeak::kTaps / 2); snapRamp.setRate (fs);
             // SMART's short ramp (1.5 ms), delayed to line up with the long one
@@ -1063,8 +1248,14 @@ public:
                     want *= std::clamp ((lvl - floorDb) / 15.0, 0.0, 1.0);
                 }
                 upLiftDb = want > upLiftDb ? liftUpC * upLiftDb + (1 - liftUpC) * want : liftDownC * upLiftDb + (1 - liftDownC) * want;
-                const double g = std::pow (10.0, upLiftDb / 20.0);
-                x[0] *= g; x[1] *= g;
+                // the look-ahead (1.4): the audio waits 5 ms; the loudest sample of those 5 ms says how far it may be lifted
+                // at most (a hit coming gets none: its front isn't lifted with the quiet part before it), and the lift
+                // ramps down over the 5 ms, so it's down when the hit arrives
+                const double pk = -upPk.push (-std::max (std::abs (x[0]), std::abs (x[1])));
+                double cap = 0.0;
+                if (s.upOn && pk > 1e-9) cap = std::clamp ((upRef - s.upBelowDb - (20.0 * std::log10 (pk) - 3.0)) * 0.6, 0.0, s.upAmountDb);
+                const double g = upAvg.push (std::pow (10.0, std::min (upLiftDb, cap) / 20.0));
+                x[0] = upD[0].push (x[0]) * g; x[1] = upD[1].push (x[1]) * g;
             }
 
             // ---- TRANSIENTS: a fast and a slow envelope; where the fast one jumps ahead (an attack), turn it up
@@ -1080,11 +1271,35 @@ public:
 
             // ---- LOW FOCUS (always in the path: at 0 it is a plain 15 ms delay)
             focus.process (x, s.lowFocus, s.focusPushDb, ceil / drive * std::pow (10.0, -focusPushMarginDb / 20.0));
+            // ---- LONG LOWS before the clipper: the lows alone measured; a look-ahead gain with a bass cycle's hold turns the
+            // whole sound down just enough that the lows stay under the clipper's line, so it clips the tops, not the bass
+            double raw[2];
+            {
+                const double driveLL = quiet > 0.0 ? std::pow (drive, 1.0 - 0.6 * quiet) : drive;
+                double lows = 0.0; const double full = std::max (std::abs (x[0]), std::abs (x[1]));
+                for (int c = 0; c < 2; ++c)
+                {
+                    auto& z = llZ[(size_t) c]; const double in = x[c], o = lpB0 * in + z[0];
+                    z[0] = lpB1 * in - lpA1 * o + z[1]; z[1] = lpB0 * in - lpA2 * o;
+                    lows = std::max (lows, std::abs (o));
+                }
+                const bool on = s.clipOn && s.clipLows;
+                const double aim = 0.891 * ceil * std::min (curve.top, curve.bottom) / driveLL;
+                // the lows' need, never more than the whole sound needs over the same stretch (a squared bass's
+                // fundamental alone peaks higher than the wave itself)
+                const double needL = (on && lows > aim) ? aim / lows : 1.0, needF = (on && full > aim) ? aim / full : 1.0;
+                const int hn = llLa + 1 + (int) std::lround (0.020 * fs);
+                if (hn != llHoldN) { llMinL.setSize (hn); llMinF.setSize (hn); llHoldN = hn; }
+                const double h = std::max (llMinL.push (needL), llMinF.push (needF));
+                llEnv = h < llEnv ? h : llEnv + llRelC * (h - llEnv);
+                const double g = llAvg.push (llEnv);
+                for (int c = 0; c < 2; ++c) { raw[c] = llD[(size_t) c].push (x[c]); x[c] = raw[c] * g; }
+            }
             if (i == n - 1) { sectionsDb.store ((float) secDb); sec.publish(); }
             if (i == n - 1) { focusDb.store ((float) focus.averageDb()); focusNowDb.store ((float) focus.gainDb()); focusPushNowDb.store ((float) focus.pushDbNow()); focusTiming.store ((float) focus.timing()); }
 
             // ---- CLIPPER (oversampled, always in the path)
-            double overMax = 1.0, pre[2], r[2], dly[2];
+            double overMax = 1.0, pre[2], r[2], dly[2], rLow[2] = { 1.0, 1.0 };
             // (SECTIONS: in the quiet parts the clipper is eased off too: nothing covers its edge there)
             const double driveNow = quiet > 0.0 ? std::pow (drive, 1.0 - 0.6 * quiet) : drive;
             {
@@ -1097,7 +1312,7 @@ public:
             }
             for (int c = 0; c < 2; ++c)
             {
-                pre[c] = x[c] * driveNow;   // what the clipper and limiter start from (for CLEAN and DELTA)
+                pre[c] = raw[c] * driveNow;   // what the clipper and limiter start from (for CLEAN and DELTA; LONG LOWS counts as taken away)
                 x[c] = ch[(size_t) c].clip.process (x[c], clipMode, driveNow, ceil, overMax, curve);
             }
             // MASK: the oversampled clipper above is a plain delay (no drive applied): drive here, then the shaped clip
@@ -1111,6 +1326,7 @@ public:
             x[0] *= push; x[1] *= push;
             // pre, delayed by the clipper's latency, to line up with the limiter's input
             for (int c = 0; c < 2; ++c) pre[c] = ch[(size_t) c].preOs.push (pre[c] * push);
+            load.process (x[0], x[1], ceil);   // LOAD: metering only
 
             // ---- LIMITER: required gain from the true peak
             double fastCNow = fastC, biteNow = bite, alpha = 1.0;
@@ -1160,9 +1376,14 @@ public:
                 auto& st = ch[(size_t) c];
                 const double pk = s.truePeak ? st.tp.push (x[c]) : std::abs (st.tpPlain.push (x[c]));
                 r[c] = pk > ceil ? ceil / pk : 1.0;
+                {   // LONG LOWS: how far the lows alone would reach over the ceiling
+                    const double in = x[c], o = lpB0 * in + st.lz[0]; st.lz[0] = lpB1 * in - lpA1 * o + st.lz[1]; st.lz[1] = lpB0 * in - lpA2 * o;
+                    rLow[c] = std::abs (o) > ceil ? ceil / std::abs (o) : 1.0;
+                }
                 dly[c] = st.audio.push (x[c]);
             }
-            const double rl = std::min (r[0], r[1]);
+            const double rl = std::min (r[0], r[1]), rlLow = std::min (rLow[0], rLow[1]);
+            if (const int hn = curLook + 1 + (int) std::lround (0.020 * fs); hn != limHoldN) { for (auto& cc : ch) cc.minHoldL.setSize (hn); limHoldN = hn; }
             double g[2];
             for (int c = 0; c < 2; ++c)
             {
@@ -1174,7 +1395,16 @@ public:
                 st.fast = std::max (d, fastCNow * st.fast + (1 - fastCNow) * d);
                 if (useSlow) st.slow = d > st.slow ? slowAttC * st.slow + (1 - slowAttC) * d : slowRelC * st.slow + (1 - slowRelC) * d;
                 else st.slow = 0;
-                const double env = std::max (st.fast, std::min (st.slow, st.fast + 6.0 * (1.0 - biteNow)));
+                double env = std::max (st.fast, std::min (st.slow, st.fast + 6.0 * (1.0 - biteNow)));
+                {
+                    // LONG LOWS: the part of the gain the lows alone need (never more than the whole sound needs) is held for
+                    // 20 ms (a bass cycle) and let go over 60 ms, so the gain doesn't ripple inside a bass wave; what the tops
+                    // add on top stays short (the fast path above). Off: the hold runs but isn't used (no click switching it)
+                    const double reqLow = std::pow (10.0, -(link * -20.0 * std::log10 (rlLow) + (1 - link) * -20.0 * std::log10 (rLow[c])) / 20.0);
+                    const double dL = -20.0 * std::log10 (st.minHoldL.push (std::max (req, reqLow)));
+                    st.lowEnv = std::max (dL, limRelC * st.lowEnv + (1 - limRelC) * dL);
+                    if (s.limLows) env = std::max (env, st.lowEnv);
+                }
                 const double hg = std::pow (10.0, -env / 20.0);
                 double gl = st.avg.push (hg);
                 const double amt = s.snapSmart ? 1.0 : snapAmt;
@@ -1268,6 +1498,7 @@ public:
         grMaxDb = std::max (grMaxDb, (double) grBlock); grMax.store ((float) grMaxDb, std::memory_order_relaxed);
         clipNow.store (clipBlock, std::memory_order_relaxed);
         liftNow.store ((float) upLiftDb, std::memory_order_relaxed);
+        load.publish();
         lufsM.store ((float) loudOut.momentary, std::memory_order_relaxed);
         lufsS.store ((float) loudOut.shortTerm, std::memory_order_relaxed);
         lufsI.store ((float) loudOut.integrated, std::memory_order_relaxed);
@@ -1282,6 +1513,7 @@ private:
         OsClipper clip; TruePeak tp; Delay<double> tpPlain, audio, dry, pre, preOs; SlidingMin minHold; MovingAverage avg; Delay<double> gainDelay;
         double fast = 0, slow = 0;
         SlidingMin minHoldS; Delay<double> gainDelayS; double fastS = 0, slowS = 0;   // SMART's short path
+        SlidingMin minHoldL; double lowEnv = 0; std::array<double, 2> lz {};          // LONG LOWS in the limiter
     };
     std::array<Chan, 2> ch;
     MaskClipper mclip;
@@ -1298,6 +1530,11 @@ private:
     static constexpr int kGlueChunk = 2048;
     sd::Engine solid; knobdsp::Processor fuse;
     int glueLat = 0, glueTypeNow = -1, glueDelayPos = 0; double glueMix = 0.0;
+    // UPWARD's look-ahead; LONG LOWS (the clipper's stage and the limiter's hold)
+    int upLa = 240, llLa = 240, llHoldN = -1, limHoldN = -1;
+public: LoadMeter load; private:
+    std::array<Delay<double>, 2> upD, llD; SlidingMin upPk, llMinL, llMinF; MovingAverage upAvg, llAvg; double llEnv = 1.0, llRelC = 0.0, limRelC = 0.0;
+    std::array<std::array<double, 2>, 2> llZ {}; double lpB0 = 0, lpB1 = 0, lpA1 = 0, lpA2 = 0;
     std::array<std::vector<float>, 2> glueDelay;
     std::array<std::array<float, kGlueChunk>, 2> preGlue {}, glueWet {};
 public:

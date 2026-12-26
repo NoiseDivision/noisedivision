@@ -290,6 +290,9 @@ ClipDrawer::ClipDrawer (FlatlineProcessor& p, FlatLookAndFeel& l) : proc (p), ln
     drive.setDoubleClickReturnValue (true, 1.5);
     drive.onValueChange = [this] { repaint(); };
     addAndMakeVisible (drive);
+    lowsBtn.getProperties().set ("size", 9.0f); lowsBtn.setClickingTogglesState (true); addAndMakeVisible (lowsBtn);
+    lowsBtn.setTooltip ("LONG LOWS: short tops, long lows. Before the clipper, the lows alone are measured and the whole sound is turned down, smoothly and just enough, so the lows stay under the clip line: the clipper takes the tops' peaks and leaves the bass wave round (not squared off, no grit riding on it). A bass-heavy mix gets a little less loud from the clipper. Off: everything is clipped together, as before 1.4.");
+    lowsAtt = std::make_unique<juce::ButtonParameterAttachment> (*proc.apvts.getParameter ("clipLows"), lowsBtn);
     struct D { const char* id; const char* label; bool bip; const char* tip; };
     const D defs[8] = {
         { "clipShape", "SHAPE", true, "SHAPE (PEAKSLAYER's): how the tips bend into the line. Left: a wide soft knee (warmer, more rounded). Centre: the mode's own curve (DRUMS: PEAKSLAYER's measured curve; CLEAN: half as wide). Right: a hard clip (crisper, more edge)." },
@@ -336,6 +339,7 @@ void ClipDrawer::refresh()
 void ClipDrawer::resized()
 {
     drive.setBounds (16, 58, getWidth() - 32, 22);
+    lowsBtn.setBounds (getWidth() / 2 - 30, 9, 92, 22);
     const int n = (int) shown.size(), step = 92, x0 = 16 + (getWidth() - 32 - n * step) / 2;
     for (int i = 0; i < n; ++i) shown[(size_t) i]->s.setBounds (x0 + i * step + (step - 72) / 2, 118, 72, 72);
 }
@@ -956,6 +960,20 @@ FlatContent::FlatContent (FlatlineProcessor& p, FlatLookAndFeel& l)
         b.getProperties().set ("kind", kind); b.getProperties().set ("size", size);
         b.setClickingTogglesState (true); b.setTooltip (tip); addAndMakeVisible (b);
     };
+    toggle (limLowsBtn, "", 9.0f, "LONG LOWS: short tops, long lows. The part of the limiting the lows alone need is held for a bass cycle and let go slowly, so a bass wave or a kick is turned down, not squared off by the gain moving inside it; what the tops add on top is still caught fast. Costs almost no loudness. Off: everything is limited as fast as the style says, as before 1.4.");
+    limLowsAtt = std::make_unique<juce::ButtonParameterAttachment> (*proc.apvts.getParameter ("limLows"), limLowsBtn);
+    for (auto* b : { &meterBtn, &loadBtn }) { b->getProperties().set ("kind", "seg"); b->getProperties().set ("size", 7.5f); addAndMakeVisible (*b); }
+    meterBtn.setTooltip ("METERS: integrated loudness, true peak, limiting, clipping, lift, punch and CLEAN.");
+    loadBtn.setTooltip ("LOAD: what fills the limiter, band by band. Red bar: the band's share of the limiting. Dashed outline: its share of the loudness. "
+                        "A band whose red bar is longer than its outline takes more headroom than it gives loudness: it glows, with how much more (x2.0) and how much "
+                        "less the limiter would work with that band 3 dB lower at the source. Below: whether held bass notes or hits (kicks) fill the limiter, and "
+                        "whether the lows are too wide. Measured over the song; click the panel to start again. Metering only: the sound isn't changed.");
+    addChildComponent (loadHover);
+    loadHover.tip = [this] (juce::Point<int> pt) { return loadTip (pt); };
+    loadHover.click = [this] { proc.engine().load.resetReq.store (true); };
+    meterBtn.onClick = [this] { setLoadView (false); };
+    loadBtn.onClick = [this] { setLoadView (true); };
+    setLoadView ((int) proc.apvts.state.getProperty ("meterView", 0) == 1);
     toggle (autoBtn, "", 9.0f, "AUTO RELEASE: STYLE picks the release and blends a fast and a slow one with the music. Off: RELEASE sets it.");
     toggle (upLed, "led", 9.0f, "UPWARD on or off: lifts the quiet parts before the clipper and limiter.");
     toggle (clipLed, "led", 9.0f, "CLIPPER on or off: a 4x oversampled clipper before the limiter.");
@@ -999,7 +1017,7 @@ FlatContent::FlatContent (FlatlineProcessor& p, FlatLookAndFeel& l)
     drawerBtn.setButtonText (juce::String::fromUTF8 ("\xe2\x97\x82 MORE"));
     drawerBtn.setTooltip ("MORE: the clipper's drawer: a fine DRIVE slider and PEAKSLAYER's curve controls (SHAPE, SPLIT and each mode's own). The monitor switches to the CLIP view while it's open.");
     drawerBtn.onClick = [this] { setDrawer (drawerBtn.getToggleState()); };
-    addAndMakeVisible (drawerBtn);
+    drawerBtn.setComponentID ("drawerBtn"); addAndMakeVisible (drawerBtn);
     if ((bool) proc.apvts.state.getProperty ("clipDrawer", false)) juce::MessageManager::callAsync ([sp = juce::Component::SafePointer<FlatContent> (this)] { if (sp != nullptr) sp->setDrawer (true); });
 
     // GLUE's type: LOUD / MEDIUM / SUBTLE / CLEAN WIDE
@@ -1188,7 +1206,8 @@ void FlatContent::resized()
     for (int i = 0; i < 5; ++i) { styleBtn[i].setBounds (x, 20, w[i], 28); x += w[i]; }
     prevBtn.setBounds (394, 20, 28, 28); presetBox.setBounds (428, 18, 204, 32); nextBtn.setBounds (638, 20, 28, 28);
     helpBtn.setBounds (1322, 15, 40, 40);
-    autoBtn.setBounds (595, 664, 50, 20);
+    meterBtn.setBounds (1262, 240, 46, 15); loadBtn.setBounds (1310, 240, 40, 15); loadHover.setBounds (1096, 258, 264, 204);
+    autoBtn.setBounds (595, 664, 50, 20); limLowsBtn.setBounds (674, 664, 84, 20);
     smartBtn.setBounds (590, 664, 60, 20); highBtn.setBounds (780, 664, 64, 20);
     upLed.setBounds (878, 486, 20, 20); clipLed.setBounds (1068, 486, 20, 20);
     cleanBtn.setBounds (1066, 662, 44, 19); drumsBtn.setBounds (1110, 662, 46, 19); softBtn.setBounds (1156, 662, 38, 19);
@@ -1206,7 +1225,8 @@ void FlatContent::resized()
 void FlatContent::mouseDown (const juce::MouseEvent& e)
 {
     // click the INTEGRATED box to start measuring again
-    if (juce::Rectangle<int> (1096, 236, 264, 70).contains (e.getPosition())) { proc.engine().resetMeters.store (true); learnMsg = {}; }
+    if (loadView && juce::Rectangle<int> (1096, 236, 264, 226).contains (e.getPosition())) proc.engine().load.resetReq.store (true);
+    else if (juce::Rectangle<int> (1096, 236, 264, 70).contains (e.getPosition())) { proc.engine().resetMeters.store (true); learnMsg = {}; }
     // click SECTIONS' readout: CALIBRATE (then play the loudest part until DONE); again: calibrate again
     if (juce::Rectangle<int> (30, 666, 176, 22).contains (e.getPosition())) openParts();
 }
@@ -1227,6 +1247,17 @@ void FlatContent::timerCallback()
     ease (lift, e.liftNow.load(), 0.3f);
     ease (clean, e.clean.load(), 0.2f);
     plr = (tp > -100 && lufsI > -70) ? tp - lufsI : 0.0f;
+    {   // LOAD
+        auto& L = e.load;
+        for (int i = 0; i < 6; ++i) { ease (ldLim[(size_t) i], L.limShare[(size_t) i].load(), 0.15f); ease (ldLoud[(size_t) i], L.loudShare[(size_t) i].load(), 0.15f); ease (ldSave[(size_t) i], L.saveDb[(size_t) i].load(), 0.15f); }
+        ease (ldHeld, L.heldFrac.load(), 0.15f); ldSide = L.sideDb.load(); ldLimited = L.limitedFrac.load();
+        for (int i = 0; i < 6; ++i)
+        {
+            const auto u = (size_t) i;
+            ldLufs[u] = L.bandLufs[u].load(); ldPeak[u] = L.bandPeakDb[u].load(); ldCrest[u] = L.bandCrest[u].load();
+            ldFreq[u] = L.bandFreq[u].load(); ldBHeld[u] = L.bandHeld[u].load(); ldBSide[u] = L.bandSideDb[u].load();
+        }
+    }
     // alarm states
     monitor.alarm = (gr > 9.0f || (clean < 70.0f && lufsS > -60)) ? 2 : (gr > 4.5f || (clean < 88.0f && lufsS > -60)) ? 1 : 0;
     monitor.update();
@@ -1368,9 +1399,9 @@ void FlatContent::paint (juce::Graphics& g)
     g.setFont (lnf.title (14.0f, 0.5f)); g.setColour (text);
     g.drawText (num (target, std::abs (target - std::round (target)) > 0.01f ? 1 : 0), Rectangle<float> (1258, 190, 64, 26), Justification::centred, false);
 
+    if (loadView) paintLoad (g); else {
     // ---- integrated / true peak
     lab ("INTEGRATED " + dot + " TP MAX", 1108, 244, 240);
-    lab ("click to reset", 1260, 244, 88, faint, Justification::centredRight);
     big (lufsI > -70 ? num (lufsI, 1) : String::fromUTF8 ("\xe2\x80\x94"), "LUFS", 1108, 292, 26, text);
     big (tp > -100 ? num (tp, 1) : String::fromUTF8 ("\xe2\x80\x94"), "dBTP", 1260, 292, 26, tp <= proc.apvts.getRawParameterValue ("ceiling")->load() + 0.05f ? text
                                                                                          : proc.apvts.getRawParameterValue ("truePeak")->load() > 0.5f ? red : amber);   // sample peak mode: inter-sample peaks over the ceiling are expected
@@ -1383,6 +1414,7 @@ void FlatContent::paint (juce::Graphics& g)
     lab ("PUNCH LEFT (PLR) " + dot + " CLEAN", 1108, 400, 240);
     big (plr > 0 ? num (plr, 1) : String::fromUTF8 ("\xe2\x80\x94"), "dB", 1108, 448, 24, text);
     big (live ? String (roundToInt (clean)) : String::fromUTF8 ("\xe2\x80\x94"), "%", 1280, 448, 24, live ? state : dim);
+    }
 
     // ---- streaming
     lab ("STREAMING TURNS IT DOWN", 34, 438, 200);
@@ -1488,7 +1520,7 @@ FlatlineEditor::FlatlineEditor (FlatlineProcessor& p) : AudioProcessorEditor (p)
     // read the remembered width first: setting the limits below resizes the window, and resized() would overwrite it
     const int w = juce::jlimit (FlatContent::kW * 6 / 10, FlatContent::kW * 2, (int) p.apvts.state.getProperty ("uiSize", FlatContent::kW));
     setLookAndFeel (&lnf);
-    addAndMakeVisible (content);
+    content.setComponentID ("content"); addAndMakeVisible (content);
     setResizable (true, true);
     getConstrainer()->setFixedAspectRatio ((double) FlatContent::kW / FlatContent::kH);
     setResizeLimits (FlatContent::kW * 6 / 10, FlatContent::kH * 6 / 10, FlatContent::kW * 2, FlatContent::kH * 2);
@@ -1501,4 +1533,130 @@ void FlatlineEditor::resized()
     if (ready) if (auto* pp = dynamic_cast<FlatlineProcessor*> (&processor)) pp->apvts.state.setProperty ("uiSize", getWidth(), nullptr);
     content.setTransform (juce::AffineTransform::scale ((float) getWidth() / (float) FlatContent::kW));
     content.setBounds (0, 0, FlatContent::kW, FlatContent::kH);
+}
+
+
+void FlatContent::setLoadView (bool on)
+{
+    loadView = on;
+    meterBtn.setToggleState (! on, juce::dontSendNotification); loadBtn.setToggleState (on, juce::dontSendNotification);
+    loadHover.setVisible (on);
+    proc.apvts.state.setProperty ("meterView", on ? 1 : 0, nullptr);
+    repaint (1090, 230, 276, 240);
+}
+
+// LOAD: the meter column's lower part, one panel: six bands from the top (high) to the sub, a red bar for the share of the
+// limiting over a dashed outline for the share of the loudness; the costly ones glow with a badge and what 3 dB less
+// would save; below, held notes against hits in the lows, and the lows' width
+void FlatContent::paintLoad (juce::Graphics& g)
+{
+    using namespace juce;
+    const Rectangle<float> box (1096, 236, 264, 226);
+    g.setColour (screen); g.fillRoundedRectangle (box, 7);
+    g.setColour (line); g.drawRoundedRectangle (box.reduced (0.5f), 7, 1);
+    auto lab = [&] (const String& t, float x, float y, float w, Colour c, Justification j = Justification::centredLeft, float size = 9.0f)
+    { g.setFont (lnf.body (size, 2.0f)); g.setColour (c); g.drawText (t, Rectangle<float> (x, y, w, 12), j, false); };
+    lab ("LIMITER LOAD", 1108, 244, 150, dim);
+    // legend
+    g.setColour (red); g.fillRoundedRectangle (1108, 263, 8, 8, 2); lab ("LIMIT", 1120, 261, 40, faint, Justification::centredLeft, 8.0f);
+    { Path d; d.addRoundedRectangle (1166.5f, 263.5f, 8, 8, 2); float dl[] = { 2, 2 }; Path o; PathStrokeType (1).createDashedStroke (o, d, dl, 2); g.setColour (dim); g.fillPath (o); }
+    lab ("LOUD", 1178, 261, 40, faint, Justification::centredLeft, 8.0f);
+    const bool any = ldLimited > 0.001f;
+    if (! any) lab ("NOT LIMITING YET", 1220, 261, 128, faint, Justification::centredRight, 8.0f);
+    static const char* names[6] = { "TOP", "HI MID", "MID", "LO MID", "BASS", "SUB" };
+    const float x0 = 1158, k = 250.0f, rowH = 22.0f;
+    for (int r = 0; r < 6; ++r)
+    {
+        const int i = 5 - r;   // the bands come high to low
+        const float y = 280 + r * rowH, lim = ldLim[(size_t) i], loud = ldLoud[(size_t) i];
+        const float cost = loud > 0.005f ? lim / loud : 0.0f;
+        const bool hot = any && cost >= 1.2f && lim >= 0.05f;
+        lab (names[r], 1108, y + 4, 48, hot ? text : dim);
+        const float wl = jmin (150.0f, loud * k), wm = jmin (150.0f, lim * k);
+        { Path d; d.addRoundedRectangle (x0 + 0.5f, y + 3.5f, jmax (2.0f, wl), 14, 3); float dl[] = { 3, 3 }; Path o; PathStrokeType (1).createDashedStroke (o, d, dl, 2); g.setColour (dim.withAlpha (0.8f)); g.fillPath (o); }
+        if (any) { g.setColour (red.withAlpha (hot ? 1.0f : 0.35f)); g.fillRoundedRectangle (x0 + 1, y + 6.5f, jmax (1.0f, wm - 2), 8, 2); }
+        if (hot)
+        {
+            const Rectangle<float> b (1314, y + 3, 36, 15);
+            g.setColour (amber.withAlpha (0.16f)); g.fillRoundedRectangle (b, 4);
+            g.setColour (amber); g.drawRoundedRectangle (b.reduced (0.5f), 4, 1);
+            g.setFont (lnf.title (10.5f, 0.3f)); g.drawText (String::fromUTF8 ("\xc3\x97") + String (cost, 1), b, Justification::centred, false);
+            lab (String::fromUTF8 ("\xe2\x86\x93") + String (ldSave[(size_t) i], 1), jmin (1278.0f, x0 + jmax (wl, wm) + 4), y + 4, 34, faint, Justification::centredLeft, 8.0f);
+        }
+    }
+    // held notes against hits (the lows' share of the limiting)
+    {
+        const Rectangle<float> st (1108, 416, 172, 36);
+        Path w; w.startNewSubPath (1110, 430); for (int q = 0; q <= 24; ++q) w.lineTo (1110 + q, 430 - 5.0f * std::sin (q / 24.0f * MathConstants<float>::twoPi));
+        g.setColour (red.withAlpha (any ? 1.0f : 0.35f)); g.strokePath (w, PathStrokeType (1.6f));
+        const Rectangle<float> bar (1142, 427, 106, 6);
+        g.setColour (line); g.fillRoundedRectangle (bar, 3);
+        if (any) { g.setColour (red); g.fillRoundedRectangle (bar.withWidth (bar.getWidth() * jlimit (0.0f, 1.0f, ldHeld)), 3); }
+        g.setColour (dim); g.drawEllipse (1258, 423, 14, 14, 1.6f); g.fillEllipse (1263, 428, 4, 4);
+        lab (any ? String (roundToInt (ldHeld * 100)) + "% HELD" : String ("HELD"), 1108, 438, 90, faint, Justification::centredLeft, 8.0f);
+        lab ("HITS", 1230, 438, 50, faint, Justification::centredRight, 8.0f);
+    }
+    // the lows' width: fine, wide, too wide
+    {
+        const Colour c = ldSide > -8.0f ? red : ldSide > -15.0f ? amber : green;
+        g.setColour (dim);
+        Path a; a.startNewSubPath (1298, 428); a.lineTo (1338, 428);
+        a.startNewSubPath (1298, 428); a.lineTo (1304, 424); a.startNewSubPath (1298, 428); a.lineTo (1304, 432);
+        a.startNewSubPath (1338, 428); a.lineTo (1332, 424); a.startNewSubPath (1338, 428); a.lineTo (1332, 432);
+        g.strokePath (a, PathStrokeType (1.5f));
+        if (ldSide > -99.0f)
+        {
+            g.setColour (c);
+            if (ldSide <= -15.0f) { Path t; t.startNewSubPath (1310, 441); t.lineTo (1315, 446); t.lineTo (1326, 435); g.strokePath (t, PathStrokeType (2.0f)); }
+            else { g.setFont (lnf.title (13.0f, 0.3f)); g.drawText ("!", Rectangle<float> (1310, 434, 16, 14), Justification::centred, false); }
+        }
+    }
+}
+
+
+// the hover readout: a band's row gives everything measured about it; the strip below, the lows' hits and width
+juce::String FlatContent::loadTip (juce::Point<int> p) const
+{
+    using juce::String;
+    const String nl ("\n"), dot = String::fromUTF8 (" \xc2\xb7 "), minus = String::fromUTF8 ("\xe2\x88\x92");
+    auto num = [&] (float v, int dec) { return (v < 0 ? minus : String()) + String (std::abs (v), dec); };
+    auto hz = [] (float f) { return f >= 1000.0f ? String (f / 1000.0f, f < 10000.0f ? 1 : 0) + " kHz" : String (juce::roundToInt (f)) + " Hz"; };
+    const auto& L = proc.engine().load;
+    if (ldLimited <= 0.001f)
+        return "LIMITER LOAD: nothing has been limited yet. Play the loudest part of the song with GAIN where you want it; the bands fill in as the limiter works.";
+    if (p.y >= 280 && p.y < 280 + 6 * 22)
+    {
+        const int r = (p.y - 280) / 22, i = 5 - r; const auto u = (size_t) i;
+        static const char* names[6] = { "SUB", "BASS", "LOW MIDS", "MIDS", "HIGH MIDS", "TOP" };
+        const float lo = L.edgesHz[u], hi = L.edgesHz[u + 1];
+        String t = String (names[i]) + dot + (i == 0 ? "under " + hz (hi) : i == 5 ? "over " + hz (lo) : hz (lo) + String::fromUTF8 ("\xe2\x80\x93") + hz (hi)) + nl;
+        const float lim = ldLim[u], loud = ldLoud[u], cost = loud > 0.005f ? lim / loud : 0.0f;
+        t << "Limiting: " << juce::roundToInt (lim * 100) << "% of it" << dot << "loudness: " << juce::roundToInt (loud * 100) << "%" << nl;
+        t << (cost >= 1.2f ? "Takes " + String (cost, 1) + String::fromUTF8 ("\xc3\x97") + " more headroom than the loudness it gives: turning it down at the source pays"
+                           : cost >= 0.8f ? String ("Takes about as much headroom as the loudness it gives") : String ("Gives more loudness than the headroom it takes: not the one to turn down")) << nl;
+        if (ldFreq[u] > 0.0f) t << "Pushes the limiter around " << hz (ldFreq[u]) << nl;
+        {   // its own level, against the ceiling (after GAIN, where the limiter reads it) and against the whole mix
+            const float over = ldPeak[u] - proc.apvts.getRawParameterValue ("ceiling")->load(), under = loud > 0.0005f ? -10.0f * std::log10 (loud) : 99.0f;
+            t << "Alone it " << (over > 0 ? "peaks " + String (over, 1) + " dB over the ceiling" : "stays " + String (-over, 1) + " dB under the ceiling")
+              << dot << String (under, 1) << " LU under the whole mix" << dot << "crest " << String (ldCrest[u], 1) << " dB" << nl;
+        }
+        if (cost >= 1.2f || lim >= 0.25f)   // what to do, for the bands that load the limiter
+            t << (ldCrest[u] < 13.0f ? "Steady energy (low crest): EQ it or compress it slowly at the source"
+                : ldCrest[u] < 19.0f ? "Steady and peaky both: EQ first, then a dynamic EQ for what's left"
+                : "Sharp peaks (high crest): a transient shaper or a dynamic EQ at the source, or let the clipper take them") << nl;
+        if (ldBHeld[u] >= 0.0f) t << "Its part of the limiting: held notes " << juce::roundToInt (ldBHeld[u] * 100) << "%" << dot << "hits " << juce::roundToInt ((1.0f - ldBHeld[u]) * 100) << "%" << nl;
+        if (ldBSide[u] > -99.0f) t << "Width: side " << num (ldBSide[u], 1) << " dB under the middle" << (i <= 1 ? (ldBSide[u] > -8 ? " (too wide for the lows)" : ldBSide[u] > -15 ? " (wide for the lows)" : " (fine)") : String()) << nl;
+        const float dLu = 10.0f * std::log10 (std::max (1e-6f, 1.0f - 0.4988f * loud));
+        t << "3 dB less here: the limiter works " << String (ldSave[u], 2) << " dB less on average" << dot << "the loudness reading " << num (dLu, 1) << " LU";
+        return t;
+    }
+    if (p.y >= 414)
+    {
+        if (p.x < 1290)
+            return "THE LOWS (under " + hz (L.edgesHz[2]) + "): of their part of the limiting, " + String (juce::roundToInt (ldHeld * 100)) + "% comes from held notes (the bassline, a long 808) and "
+                 + String (juce::roundToInt ((1.0f - ldHeld) * 100)) + "% from hits (kicks). Held: EQ or compress the bass. Hits: shape the kick (its click or its body).";
+        return "WIDTH OF THE LOWS (under " + hz (L.edgesHz[2]) + "): the side is " + num (ldSide, 1) + " dB under the middle. " + (ldSide > -8 ? String ("Too wide: on a mono club system or a phone it changes, and it costs headroom on one side. Narrow the lows.")
+                 : ldSide > -15 ? String ("Wide: worth checking in mono.") : String ("Fine: the lows are close to mono."));
+    }
+    return const_cast<juce::TextButton&> (loadBtn).getTooltip();
 }

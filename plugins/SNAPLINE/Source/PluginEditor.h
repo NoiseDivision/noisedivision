@@ -64,6 +64,7 @@ private:
     std::array<K, 8> k;
     std::vector<K*> shown;
     int modeNow = -1;
+    juce::TextButton lowsBtn { "LONG LOWS" }; std::unique_ptr<juce::ButtonParameterAttachment> lowsAtt;   // the clipper's LONG LOWS
 };
 
 // GAIN: a round tank that fills from the bottom; the surface is a flat glowing line (the logo's cut)
@@ -137,6 +138,7 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
     void mouseDown (const juce::MouseEvent&) override;
+    juce::String loadTip (juce::Point<int>) const;   // the hover readout over the LOAD page (public: the screenshot tool prints it)
 private:
     int secLastState = 0; juce::uint32 secDoneUntil = 0;   // (SECTIONS' readout: DONE for a moment)
     void timerCallback() override;
@@ -154,21 +156,31 @@ private:
     FineSlider pushSlider; std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> pushAtt;   // LOW FOCUS PUSH
     FineSlider sectionsSlider; std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> sectionsAtt;   // SECTIONS (GAIN panel)
     Knob* knobs[12] { &ceiling, &release, &link, &transient, &upAmount, &upBelow, &clipDrive, &snapTime, &snapAmt, &snapBite, &glue, &focus };
+    void paintLoad (juce::Graphics&);
+    struct LoadHover : juce::Component, juce::TooltipClient
+    {
+        std::function<juce::String (juce::Point<int>)> tip; std::function<void()> click;
+        juce::String getTooltip() override { return tip ? tip (getMouseXYRelative() + getPosition()) : juce::String(); }
+        void mouseDown (const juce::MouseEvent&) override { if (click) click(); }
+    } loadHover;
     void showStyleKnobs();   // SNAP: TIME, SNAP, BITE take RELEASE, LINK and TRANSIENTS' places
     juce::TextButton styleBtn[5], autoBtn { "AUTO" }, upLed, clipLed, softBtn { "SOFT" }, hardBtn { "HARD" }, maskBtn { "MASK" },
                      cleanBtn { "CLEAN" }, slayBtn { "SLAY" }, drumsBtn { "DRUMS" }, drawerBtn, glueBtn[4],
-                     smartBtn { "SMART" }, highBtn { "HIGH LAT" },
+                     smartBtn { "SMART" }, highBtn { "HIGH LAT" }, limLowsBtn { "LONG LOWS" }, meterBtn { "METERS" }, loadBtn { "LOAD" },
                      bypassBtn { juce::String::fromUTF8 ("BYPASS \xc2\xb7 LEVEL MATCHED") }, deltaBtn { "DELTA" }, advBtn { "ADVANCED" },
                      learnBtn { "LEARN" }, tMinus { "-" }, tPlus { "+" }, prevBtn { "<" }, nextBtn { ">" }, helpBtn { "?" };
     juce::TextButton partsBtn { "PARTS" }; std::unique_ptr<nd::PartsPanel> partsPanel; void openParts();
     juce::ComboBox presetBox;
     std::vector<std::unique_ptr<juce::ParameterAttachment>> atts;
-    std::unique_ptr<juce::ButtonParameterAttachment> autoAtt, upAtt, clipAtt, bypassAtt, deltaAtt;
+    std::unique_ptr<juce::ButtonParameterAttachment> autoAtt, upAtt, clipAtt, bypassAtt, deltaAtt, limLowsAtt;
     std::unique_ptr<juce::TooltipWindow> tooltips;
     std::unique_ptr<juce::PropertiesFile> settings;
     juce::Image bg; float bgScale = 0;
 
     // shown values (smoothed for the eye)
+    // LOAD view (the meter column's second page): what fills the limiter
+    bool loadView = false; void setLoadView (bool on);
+    std::array<float, 6> ldLim {}, ldLoud {}, ldSave {}, ldLufs {}, ldPeak {}, ldCrest {}, ldFreq {}, ldBHeld {}, ldBSide {}; float ldHeld = 0, ldSide = -100, ldLimited = 0;
     float lufsS = -120, lufsI = -120, tp = -120, gr = 0, grMax = 0, clip = 0, lift = 0, clean = 100, plr = 0;
     // LEARN
     bool learning = false; int learnTicks = 0, learnGood = 0;

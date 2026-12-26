@@ -85,6 +85,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout FlatlineProcessor::createLay
     // Subtle glue presets, CLEAN WIDE = MASTERFUSE's main knob in its CLEAN way (without its limiter). GLUE dials it in
     l.add (std::make_unique<C> (idv2 ("glueType"), "Glue Type", juce::StringArray { "Loud", "Medium", "Subtle", "Clean Wide" }, 2));
     l.add (std::make_unique<F> (idv2 ("glue"), "Glue", juce::NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, pct));
+    // LONG LOWS (1.4): short tops, long lows, in the limiter and before the clipper. On for new instances; sessions from
+    // before 1.4 open with both off (setStateInformation), so they sound as they did
+    auto v4 = [] (const char* s) { return juce::ParameterID { s, 4 }; };
+    l.add (std::make_unique<B> (v4 ("limLows"), "Limiter Long Lows", true));
+    l.add (std::make_unique<B> (v4 ("clipLows"), "Clipper Long Lows", true));
     return l;
 }
 
@@ -154,6 +159,7 @@ fl::Settings FlatlineProcessor::settings() const
     s.slayEdge = v ("slayEdge") * 0.01; s.slayStereo = v ("slayStereo") * 0.01; s.maskDb = v ("maskHide"); s.maskTilt = v ("maskTilt") * 0.01;
     s.glueType = juce::jlimit (0, 3, (int) std::lround (v ("glueType"))); s.glueAmount = v ("glue") * 0.01;
     s.snapSmart = v ("snapSmart") > 0.5; s.lowFocus = v ("lowFocus") * 0.01; s.focusPushDb = v ("focusPush"); s.sections = v ("sections") * 0.01; s.snapHigh = v ("snapHigh") > 0.5;
+    s.limLows = v ("limLows") > 0.5; s.clipLows = v ("clipLows") > 0.5;
     s.snapTimeMs = v ("snapTime"); s.snapAmount = v ("snapAmount") * 0.01; s.snapBite = v ("snapBite") * 0.01;
     return s;
 }
@@ -234,11 +240,13 @@ void FlatlineProcessor::setStateInformation (const void* data, int size)
         if (xml->hasTagName (apvts.state.getType()))
         {
             // a session from before the clip modes: SOFT / HARD / MASK carried over
-            bool hasMode = false; float hard = 0, mask = 0;
+            bool hasMode = false, hasLimLows = false, hasClipLows = false; float hard = 0, mask = 0;
             for (auto* e : xml->getChildIterator())
             {
                 const auto id = e->getStringAttribute ("id");
                 if (id == "clipMode") hasMode = true;
+                else if (id == "limLows") hasLimLows = true;
+                else if (id == "clipLows") hasClipLows = true;
                 else if (id == "clipHard") hard = (float) e->getDoubleAttribute ("value");
                 else if (id == "clipMask") mask = (float) e->getDoubleAttribute ("value");
             }
@@ -247,6 +255,9 @@ void FlatlineProcessor::setStateInformation (const void* data, int size)
                 auto* e = xml->createNewChildElement ("PARAM");
                 e->setAttribute ("id", "clipMode"); e->setAttribute ("value", mask > 0.5f ? 3 : hard > 0.5f ? 2 : 1);
             }
+            // a session from before LONG LOWS: both off, as it sounded
+            for (auto [has, pid] : { std::pair<bool, const char*> { hasLimLows, "limLows" }, { hasClipLows, "clipLows" } })
+                if (! has) { auto* e = xml->createNewChildElement ("PARAM"); e->setAttribute ("id", pid); e->setAttribute ("value", 0); }
             apvts.replaceState (juce::ValueTree::fromXml (*xml));
             currentPreset = (int) apvts.state.getProperty ("preset", 0);
             dsp.sec.refKIn.store ((float) (double) apvts.state.getProperty ("secRefK", -120.0));   // (none: CALIBRATE)
