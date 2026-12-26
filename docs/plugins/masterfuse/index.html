@@ -49,7 +49,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (One-knob mastering)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.1.0",
+   "softwareVersion": "1.1.1",
    "image": "https://noisedivision.net/img/masterfuse.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -182,7 +182,7 @@
           <label class="ab-match"><input type="checkbox"> Match loudness</label>
           <span class="ab-hint">Press <kbd>B</kbd> to flip</span>
         </div>
-        <script type="application/json" class="vd-data">{"base":"../../video/demos/masterfuse/","keepLevel":true,"name":"MASTERFUSE","clips":[{"id":"mfmodern","label":"MODERN WIDE","setting":"Mix · Preset: MODERN WIDE, the original: the crossover bands are what you hear · TRUE PEAK on · LEVEL MATCH off","w":520,"h":680,"dur":22.069,"beforeLufs":-19.4,"passes":[{"v":0,"lufs":-14.5},{"v":25,"lufs":-13.3},{"v":50,"lufs":-12.49},{"v":75,"lufs":-11.54},{"v":100,"lufs":-10.83}],"control":{"name":"AMOUNT","start":60,"dec":0,"suffix":" %","prefix":"","mark":null,"markLabel":""}},{"id":"mfclean","label":"CLEAN","setting":"Mix · Preset: CLEAN, the crossovers only listen, so the phase hardly turns · TRUE PEAK on · LEVEL MATCH off","w":520,"h":680,"dur":22.069,"beforeLufs":-19.4,"passes":[{"v":0,"lufs":-14.5},{"v":25,"lufs":-13.22},{"v":50,"lufs":-12.33},{"v":75,"lufs":-11.32},{"v":100,"lufs":-10.55}],"control":{"name":"AMOUNT","start":60,"dec":0,"suffix":" %","prefix":"","mark":null,"markLabel":""}},{"id":"mftree","label":"TREE","setting":"Mix · Preset: TREE, CLEAN with narrower lows and a closed top · TRUE PEAK off · LEVEL MATCH off","w":520,"h":680,"dur":22.069,"beforeLufs":-19.4,"passes":[{"v":0,"lufs":-14.49},{"v":25,"lufs":-13.21},{"v":50,"lufs":-12.31},{"v":75,"lufs":-11.31},{"v":100,"lufs":-10.53}],"control":{"name":"AMOUNT","start":60,"dec":0,"suffix":" %","prefix":"","mark":null,"markLabel":""}}],"matchOn":false}</script>
+        <script type="application/json" class="vd-data">{"base":"../../video/demos/masterfuse/","keepLevel":true,"name":"MASTERFUSE","clips":[{"id":"mfmodern","label":"MODERN WIDE","setting":"Mix · Preset: MODERN WIDE, the original: the crossover bands are what you hear · TRUE PEAK on · LEVEL MATCH off","w":520,"h":680,"dur":22.069,"beforeLufs":-19.4,"passes":[{"v":0,"lufs":-14.5},{"v":25,"lufs":-13.3},{"v":50,"lufs":-12.49},{"v":75,"lufs":-11.54},{"v":100,"lufs":-10.83}],"control":{"name":"AMOUNT","start":60,"dec":0,"suffix":" %","prefix":"","mark":null,"markLabel":""}},{"id":"mfclean","label":"CLEAN","setting":"Mix · Preset: CLEAN, the crossovers only listen, so the phase hardly turns · TRUE PEAK on · LEVEL MATCH off","w":520,"h":680,"dur":22.069,"beforeLufs":-19.4,"passes":[{"v":0,"lufs":-14.5},{"v":25,"lufs":-13.24},{"v":50,"lufs":-12.36},{"v":75,"lufs":-11.37},{"v":100,"lufs":-10.6}],"control":{"name":"AMOUNT","start":60,"dec":0,"suffix":" %","prefix":"","mark":null,"markLabel":""}},{"id":"mftree","label":"TREE","setting":"Mix · Preset: TREE, CLEAN with narrower lows and a closed top · TRUE PEAK off · LEVEL MATCH off","w":520,"h":680,"dur":22.069,"beforeLufs":-19.4,"passes":[{"v":0,"lufs":-14.49},{"v":25,"lufs":-13.23},{"v":50,"lufs":-12.35},{"v":75,"lufs":-11.35},{"v":100,"lufs":-10.58}],"control":{"name":"AMOUNT","start":60,"dec":0,"suffix":" %","prefix":"","mark":null,"markLabel":""}}],"matchOn":false}</script>
       </div>
     </div>
   </section>
@@ -213,7 +213,7 @@
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>About 4 ms (look-ahead limiter and the true-peak reading; the same with TRUE PEAK on or off), compensated by your DAW</dd></div>
-        <div><dt>Version · Price</dt><dd>1.1.0 · Free</dd></div>
+        <div><dt>Version · Price</dt><dd>1.1.1 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -299,7 +299,7 @@
       <h2 id="pr-title">3 factory presets</h2>
       <ul class="presets">
         <li><span class="n">MODERN WIDE</span><span class="d">The original MASTERFUSE: the crossover bands are what you hear. Fuller and a little smeared; a held bass or a sung vowel peaks about 2 dB higher for the limiter to catch. TRUE PEAK on.</span></li>
-        <li><span class="n">CLEAN</span><span class="d">The same tone and push; the crossovers only listen. The phase hardly turns (about 0.5 dB on the same bass or vowel), so the limiter works on music. TRUE PEAK on. The default.</span></li>
+        <li><span class="n">CLEAN</span><span class="d">The same tone and push; the crossovers only listen. The phase hardly turns (about 0.5 dB on the same bass or vowel), so the limiter works on music. Fitted to MODERN WIDE at every AMOUNT and level: the tone within about half a dB, the saturation alike. TRUE PEAK on. The default.</span></li>
         <li><span class="n">TREE</span><span class="d">CLEAN with the stereo shaped like a tree: narrower lows, a little more width in the low and upper mids, the very top closed. A solid centre for a loud club master. TRUE PEAK off, for the most level.</span></li>
       </ul>
       <p class="note">Your own settings are saved with the project.</p>

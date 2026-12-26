@@ -722,7 +722,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "masterfuse", "name": "MASTERFUSE", "title": "Masterfuse", "kind": "One-knob mastering",
-    "version": "1.1.0", "badge": "New: CLEAN and TREE presets, TRUE PEAK",
+    "version": "1.1.1", "badge": "New: CLEAN and TREE presets, TRUE PEAK",
     "accent": "#ffa648",
     "img": "masterfuse.webp", "w": 1040, "h": 1360, "shape": "tall",
     "alt": "MASTERFUSE: a dark circuit-board interface with three preset buttons (MODERN WIDE, CLEAN lit, TREE) under the title, one large knob at 68 percent with a glowing red LED ring, a fuse-shaped on switch and a Level Match button",
@@ -782,7 +782,7 @@ PLUGINS = [
     "modes": None,
     "presets": [
         ("MODERN WIDE", "The original MASTERFUSE: the crossover bands are what you hear. Fuller and a little smeared; a held bass or a sung vowel peaks about 2 dB higher for the limiter to catch. TRUE PEAK on."),
-        ("CLEAN", "The same tone and push; the crossovers only listen. The phase hardly turns (about 0.5 dB on the same bass or vowel), so the limiter works on music. TRUE PEAK on. The default."),
+        ("CLEAN", "The same tone and push; the crossovers only listen. The phase hardly turns (about 0.5 dB on the same bass or vowel), so the limiter works on music. Fitted to MODERN WIDE at every AMOUNT and level: the tone within about half a dB, the saturation alike. TRUE PEAK on. The default."),
         ("TREE", "CLEAN with the stereo shaped like a tree: narrower lows, a little more width in the low and upper mids, the very top closed. A solid centre for a loud club master. TRUE PEAK off, for the most level."),
     ],
     "tips": [

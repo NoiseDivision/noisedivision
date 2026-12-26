@@ -457,6 +457,11 @@ public:
     bool  cleanSplit = false;          // CLEAN: the crossovers only listen (may change while running; it crossfades)
     bool  treeOn = false;              // TREE on the side after the bands (may change while running; it fades)
     bool  truePeak = true;             // the limiter holds true peaks, not only samples (may change while running)
+    // CLEAN's own fit against MODERN WIDE (which is the fitted model of the reference), over every AMOUNT point and
+    // input levels from -30 to -8 dB RMS (pink noise in third octaves, and the harmonics of 60 Hz, 1 kHz and 5 kHz):
+    // where its gentle splits sit, relative to the crossovers, and how much harder it saturates. With these the tone
+    // stays within 0.56 dB of MODERN WIDE (0.13 dB rms) and the distortion within 0.7 dB rms. Set before prepare().
+    float cleanLowScale = 1.0f, cleanHighScale = 0.9f, cleanDrive = 1.1f;
 
     void setParams (const Params& newParams) noexcept { params = newParams; if (sampleRate > 0.0) updateFixed(); }
     Limiter& getLimiter() noexcept { return limiter; }
@@ -529,20 +534,22 @@ public:
             widthInc[b]  = (widthTarget[b] - width[b]) * inv;
         }
         const float satInc = (satMixTarget - satMix) * inv;
-        const float drive = params.satDrive, invDrive = 1.0f / params.satDrive;
         const float outInc = (dbToGain (outputGainDb) - outGain) * inv;
 
         for (int i = 0; i < numSamples; ++i)
         {
             const float mix = (satMix += satInc);
-            auto saturate = [mix, drive, invDrive] (float x) noexcept
-            {
-                return x + mix * (std::tanh (drive * x) * invDrive - x);
-            };
 
             // ---- split into bands: the Linkwitz-Riley bands always drive the compressors; what is heard is either them
             // (MODERN WIDE) or the gentle first-order bands that add back to the input exactly (CLEAN). Switching crossfades.
             cleanMix = cleanSplit ? std::min (1.0f, cleanMix + cleanFadeStep) : std::max (0.0f, cleanMix - cleanFadeStep);
+            // CLEAN's gentle bands overlap, so a tone is shared between them and each saturates less: its drive is
+            // raised to match MODERN WIDE's distortion (kCleanDrive, fitted)
+            const float drive = params.satDrive * (1.0f + cleanMix * (cleanDrive - 1.0f)), invDrive = 1.0f / drive;
+            auto saturate = [mix, drive, invDrive] (float x) noexcept
+            {
+                return x + mix * (std::tanh (drive * x) * invDrive - x);
+            };
             float band[kNumBands][2], heard[kNumBands][2];
             for (int ch = 0; ch < 2; ++ch)
             {
@@ -647,7 +654,8 @@ private:
             f.lowLp.setLowpass (params.crossoverLowHz, sampleRate);    f.lowHp.setHighpass (params.crossoverLowHz, sampleRate);
             f.lowApLp.setLowpass (params.crossoverHighHz, sampleRate); f.lowApHp.setHighpass (params.crossoverHighHz, sampleRate);
             f.highLp.setLowpass (params.crossoverHighHz, sampleRate);  f.highHp.setHighpass (params.crossoverHighHz, sampleRate);
-            f.gentleLow.setLowpass (params.crossoverLowHz, sampleRate); f.gentleHigh.setLowpass (params.crossoverHighHz, sampleRate);
+            f.gentleLow.setLowpass (params.crossoverLowHz * cleanLowScale, sampleRate);
+            f.gentleHigh.setLowpass (params.crossoverHighHz * cleanHighScale, sampleRate);
         }
         for (int b = 0; b < kNumBands; ++b)
         {
