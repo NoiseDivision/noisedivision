@@ -49,7 +49,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Gain and stereo utility)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.2.0",
+   "softwareVersion": "1.2.1",
    "image": "https://noisedivision.net/img/tare.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -195,7 +195,7 @@
             <li><span><b>BASS MONO</b> below a frequency, without turning the middle's phase</span></li>
             <li><span><b>BANDS</b>: width in five bands, no ringing, no latency</span></li>
             <li><span><b>PEAK and MATCH PAIR</b>: see how much a chain raises the peaks</span></li>
-            <li><span><b>FLIP CHECK, MONITOR</b>, polarity, delay, cuts, 15 presets, A/B and undo</span></li>
+            <li><span><b>FLIP CHECK, MONITOR</b>, polarity, delay, cuts, 16 presets, A/B and undo</span></li>
           </ul>
           <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Gain staging every track to one level</span><span class="chip">Narrow lows, wide mids, a focused top</span><span class="chip">Finding the stage that adds peaks</span><span class="chip">Checking a mix in mono, side or one speaker</span><span class="chip">Bass in the middle without losing level</span><span class="chip">Lining up two mics</span><span class="chip">Comparing a chain at equal loudness</span><span class="chip">Fixing a flipped or swapped track</span></div></div>
         </div>
@@ -204,7 +204,7 @@
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>Zero (a negative DELAY is reported as latency, so the DAW can move the track earlier)</dd></div>
-        <div><dt>Version · Price</dt><dd>1.2.0 · Free</dd></div>
+        <div><dt>Version · Price</dt><dd>1.2.1 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -334,15 +334,16 @@
   <section class="sec" id="presets" aria-labelledby="pr-title">
     <div class="wrap">
       <p class="label">Presets</p>
-      <h2 id="pr-title">5 factory presets</h2>
+      <h2 id="pr-title">6 factory presets</h2>
       <ul class="presets">
         <li><span class="n">Bass</span><span class="d">4: bass in the middle at 120 Hz, the same keeping its level, sub only at 60 Hz, wider with the bass in the middle</span></li>
         <li><span class="n">Width</span><span class="d">3: mono, narrower, wider</span></li>
         <li><span class="n">Clean-up</span><span class="d">3: rumble out at 30 Hz, voice clean-up at 80 Hz, telephone band</span></li>
         <li><span class="n">Fixes</span><span class="d">2: flip polarity, swap left and right</span></li>
         <li><span class="n">Tree</span><span class="d">2: narrow lows and a closed top; mono lows and a closed top (TREE with BASS MONO SUM at 90 Hz)</span></li>
+        <li><span class="n">Mastering</span><span class="d">1: mono lows, calm 4-5 kHz, wide air (BASS MONO SUM at 200 Hz, 4-5 kHz narrower, above 10 kHz wider)</span></li>
       </ul>
-      <p class="note">15 presets. A preset never changes TRIM, GAIN, MATCH PAIR or MUTE ON STOP: those belong to the track.</p>
+      <p class="note">16 presets. A preset never changes TRIM, GAIN, MATCH PAIR or MUTE ON STOP: those belong to the track.</p>
     </div>
   </section>
 

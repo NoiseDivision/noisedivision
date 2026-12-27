@@ -4470,7 +4470,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "tare", "name": "TARE", "title": "Tare", "kind": "Gain and stereo utility", "tagline": "Weigh it, then set it",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "badge": "New: width by band with a TREE, and a PEAK readout",
     "accent": "#ff7a4d",
     "img": "tare.webp", "w": 1920, "h": 1336, "shape": "xwide",
@@ -4496,7 +4496,7 @@ PLUGINS = [
         "<b>BASS MONO</b> below a frequency, without turning the middle's phase",
         "<b>BANDS</b>: width in five bands, no ringing, no latency",
         "<b>PEAK and MATCH PAIR</b>: see how much a chain raises the peaks",
-        "<b>FLIP CHECK, MONITOR</b>, polarity, delay, cuts, 15 presets, A/B and undo",
+        "<b>FLIP CHECK, MONITOR</b>, polarity, delay, cuts, 16 presets, A/B and undo",
     ],
     "features": [
         "<b>TARE</b>: press it, play the loudest part, and TRIM is set so the track sits on <b>TARGET</b>, read as <b>PEAK</b>, <b>VU</b> or <b>LUFS</b>. Press it again at any time: TRIM goes back to 0 first and the track is weighed afresh",
@@ -4508,7 +4508,7 @@ PLUGINS = [
         "<b>FLIP CHECK</b>: send another track to the sidechain and TARE finds the polarity and timing that give the fullest sum. <b>APPLY</b> sets them",
         "<b>MATCH PAIR</b>: one TARE before a chain, one after. The second plays the chain back as loud as it went in, and shows how much the plugins between them raised the peaks at that loudness",
         "<b>MONITOR</b>: hear LEFT, RIGHT, MONO or SIDE on both speakers, or DIM by 12 dB. Never saved, so they never end up in a bounce",
-        "Polarity per side, SWAP, MONO, MUTE, DC, LOW CUT, HIGH CUT, DELAY earlier or later, MUTE ON STOP, 15 presets, A / B, undo, hover help, a light and a dark look",
+        "Polarity per side, SWAP, MONO, MUTE, DC, LOW CUT, HIGH CUT, DELAY earlier or later, MUTE ON STOP, 16 presets, A / B, undo, hover help, a light and a dark look",
     ],
     "uses": ["Gain staging every track to one level", "Narrow lows, wide mids, a focused top", "Finding the stage that adds peaks", "Checking a mix in mono, side or one speaker", "Bass in the middle without losing level", "Lining up two mics", "Comparing a chain at equal loudness", "Fixing a flipped or swapped track"],
     "latency": "Zero (a negative DELAY is reported as latency, so the DAW can move the track earlier)",
@@ -4612,13 +4612,14 @@ PLUGINS = [
         ("The meters", "What the scale weighs and the OUT meter read."),
         ("MONITOR", "What you hear: left, right, mono, side or dimmed. Never saved."),
     ],
-    "presets_note": "15 presets. A preset never changes TRIM, GAIN, MATCH PAIR or MUTE ON STOP: those belong to the track.",
+    "presets_note": "16 presets. A preset never changes TRIM, GAIN, MATCH PAIR or MUTE ON STOP: those belong to the track.",
     "presets": [
         ("Bass", "4: bass in the middle at 120 Hz, the same keeping its level, sub only at 60 Hz, wider with the bass in the middle"),
         ("Width", "3: mono, narrower, wider"),
         ("Clean-up", "3: rumble out at 30 Hz, voice clean-up at 80 Hz, telephone band"),
         ("Fixes", "2: flip polarity, swap left and right"),
         ("Tree", "2: narrow lows and a closed top; mono lows and a closed top (TREE with BASS MONO SUM at 90 Hz)"),
+        ("Mastering", "1: mono lows, calm 4-5 kHz, wide air (BASS MONO SUM at 200 Hz, 4-5 kHz narrower, above 10 kHz wider)"),
     ],
     "tips": [
         "On a master or a group, TREE is a good start: then trust your ears and watch PEAK. If it climbs, the band that is widest usually does it.",
