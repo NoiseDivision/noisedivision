@@ -343,7 +343,7 @@ for (const vd of document.querySelectorAll(".vd")) {
     if (!ctx || !gB) return;
     const now = ctx.currentTime, match = data.keepLevel && matchBox && matchBox.checked;
     gB.gain.setTargetAtTime(side === "before" ? 1 : 0, now, ramp);
-    gains.forEach((g, k) => g.gain.setTargetAtTime(side !== "before" ? w[k] * (match ? Math.pow(10, -(clip.passes[k].lufs - clip.beforeLufs) / 20) : 1) : 0, now, ramp));
+    gains.forEach((g, k) => g.gain.setTargetAtTime(side !== "before" ? w[k] * (match && !clip.passes[k].fixed ? Math.pow(10, -(clip.passes[k].lufs - clip.beforeLufs) / 20) : 1) : 0, now, ramp));   // (fixed: turned up on purpose, never matched)
   }
   function setSide(s) {
     side = s; vd.dataset.side = s;

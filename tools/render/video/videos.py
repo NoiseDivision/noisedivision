@@ -5,7 +5,8 @@ its slider (five passes), each pass recording the plugin's output AND its window
     python tools/render/video/videos.py <folder with the source clips> <folder with the built *_vshot tools> [plugin ...]
 
 Source clips (in the source folder): Before_Drumloop.wav, Before_Bassloop.wav, Before_Vocal.wav, Before_Mix.wav,
-808test.wav, Pyre_lead_before.wav, Pyre_before.wav, RECALL_DEMO_VOX.wav, RECALL_DEMO_KEYS.wav, RECALL_DEMO_LEAD.wav
+808test.wav, Pyre_lead_before.wav, Pyre_before.wav, RECALL_DEMO_VOX.wav, RECALL_DEMO_KEYS.wav, RECALL_DEMO_LEAD.wav,
+STITCH_DEMO_MASTER.flac (the SNAPLINE demo mix mastered with SNAPLINE: TRANSPARENT, sample peak, GAIN +9 dB, ceiling −1 dB)
 and the *.flac files named below.
 Writes docs/video/demos/<plugin>/<clip>/{before.mp3, p<i>.mp3, p<i>.mp4, poster.jpg} and scripts/site/videos.json
 (which build.py reads for the players). Change DEMOS below and run it again; name plugins to render only those.
@@ -35,12 +36,14 @@ PEAK_LIMIT_DB = -1.0
 SHARED = {"drums": "Before_Drumloop.wav", "bass": "Before_Bassloop.wav", "vocal": "Before_Vocal.wav", "mix": "Before_Mix.wav"}
 
 
-def ctl(name, values, start, dec=0, suffix="", to_param=None, mark=None, mark_label="", prefix="", names=None, choices=None):
+def ctl(name, values, start, dec=0, suffix="", to_param=None, mark=None, mark_label="", prefix="", names=None, choices=None, boost=None):
     """A slider: what it's called, the five marks (in the units shown), where it starts, how its value reads,
     how a shown value becomes the parameter's value, and an optional mark for the preset's own setting."""
     # names: a word for each mark, shown in place of its value (a choice of settings rather than an amount)
+    # boost: dB per pass, added after the plugin and kept out of the player's loudness match (STITCH's DELTA, turned up
+    # so it can be heard; the setting text says by how much)
     return {"name": name, "values": values, "start": start, "dec": dec, "suffix": suffix, "prefix": prefix,
-            "to_param": to_param or (lambda v: v), "mark": mark, "markLabel": mark_label, "names": names, "choices": choices}
+            "to_param": to_param or (lambda v: v), "mark": mark, "markLabel": mark_label, "names": names, "choices": choices, "boost": boost}
 
 
 PCT = dict(dec=0, suffix=" %")
@@ -123,6 +126,13 @@ DEMOS = {
         ("room", "Less room", "drums", "DRUM LOOP, LESS ROOM", [], "mix", MIX(), "Preset: DRUM LOOP, LESS ROOM"),
         ("soft", "Softer", "drums", "DRUM LOOP, SOFTER, FURTHER BACK", [], "mix", MIX(), "Preset: DRUM LOOP, SOFTER, FURTHER BACK"),
         ("tail", "Tail cut", "drums", "CUT THE TAIL OFF", [], "mix", MIX(), "Preset: CUT THE TAIL OFF"),
+    ]),
+    "stitch": ("stitch", True,
+        "A loud master made with SNAPLINE, with 313 peaks between the samples over −1 dBTP in 14 seconds. Before and After "
+        "should sound the same. DELTA is what STITCH takes away, turned up 20 dB so you can hear it.", [
+        ("master", "Master", "STITCH_DEMO_MASTER.flac", None, ["ceiling=-1"], "delta",
+         ctl("STITCH", [0, 1], 0, choices=["After", "Delta"], boost=[0, 20]),
+         "CEILING −1 dBTP · LENGTH 0.5 ms · LINK on · true peak −0.2 dBTP before (0.8 dB over the ceiling), −1.1 dBTP after · DELTA turned up 20 dB"),
     ]),
     "recall": ("recall", False,
         "Every clip went through RECALL five times, at the marks under the slider, with the plugin's window recorded on "
@@ -313,6 +323,8 @@ def render(slug, tool, keep, demo, src, tools, jobs=1):
         y, _ = sf.read(str(work / f"pass{i}.wav"), always_2d=True)
         if not keep:
             y = y * 10 ** ((before_lufs - lufs(y, sr)) / 20)
+        if slider and slider.get("boost"):
+            y = y * 10 ** (slider["boost"][i] / 20)
         ys.append(y)
     # headroom for the MP3s: one gain for "before" and every pass, so their levels stay as the plugin made them
     pk = max(20 * np.log10(np.abs(z).max() + 1e-12) for z in [x] + ys)
@@ -326,6 +338,8 @@ def render(slug, tool, keep, demo, src, tools, jobs=1):
         mp3(y, sr, folder / f"p{i}.mp3")
         shutil.copy(work / f"pass{i}.mp4", folder / f"p{i}.mp4")
         passes.append({"v": v, "lufs": round(lufs(y, sr), 2)})
+        if slider and slider.get("boost") and slider["boost"][i]:
+            passes[-1]["fixed"] = True        # (turned up on purpose: the player doesn't match its loudness)
     # the poster: the pass the slider starts on, from the middle of the clip
     start = slider["start"] if slider else None
     k = int(np.argmin([abs(v - start) for v in values])) if slider else 0

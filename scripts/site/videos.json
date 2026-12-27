@@ -2347,5 +2347,45 @@
    }
   ],
   "matchOn": false
+ },
+ "stitch": {
+  "keepLevel": true,
+  "lead": "A loud master made with SNAPLINE, with 313 peaks between the samples over −1 dBTP in 14 seconds. Before and After should sound the same. DELTA is what STITCH takes away, turned up 20 dB so you can hear it.",
+  "clips": [
+   {
+    "id": "master",
+    "label": "Master",
+    "setting": "CEILING −1 dBTP · LENGTH 0.5 ms · LINK on · true peak −0.2 dBTP before (0.8 dB over the ceiling), −1.1 dBTP after · DELTA turned up 20 dB",
+    "w": 820,
+    "h": 470,
+    "dur": 14.015,
+    "beforeLufs": -9.79,
+    "passes": [
+     {
+      "v": 0,
+      "lufs": -9.79
+     },
+     {
+      "v": 1,
+      "lufs": -37.39,
+      "fixed": true
+     }
+    ],
+    "control": {
+     "name": "STITCH",
+     "start": 0,
+     "dec": 0,
+     "suffix": "",
+     "prefix": "",
+     "mark": null,
+     "markLabel": "",
+     "choices": [
+      "After",
+      "Delta"
+     ]
+    }
+   }
+  ],
+  "matchOn": false
  }
 }
