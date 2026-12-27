@@ -234,18 +234,19 @@ void UI::drawDiff (juce::Graphics& g) const
     if (role != 2) { g.drawFittedText ("On AFTER: how much the chain changed the sound.", 710, 548, 218, 32, juce::Justification::topLeft, 2, 1.0f); return; }
     if (! proc.matchLinked()) { g.drawFittedText ("Needs a BEFORE on the same pair.", 710, 548, 218, 32, juce::Justification::topLeft, 2, 1.0f); return; }
     if (m.seconds.load() <= 0.0f) { g.drawFittedText (m.valid.load() ? "Comparing..." : "Lining up with BEFORE: play the song.", 710, 548, 218, 32, juce::Justification::topLeft, 2, 1.0f); return; }
-    const float d = m.diffDb.load();
-    g.setColour (p.ink); g.setFont (sh.fonts.num (22.0f));
-    if (d < -60.0f) g.drawText ("unchanged", 710, 546, 218, 26, juce::Justification::centredLeft, false);
-    else
-    {   const float pc = 100.0f * std::pow (10.0f, d / 20.0f);
-        g.drawText (minus (d, 1) + " dB", 710, 546, 120, 26, juce::Justification::centredLeft, false);
-        g.setFont (sh.fonts.num (15.0f)); g.drawText (juce::String (pc, pc < 10.0f ? 1 : 0) + " %", 830, 548, 98, 24, juce::Justification::centredRight, false); }
-    g.setFont (sh.fonts.ui (11.0f, 0)); g.setColour (p.muted);
+    auto signedDb = [&minus] (float v) { return (v >= 0.05f ? "+" : "") + minus (std::abs (v) < 0.05f ? 0.0f : v, 1); };
+    // 1. loudness: how much louder the chain made it (K-weighted, like LUFS)
+    const float lo = m.louderDb(); g.setColour (p.ink); g.setFont (sh.fonts.num (22.0f));
+    g.drawText (std::abs (lo) < 0.05f ? juce::String ("SAME LOUDNESS") : (lo > 0 ? "LOUDER " : "QUIETER ") + signedDb (lo) + " dB", 710, 546, 218, 26, juce::Justification::centredLeft, false);
+    // 2. tone: each band up or down, at the same loudness
+    g.setFont (sh.fonts.ui (11.0f, 0)); g.setColour (p.ink);
     juce::String bands; const char* names[] = { "LOWS ", "MIDS ", "TOP " };
-    for (int i = 0; i < 3; ++i) { const float v = m.bandDb[i].load(); bands << names[i] << (v < -60.0f ? juce::String ("--") : minus (v, 0)) << (i < 2 ? "   " : ""); }
+    for (int i = 0; i < 3; ++i) bands << names[i] << signedDb (m.toneDb[i].load()) << (i < 2 ? "   " : "");
     g.drawText (bands, 710, 574, 218, 14, juce::Justification::centredLeft, false);
-    g.drawText ("over " + juce::String ((int) m.seconds.load()) + " s, chain " + juce::String (m.delay.load(), 2) + " samples late" + (m.flipped.load() ? ", flipped" : ""), 710, 588, 218, 14, juce::Justification::centredLeft, false);
+    // 3. everything else it changed (limiting, compression, saturation, width): what is left after the subtraction, in % of the level
+    const float d = m.diffDb.load(); g.setColour (p.muted);
+    const float pc = 100.0f * std::pow (10.0f, d / 20.0f);
+    g.drawText ((d < -60.0f ? juce::String ("unchanged") : "changed " + juce::String (pc, pc < 10.0f ? 1 : 0) + " %") + ", over " + juce::String ((int) m.seconds.load()) + " s", 710, 588, 218, 14, juce::Justification::centredLeft, false);
 }
 
 void UI::card (juce::Graphics& g, juce::Rectangle<int> r) const { g.setColour (sh.pal.card); g.fillRoundedRectangle (r.toFloat(), 14.0f); g.setColour (sh.pal.line); g.drawRoundedRectangle (r.toFloat().reduced (0.5f), 14.0f, 1.0f); }

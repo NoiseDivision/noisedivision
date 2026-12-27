@@ -92,6 +92,7 @@ int main()
         struct Bq { double b0, b1, b2, a1, a2, z1[2] {}, z2[2] {}; float run (int c, double x) { const double y = b0 * x + z1[c]; z1[c] = b1 * x - a1 * y + z2[c]; z2[c] = b2 * x - a2 * y; return (float) y; } };
         auto bell = [sr] (double f, double q, double db) { const double A = std::pow (10, db / 40), w = 2 * juce::MathConstants<double>::pi * f / sr, al = std::sin (w) / (2 * q), a0 = 1 + al / A;
             return Bq { (1 + al * A) / a0, -2 * std::cos (w) / a0, (1 - al * A) / a0, -2 * std::cos (w) / a0, (1 - al / A) / a0 }; };
+        double louderGot = 0, louderWant = 0; float midsTone = 0;
         auto trial = [&] (int pair, int lag, double eqDb, float& reading, double& expect, float& found, double& heardDb)
         {
             TareProcessor before, after; before.prepareToPlay (sr, 512); after.prepareToPlay (sr, 512);
@@ -121,12 +122,13 @@ int main()
             tdiff::Fft f; f.init (N); f.run (A.data(), false); f.run (B.data(), false); double saa = 0, sbb = 0, sab = 0, ka = 0, kb = 0;
             for (int k = 0; k < N; ++k) { const double kw = tdiff::kWeightPower (std::max (1.0, (k <= N / 2 ? k : N - k) * sr / N), sr);
                 saa += std::norm (A[(size_t) k]); sbb += std::norm (B[(size_t) k]); sab += (A[(size_t) k] * std::conj (B[(size_t) k])).real(); ka += kw * std::norm (A[(size_t) k]); kb += kw * std::norm (B[(size_t) k]); }
-            const double gg = std::sqrt (kb / ka); expect = 10 * std::log10 (std::max (1e-30, gg * gg * saa - 2 * gg * sab + sbb) / sbb);
+            const double gg = std::sqrt (kb / ka); louderGot = after.diff->louderDb(); louderWant = -20 * std::log10 (gg); midsTone = after.diff->toneDb[1].load(); expect = 10 * std::log10 (std::max (1e-30, gg * gg * saa - 2 * gg * sab + sbb) / sbb);
         };
         float rd, fd; double ex, hd;
         trial (7, 300, -2.0, rd, ex, fd, hd);
         check (std::abs (rd - ex) < 0.3 && std::abs (fd - 300.0f) < 0.05f, "DIFFERENCE: a chain that turns down 5 dB, cuts 2 dB at 1 kHz and is 300 samples late reads " + juce::String (rd, 2) + " dB; the whole signal with the true delay gives " + juce::String (ex, 2) + " dB (delay found " + juce::String (fd, 2) + ")");
         check (std::abs (hd - ex) < 1.5, "HEAR DIFF plays what is left at that level: " + juce::String (hd, 1) + " dB against " + juce::String (ex, 1) + " dB");
+        check (std::abs (louderGot - louderWant) < 0.1 && midsTone < -0.2f, "DIFFERENCE: LOUDER reads " + juce::String (louderGot, 2) + " dB (the whole signal: " + juce::String (louderWant, 2) + " dB); the 1 kHz cut shows as MIDS " + juce::String (midsTone, 2) + " dB");
         trial (8, 1234, 0.0, rd, ex, fd, hd);
         check (rd < -60.0f && hd < -60.0 && std::abs (fd - 1234.0f) < 0.05f, "DIFFERENCE: a chain that only turns down and is 1234 samples late reads " + juce::String (rd, 1) + " dB (unchanged), and HEAR DIFF is " + juce::String (hd, 1) + " dB under the track");
     }

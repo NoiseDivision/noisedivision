@@ -95,6 +95,8 @@ public:
     std::atomic<bool> valid { false }, flipped { false };
     std::atomic<float> diffDb { -200.0f }, recentDb { -200.0f }, gainDb { 0.0f }, delay { 0.0f }, seconds { 0.0f };
     std::atomic<float> bandDb[kBands] { { -200.0f }, { -200.0f }, { -200.0f } };
+    std::atomic<float> toneDb[kBands] { { 0.0f }, { 0.0f }, { 0.0f } };   // each band's level after, against before, once the loudness is matched (+ louder)
+    float louderDb() const { return -gainDb.load(); }  // how much louder AFTER is than BEFORE (K-weighted, like LUFS)
     std::atomic<int> generation { 0 };                   // goes up when the delay found changes (the sums start again)
     std::atomic<double> gainNow { 1.0 };                 // the loudness match, as a factor (for listening)
     std::atomic<int64_t> offsetNow { 0 };                // BEFORE's count minus this one's, at the end of the last block
@@ -114,7 +116,7 @@ public:
     }
     void restart()
     {   for (auto* s : { &tot, &rec }) *s = Sums {}; nextHop = 0; shownGen = generation.load(); diffDb = -200.0f; recentDb = -200.0f; seconds = 0.0f;
-        for (auto& v : bandDb) v = -200.0f; }
+        for (auto& v : bandDb) v = -200.0f; for (auto& v : toneDb) v = 0.0f; }
     void forget() { valid = false; agree = 0; }          // the alignment is lost: look again (what was measured stays shown until then)
 
     // audio thread: after mine.push() of this block, with BEFORE's ring
@@ -279,7 +281,8 @@ private:
         double rt = 0, bt = 0, rr = 0, br = 0;
         for (int i = 0; i < kBands; ++i)
         {   const double r = res (tot, i); rt += r; bt += tot.sbb[i]; rr += res (rec, i); br += rec.sbb[i];
-            bandDb[i].store (tot.sbb[i] > 0 ? (float) (10.0 * std::log10 (std::max (r, 1.0e-30) / tot.sbb[i])) : -200.0f); }
+            bandDb[i].store (tot.sbb[i] > 0 ? (float) (10.0 * std::log10 (std::max (r, 1.0e-30) / tot.sbb[i])) : -200.0f);
+            toneDb[i].store (tot.sbb[i] > 0 && tot.saa[i] > 0 ? (float) (10.0 * std::log10 (g * g * tot.saa[i] / tot.sbb[i])) : 0.0f); }
         diffDb.store (bt > 0 ? (float) (10.0 * std::log10 (std::max (rt, 1.0e-30) / bt)) : -200.0f);
         recentDb.store (br > 0 ? (float) (10.0 * std::log10 (std::max (rr, 1.0e-30) / br)) : -200.0f);
         seconds.store ((float) (tot.n * kHop / sr));
