@@ -31,6 +31,12 @@ URL = SITE["url"].rstrip("/")
 TODAY = datetime.date.today().isoformat()
 
 
+def preset_count(p):
+    """How many presets the plugin has: the number the note starts with ("16 presets ..."), when the list shows groups."""
+    import re as _re
+    m = _re.match(r"\s*(\d+) presets", p.get("presets_note", ""))
+    return int(m.group(1)) if m else len(p["presets"])
+
 def esc(s):
     return html.escape(s, quote=True)
 
@@ -985,7 +991,7 @@ def build_plugin(p):
   <section class="sec" id="presets" aria-labelledby="pr-title">
     <div class="wrap">
       <p class="label">Presets</p>
-      <h2 id="pr-title">{len(p['presets'])} factory {p.get('presets_word', 'presets')}</h2>
+      <h2 id="pr-title">{preset_count (p)} factory {p.get('presets_word', 'presets')}</h2>
       <ul class="presets">
         {pre}
       </ul>

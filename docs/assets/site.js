@@ -38,6 +38,7 @@ const FILES = {
   tare:        { win: "TARE-Windows.zip",        mac: "TARE-macOS.pkg" },
   verdict:     { win: "VERDICT-Windows.zip",     mac: "VERDICT-macOS.pkg" },
   stitch:      { win: "STITCH-Windows.zip",      mac: "STITCH-macOS.pkg" },
+  alligater:   { win: "ALLIGATER-Windows.zip",   mac: "ALLIGATER-macOS.pkg" },
   // every plugin in one download
   suite:       { win: "NoiseDivision-Suite-Windows.zip", mac: "NoiseDivision-Suite-macOS.pkg" },
 };

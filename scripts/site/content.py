@@ -4649,6 +4649,154 @@ PLUGINS = [
 },
 # ---------------------------------------------------------------------------------------------
 {
+    "slug": "alligater", "name": "ALLIGATER", "title": "Alligater", "kind": "LFO tool and rhythm shaper", "tagline": "Draw the movement",
+    "version": "1.0.0",
+    "badge": "New plugin",
+    "accent": "#8fb04f",
+    "img": "alligater.webp", "w": 2000, "h": 1300, "shape": "xwide",
+    "alt": "ALLIGATER, a near-black interface with bone-coloured curves and green accents. Along the top PATTERN A to D, PLAYS FROM SONG, MIDI or NOTES, and BAND ALL, LOW, MID, HIGH or BANDS; under them the tools POINT, DRAW, STEP, LINE, SHAPES and ERASE, with GRID, SNAP, SWING and LENGTH. A row of six lane tiles, GATE, DUCK, FILTER, TIME, WIDTH and CRUSH, each with its small curve and its average. The big editor below: a 1/16 trance gate drawn as points over the music, what goes in in grey and what comes out in cream, the playhead in the second beat. Under it a row of sixteen quick shapes. On the right the GATE LANE card with DEPTH, SMOOTH and MIX, FOLLOW THE NOTES and GHOST, the GUARDS, and OUTPUT with the pattern chain, MIX and OUT.",
+    "card": "Six lanes of drawn curves, gate, duck, filter, time, width and crush, in time with the song, on the whole sound or on three bands, with the music drawn behind them.",
+    "tags": ["Six lanes", "The sound behind the curve", "Zero latency"],
+    "meta": "ALLIGATER, a free LFO tool and rhythm shaper (VST3, AU and standalone) for Windows and macOS: draw curves for GATE, DUCK, FILTER, TIME, WIDTH and CRUSH, in time with the song, on the whole sound or on three bands, with the music drawn behind them. Four patterns, MIDI and note triggers, follow the notes, ghost echoes, a level guard and zero latency.",
+    "pitch": "Trance gates, sidechain pumps, filter sweeps, stutters, tape stops, stereo swings and bit-crush accents are all the same idea: a curve in time with the song. ALLIGATER gives each its own lane, lets you draw them over the music itself, on the whole sound or on the lows, mids and highs apart, and keeps the level where it was.",
+    "gallery_title": "Every view",
+    "gallery": [
+        ("alligater-light.webp", 1600, 1040, "Light", "The same trance gate in the light look."),
+        ("alligater-duck.webp", 1600, 1040, "DUCK", "A pump over the music: the sound comes out pulled down after every kick."),
+        ("alligater-filter.webp", 1600, 1040, "FILTER", "Steps that walk the cutoff up and down, drawn with STEP."),
+        ("alligater-bands.webp", 1600, 1040, "BANDS", "The spectrum going in and coming out, with the two splits, and the lows, mids and highs each gated their own way."),
+        ("alligater-point.webp", 1600, 1040, "A point", "Zoomed in on one step, a point selected: its place, value, curve and segment type on the right."),
+        ("alligater-more.webp", 1600, 1253, "MORE", "The drawer: VARIATION, GHOST, FOLLOW THE NOTES, and the sidechain, MIDI and band splits."),
+    ],
+    "site_intro": [
+        "Draw a curve, hear it move the sound. Six lanes, each with its own curve, in time with the song, over the music itself.",
+    ],
+    "intro": [
+        "Gates, pumps, sweeps, stutters and stereo swings are all one idea: a curve in time with the song. ALLIGATER has six lanes for them, GATE, DUCK, FILTER, TIME, WIDTH and CRUSH, each with its own curve. Every lane can work on the whole sound, or on the lows, mids and highs apart, with the splits where you set them.",
+        "The editor draws the music behind the curve, what goes in in grey and what comes out in the lane's colour, so you see where the hits fall and what the gate takes. The lanes sit as tiles above it, the quick shapes below it. Four patterns per project, played from the song, restarted by MIDI notes or by the sound's own note starts, and chained bar by bar. A level guard keeps the result as loud as it came in, a click guard rounds every edge, and nothing adds latency.",
+    ],
+    "site_features": [   # (the page; the manual has the full features)
+        "<b>Six lanes</b>: GATE, DUCK, FILTER, TIME, WIDTH and CRUSH, each with its own curve",
+        "<b>The sound behind the curve</b>: in grey going in, in colour coming out",
+        "<b>BANDS</b>: every lane on the lows, mids and highs apart, over a live spectrum",
+        "<b>Four patterns</b>, played from the song, MIDI notes or the sound's note starts, and chained",
+        "<b>FOLLOW THE NOTES, GHOST, VARIATION</b>, a sidechain for DUCK, MIDI out",
+        "<b>Level and click guards</b>, zero latency, 36 presets in 16 styles",
+    ],
+    "features": [
+        "<b>Six lanes</b> on one timeline: <b>GATE</b> (volume, DEPTH), <b>DUCK</b> (a pump, from the song or the sidechain), <b>FILTER</b> (low-, high- or band-pass between two frequencies, with resonance), <b>TIME</b> (repeats from 1/4 to 1/64 up, slows down to a stop below), <b>WIDTH</b> (width, pan or both, lows kept mono) and <b>CRUSH</b> (bits, rate and drive)",
+        "<b>Curves you draw</b>: points with a segment type each (CURVE, S-CURVE, STEP, HOLD, SINE, TRIANGLE, NOISE), bent with their handles; tools POINT, DRAW, STEP, LINE, SHAPES and ERASE; GRID, SNAP, SWING, LENGTH from a beat to 64 bars; SMOOTH and MIX on every lane",
+        "<b>The sound behind the curve</b>: the music drawn in the editor, what goes in in grey and what comes out in the lane's colour, slice by slice along the lane",
+        "<b>Lane tiles</b> above the editor, each with its curve, its playhead and its average; <b>quick shapes</b> under it, one click each",
+        "<b>BANDS</b>: every lane but TIME on the whole sound or on the LOW, MID and HIGH bands apart, the two splits dragged over a live spectrum of what goes in and comes out",
+        "<b>Four patterns</b> (A to D), each with its own curves; MIDI notes C1 to D#1 switch them, and <b>CHAIN</b> plays them in order, 1 to 8 bars each",
+        "<b>PLAYS FROM</b> the SONG's position, MIDI notes (each one restarts the lanes) or the sound's own NOTES",
+        "<b>FOLLOW THE NOTES</b>: gate steps lean to the nearest note start, up to REACH. <b>GHOST</b>: what the gate cuts plays on as a soft echo. <b>VARIATION</b>: a fill or dropped steps every 2, 4 or 8 bars",
+        "<b>LEVEL GUARD</b>: as loud as the dry sound, never louder than its peaks. <b>CLICK GUARD</b>: every jump rounded, with no delay",
+        "<b>MIDI OUT</b>: any lane sent as a CC. 36 presets in 16 styles, A / B, undo, hover help, a dark and a light look",
+    ],
+    "uses": ["Trance gates and chopped pads", "Sidechain pumps without a sidechain", "Filter sweeps and steps", "Stutters, repeats and tape stops", "Stereo swings and auto-pan", "Gating the highs while the lows hold"],
+    "latency": "Zero",
+    "quick": [
+        "Put ALLIGATER on a pad, a vocal, a loop or a bus, and press play.",
+        "Pick a preset, or click a <b>quick shape</b> under the editor.",
+        "Click a <b>lane tile</b> to edit that lane; click its square to switch it on.",
+        "Click to add points, drag them, double-click to delete one.",
+        "Set the lane's <b>MIX</b> on the right, and leave <b>LEVEL GUARD</b> on.",
+    ],
+    "workflow_title": "A trance gate in a minute",
+    "workflow_lead": "From INIT to a gate with accents and an echo in the gaps.",
+    "site_workflow": [   # (the page; the manual has the full workflow)
+        "<b>Load INIT</b> and play the pad: a plain 1/16 gate.",
+        "<b>Click the quick shape TRANCE GATE.</b> The hits now have accents.",
+        "<b>Drag the points</b> you want louder or softer. The music behind shows where they land.",
+        "<b>Switch GHOST on.</b> The gaps fill with a soft echo.",
+        "<b>Set VARIATION to 4 bars</b> for a fill at the end of every phrase.",
+    ],
+    "workflow": [
+        "<b>Load INIT</b> and play the pad. INIT is a plain 1/16 gate on the whole sound.",
+        "<b>Click the quick shape TRANCE GATE</b> under the editor. The steps now have accents: full on the beat, softer between.",
+        "<b>Drag the points</b> you want louder or softer, with GRID at 1/16 and SNAP on. The music drawn behind the curve shows where the hits land and what the gate takes away.",
+        "<b>Round the edges</b> with SMOOTH on the right, a little at a time; CLICK GUARD already stops the clicks.",
+        "<b>Switch GHOST on</b> (in MORE): what the gate cuts plays on as a soft echo, 1/8 dotted, 14 dB down by default.",
+        "<b>Set VARIATION to every 4 bars</b> for a fill in the last beat of each phrase.",
+        "<b>Try BANDS</b>: gate only the MID and HIGH bands, and let the LOW band hold, so the bass keeps its weight.",
+    ],
+    "controls": [
+        ("THE TOP", [
+            ("PATTERN", "A · B · C · D", "Four patterns, each with its own curves for every lane and band. MIDI notes C1 to D#1 switch them. Right-click a pattern to copy, paste or clear it."),
+            ("PLAYS FROM", "SONG · MIDI · NOTES", "SONG: the lanes follow the song's position. MIDI: every MIDI note restarts them. NOTES: every note start in the sound itself restarts them."),
+            ("BAND", "ALL · LOW · MID · HIGH · BANDS", "Which part of the sound the lanes you edit work on. BANDS shows the three bands' curves over the spectrum, with the splits."),
+            ("Tools", "POINT · DRAW · STEP · LINE · SHAPES · ERASE", "POINT adds and moves points. DRAW paints freehand, STEP paints steps on the grid, LINE drags a straight line, SHAPES opens the shape list, ERASE wipes points."),
+            ("GRID · SNAP · SWING · LENGTH", "", "The grid points land on, on or off; every second 16th later; the lane's length, from 1 beat to 64 bars."),
+            ("A | B · UNDO · LIGHT", "", "Two settings to switch between; take back the last change; the light or dark look."),
+        ]),
+        ("THE EDITOR", [
+            ("Lane tiles", "GATE · DUCK · FILTER · TIME · WIDTH · CRUSH", "Click a tile to edit its lane; click its square to switch the lane on or off. The % is the curve's average. Right-click: copy, paste, clear."),
+            ("The curve", "", "Click empty space to add a point, drag a point to move it (Alt: fine, Shift: off the grid), drag a box to select. Drag a segment's diamond to bend it. Double-click a point to delete it (the first point stays). Right-click a point: type its value, its segment type, straighten, delete. Mouse wheel zooms; double-click empty space zooms to that beat."),
+            ("The sound behind the curve", "", "The music along the lane: what goes in in grey, what comes out in the lane's colour, as the last pass played it."),
+            ("Quick shapes", "16", "Gates, pumps, sines, triangles, saws, squares, random steps and flat lines. One click puts a shape in the lane, as one undo step."),
+            ("Keys", "", "Delete removes the selection, the arrows nudge it (Shift: a grid step), Cmd or Ctrl-A selects all, Cmd or Ctrl-Z undoes, Z zooms, Esc clears the selection."),
+        ]),
+        ("THE LANES", [
+            ("GATE", "DEPTH 0 – 100 % · default 100 %", "The curve is the volume. DEPTH: how far it closes; 100 % is silence."),
+            ("DUCK", "DEPTH −60 – 0 dB · default −24 dB", "A pump: down at the bottom of the curve. PLAYS FROM: with the other lanes, or restarted by the sidechain (send it a kick)."),
+            ("FILTER", "LOW 200 Hz · HIGH 14 kHz · RES 18 % (defaults)", "The curve moves the cutoff between LOW and HIGH. TYPE: low-pass, high-pass or band-pass, 24 dB an octave."),
+            ("TIME", "whole sound only", "The middle plays on. Up: repeats a slice, 1/4 to 1/64. Down: slows down; at the bottom it stops, like a tape stop."),
+            ("WIDTH", "AMOUNT 70 % · PAN 40 % (defaults)", "The curve moves the width, the pan, or both. LOWS STAY MONO keeps the bass in the middle."),
+            ("CRUSH", "BITS 2 – 16 · RATE 500 Hz – 48 kHz · DRIVE", "The curve sets how much of the crushed sound plays."),
+            ("SMOOTH · MIX", "0 – 100 %", "On every lane: SMOOTH rounds the curve's corners, timed in beats; MIX blends the lane against the sound without it."),
+        ]),
+        ("MORE AND THE GUARDS", [
+            ("VARIATION", "OFF · 2 · 4 · 8 bars", "In the last bar of every N bars: a FILL (the last beat at double time) or DROP STEPS (a few steps left out)."),
+            ("GHOST", "TIME · LEVEL · FEEDBACK", "What the gate cuts plays on as a soft echo under the gaps."),
+            ("FOLLOW THE NOTES", "REACH 5 – 120 ms · LISTEN", "Gate steps move to the nearest note start in the sound, never more than REACH from the grid. LISTEN: how readily a note start is heard."),
+            ("SIDECHAIN · MIDI · SPLITS", "", "Where DUCK plays from; MIDI OUT sends one lane as a CC (74 by default); the low / mid and mid / high splits."),
+            ("CHAIN", "1 · 2 · 4 · 8 bars", "Plays the four slots of patterns in order, each for this many bars."),
+            ("LEVEL GUARD", "On / Off · default On", "Keeps the result as loud as the dry sound, and never louder than its peaks."),
+            ("CLICK GUARD", "0 – 5 ms · default 0.8 ms", "The shortest time any jump may take, so nothing clicks. It adds no delay."),
+            ("MIX · OUT", "0 – 100 % · −24 – +12 dB", "The whole effect against the dry sound; the level going out."),
+        ]),
+    ],
+    "chain_lead": "What happens to the sound, in this order.",
+    "chain": [
+        ("Bands", "With BANDS on, each band: CRUSH, FILTER, GATE and DUCK, WIDTH."),
+        ("TIME", "On the whole sound: repeats and slow-downs."),
+        ("Whole sound", "CRUSH, FILTER, GATE and DUCK, WIDTH."),
+        ("GHOST", "The echo of what the gates cut."),
+        ("Guards", "LEVEL GUARD, then MIX and OUT."),
+    ],
+    "presets_note": "36 presets in 16 styles. They load all four patterns and every lane.",
+    "presets": [
+        ("Gates", "6: INIT, ANTHEM CHOPS, OFFBEAT STABS, SLOW PULSE, TRIPLET RUN, FOLLOWED CHOPS"),
+        ("Pumps", "3: PUMP 1/4, PUMP FROM KICK, PUMP + CHOPS"),
+        ("Filter · Time · Stereo", "6: FILTER WALK, OPEN UP, STUTTER END, TAPE STOP, WIDE SWING, PING PAN"),
+        ("Styles", "15: house, techno, trance, bass music, breaks, hip-hop, lo-fi and ambient"),
+        ("Mixing · Bands · Perform", "6: KICK CLEARS THE LOWS, VOCAL GROOVE, STEREO CHOPS, SPLIT RHYTHM, MIDI SCENES, PUMP TO CC"),
+    ],
+    "site_tips": [   # (the page; the manual has the full tips)
+        "Watch the grey behind the curve: put the gate's steps where the hits are.",
+        "Gate the MID and HIGH bands only, and the bass keeps its weight.",
+        "Send a kick to the sidechain and set DUCK to play from it.",
+    ],
+    "tips": [
+        "Watch the grey behind the curve: put the gate's steps where the hits are, not where the grid says.",
+        "On a full loop, gate only the MID and HIGH bands and leave the LOW band alone: the groove moves, the bass keeps its weight.",
+        "For a pump that follows the real kick, send the kick to the sidechain and set DUCK to play from it.",
+        "SMOOTH a little before you reach for CLICK GUARD: a rounded curve sounds softer than a guarded edge.",
+        "Draw a fill in pattern B, then CHAIN A, A, A, B: three bars of groove, one of fill.",
+        "MIDI OUT sends a lane as a CC: use it to move a synth's knob in time with the gate.",
+    ],
+    "trouble": [
+        ("Nothing moves", "Check that the lane's square is on, and that the song is playing (with PLAYS FROM on SONG). With MIDI or NOTES, the lanes restart only on a note."),
+        ("The editor shows no sound behind the curve", "It fills as the song plays through the lane once. A lane that is off still shows where it would be."),
+        ("It got louder or quieter", "LEVEL GUARD keeps the result as loud as the dry sound; switch it on, or set OUT."),
+        ("TIME is greyed out in a band", "TIME works on the whole sound only."),
+        ("Pattern switching by MIDI does nothing", "Send notes C1 to D#1 on the track's MIDI input. Some DAWs call C1 C2: try an octave up."),
+    ],
+},
+# ---------------------------------------------------------------------------------------------
+{
     "slug": "stitch", "name": "STITCH", "title": "Stitch", "kind": "Inter-sample peak repair", "tagline": "Only the peaks between the samples",
     "version": "1.0.1",
     "badge": "New plugin",
@@ -5337,7 +5485,7 @@ PLUGINS = [
 
 # site order = a sensible signal chain in a DAW, IN -> OUT: sound sources and tone first, then the bass bus and the
 # mix buses, the master last. The home page's chain and the plugin grid both follow it.
-ORDER = ["tare", "recall", "spotlight", "tarnish", "azimoth", "merge", "brunt", "hazmat", "flashover", "shear", "alloy", "quench", "solid", "bassyncer", "chainr", "sauce", "spectrakill", "verdict", "peakslayer", "transplant", "masterfuse", "snapline", "stitch", "vitals"]
+ORDER = ["tare", "recall", "spotlight", "tarnish", "azimoth", "merge", "brunt", "hazmat", "flashover", "shear", "alloy", "quench", "solid", "bassyncer", "chainr", "alligater", "sauce", "spectrakill", "verdict", "peakslayer", "transplant", "masterfuse", "snapline", "stitch", "vitals"]
 # retired plugins: replaced by SHEAR (KRUSH, SHRAPNEL, FEVER) or retired (DARK). They live on the legacy page, with their
 # manuals and their last downloads; their old pages redirect there.
 LEGACY_ORDER = ["krush", "shrapnel", "fever", "dark"]
@@ -5374,6 +5522,9 @@ JOBS = [
     ("Low end", "Kick and bass, in sync", "Let the kick and the bass share the bottom instead of fighting over it.", "#3d9bff", [
         ("chainr", "Shape-based sidechain ducking: sync, MIDI, audio or a map of your drums."),
         ("bassyncer", "Stacked basses that move as one, lined up where they meet."),
+    ]),
+    ("Rhythm", "Chops, pumps and sweeps", "Draw the movement, in time with the song.", "#8fb04f", [
+        ("alligater", "Six lanes of drawn curves, gate, duck, filter, time, width and crush, over the music itself."),
     ]),
     ("Heat", "Saturation and distortion", "From warm tape to torn speakers.", "#ff4fd8", [
         ("shear", "Cuts the sound into slices, by frequency, texture, polarity, time or mid/side, and distorts each one its own way."),
