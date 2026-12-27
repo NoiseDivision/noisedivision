@@ -49,7 +49,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Gain and stereo utility)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.2.1",
+   "softwareVersion": "1.3.0",
    "image": "https://noisedivision.net/img/tare.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -131,7 +131,7 @@
         <a class="manual-link" href="../../manuals/TARE-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> User manual (PDF)</a>
         <a class="suite-link" href="../../#suite">Want them all? Get the full suite of 24 <span aria-hidden="true">→</span></a>
       </div>
-      <figure class="shot"><img src="../../img/tare.webp" alt="TARE: a light interface in three columns. WEIGH on the left: PEAK, VU and LUFS, a dial with TARGET at the top, a dark display reading -24.3 LUFS and 6.3 under, a framed TARGET of -18.0 and the orange TARE button, with a PEAK readout and IN and OUT meters and TRIM IN and GAIN OUT under them. BALANCE in the middle: a pair of scales for left and right with BANDS beside BALANCE and STEREO PAN, PAN, WIDTH and the IN PHASE spirit level, the polarity, SWAP, MONO, MUTE and DC buttons, then BASS MONO with SUM, LEFT, RIGHT, ALIGNED and HEAR, and LOW CUT, HIGH CUT and DELAY. MONITOR on the right: LEFT, RIGHT, MONO, SIDE and DIM, FLIP CHECK with APPLY, MATCH PAIR with OFF, BEFORE and AFTER, HOLD and MUTE ON STOP." width="1920" height="1336" fetchpriority="high"></figure>
+      <figure class="shot"><img src="../../img/tare.webp" alt="TARE: a light interface in three columns. WEIGH on the left: PEAK, VU and LUFS, a dial with TARGET at the top, a dark display with the level and how far it is from TARGET, a framed TARGET of -18.0 and the orange TARE button, with a PEAK readout and IN and OUT meters and TRIM IN and GAIN OUT under them. BALANCE in the middle: a pair of scales for left and right with BANDS beside BALANCE and STEREO PAN, PAN, WIDTH and the IN PHASE spirit level, the polarity, SWAP, MONO, MUTE and DC buttons, then BASS MONO with SUM, LEFT, RIGHT, ALIGNED and HEAR, and LOW CUT, HIGH CUT and DELAY. MONITOR on the right: LEFT, RIGHT, MONO, SIDE and DIM, FLIP CHECK with APPLY, MATCH PAIR with OFF, BEFORE and AFTER, HOLD and HEAR DIFF, DIFFERENCE reading LOUDER +2.1 dB with LOWS, MIDS and TOP and how much else changed, and MUTE ON STOP." width="1920" height="1336" fetchpriority="high"></figure>
     </div>
   </section>
 
@@ -195,16 +195,17 @@
             <li><span><b>BASS MONO</b> below a frequency, without turning the middle's phase</span></li>
             <li><span><b>BANDS</b>: width in five bands, no ringing, no latency</span></li>
             <li><span><b>PEAK and MATCH PAIR</b>: see how much a chain raises the peaks</span></li>
+            <li><span><b>DIFFERENCE</b>: how much louder your master got, each band up or down, and what else changed</span></li>
             <li><span><b>FLIP CHECK, MONITOR</b>, polarity, delay, cuts, 16 presets, A/B and undo</span></li>
           </ul>
-          <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Gain staging every track to one level</span><span class="chip">Narrow lows, wide mids, a focused top</span><span class="chip">Finding the stage that adds peaks</span><span class="chip">Checking a mix in mono, side or one speaker</span><span class="chip">Bass in the middle without losing level</span><span class="chip">Lining up two mics</span><span class="chip">Comparing a chain at equal loudness</span><span class="chip">Fixing a flipped or swapped track</span></div></div>
+          <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Gain staging every track to one level</span><span class="chip">Narrow lows, wide mids, a focused top</span><span class="chip">Finding the stage that adds peaks</span><span class="chip">Checking a mix in mono, side or one speaker</span><span class="chip">Bass in the middle without losing level</span><span class="chip">Lining up two mics</span><span class="chip">Comparing a chain at equal loudness</span><span class="chip">Seeing what a master changed</span><span class="chip">Fixing a flipped or swapped track</span></div></div>
         </div>
       </div>
       <dl class="specs">
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>Zero (a negative DELAY is reported as latency, so the DAW can move the track earlier)</dd></div>
-        <div><dt>Version · Price</dt><dd>1.2.1 · Free</dd></div>
+        <div><dt>Version · Price</dt><dd>1.3.0 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -275,6 +276,7 @@
           <li><span><b>Put another TARE behind the chain</b> and set it to <b>AFTER</b>, with the same pair number.</span></li>
           <li><span><b>Play the song.</b> AFTER turns the chain's result up or down until it is as loud as BEFORE. The window shows by how much.</span></li>
           <li><span><b>Bypass the chain and switch it on again.</b> Whatever you hear now is the chain's sound, not its level.</span></li>
+          <li><span><b>Read DIFFERENCE</b> on the AFTER: LOUDER, each band up or down, and how much else changed. <b>HEAR DIFF</b> plays only the change.</span></li>
           <li><span><b>For a bounce</b>, press <b>HOLD</b>: the matching gain stays where it is. Use another pair number for another chain.</span></li>
       </ol>
     </div>
@@ -324,6 +326,8 @@
             <div class="ctl"><span class="n">MATCH PAIR</span><span class="r">OFF · BEFORE · AFTER</span><p class="d">BEFORE: in front of a chain, it tells its partner how loud the track is. AFTER: behind the chain, it turns the result up or down until it is as loud as BEFORE, and shows how much higher the chain left the peaks at that loudness. Move the pair along the chain to find the stage that adds them.</p></div>
             <div class="ctl"><span class="n">PAIR</span><span class="r">1 – 8</span><p class="d">Which pair this TARE belongs to. Use another number for another chain.</p></div>
             <div class="ctl"><span class="n">HOLD</span><span class="r">On / Off</span><p class="d">Keeps the matching gain where it is, for a bounce or when the level is right.</p></div>
+            <div class="ctl"><span class="n">DIFFERENCE</span><span class="r">on AFTER</span><p class="d">What the chain between the pair changed, over everything played since it lined up. LOUDER (or QUIETER): how much louder the chain made the song, K-weighted like LUFS. LOWS (under 200 Hz), MIDS and TOP (over 4 kHz): how much each band went up or down once both are at the same loudness. CHANGED: everything else, such as limiting, compression, saturation or width, as what is left after AFTER (at BEFORE's loudness) less BEFORE, in % of the level; under 0.1 % it reads unchanged. A good master often changes 2 to 3 %. TARE finds by itself how late the chain is, to a fraction of a sample, and a flipped polarity; the chain may be up to 0.75 s late. Both TAREs must run in the same process, with one BEFORE per pair.</p></div>
+            <div class="ctl"><span class="n">HEAR DIFF</span><span class="r">On / Off · never saved</span><p class="d">Plays only what the chain changed, at the level it has, instead of the track. Off when the window closes.</p></div>
             <div class="ctl"><span class="n">MUTE ON STOP</span><span class="r">On / Off · default Off</span><p class="d">The track is silent while the song is stopped, so tails and noise stop with it.</p></div>
           </div>
       </div>
@@ -352,6 +356,7 @@
       <p class="label">Tips</p>
       <h2 id="tp-title">Getting the most out of it</h2>
       <ul class="tips">
+        <li>On a master: a TARE first (BEFORE) and one last (AFTER). DIFFERENCE shows what your mastering did; a gentle master often changes 2 to 3 %, and HEAR DIFF lets you check it by ear.</li>
         <li>On a master or a group, TREE is a good start: then trust your ears and watch PEAK. If it climbs, the band that is widest usually does it.</li>
         <li>Weigh in LUFS for a mix, in PEAK for drums you will clip later, in VU for a track that goes into analogue-style plugins.</li>
         <li>Put TARE first on every track and TARE each one to the same target: your faders start from the same place.</li>
@@ -404,6 +409,7 @@
       <details><summary>The level after TARE is not on TARGET</summary><p>The scale reads after TRIM, and LUFS is short-term: a quieter part reads lower. TARE the loudest part, or a longer stretch of it.</p></details>
       <details><summary>A negative DELAY changes the timing of everything</summary><p>Earlier works through the DAW's delay compensation, as latency. Check that it is on in the DAW.</p></details>
       <details><summary>MATCH PAIR says no BEFORE was found</summary><p>Both TAREs must run in the same DAW, with the same pair number.</p></details>
+      <details><summary>DIFFERENCE says Needs a BEFORE, or keeps lining up</summary><p>Both TAREs must run in the same process: a DAW that runs each plugin in its own sandbox keeps them apart. The song must play for a few seconds, and the chain may be at most 0.75 s late.</p></details>
       <details><summary>FLIP CHECK keeps listening</summary><p>It needs both tracks playing at the same time, and the other track sent to TARE's sidechain.</p></details>
       <details><summary>The monitor buttons are off when I reopen the project</summary><p>On purpose: they are for listening and are never saved, so they never end up in a bounce.</p></details>
       <details><summary>The plugin doesn't show up</summary><p>Check the <code>.vst3</code> is in <code>C:\Program Files\Common Files\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW.</p></details>
