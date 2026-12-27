@@ -13,8 +13,18 @@ int main (int argc, char** argv)
         std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); auto* te = dynamic_cast<TareEditor*> (ed.get());
         juce::Random r (3); double ph = 0;
         for (int b = 0; b < 400; ++b) { juce::AudioBuffer<float> buf (2, 512); for (int i = 0; i < 512; ++i) { ph += 2 * 3.14159265 * 180 / 48000; const float v = 0.06f * (float) std::sin (ph) + 0.03f * (r.nextFloat() - 0.5f); const float o = tree ? 0.05f * (float) std::sin (ph * 6.0) : 0.0f; buf.setSample (0, i, v * 1.15f + 0.01f * (r.nextFloat() - 0.5f) + o); buf.setSample (1, i, v); } p.processBlock (buf, m); }
+        if (std::getenv ("TARE_SHOT_DIFF") != nullptr)
+        {   // a BEFORE on the same pair and a chain between them that turns down and darkens a little, with HEAR DIFF on
+            TareProcessor b; b.prepareToPlay (48000, 512); b.setParam ("role", 1); b.setParam ("pair", p.param ("pair")); p.setParam ("bassOn", 0); p.setParam ("width", 100);
+            double lp[2] {}; juce::Random rr (5); p.hearDiff.store (true);
+            for (int blk = 0; blk < 1100; ++blk)
+            {   juce::AudioBuffer<float> buf (2, 512); for (int c = 0; c < 2; ++c) for (int i = 0; i < 512; ++i) buf.setSample (c, i, 0.2f * (rr.nextFloat() * 2 - 1));
+                b.processBlock (buf, m);
+                for (int c = 0; c < 2; ++c) for (int i = 0; i < 512; ++i) { const double x = buf.getSample (c, i); lp[c] += 0.6 * (x - lp[c]); buf.setSample (c, i, (float) (0.8 * (0.85 * x + 0.15 * lp[c]))); }
+                p.processBlock (buf, m); if (blk % 90 == 0) juce::Thread::sleep (300); }
+        }
         for (int k = 0; k < 40; ++k) juce::MessageManager::getInstance()->runDispatchLoopUntil (20);
-        save (*ed, out.getChildFile (juce::String (tree ? "tree-" : "") + (look ? "dark.png" : "light.png"))); (void) te;
+        save (*ed, out.getChildFile (juce::String (std::getenv ("TARE_SHOT_DIFF") != nullptr ? "diff-" : "") + juce::String (tree ? "tree-" : "") + (look ? "dark.png" : "light.png"))); (void) te;
     }
     TareProcessor p; p.setDarkLook (false);
     return 0;

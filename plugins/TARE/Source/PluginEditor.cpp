@@ -71,7 +71,7 @@ UI::UI (TareProcessor& pr)
       modeBal (sh, "BALANCE"), modeStereo (sh, "STEREO PAN"), polL (sh, juce::String::fromUTF8 ("\xc3\x98 LEFT")), polR (sh, juce::String::fromUTF8 ("\xc3\x98 RIGHT")), swap (sh, "SWAP L / R"), mono (sh, "MONO"), mute (sh, "MUTE"), dc (sh, "DC"),
       bassOn (sh, "ON"), bSum (sh, "SUM"), bLeft (sh, "LEFT"), bRight (sh, "RIGHT"), bAligned (sh, "ALIGNED"), bShelf (sh, "SHELF"), hear (sh, "HEAR"), bandsBtn (sh, "BANDS"), treeBtn (sh, "TREE"),
       monL (sh, "LEFT"), monR (sh, "RIGHT"), monMono (sh, "MONO"), monSide (sh, "SIDE"), dim (sh, "DIM"),
-      apply (sh, "APPLY"), roleOff (sh, "OFF"), roleBefore (sh, "BEFORE"), roleAfter (sh, "AFTER"), hold (sh, "HOLD"), pairBtn (sh, "PAIR 1"), muteStop (sh, "OFF"),
+      apply (sh, "APPLY"), roleOff (sh, "OFF"), roleBefore (sh, "BEFORE"), roleAfter (sh, "AFTER"), hold (sh, "HOLD"), hearDiffBtn (sh, "HEAR DIFF"), pairBtn (sh, "PAIR 1"), muteStop (sh, "OFF"),
       target (sh, pr.apvts, "target", "TARGET"), trim (sh, pr.apvts, "trim", "TRIM IN"), gain (sh, pr.apvts, "gain", "GAIN OUT"),
       bassHz (sh, pr.apvts, "bassHz", ""), bassDepth (sh, pr.apvts, "bassDepth", ""), floorF (sh, pr.apvts, "floor", "PHASE FLOOR"), lowCut (sh, pr.apvts, "lowCut", "LOW CUT"), highCut (sh, pr.apvts, "highCut", "HIGH CUT"), delay (sh, pr.apvts, "delay", "DELAY"),
       pan (sh, pr.apvts, "pan"), width (sh, pr.apvts, "width"), tree (sh, pr), peakR (sh, pr)
@@ -79,7 +79,7 @@ UI::UI (TareProcessor& pr)
     setOpaque (true);
     { juce::String d; for (int i = 0; i < tare::kLogoParts; ++i) d << tare::kLogoPath[i]; logo = juce::Drawable::parseSVGPath (d); logo.setUsingNonZeroWinding (false); }
     for (auto* c : std::initializer_list<juce::Component*> { &prev, &presetBtn, &next, &ab, &undo, &help, &look, &mPeak, &mVu, &mLufs, &tareBtn, &modeBal, &modeStereo, &polL, &polR, &swap, &mono, &mute, &dc,
-                                                             &bassOn, &bSum, &bLeft, &bRight, &bAligned, &bShelf, &hear, &bandsBtn, &treeBtn, &floorF, &tree, &peakR, &monL, &monR, &monMono, &monSide, &dim, &apply, &roleOff, &roleBefore, &roleAfter, &hold, &pairBtn, &muteStop,
+                                                             &bassOn, &bSum, &bLeft, &bRight, &bAligned, &bShelf, &hear, &bandsBtn, &treeBtn, &floorF, &tree, &peakR, &monL, &monR, &monMono, &monSide, &dim, &apply, &roleOff, &roleBefore, &roleAfter, &hearDiffBtn, &hold, &pairBtn, &muteStop,
                                                              &target, &trim, &gain, &bassHz, &bassDepth, &lowCut, &highCut, &delay, &pan, &width }) addAndMakeVisible (c);
     look.setName ("look"); tareBtn.accent = true; target.big = true; gain.toRight = true; highCut.toCentre = true; delay.toRight = true; bassHz.rightAlign = true; bassHz.prefix = "below "; bassDepth.rightAlign = true; bassDepth.prefix = "depth "; pan.fromCentre = true;
     for (auto* b : { &mPeak, &mVu, &mLufs, &modeBal, &modeStereo, &bassOn, &bSum, &bLeft, &bRight, &bAligned, &bShelf, &hear, &bandsBtn, &treeBtn }) b->textSize = 11.0f;
@@ -91,7 +91,7 @@ UI::UI (TareProcessor& pr)
     choice ("meter", { &mPeak, &mVu, &mLufs }); choice ("panMode", { &modeBal, &modeStereo }); choice ("bassMode", { &bSum, &bLeft, &bRight, &bAligned, &bShelf }); choice ("role", { &roleOff, &roleBefore, &roleAfter });
     auto solo = [this] (Tog& b, int v) { b.onClick = [this, v] { proc.monitor.store (proc.monitor.load() == v ? 0 : v); }; };
     solo (monL, 1); solo (monR, 2); solo (monMono, 3); solo (monSide, 4);
-    dim.onClick = [this] { proc.dim.store (! proc.dim.load()); }; hear.onClick = [this] { proc.hearLows.store (! proc.hearLows.load()); };
+    dim.onClick = [this] { proc.dim.store (! proc.dim.load()); }; hear.onClick = [this] { proc.hearLows.store (! proc.hearLows.load()); }; hearDiffBtn.onClick = [this] { proc.hearDiff.store (! proc.hearDiff.load()); };
     treeBtn.onClick = [this] { proc.undo.beginNewTransaction();
                                for (auto [id, v] : std::initializer_list<std::pair<const char*, float>> { { "bands", 1 }, { "bw1", 50 }, { "bw2", 120 }, { "bw3", 100 }, { "bw4", 125 }, { "bw5", 25 }, { "bxo1", 90 }, { "bxo2", 500 }, { "bxo3", 2000 }, { "bxo4", 10000 }, { "floor", 0 } })
                                    proc.setParam (id, v); };
@@ -130,6 +130,7 @@ UI::UI (TareProcessor& pr)
     monL.setTooltip ("Hear only the left side, on both speakers. Never saved."); monR.setTooltip ("Hear only the right side, on both speakers. Never saved.");
     monMono.setTooltip ("Hear the mix in mono (the mid). Never saved."); monSide.setTooltip ("Hear only what differs between left and right (the side). Never saved."); dim.setTooltip ("DIM: 12 dB quieter while you check something. Never saved.");
     apply.setTooltip ("Sets the polarity and the delay to what FLIP CHECK found."); hold.setTooltip ("HOLD: keeps the matching gain where it is, for a bounce or when the level is right.");
+    hearDiffBtn.setTooltip ("HEAR DIFF: only what the chain between BEFORE and AFTER changed, at equal loudness. Never saved, off when the window closes.");
     roleOff.setTooltip ("MATCH PAIR off."); roleBefore.setTooltip ("BEFORE: put this TARE in front of a chain. It tells its partner how loud the track is here.");
     roleAfter.setTooltip ("AFTER: put this TARE behind the chain. It turns the result up or down until it is as loud as BEFORE, so you compare at equal volume, and shows how much the chain raised the peaks at that loudness (the true peak over the loudness, last 10 seconds, against BEFORE). Move the pair to find the stage that adds them.");
     pairBtn.setTooltip ("Which pair this TARE belongs to. Use another number for another chain."); muteStop.setTooltip ("MUTE ON STOP: the track is silent while the song is stopped, so tails and noise stop with it.");
@@ -138,7 +139,7 @@ UI::UI (TareProcessor& pr)
 
     proc.flipWanted.store (true); applyLook(); setSize (kW, kH); startTimerHz (30);
 }
-UI::~UI() { stopTimer(); proc.flipWanted.store (false); proc.monitor.store (0); proc.dim.store (false); proc.hearLows.store (false); }
+UI::~UI() { stopTimer(); proc.flipWanted.store (false); proc.monitor.store (0); proc.dim.store (false); proc.hearLows.store (false); proc.hearDiff.store (false); }
 
 void UI::applyLook() { sh.pal = proc.darkLook() ? dark() : light(); look.setToggleState (proc.darkLook(), juce::dontSendNotification); repaint(); }
 void UI::setHelp (bool on) { helpOn = on; help.setToggleState (on, juce::dontSendNotification); if (on) tips = std::make_unique<juce::TooltipWindow> (this, 400); else tips.reset(); }
@@ -196,7 +197,7 @@ void UI::timerCallback()
     const int role = (int) proc.param ("role"); sel ({ &roleOff, &roleBefore, &roleAfter }, role);
     sel ({ &monL, &monR, &monMono, &monSide }, proc.monitor.load() - 1); dim.setToggleState (proc.dim.load(), juce::dontSendNotification); hear.setToggleState (proc.hearLows.load(), juce::dontSendNotification);
     tareBtn.setButtonText (proc.isTaring() ? "SET" : "TARE"); muteStop.setButtonText (proc.param ("muteStop") > 0.5f ? "ON" : "OFF");
-    pairBtn.setButtonText ("PAIR " + juce::String ((int) proc.param ("pair"))); hold.setEnabled (role == 2); pairBtn.setEnabled (role != 0);
+    pairBtn.setButtonText ("PAIR " + juce::String ((int) proc.param ("pair"))); hold.setEnabled (role == 2); pairBtn.setEnabled (role != 0); hearDiffBtn.setEnabled (role == 2); hearDiffBtn.setToggleState (proc.hearDiff.load(), juce::dontSendNotification);
     apply.setEnabled (proc.sidechainHeard.load() && proc.flipValid.load() && ! proc.flipIsApplied() && proc.flipGainDb.load() >= 0.05f);
     ab.setButtonText (proc.isB() ? "a | B" : "A | b"); undo.setEnabled (proc.undo.canUndo());
     if (proc.presetIndex() != shownPreset) { shownPreset = proc.presetIndex(); presetBtn.setButtonText (tare::kPresets[juce::jlimit (0, tare::kNumPresets - 1, shownPreset)].name); }
@@ -219,8 +220,32 @@ void UI::resized()
     lowCut.setBounds (338, 606, 100, 32); highCut.setBounds (450, 606, 100, 32); delay.setBounds (562, 606, 100, 32);
     monL.setBounds (710, 134, 68, 32); monR.setBounds (785, 134, 68, 32); monMono.setBounds (860, 134, 68, 32); monSide.setBounds (710, 172, 105, 32); dim.setBounds (823, 172, 105, 32);
     apply.setBounds (710, 312, 218, 36);
-    pairBtn.setBounds (862, 366, 66, 24); roleOff.setBounds (710, 398, 68, 32); roleBefore.setBounds (785, 398, 68, 32); roleAfter.setBounds (860, 398, 68, 32); hold.setBounds (710, 490, 105, 30);
+    pairBtn.setBounds (862, 366, 66, 24); roleOff.setBounds (710, 398, 68, 32); roleBefore.setBounds (785, 398, 68, 32); roleAfter.setBounds (860, 398, 68, 32); hold.setBounds (710, 490, 105, 30); hearDiffBtn.setBounds (823, 490, 105, 30);
     muteStop.setBounds (872, 606, 56, 30);
+}
+
+// DIFFERENCE: how much the chain between BEFORE and AFTER changed the sound, at the same loudness
+void UI::drawDiff (juce::Graphics& g) const
+{
+    const auto& p = sh.pal; const auto& m = *proc.diff; const int role = (int) proc.param ("role");
+    label (g, "DIFFERENCE", 710, 530);
+    g.setFont (sh.fonts.ui (12.0f, 0)); g.setColour (p.muted);
+    auto minus = [] (float v, int dec) { return (v < 0 ? juce::String::fromUTF8 ("\xe2\x88\x92") : juce::String()) + (dec == 0 ? juce::String (juce::roundToInt (std::abs (v))) : juce::String (std::abs (v), dec)); };
+    if (role != 2) { g.drawFittedText ("On AFTER: how much the chain changed the sound.", 710, 548, 218, 32, juce::Justification::topLeft, 2, 1.0f); return; }
+    if (! proc.matchLinked()) { g.drawFittedText ("Needs a BEFORE on the same pair.", 710, 548, 218, 32, juce::Justification::topLeft, 2, 1.0f); return; }
+    if (m.seconds.load() <= 0.0f) { g.drawFittedText (m.valid.load() ? "Comparing..." : "Lining up with BEFORE: play the song.", 710, 548, 218, 32, juce::Justification::topLeft, 2, 1.0f); return; }
+    const float d = m.diffDb.load();
+    g.setColour (p.ink); g.setFont (sh.fonts.num (22.0f));
+    if (d < -60.0f) g.drawText ("unchanged", 710, 546, 218, 26, juce::Justification::centredLeft, false);
+    else
+    {   const float pc = 100.0f * std::pow (10.0f, d / 20.0f);
+        g.drawText (minus (d, 1) + " dB", 710, 546, 120, 26, juce::Justification::centredLeft, false);
+        g.setFont (sh.fonts.num (15.0f)); g.drawText (juce::String (pc, pc < 10.0f ? 1 : 0) + " %", 830, 548, 98, 24, juce::Justification::centredRight, false); }
+    g.setFont (sh.fonts.ui (11.0f, 0)); g.setColour (p.muted);
+    juce::String bands; const char* names[] = { "LOWS ", "MIDS ", "TOP " };
+    for (int i = 0; i < 3; ++i) { const float v = m.bandDb[i].load(); bands << names[i] << (v < -60.0f ? juce::String ("--") : minus (v, 0)) << (i < 2 ? "   " : ""); }
+    g.drawText (bands, 710, 574, 218, 14, juce::Justification::centredLeft, false);
+    g.drawText ("over " + juce::String ((int) m.seconds.load()) + " s, chain " + juce::String (m.delay.load(), 2) + " samples late" + (m.flipped.load() ? ", flipped" : ""), 710, 588, 218, 14, juce::Justification::centredLeft, false);
 }
 
 void UI::card (juce::Graphics& g, juce::Rectangle<int> r) const { g.setColour (sh.pal.card); g.fillRoundedRectangle (r.toFloat(), 14.0f); g.setColour (sh.pal.line); g.drawRoundedRectangle (r.toFloat().reduced (0.5f), 14.0f, 1.0f); }
@@ -363,6 +388,7 @@ void UI::paint (juce::Graphics& g)
     g.setColour (p.ink); g.setFont (sh.fonts.ui (12.0f, 0)); g.drawFittedText (flipText(), 710, 254, 218, 52, juce::Justification::topLeft, 3, 1.0f);
     g.setColour (p.line); g.fillRect (710, 358, 218, 1); label (g, "MATCH PAIR", 710, 371);
     g.setColour (p.ink); g.setFont (sh.fonts.ui (12.0f, 0)); g.drawFittedText (matchText(), 710, 438, 218, 48, juce::Justification::topLeft, 3, 1.0f);
+    drawDiff (g);
     label (g, "MUTE ON STOP", 710, 614);
 }
 }

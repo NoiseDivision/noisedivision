@@ -10,13 +10,23 @@ static juce::ParameterID pid (const char* s) { return { s, 1 }; }
 namespace
 {
 struct PairSlot { std::atomic<float> lufs { -200.0f }, plr { 0.0f }; std::atomic<bool> plrOk { false };   // plr: true peak over loudness going out of BEFORE
-                  std::atomic<juce::uint32> stamp { 0 }; std::atomic<const void*> owner { nullptr }; };
+                  std::atomic<juce::uint32> stamp { 0 }; std::atomic<const void*> owner { nullptr };
+                  tdiff::Ring ring; };                                                   // DIFFERENCE: what BEFORE sends into the chain
 PairSlot& pairSlot (int i) { static PairSlot slots[8]; return slots[juce::jlimit (0, 7, i)]; }
 
 juce::File settingsFile() { return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Noise Division").getChildFile ("TARE.settings"); }
 // what a preset may set (everything else belongs to the track)
 const char* const kPresetIds[] = { "polL", "polR", "swap", "mono", "dc", "panMode", "pan", "width", "bassOn", "bassHz", "bassMode", "bassDepth", "lowCut", "highCut",
                                     "bands", "bw1", "bw2", "bw3", "bw4", "bw5", "bxo1", "bxo2", "bxo3", "bxo4", "floor" };
+}
+
+void TareProcessor::DiffSearch::run()
+{
+    while (! threadShouldExit())
+    {
+        wait (250);
+        if ((int) p.raw.role->load() == 2 && p.linked.load() && p.diff->sampleRate() > 0) p.diff->search (pairSlot ((int) p.raw.pair->load() - 1).ring);
+    }
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout TareProcessor::layout()
@@ -75,11 +85,11 @@ TareProcessor::TareProcessor()
             g ("bands"), { g ("bw1"), g ("bw2"), g ("bw3"), g ("bw4"), g ("bw5") }, { g ("bxo1"), g ("bxo2"), g ("bxo3"), g ("bxo4") }, g ("floor") };
     capM.assign (kFlipN, 0.0f); capS.assign (kFlipN, 0.0f); snapM.assign (kFlipN, 0.0f); snapS.assign (kFlipN, 0.0f);
     { juce::PropertiesFile::Options o; juce::PropertiesFile f (settingsFile(), o); dark = f.getBoolValue ("dark", false); }
-    startTimerHz (10);
+    startTimerHz (10); diffSearch.startThread (juce::Thread::Priority::low);
 }
 TareProcessor::~TareProcessor()
 {
-    stopTimer();
+    diffSearch.stopThread (2000); stopTimer();
     for (int i = 0; i < 8; ++i) { const void* me = this; pairSlot (i).owner.compare_exchange_strong (me, nullptr); }
 }
 
@@ -113,6 +123,7 @@ void TareProcessor::prepareToPlay (double sr, int block)
 {
     rate = sr; engine.prepare (sr, block); scratch.assign ((size_t) juce::jmax (block, 8192) + 16, 0.0f);
     bypass.prepare (sr, 2, 0.05); latency.now (juce::jmax (0, -delaySamplesSigned())); capPos = 0; scEnv = 0; wasPlaying = false;
+    diff->prepare (sr); diffTap = -1.0; std::fill (std::begin (taps), std::end (taps), 0.0f);
 }
 
 void TareProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -132,6 +143,12 @@ void TareProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
     }
     float* L = buffer.getWritePointer (0); float* Rr = nOut > 1 && buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : scratch.data();
     if (nIn < 2 || nOut < 2) std::memcpy (Rr, L, sizeof (float) * (size_t) n);    // a mono track: both sides are the one signal
+
+    // DIFFERENCE, on an AFTER: keep what comes back from the chain, as it comes in
+    const int roleNow = (int) raw.role->load(), pairNow = (int) raw.pair->load() - 1;
+    if (roleNow != diffRole || pairNow != diffPair) { diffRole = roleNow; diffPair = pairNow; diff->forget(); diff->generation.fetch_add (1); }
+    const uint64_t diffAt = diff->mine.written.load (std::memory_order_relaxed);
+    if (roleNow == 2) diff->mine.push (L, Rr, n);
 
     // FLIP CHECK: collect this track as it comes in, and the other one
     if (flipWanted.load (std::memory_order_relaxed) && sc0 != nullptr)
@@ -206,9 +223,43 @@ void TareProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
     engine.measureIn = role == 2; engine.measureOut = role == 1;
     engine.process (L, Rr, n);
 
+    if (role == 1) pairSlot (pairNo).ring.push (L, Rr, n);
+    if (role == 2 && linked.load())
+    {
+        const auto& ring = pairSlot (pairNo).ring; diff->process (ring);
+        if (hearDiff.load()) listenDiff (ring, diffAt, L, Rr, n);
+    }
+    else if (role == 2 && hearDiff.load()) { std::fill (L, L + n, 0.0f); std::fill (Rr, Rr + n, 0.0f); }
+
     if (role == 1) { auto& slot = pairSlot (pairNo); slot.lufs.store (engine.meters.outLufs.load());
                      { const float tp = engine.meters.tpOutDb.load(), lu = engine.meters.outLufs.load(); const bool ok = tp > -60.0f && lu > -60.0f; slot.plr.store (ok ? tp - lu : 0.0f); slot.plrOk.store (ok); } slot.stamp.store (juce::Time::getMillisecondCounter()); slot.owner.store (this); }
     for (int c = nOut; c < buffer.getNumChannels(); ++c) buffer.clear (c, 0, n);     // the sidechain's channels carry nothing out
+}
+
+// DIFFERENCE, heard: AFTER at BEFORE's loudness, less BEFORE moved by the delay found. Both 16 samples late, so the
+// fraction of a sample can be read with a short windowed sinc on either side (only while listening; never reported).
+void TareProcessor::listenDiff (const tdiff::Ring& ring, uint64_t at, float* L, float* R, int n)
+{
+    auto& m = *diff;
+    if (! m.valid.load()) { std::fill (L, L + n, 0.0f); std::fill (R, R + n, 0.0f); return; }
+    const double D = m.delay.load(); const int64_t Di = (int64_t) std::floor (D); const double fr = D - (double) Di;
+    if (fr != diffTap)
+    {   diffTap = fr; double sum = 0;
+        for (int t = 0; t < kTaps; ++t) { const double x = (double) (t - kTaps / 2) + fr;      // the tap's distance from the point read, x + k - D
+            const double w = 0.5 + 0.5 * std::cos (juce::MathConstants<double>::pi * x / (kTaps / 2 + 1));
+            const double sc = std::abs (x) < 1.0e-9 ? 1.0 : std::sin (juce::MathConstants<double>::pi * x) / (juce::MathConstants<double>::pi * x);
+            taps[t] = (float) (sc * w); sum += sc * w; }
+        for (auto& t : taps) t = (float) (t / sum); }
+    const float g = (float) m.gainNow.load(); const int64_t k = m.offsetNow.load(); const float sg = m.flipped.load() ? -1.0f : 1.0f;
+    const uint64_t bw = ring.written.load (std::memory_order_acquire);
+    for (int i = 0; i < n; ++i)
+    {
+        const int64_t x = (int64_t) at + i - kLook;                              // this AFTER's sample heard now
+        const int64_t b0 = x + k - Di - kTaps / 2;                               // BEFORE's first tap around x + k - D
+        if (x < 0 || b0 < 0 || b0 + kTaps > (int64_t) bw || (uint64_t) b0 + tdiff::kRing < bw + 64) { L[i] = R[i] = 0.0f; continue; }
+        float bl = 0, br = 0; for (int t = 0; t < kTaps; ++t) { bl += taps[t] * ring.l ((uint64_t) (b0 + t)); br += taps[t] * ring.r ((uint64_t) (b0 + t)); }
+        L[i] = g * diff->mine.l ((uint64_t) x) - sg * bl; R[i] = g * diff->mine.r ((uint64_t) x) - sg * br;
+    }
 }
 
 void TareProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)

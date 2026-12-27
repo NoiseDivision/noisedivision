@@ -88,6 +88,48 @@ int main()
         check (! after.matchLinked(), "another pair number: no partner, and the window says so");
         after.setParam ("role", 0); go (0.2, false); check (after.matchDb() == 0.0f, "MATCH PAIR off: no gain");
     }
+    {   // DIFFERENCE: BEFORE -> a chain -> AFTER. The reading is checked against the same sum done on the whole signal with the chain's true delay
+        struct Bq { double b0, b1, b2, a1, a2, z1[2] {}, z2[2] {}; float run (int c, double x) { const double y = b0 * x + z1[c]; z1[c] = b1 * x - a1 * y + z2[c]; z2[c] = b2 * x - a2 * y; return (float) y; } };
+        auto bell = [sr] (double f, double q, double db) { const double A = std::pow (10, db / 40), w = 2 * juce::MathConstants<double>::pi * f / sr, al = std::sin (w) / (2 * q), a0 = 1 + al / A;
+            return Bq { (1 + al * A) / a0, -2 * std::cos (w) / a0, (1 - al * A) / a0, -2 * std::cos (w) / a0, (1 - al / A) / a0 }; };
+        auto trial = [&] (int pair, int lag, double eqDb, float& reading, double& expect, float& found, double& heardDb)
+        {
+            TareProcessor before, after; before.prepareToPlay (sr, 512); after.prepareToPlay (sr, 512);
+            before.setParam ("role", 1); after.setParam ("role", 2); before.setParam ("pair", (float) pair); after.setParam ("pair", (float) pair);
+            const int n = 512 * (int) (sr * 14 / 512); juce::Random r (pair); std::vector<float> src ((size_t) n * 2), out ((size_t) n * 2); double lp[2] {};
+            for (int i = 0; i < n; ++i) for (int c = 0; c < 2; ++c) { lp[c] = 0.9 * lp[c] + 0.1 * (r.nextFloat() * 2 - 1); src[(size_t) (2 * i + c)] = (float) (0.15 * (r.nextFloat() * 2 - 1) + 1.2 * lp[c]); }
+            Bq eq = bell (1000, 1.0, eqDb); std::vector<float> dl ((size_t) (2 * lag + 2), 0.0f); int dp = 0; juce::MidiBuffer mb; const float g = (float) std::pow (10, -5.0 / 20);
+            juce::AudioBuffer<float> blk (2, 512); double eIn = 0, eHeard = 0;
+            for (int at = 0; at < n; at += 512)
+            {
+                for (int c = 0; c < 2; ++c) for (int i = 0; i < 512; ++i) blk.setSample (c, i, src[(size_t) (2 * (at + i) + c)]);
+                before.processBlock (blk, mb);
+                for (int i = 0; i < 512; ++i) { float v[2]; for (int c = 0; c < 2; ++c) v[c] = eq.run (c, g * blk.getSample (c, i));
+                    if (lag > 0) for (int c = 0; c < 2; ++c) { const float o = dl[(size_t) (2 * dp + c)]; dl[(size_t) (2 * dp + c)] = v[c]; v[c] = o; }
+                    if (lag > 0) dp = (dp + 1) % lag;
+                    for (int c = 0; c < 2; ++c) { blk.setSample (c, i, v[c]); out[(size_t) (2 * (at + i) + c)] = v[c]; } }
+                if (at > (int) sr * 11) after.hearDiff.store (true);
+                after.processBlock (blk, mb);
+                if (at > (int) sr * 11 + 4096) for (int i = 0; i < 512; ++i) { eHeard += (double) blk.getSample (0, i) * blk.getSample (0, i); eIn += (double) src[(size_t) (2 * (at + i))] * src[(size_t) (2 * (at + i))]; }
+                if (at % (int) sr < 512) juce::Thread::sleep (320);           // the search runs on its own thread, every quarter second
+            }
+            reading = after.diff->diffDb.load(); found = after.diff->delay.load(); heardDb = 10 * std::log10 (std::max (eHeard, 1e-30) / eIn);
+            // the reference: the whole stretch AFTER measured, BEFORE moved by the true delay, the same loudness match
+            const int from = (int) sr * 3, len = n - from - 4096; int N = 1; while (N < len) N <<= 1;
+            std::vector<tdiff::cd> A ((size_t) N), B ((size_t) N);
+            for (int i = 0; i < len; ++i) { A[(size_t) i] = { out[(size_t) (2 * (from + i))], out[(size_t) (2 * (from + i) + 1)] }; B[(size_t) i] = { src[(size_t) (2 * (from + i - lag))], src[(size_t) (2 * (from + i - lag) + 1)] }; }
+            tdiff::Fft f; f.init (N); f.run (A.data(), false); f.run (B.data(), false); double saa = 0, sbb = 0, sab = 0, ka = 0, kb = 0;
+            for (int k = 0; k < N; ++k) { const double kw = tdiff::kWeightPower (std::max (1.0, (k <= N / 2 ? k : N - k) * sr / N), sr);
+                saa += std::norm (A[(size_t) k]); sbb += std::norm (B[(size_t) k]); sab += (A[(size_t) k] * std::conj (B[(size_t) k])).real(); ka += kw * std::norm (A[(size_t) k]); kb += kw * std::norm (B[(size_t) k]); }
+            const double gg = std::sqrt (kb / ka); expect = 10 * std::log10 (std::max (1e-30, gg * gg * saa - 2 * gg * sab + sbb) / sbb);
+        };
+        float rd, fd; double ex, hd;
+        trial (7, 300, -2.0, rd, ex, fd, hd);
+        check (std::abs (rd - ex) < 0.3 && std::abs (fd - 300.0f) < 0.05f, "DIFFERENCE: a chain that turns down 5 dB, cuts 2 dB at 1 kHz and is 300 samples late reads " + juce::String (rd, 2) + " dB; the whole signal with the true delay gives " + juce::String (ex, 2) + " dB (delay found " + juce::String (fd, 2) + ")");
+        check (std::abs (hd - ex) < 1.5, "HEAR DIFF plays what is left at that level: " + juce::String (hd, 1) + " dB against " + juce::String (ex, 1) + " dB");
+        trial (8, 1234, 0.0, rd, ex, fd, hd);
+        check (rd < -60.0f && hd < -60.0 && std::abs (fd - 1234.0f) < 0.05f, "DIFFERENCE: a chain that only turns down and is 1234 samples late reads " + juce::String (rd, 1) + " dB (unchanged), and HEAR DIFF is " + juce::String (hd, 1) + " dB under the track");
+    }
     {   // FLIP CHECK through the sidechain
         TareProcessor p; auto lay = p.getBusesLayout(); lay.inputBuses.set (1, juce::AudioChannelSet::stereo()); const bool laid = p.setBusesLayout (lay); p.prepareToPlay (sr, 512); p.flipWanted.store (true);
         juce::Random r (4); std::vector<float> src ((size_t) (4 * sr) + 1000); float lp = 0; for (auto& v : src) { lp += 0.2f * ((r.nextFloat() * 2 - 1) * 0.5f - lp); v = lp; }

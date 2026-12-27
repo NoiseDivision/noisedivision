@@ -3,6 +3,7 @@
 #include "HostSafety.h"
 #include "TareDSP.h"
 #include "Presets.h"
+#include "DiffMeter.h"
 
 class TareProcessor : public juce::AudioProcessor, private juce::Timer
 {
@@ -59,6 +60,9 @@ public:
     float matchDb() const { return matchNow.load(); }
     bool matchLinked() const { return linked.load(); }
     std::atomic<float> chainPeak { 0.0f }; std::atomic<bool> chainOk { false };   // MATCH PAIR, on AFTER: how much the chain between the pair raised the peaks
+    // DIFFERENCE, on AFTER: how much the chain changed the sound, at equal loudness (see DiffMeter.h)
+    std::unique_ptr<tdiff::Meter> diff { std::make_unique<tdiff::Meter>() };
+    std::atomic<bool> hearDiff { false };                      // listening aid: never saved
 
     // A | B
     void switchAB(); bool isB() const { return onB; }
@@ -70,6 +74,10 @@ public:
 private:
     void timerCallback() override;
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
+    void listenDiff (const tdiff::Ring&, uint64_t at, float* L, float* R, int n);
+    struct DiffSearch : juce::Thread { TareProcessor& p; explicit DiffSearch (TareProcessor& o) : juce::Thread ("TARE difference"), p (o) {} void run() override; } diffSearch { *this };
+    friend struct DiffSearch;
+    static constexpr int kTaps = 32, kLook = 16; float taps[kTaps] {}; double diffTap = -1.0; int diffRole = -1, diffPair = -1;
     int delaySamplesSigned() const;
 
     struct Raw { std::atomic<float>* trim; std::atomic<float>* gain; std::atomic<float>* target; std::atomic<float>* meter; std::atomic<float>* polL; std::atomic<float>* polR; std::atomic<float>* swap; std::atomic<float>* mono;

@@ -96,6 +96,7 @@ public:
     juce::String noteText() const;                 // (also read by the tests)
     juce::String flipText() const;
     juce::String matchText() const;
+    void drawDiff (juce::Graphics&) const;
     Shared sh;
 private:
     void timerCallback() override;
@@ -113,7 +114,7 @@ private:
     Tog modeBal, modeStereo, polL, polR, swap, mono, mute, dc;
     Tog bassOn, bSum, bLeft, bRight, bAligned, bShelf, hear, bandsBtn, treeBtn;
     Tog monL, monR, monMono, monSide, dim;
-    Tog apply, roleOff, roleBefore, roleAfter, hold, pairBtn, muteStop;
+    Tog apply, roleOff, roleBefore, roleAfter, hold, hearDiffBtn, pairBtn, muteStop;
     Field target, trim, gain, bassHz, bassDepth, lowCut, highCut, delay, floorF;
     Slide pan, width;
     TreeView tree; PeakReadout peakR;
