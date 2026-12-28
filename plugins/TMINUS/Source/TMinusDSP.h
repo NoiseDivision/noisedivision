@@ -9,8 +9,8 @@
 //   WIDTH   the sides turned up, above 150 Hz only; a negative depth narrows the build towards mono instead
 //   GRIT    soft saturation, mixed in parallel under the track
 //   DRY     the dry track turned down late in the build (up to 30 dB), the space keeps going
-//   PHASER  a six-stage phaser on the track, its sweep in time and speeding up with THRUST
-//   FLANGER a flanger (0.3 to 4.8 ms, with feedback) on the track, likewise
+//   PHASER  the classic four-pole phaser on the track (WAVER's measured CLASSIC design), its sweep in time and speeding up with THRUST
+//   FLANGER the classic flanger (0.14 to 1.9 ms, with feedback; likewise WAVER's CLASSIC) on the track, likewise
 //   DIM     everything turned down with THRUST (up to 24 dB), track and room together: volume automation in the build
 //   RISE    the layer T-MINUS adds: white noise panned to and fro (NOISE) and a unison sine gliding up from the KEY (TONE), each with its level,
 //           filtered with the track, its level following the track's own loudness
@@ -78,6 +78,27 @@ struct Settings                                    // the depths (0..1 unless sa
 
 struct Transport { bool has = false, playing = false; double ppq = 0, bpm = 120; int num = 4, den = 4; };
 
+// the classic phaser's and flanger's measured constants (the same as WAVER's CLASSIC style)
+namespace classic
+{
+inline double tri (double p) { p -= std::floor (p); return p < 0.5 ? 4 * p - 1 : 3 - 4 * p; }
+inline double dryOf (double m) { return 1.0 - std::pow (std::clamp (m, 0.0, 1.0), 2.115); }
+inline double wetOf (double m) { return 1.0256 * std::clamp (m, 0.0, 1.0); }
+constexpr double kPhLo = 1131.2, kPhHi = 1131.2 * (1.0 + 3.14159265358979);     // FREQ 600, DEPTH 50 %
+constexpr double kMinDelayMs = 0.1417, kFlSmoothMs = 21.26;
+// the flanger tap's short output filter (48 kHz taps), read at the same times at other rates, its sum kept (1/0.5128 so wetOf gives the level)
+inline std::vector<double> flangerKernel (double sr)
+{
+    static const double k[13] = { 0.0, 0.1368, 0.3221, 0.1335, -0.0226, -0.0514, -0.0211, 0.0037, 0.0082, 0.0033, -0.0006, -0.0013, -0.0005 };
+    const double step = 48000.0 / sr; const int m = std::max (1, (int) std::ceil (12 / step) + 1);
+    std::vector<double> out ((size_t) m, 0.0); double sum = 0, want = 0; for (double v : k) want += v;
+    for (int j = 0; j < m; ++j) { const double p = j * step; const int i = (int) p; const double f = p - i; out[(size_t) j] = i + 1 < 13 ? k[i] * (1 - f) + k[i + 1] * f : (i < 13 ? k[i] * (1 - f) : 0.0); sum += out[(size_t) j]; }
+    for (auto& v : out) v *= (sum != 0 ? want / sum : 1.0) / 0.5128;
+    return out;
+}
+}
+
+
 // a value that moves by the same ratio every sample, from a (the first sample) to b (the last) over n samples
 struct Geo
 {
@@ -100,6 +121,7 @@ public:
         for (int k = 0; k < 6; ++k) { apL[k].prepare ((int) (apMs[0][k] * sr / 1000.0)); apR[k].prepare ((int) (apMs[1][k] * sr / 1000.0)); }
         dlyLen = 1; while (dlyLen < (int) (sr * 2.5)) dlyLen <<= 1;
         dly[0].assign ((size_t) dlyLen, 0.0f); dly[1].assign ((size_t) dlyLen, 0.0f);
+        flK = classic::flangerKernel (sr);
         reset();
     }
     void reset()
@@ -284,31 +306,47 @@ private:
                     double lo[2] = { 0, 0 }, hi[2] = { l, r };
                     if (set.lowGuard) { modHp.set (sr, 150, 24); for (int c = 0; c < 2; ++c) { hi[c] = modHp.run (c, c ? r : l, true); lo[c] = (c ? r : l) - hi[c]; } }   // (untouched, the two add back up to the track exactly)
                     const double bps = (timed || tp.bpm > 20 ? tp.bpm : 120.0) / 60.0;
+                    // the classic phaser (the same measured design as WAVER's CLASSIC style): four poles, each two identical
+                    // first-order all-passes, the stage frequency moving in a straight line in Hz from 1131 Hz up two octaves
+                    // (FREQ 600, DEPTH 50 %), a triangle LFO; the amount is the classic MIX up to 50 %, with feedback
                     if (ph > 1e-4)
                     {
                         phPh += bps * (0.5 + 1.5 * ph) / sr; phPh -= std::floor (phPh);
+                        const double m = 0.5 * ph, dry = classic::dryOf (m), wet = classic::wetOf (m), fb = 0.99 * 0.5 * ph;
                         for (int c = 0; c < 2; ++c)
                         {
-                            const double lfo = 0.5 + 0.5 * std::sin (6.283185307 * (phPh + 0.25 * c));          // the sides a quarter apart
-                            const double f = 200.0 * std::exp (2.995732273553991 * lfo), t = std::tan (3.14159265358979 * std::min (f, sr * 0.45) / sr), a = (t - 1) / (t + 1);
-                            double x = hi[c] + phFb[c] * 0.5 * ph;
-                            for (int k = 0; k < 6; ++k) { const double y = a * x + phZ[c][k]; phZ[c][k] = x - a * y; x = y; }
+                            const double lfo = 0.5 + 0.5 * classic::tri (phPh + 0.25 * c);                  // the sides a quarter apart
+                            const double f = classic::kPhLo + (classic::kPhHi - classic::kPhLo) * lfo, t = 3.14159265358979 * f / sr, a = (t - 1) / (t + 1);
+                            double x = hi[c] + fb * phFb[c];
+                            for (int k = 0; k < 8; ++k) { const double y = a * x + phZ[c][k]; phZ[c][k] = x - a * y; x = y; }
                             phFb[c] = x;
-                            hi[c] += 0.5 * ph * (x - hi[c]);                               // up to the classic half-and-half
+                            hi[c] = dry * hi[c] + wet * x;
                         }
                     }
+                    // the classic flanger (likewise): from 0.14 ms up by 1.75 ms, the delay following the triangle LFO through a
+                    // 21 ms smoothing, feedback from a tap read 2 samples (at 48 kHz) shorter, the tap through its short fixed filter
                     if (fl > 1e-4)
                     {
                         flPh += bps * (0.25 + 0.75 * fl) / sr; flPh -= std::floor (flPh);
+                        const double m = 0.5 * fl, dry = classic::dryOf (m), wet = classic::wetOf (m), fb = 0.99 * 0.55 * fl;
+                        const double sm = std::exp (-1.0 / (classic::kFlSmoothMs * 0.001 * sr)), off = 2.0 * sr / 48000.0;
+                        const int nk = (int) flK.size();
                         for (int c = 0; c < 2; ++c)
                         {
-                            const double lfo = 0.5 + 0.5 * std::sin (6.283185307 * (flPh + 0.25 * c));
-                            const double dS = (0.3 + 4.5 * lfo) * 0.001 * sr, rp = flPos - dS; const int i0 = (int) std::floor (rp); const double fr = rp - i0;
-                            const auto& b = flBuf[(size_t) c]; const double tap = (1 - fr) * b[(size_t) (i0 & 2047)] + fr * b[(size_t) ((i0 + 1) & 2047)];
-                            flBuf[(size_t) c][(size_t) (flPos & 2047)] = (float) (hi[c] + 0.55 * fl * tap);
-                            hi[c] += 0.7 * fl * tap;
+                            const double lfo = 0.5 + 0.5 * classic::tri (flPh + 0.25 * c);
+                            const double d = (classic::kMinDelayMs + 1.75 * lfo) * 0.001 * sr;
+                            flSm[c] = flSm[c] < 0 ? d : sm * flSm[c] + (1 - sm) * d;
+                            auto& b = flBuf[(size_t) c];
+                            b[(size_t) (flPos & 2047)] = (float) (hi[c] + fb * flPrev[c]);
+                            const double rp = flPos - std::max (1.0, flSm[c] - off); const int i0 = (int) std::floor (rp); const double f = rp - i0;
+                            const double xm = b[(size_t) ((i0 - 1) & 2047)], x0 = b[(size_t) (i0 & 2047)], x1 = b[(size_t) ((i0 + 1) & 2047)], x2 = b[(size_t) ((i0 + 2) & 2047)];
+                            const double c1 = 0.5 * (x1 - xm), c2 = xm - 2.5 * x0 + 2 * x1 - 0.5 * x2, c3 = 0.5 * (x2 - xm) + 1.5 * (x0 - x1);
+                            const double tap = ((c3 * f + c2) * f + c1) * f + x0;
+                            flPrev[c] = tap; flTap[c][flTapPos & 63] = tap;
+                            double w = 0; for (int j = 0; j < nk; ++j) w += flK[(size_t) j] * flTap[c][(flTapPos - j) & 63];
+                            hi[c] = dry * hi[c] + wet * w;
                         }
-                        flPos = (flPos + 1) & 2047;
+                        flPos = (flPos + 1) & 2047; ++flTapPos;
                     }
                     l = lo[0] + hi[0]; r = lo[1] + hi[1];
                 }
@@ -463,7 +501,7 @@ private:
             reset();
         }
     }
-    void clearTails() { for (auto& b : flBuf) std::fill (b.begin(), b.end(), 0.0f); for (auto& c : phZ) for (auto& z : c) z = 0; phFb[0] = phFb[1] = 0; for (auto& b : fdn) std::fill (b.begin(), b.end(), 0.0f); for (auto& a : apL) a.clear(); for (auto& a : apR) a.clear(); for (auto& b : dly) std::fill (b.begin(), b.end(), 0.0f); for (auto& d : damp) d = 0; for (auto& p : fdnPos) p = 0; dlyPos = 0; }
+    void clearTails() { for (auto& b : flBuf) std::fill (b.begin(), b.end(), 0.0f); for (auto& c : phZ) for (auto& z : c) z = 0; phFb[0] = phFb[1] = 0; flSm[0] = flSm[1] = -1; flPrev[0] = flPrev[1] = 0; for (auto& c : flTap) for (auto& z : c) z = 0; for (auto& b : fdn) std::fill (b.begin(), b.end(), 0.0f); for (auto& a : apL) a.clear(); for (auto& a : apR) a.clear(); for (auto& b : dly) std::fill (b.begin(), b.end(), 0.0f); for (auto& d : damp) d = 0; for (auto& p : fdnPos) p = 0; dlyPos = 0; }
 
 private:
     Settings set, target; bool fresh = true, gliding = false; double sr = 48000; int block = 512;
@@ -473,7 +511,7 @@ private:
                      double tick (double x) { const double d = b[(size_t) p], y = d - 0.7 * x; b[(size_t) p] = (float) (x + 0.7 * y); p = (p + 1) % n; return y; } void clear() { std::fill (b.begin(), b.end(), 0.0f); p = 0; } };
     Allpass apL[6], apR[6];
     Svf sideLo, sendHp[2], noiseHp, noiseHp2; Chain hpC, lpC, rHpC, rLpC, modHp;
-    double phPh = 0, flPh = 0, phZ[2][6] = {}, phFb[2] = {}; std::array<std::vector<float>, 2> flBuf { std::vector<float> (2048, 0.0f), std::vector<float> (2048, 0.0f) }; int flPos = 0;
+    double phPh = 0, flPh = 0, phZ[2][8] = {}, phFb[2] = {}, flSm[2] = { -1, -1 }, flPrev[2] = {}, flTap[2][64] = {}; unsigned flTapPos = 0; std::vector<double> flK; std::array<std::vector<float>, 2> flBuf { std::vector<float> (2048, 0.0f), std::vector<float> (2048, 0.0f) }; int flPos = 0;
     double xS = 0, dryG = 1, layerG = 1, holdG = 1, wetG = 1, env = 0, pkIn = 0, pkOut = 0, pkDry = 0, pkWet = 0, guardG = 1, guardW = 1, powerG = 1, washBoost = 0, lastPpq = -1;
     int guardFast = 0; bool cutLatch = false, washLatch = false, atRest = false; uint32_t seed = 0x9E3779B9u, seed2 = 0x85EBCA6Bu, seed3 = 0xC2B2AE35u; double tonePh[7] = { 0, 0.31, 0.77, 0.12, 0.58, 0.93, 0.44 }, panT = 0;
     std::array<Marker, kMaxMarkers> marks {}; int nMarkers = 0;
