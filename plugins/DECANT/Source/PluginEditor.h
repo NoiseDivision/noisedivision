@@ -63,7 +63,7 @@ private:
     float barX (double rel, const R& bar) const;
     bool hasSong() const { return view.hasSong; }
 
-    DecantProcessor& proc; Pal pal; Fonts fonts; juce::Image logo, paper;
+    DecantProcessor& proc; Pal pal; Fonts fonts; juce::Image paper; std::unique_ptr<juce::Drawable> logo;   // the logo as vector shapes: sharp at any size
     void makePaper();                                              // the paper texture and the wine splashes, drawn once
     dc::View view; bool fixedView = false;
     Page page = Page::main; int roomFor = 3;

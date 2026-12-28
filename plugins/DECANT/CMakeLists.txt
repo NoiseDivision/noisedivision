@@ -93,7 +93,7 @@ juce_add_plugin(DECANT
     PRODUCT_NAME "DECANT")
 
 # The fonts are compiled into the plugin. Inter and JetBrains Mono: SIL Open Font License (Assets/OFL-*.txt).
-juce_add_binary_data(DecantAssets SOURCES Assets/Inter-SemiBold.ttf Assets/JetBrainsMono-Medium.ttf Assets/JetBrainsMono-SemiBold.ttf Assets/logo-wine.png)
+juce_add_binary_data(DecantAssets SOURCES Assets/Inter-SemiBold.ttf Assets/JetBrainsMono-Medium.ttf Assets/JetBrainsMono-SemiBold.ttf Assets/logo.svg)
 set(DECANT_SOURCES Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/Session.cpp)
 target_sources(DECANT PRIVATE ${DECANT_SOURCES})
 target_compile_definitions(DECANT PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)

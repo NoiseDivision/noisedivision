@@ -57,7 +57,7 @@ float UI::barX (double rel, const R& bar) const { return bar.getX() + bar.getWid
 
 UI::UI (DecantProcessor& p) : proc (p)
 {
-    logo = juce::ImageCache::getFromMemory (BinaryData::logowine_png, BinaryData::logowine_pngSize);
+    if (auto xml = juce::parseXML (juce::String::fromUTF8 (BinaryData::logo_svg, BinaryData::logo_svgSize))) logo = juce::Drawable::createFromSVG (*xml);
     setSize (kW, kH); startTimerHz (30);
     view = proc.session.view();
     makePaper();
@@ -160,8 +160,8 @@ void UI::paint (juce::Graphics& g)
 
 void UI::drawHeader (juce::Graphics& g)
 {
-    const float lh = 26, lw = logo.isValid() ? lh * (float) logo.getWidth() / (float) logo.getHeight() : 84;
-    if (logo.isValid()) g.drawImage (logo, R (18, 13, lw, lh), juce::RectanglePlacement::centred);
+    const float lh = 26, lw = lh * 3614.0f / 1112.0f;                // the traced logo's proportions
+    if (logo != nullptr) logo->drawWithin (g, R (18, 13, lw, lh), juce::RectanglePlacement::centred, 1.0f);
     text (g, fonts.mono (11), "STEM BALANCER", R (18 + lw + 14, 14, 140, 24), pal.muted, juce::Justification::centredLeft, 0.08f);
     g.setColour (pal.line); g.fillRect (R (0, 52, (float) kW, 1));
     if (page == Page::room && hasSong())
