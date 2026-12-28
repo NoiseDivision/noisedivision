@@ -42,6 +42,7 @@ R UI::rRefName() const   { return { 666, 120, 218, 28 }; }
 R UI::rRoomToggle() const { return { 840, 274, 36, 20 }; }
 R UI::rRoomLimit() const { return { 676, 318, 198, 14 }; }
 R UI::rEqToggle() const  { return { 840, 340, 36, 20 }; }
+R UI::rSectionToggle() const { return { 840, 392, 36, 20 }; }
 R UI::rCapture() const   { return { 18, 84, 260, 84 }; }
 R UI::rLoad() const      { return { 18, 180, 260, 84 }; }
 R UI::rModel() const     { return { 18, 276, 260, 84 }; }
@@ -218,6 +219,10 @@ void UI::drawMain (juce::Graphics& g)
             const float h = juce::jmax (2.0f, v * wave.getHeight());
             g.setColour ((float) i / bars < ph ? pal.rose : pal.edge);
             g.fillRoundedRectangle (wave.getX() + i * bw + 0.5f, wave.getCentreY() - h / 2, juce::jmax (1.0f, bw - 1.5f), h, 1); } }
+    if (view.plan.sections.size() > 1 && view.songSeconds > 0 && view.songRate > 0)     // where each section starts
+        for (size_t i = 1; i < view.plan.sections.size(); ++i)
+        {   const float x = wave.getX() + wave.getWidth() * (float) (view.plan.sections[i].start / view.songRate / view.songSeconds);
+            g.setColour (pal.gold.withAlpha (0.8f)); g.fillRect (R (x - 0.5f, wave.getY() - 6, 1.5f, wave.getHeight() + 12)); }
     g.setColour (pal.text); g.fillRect (R (wave.getX() + ph * wave.getWidth() - 1, wave.getY() - 2, 2, wave.getHeight() + 4));
 
     // column heads
@@ -311,6 +316,16 @@ void UI::drawMain (juce::Graphics& g)
     text (g, fonts.mono (10.5f), "GENTLE EQ", R (676, 342, 120, 16), pal.muted);
     text (g, fonts.mono (10.5f), view.hasRef && useRef ? juce::String::fromUTF8 ("\xc2\xb1") + "2 dB" : "with a reference", R (746, 342, 88, 16), pal.text, juce::Justification::centredRight);
     toggleSwitch (g, rEqToggle(), proc.param ("eq") > 0.5f, pal);
+    {   // BY SECTION: each part of the song its own balance
+        const R sc (666, 380, 218, 56);
+        g.setColour (pal.panel); g.fillRoundedRectangle (sc, 8);
+        text (g, fonts.monoBold (12), "BY SECTION", R (676, 392, 140, 20), pal.text, juce::Justification::centredLeft, 0.08f);
+        toggleSwitch (g, rSectionToggle(), proc.param ("sections") > 0.5f, pal);
+        const int ns = (int) view.plan.sections.size();
+        text (g, fonts.mono (10.5f), proc.param ("sections") < 0.5f ? juce::String ("one balance for the whole song")
+                                     : ns > 1 ? juce::String (ns) + " sections " + kDot + " up to " + juce::String::fromUTF8 ("\xc2\xb1") + "3 dB"
+                                     : juce::String ("one section found"), R (676, 414, 200, 14), pal.muted);
+    }
 
     auto line = [&] (float y, const juce::String& a, const juce::String& b, juce::Colour c)
     { text (g, fonts.mono (10.5f), a, R (666, y, 110, 16), pal.muted); text (g, fonts.mono (10.5f), b, R (770, y, 114, 16), c, juce::Justification::centredRight); };
@@ -542,6 +557,7 @@ void UI::mouseDown (const juce::MouseEvent& e)
     if (rRefName().contains (p) && proc.useReference()) { chooseFile ("Load a reference song", "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg", [this] (const juce::File& f) { proc.session.loadReference (f); }); return; }
     if (rRoomToggle().expanded (40, 6).contains (p)) { proc.setParam ("room", proc.param ("room") > 0.5f ? 0.0f : 1.0f); return; }
     if (rEqToggle().expanded (40, 6).contains (p)) { proc.setParam ("eq", proc.param ("eq") > 0.5f ? 0.0f : 1.0f); return; }
+    if (rSectionToggle().expanded (40, 6).contains (p)) { proc.setParam ("sections", proc.param ("sections") > 0.5f ? 0.0f : 1.0f); return; }
     for (int k = 0; k < 2; ++k) if (rKnob (k).contains (p)) { dragId = k == 0 ? "amount" : "range"; dragStart = proc.apvts.getParameter (dragId)->getValue(); proc.apvts.getParameter (dragId)->beginChangeGesture(); return; }
     if (rRoomLimit().expanded (0, 8).contains (p)) { dragId = "roomLimit"; proc.apvts.getParameter (dragId)->beginChangeGesture(); mouseDrag (e); return; }
 }

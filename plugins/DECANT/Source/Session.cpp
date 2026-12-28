@@ -53,7 +53,7 @@ void Session::prepare (double sampleRate, int maxBlock)
     expectNext = -1; badBlocks = 0; fade = 0;
 }
 
-void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c)
+void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c, const std::array<float*, 2 * kStems>& stemOut)
 {
     const int n = buffer.getNumSamples();
     if (n <= 0 || channels < 2) { synced.store (false); return; }
@@ -116,7 +116,7 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
     if (want <= 0.0f && fade <= 0.0f) return;
 
     // each stem's level glides to a new plan's over about 50 ms (whatever the block size), sample by sample
-    double gTo[kStems]; for (int k = 0; k < kStems; ++k) gTo[k] = stemGain (livePlan, k);
+    double gTo[kStems]; for (int k = 0; k < kStems; ++k) gTo[k] = stemGainAt (livePlan, k, (long) f, s.sr);
     const double glide = 1.0 - std::exp (-1.0 / (0.016 * rate));
     bool anySolo = false; for (bool b : c.solo) anySolo |= b;
     const float fadeStep = 1.0f / (float) juce::jmax (1.0, 0.02 * rate);
@@ -127,6 +127,7 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
         for (int i = 0; i < m; ++i)
         {
             const long tt = (long) (f + i0 + i);
+            if (((i0 + i) & 63) == 0 && livePlan.sections.size() > 1) for (int k = 0; k < kStems; ++k) gTo[k] = stemGainAt (livePlan, k, tt, s.sr);
             for (int k = 0; k < kStems; ++k) liveGain[(size_t) k] += glide * (gTo[k] - liveGain[(size_t) k]);
             fade = want > fade ? juce::jmin (want, fade + fadeStep) : juce::jmax (want, fade - fadeStep);
             for (int ch = 0; ch < 2; ++ch)
@@ -138,6 +139,7 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
                     const double g = liveGain[(size_t) k];
                     const double y = c.compare ? st : g * shapeBuf[(size_t) k][(size_t) (2 * i + ch)];
                     const bool heard = anySolo ? c.solo[(size_t) k] : ! c.mute[(size_t) k];
+                    if (float* so = stemOut[(size_t) (2 * k + ch)]) so[i0 + i] = heard ? (float) (fade * y) : 0.0f;
                     if (heard) sum += y;
                     change += (heard ? y : 0.0) - st; }
                 double out = anySolo ? sum : in + change;
@@ -348,6 +350,7 @@ void Session::replan()
     { const juce::ScopedLock l (viewLock); shown.planning = true; }
     if (st.style >= 0) { target = styleTarget (analysis->now, st.style); ref = false; }   // STYLE: into the style's ranges
     else if (! ref) target = analysis->now;                         // MANUAL: the song's own balance, moved by the trims
+    st.targetIsSong = st.style < 0 && ! ref;
     // first the plain gains (worked out from the loudness record alone, in a moment), so what is heard and shown
     // follows at once; then the room and the EQ, which need a pass over the whole song
     auto publish = [this] (const Plan& p, bool final)
@@ -474,8 +477,8 @@ void Session::doExport()
         {   if (! w[(size_t) k]) continue;
             for (int i = 0; i < m; ++i) for (int c = 0; c < 2; ++c)
             {   double v;
-                if (k < kStems) v = stemGain (p, k) * buf[(size_t) k][(size_t) (2 * i + c)];
-                else { v = s->mix[(size_t) (2 * (pos + i) + c)]; for (int j = 0; j < kStems; ++j) v += stemGain (p, j) * buf[(size_t) j][(size_t) (2 * i + c)] - s->stem[(size_t) j][(size_t) (2 * (pos + i) + c)]; }
+                if (k < kStems) v = stemGainAt (p, k, (long) (pos + i), s->sr) * buf[(size_t) k][(size_t) (2 * i + c)];
+                else { v = s->mix[(size_t) (2 * (pos + i) + c)]; for (int j = 0; j < kStems; ++j) v += stemGainAt (p, j, (long) (pos + i), s->sr) * buf[(size_t) j][(size_t) (2 * i + c)] - s->stem[(size_t) j][(size_t) (2 * (pos + i) + c)]; }
                 outB.setSample (c, i, (float) v); }
             w[(size_t) k]->writeFromAudioSampleBuffer (outB, 0, m); }
         setStatus (Stage::ready, "Exporting " + juce::String (count) + " files", (float) pos / (float) s->n);

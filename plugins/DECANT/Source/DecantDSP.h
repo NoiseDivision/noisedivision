@@ -191,6 +191,37 @@ struct Measure
     }
 };
 
+// ---------------------------------------------------------------- sections
+// Where the song changes character: the stems' balance over the 8 s before each moment against the 8 s after it
+// (each stem's share of the song, LU, summed over the four stems). Peaks of that change at least 8 s apart and big
+// enough (6 LU over the four) start a new section. Returns the first 400 ms block of each section (always 0 first).
+inline std::vector<int> findSections (const Measure& m)
+{
+    std::vector<int> starts { 0 };
+    const int F = m.frames, W = 20;                                  // 20 blocks = 8 s
+    if (F < 3 * W) return starts;
+    std::vector<std::array<double, 5>> c ((size_t) F + 1);           // running sums of the song's and each stem's energy
+    for (int i = 0; i < F; ++i) for (int k = 0; k < 5; ++k) c[(size_t) i + 1][(size_t) k] = c[(size_t) i][(size_t) k] + m.gram[(size_t) i][(size_t) (k * 6)];
+    auto shareOf = [&] (int a, int b, int k) { const double mix = c[(size_t) b][0] - c[(size_t) a][0], st = c[(size_t) b][(size_t) k + 1] - c[(size_t) a][(size_t) k + 1];
+                                               return std::max (-30.0, 10 * std::log10 ((st + 1e-20) / (mix + 1e-20))); };
+    std::vector<double> nov ((size_t) F, 0.0);
+    for (int i = W; i + W <= F; ++i) for (int k = 0; k < kStems; ++k) nov[(size_t) i] += std::abs (shareOf (i - W, i, k) - shareOf (i, i + W, k));
+    // the strongest changes first, each at least 8 s from the ones already taken and from the ends
+    std::vector<int> order; for (int i = W; i + W <= F; ++i) if (nov[(size_t) i] >= 6.0) order.push_back (i);
+    std::sort (order.begin(), order.end(), [&] (int a, int b) { return nov[(size_t) a] > nov[(size_t) b]; });
+    for (int i : order)
+    {   bool clear = true; for (int t : starts) if (std::abs (t - i) < W) clear = false;
+        if (clear) starts.push_back (i); }
+    std::sort (starts.begin(), starts.end());
+    return starts;
+}
+// The loudness record of blocks [a, b) only
+inline Measure partOf (const Measure& m, int a, int b)
+{
+    Measure p; p.sr = m.sr; p.block = m.block; a = std::clamp (a, 0, m.frames); b = std::clamp (b, a, m.frames);
+    p.gram.assign (m.gram.begin() + a, m.gram.begin() + b); p.frames = b - a; return p;
+}
+
 // Each stem against the whole song, in LU (VOCALS -5.6: the vocals alone are 5.6 LU under the song).
 struct Balance { double rel[kStems] {}; };
 inline Balance balanceOf (const Measure& m, const double* gain)
@@ -260,11 +291,13 @@ struct Analysis
     Measure m;                                                     // the song as it is
     Balance now;
     std::vector<float> overview;                                   // song level per ~1/600 of its length, 0..1, for the display
+    std::vector<int> sections;                                     // the first loudness block of each section (findSections)
 
     void run (const Song& s)
     {
         m.run (s.mix.data(), { s.stem[0].data(), s.stem[1].data(), s.stem[2].data(), s.stem[3].data() }, s.n, s.sr);
         now = balanceOf (m);
+        sections = findSections (m);
         const long hops = s.n / kHop + 1;
         for (int k = 0; k < kStems; ++k)
         {
@@ -322,6 +355,8 @@ struct Settings
     bool gentleEq = true; double eqLimitDb = 2;
     std::array<double, kStems> trimDb {};                          // the user's own nudges on top of the target
     int style = -1;                                                // >= 0: aim at that style's ranges (kStyles)
+    bool targetIsSong = false;                                     // MANUAL: the target is the song's own balance (each section's, by section)
+    bool bySection = true; double sectionLimitDb = 3;              // each section its own balance, within this of the song's gains
 };
 
 struct Plan
@@ -336,6 +371,8 @@ struct Plan
     Balance target, after;
     std::array<double, kStems> trimUsed {};                        // the trims this plan was worked out with
     double roomTotal = 0, boostTotal = 0, cutTotal = 0;
+    struct Section { long start = 0; std::array<double, kStems> gainDb {}; double levelDb = 0; };
+    std::vector<Section> sections;                                 // by section: from each start (song frames) on; empty: one balance
     bool any() const
     {   for (int s = 0; s < kStems; ++s) { if (std::abs (gainDb[(size_t) s]) > 1e-4 || roomDb[(size_t) s] > 1e-4) return true;
             for (double e : eqDb[(size_t) s]) if (std::abs (e) > 1e-4) return true; }
@@ -418,6 +455,33 @@ struct Heard
     double db() const { return 10 * std::log10 (em / er); }
 };
 
+// By section: each section aimed at the target on its own (STYLE: its own stems into the style's ranges; MANUAL: its own
+// balance; REFERENCE: the reference's), its gains kept within sectionLimitDb of the whole song's, a stem that is barely
+// there in a section left at the song's gain, and each section as loud as the whole-song plan leaves it. `levels`: the
+// loudness record the gains act on (the shaped stems when the room or EQ shape them).
+inline void addSections (Plan& p, const Analysis& an, const Measure& levels, const Balance& target, const Settings& st, const std::array<double, kStems>& first)
+{
+    p.sections.clear();
+    if (! st.bySection || an.sections.size() < 2) return;
+    double gSong[kStems]; for (int k = 0; k < kStems; ++k) gSong[k] = dbToGain (p.gainDb[(size_t) k] + p.levelDb);
+    for (size_t i = 0; i < an.sections.size(); ++i)
+    {
+        const int a = an.sections[i], b = i + 1 < an.sections.size() ? an.sections[i + 1] : an.m.frames;
+        const Measure raw = partOf (an.m, a, b), shaped = partOf (levels, a, b);
+        const Balance now = balanceOf (raw);
+        const Balance aim = st.style >= 0 ? styleTarget (now, st.style) : st.targetIsSong ? now : target;
+        Balance want; for (int k = 0; k < kStems; ++k) want.rel[k] = now.rel[k] + st.amount * (aim.rel[k] - now.rel[k]) + st.trimDb[(size_t) k];
+        const auto plain = solveGains (raw, want, st.rangeDb);
+        Plan::Section sec; sec.start = (long) a * an.m.block;
+        double g[kStems];
+        for (int k = 0; k < kStems; ++k)
+        {   const double d = now.rel[k] < -30.0 ? 0.0 : std::clamp (plain[(size_t) k] - first[(size_t) k], -st.sectionLimitDb, st.sectionLimitDb);
+            sec.gainDb[(size_t) k] = p.gainDb[(size_t) k] + d; g[k] = dbToGain (sec.gainDb[(size_t) k] + p.levelDb); }
+        sec.levelDb = p.levelDb + std::clamp (shaped.levels (gSong).mix - shaped.levels (g).mix, -st.sectionLimitDb, st.sectionLimitDb);
+        p.sections.push_back (sec);
+    }
+}
+
 // target: the balance wanted (from a reference song, or the song's own balance for MANUAL); refEq: the reference
 // stems' tonal balance for the gentle EQ (nullptr: no EQ). Runs the shaping over the whole song to measure what the
 // dips and EQ really do, so what is shown is what will be heard.
@@ -440,13 +504,13 @@ inline Plan decide (const Song& s, const Analysis& an, const Balance& target, co
         for (int k = 0; k < kStems; ++k) if (lift[(size_t) k] > 0.25) p.roomDb[(size_t) k] = std::min (lift[(size_t) k], st.roomLimitDb);
 
     const double one[kStems] = { 1, 1, 1, 1 };
-    if (! p.any()) { p.after = an.now; return p; }
+    if (! p.any()) { p.after = an.now; addSections (p, an, an.m, target, st, first); return p; }
     bool shaping = false; for (int k = 0; k < kStems; ++k) { if (p.roomDb[(size_t) k] > 0) shaping = true; for (double e : p.eqDb[(size_t) k]) if (std::abs (e) > 1e-9) shaping = true; }
     if (! shaping)
     {   double g[kStems]; for (int k = 0; k < kStems; ++k) g[k] = dbToGain (p.gainDb[(size_t) k]);
         p.after = balanceOf (an.m, g);
         for (int k = 0; k < kStems; ++k) { if (p.gainDb[(size_t) k] > 0) p.boostTotal += p.gainDb[(size_t) k]; else p.cutTotal -= p.gainDb[(size_t) k]; }
-        p.heardDb = p.gainDb; return p; }
+        p.heardDb = p.gainDb; addSections (p, an, an.m, target, st, first); return p; }
 
     // the shaped stems, as they will be heard: measured piece by piece (never all held at once)
     double g[kStems]; for (int k = 0; k < kStems; ++k) g[k] = dbToGain (first[(size_t) k]);
@@ -482,9 +546,25 @@ inline Plan decide (const Song& s, const Analysis& an, const Balance& target, co
     {   p.heardDb[(size_t) k] = p.gainDb[(size_t) k] + p.roomGotDb[(size_t) k];  // against the others; levelDb moves all alike
         p.roomTotal += p.roomGotDb[(size_t) k];
         if (p.gainDb[(size_t) k] > 0) p.boostTotal += p.gainDb[(size_t) k]; else p.cutTotal -= p.gainDb[(size_t) k]; }
+    addSections (p, an, m2, target, st, first);
     return p;
 }
 inline double stemGain (const Plan& p, int k) { return dbToGain (p.gainDb[(size_t) k] + p.levelDb); }
+
+// The gain of stem k at song frame `at`: by section, crossfading over the second around each section start
+inline double stemGainAt (const Plan& p, int k, long at, double sr)
+{
+    if (p.sections.size() < 2) return stemGain (p, k);
+    const long half = (long) (0.5 * sr);
+    size_t i = 0; while (i + 1 < p.sections.size() && p.sections[i + 1].start <= at) ++i;
+    auto dbOf = [&] (size_t j) { return p.sections[j].gainDb[(size_t) k] + p.sections[j].levelDb; };
+    double db = dbOf (i);
+    if (i + 1 < p.sections.size() && p.sections[i + 1].start - at < half)         // fading into the next
+        db += (dbOf (i + 1) - db) * 0.5 * (1.0 - (double) (p.sections[i + 1].start - at) / half);
+    else if (i > 0 && at - p.sections[i].start < half)                            // fading in from the one before
+        db = dbOf (i - 1) + (db - dbOf (i - 1)) * (0.5 + 0.5 * (double) (at - p.sections[i].start) / half);
+    return dbToGain (db);
+}
 
 // The reference's stem tonal balance, for the gentle EQ
 inline std::array<std::array<double, kEqBands>, kStems> tonalBalance (const Analysis& a)

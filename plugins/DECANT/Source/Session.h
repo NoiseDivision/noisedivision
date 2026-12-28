@@ -43,7 +43,8 @@ public:
 
     // ---- audio thread
     void prepare (double sampleRate, int maxBlock);
-    void process (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c);
+    // stemOut: where each stem goes on its own (L, R per stem; nullptr: not wanted), already cleared by the caller
+    void process (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c, const std::array<float*, 2 * kStems>& stemOut = {});
     float playheadSeconds() const { return playhead.load(); }
     bool inSync() const { return synced.load(); }
     double hostBpm() const { return hostTempo.load(); }

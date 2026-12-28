@@ -17,6 +17,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout DecantProcessor::layout()
     p.push_back (std::make_unique<F> (juce::ParameterID { "roomLimit", 1 }, "Room Limit", juce::NormalisableRange<float> (0.5f, 6.0f, 0.1f), 3.0f,
                                       juce::AudioParameterFloatAttributes().withLabel ("dB").withStringFromValueFunction ([] (float v, int) { return "-" + juce::String (v, 1) + " dB"; })));
     p.push_back (std::make_unique<B> (juce::ParameterID { "eq", 1 }, "Gentle EQ", true));
+    p.push_back (std::make_unique<B> (juce::ParameterID { "sections", 1 }, "By Section", true));
     for (int k = 0; k < dc::kStems; ++k)
         p.push_back (std::make_unique<F> (juce::ParameterID { stemId ("trim", k), 1 }, juce::String (dc::kNames[k]).toLowerCase().replaceSection (0, 1, juce::String (dc::kNames[k]).substring (0, 1)) + " Trim",
                                           juce::NormalisableRange<float> (-6.0f, 6.0f, 0.1f), 0.0f, juce::AudioParameterFloatAttributes().withLabel ("dB").withStringFromValueFunction (db)));
@@ -30,7 +31,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout DecantProcessor::layout()
 }
 
 DecantProcessor::DecantProcessor()
-    : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true).withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+    : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true).withOutput ("Output", juce::AudioChannelSet::stereo(), true)
+                      .withOutput ("Drums", juce::AudioChannelSet::stereo(), false).withOutput ("Bass", juce::AudioChannelSet::stereo(), false)
+                      .withOutput ("Other", juce::AudioChannelSet::stereo(), false).withOutput ("Vocals", juce::AudioChannelSet::stereo(), false)),
       apvts (*this, nullptr, "DECANT", layout())
 {
     startTimerHz (30);
@@ -43,7 +46,7 @@ dc::Settings DecantProcessor::settingsNow() const
     dc::Settings s;
     s.amount = param ("amount") / 100.0; s.rangeDb = param ("range");
     s.makeRoom = param ("room") > 0.5f; s.roomLimitDb = param ("roomLimit");
-    s.gentleEq = param ("eq") > 0.5f;
+    s.gentleEq = param ("eq") > 0.5f; s.bySection = param ("sections") > 0.5f;
     for (int k = 0; k < dc::kStems; ++k) s.trimDb[(size_t) k] = param (stemId ("trim", k));
     s.style = targetMode() == 2 ? (int) std::lround (param ("style")) : -1;
     return s;
@@ -53,7 +56,7 @@ dc::Settings DecantProcessor::settingsNow() const
 void DecantProcessor::timerCallback()
 {
     const auto s = settingsNow();
-    juce::String key; key << s.style << "/" << s.amount << s.rangeDb << (int) s.makeRoom << s.roomLimitDb << (int) s.gentleEq << (int) useReference();
+    juce::String key; key << s.style << "/" << s.amount << s.rangeDb << (int) s.makeRoom << s.roomLimitDb << (int) s.gentleEq << (int) s.bySection << (int) useReference();
     for (double t : s.trimDb) key << "," << t;
     if (key != lastSettings) { lastSettings = key; session.settingsChanged (s, useReference()); }
 }
@@ -67,7 +70,10 @@ void DecantProcessor::prepareToPlay (double sampleRate, int block)
 
 bool DecantProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 {
-    return l.getMainOutputChannelSet() == juce::AudioChannelSet::stereo() && l.getMainInputChannelSet() == juce::AudioChannelSet::stereo();
+    if (l.getMainOutputChannelSet() != juce::AudioChannelSet::stereo() || l.getMainInputChannelSet() != juce::AudioChannelSet::stereo()) return false;
+    for (int b = 1; b < l.outputBuses.size(); ++b)                  // the stem outputs: off, or stereo
+        if (! l.outputBuses[b].isDisabled() && l.outputBuses[b] != juce::AudioChannelSet::stereo()) return false;
+    return true;
 }
 
 void DecantProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
@@ -86,7 +92,12 @@ void DecantProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     dc::Controls c;
     c.compare = param ("compare") > 0.5f; c.delta = param ("delta") > 0.5f;
     for (int k = 0; k < dc::kStems; ++k) { c.solo[(size_t) k] = param (stemId ("solo", k)) > 0.5f; c.mute[(size_t) k] = param (stemId ("mute", k)) > 0.5f; }
-    session.process (buffer, nIn, getPlayHead(), c);
+    // the stem outputs the host has switched on (each stem as processed, on its own channel pair)
+    std::array<float*, 2 * dc::kStems> stemOut {};
+    for (int k = 0; k < dc::kStems; ++k)
+        if (auto* bus = getBus (false, 1 + k); bus != nullptr && bus->isEnabled() && bus->getNumberOfChannels() == 2)
+        {   auto sb = getBusBuffer (buffer, false, 1 + k); stemOut[(size_t) (2 * k)] = sb.getWritePointer (0); stemOut[(size_t) (2 * k + 1)] = sb.getWritePointer (1); }
+    session.process (buffer, nIn, getPlayHead(), c, stemOut);
 }
 
 void DecantProcessor::setParam (const juce::String& id, float v)

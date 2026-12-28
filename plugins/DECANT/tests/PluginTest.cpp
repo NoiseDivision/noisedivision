@@ -165,6 +165,57 @@ int main()
             char what[96]; std::snprintf (what, sizeof (what), "STYLE %s: each stem aimed at its range (inside stays, outside to the edge)", sty.name);
             check (worst < 0.05, what, worst); }
     }
+    {   // BY SECTION: a song whose vocals drop 12 dB halfway, aimed at a reference with the first half's balance
+        const auto A = makeSong (sr, 40, 0), Bq = makeSong (sr, 40, -12);
+        auto S = std::make_shared<dc::Song>(); S->sr = sr; S->n = A->n; S->mix = A->mix; S->stem = A->stem;
+        const long half = (long) (20 * sr);
+        for (long i = 2 * half; i < 2 * S->n; ++i) { S->mix[(size_t) i] = Bq->mix[(size_t) i]; for (int k = 0; k < 4; ++k) S->stem[(size_t) k][(size_t) i] = Bq->stem[(size_t) k][(size_t) i]; }
+        dc::Analysis ra; ra.run (*A);
+        DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512);
+        q.session.adoptSong (S, 0, "Two halves"); pump (200);
+        q.session.adoptReference (ra.now, dc::tonalBalance (ra), "First half");
+        q.setParam ("target", 0); q.setParam ("amount", 100); q.setParam ("range", 12); q.setParam ("room", 0); q.setParam ("eq", 0); q.setParam ("sections", 1);
+        settle (q);
+        const auto v = q.session.view(); const auto& secs = v.plan.sections;
+        check (secs.size() >= 2, "BY SECTION: the change halfway starts a new section", (double) secs.size());
+        if (secs.size() >= 2)
+        {   const auto& a = secs.front(); const auto& b = secs.back();
+            double worst = 0; for (const auto& sc : secs) for (int k = 0; k < 4; ++k) worst = std::max (worst, std::abs (sc.gainDb[(size_t) k] - v.plan.gainDb[(size_t) k]));
+            check (worst <= 3.0 + 1e-6, "BY SECTION: no section moves more than 3 dB from the song's gains", worst);
+            check (b.gainDb[3] - a.gainDb[3] > 2.0, "BY SECTION: the quiet-vocal half gets the vocals lifted more", a.gainDb[3], b.gainDb[3]);
+            const double atBoundary = (double) b.start / sr; check (std::abs (atBoundary - 20.0) < 2.0, "BY SECTION: the section starts near the change (20 s)", atBoundary); }
+        const auto out = play (q, hq, S->mix, 0, S->n, 512, 0);
+        const auto g1 = landed (*S, out, (long) (6 * sr), (long) (8 * sr)), g2 = landed (*S, out, (long) (26 * sr), (long) (8 * sr));
+        check ((g2[3] - g2[0]) - (g1[3] - g1[0]) > 2.0, "BY SECTION: heard in the output, the vocals come up more in the second half", g1[3] - g1[0], g2[3] - g2[0]);
+        double jump = 0; for (long i = (long) (18 * sr); i < (long) (22 * sr); ++i) { const double d0 = out[(size_t) (2 * i)] - S->mix[(size_t) (2 * i)], d1 = out[(size_t) (2 * i + 2)] - S->mix[(size_t) (2 * i + 2)]; jump = std::max (jump, std::abs (d1 - d0)); }
+        double typ = 0; for (long i = (long) (10 * sr); i < (long) (14 * sr); ++i) { const double d0 = out[(size_t) (2 * i)] - S->mix[(size_t) (2 * i)], d1 = out[(size_t) (2 * i + 2)] - S->mix[(size_t) (2 * i + 2)]; typ = std::max (typ, std::abs (d1 - d0)); }
+        check (jump < 2.0 * typ + 1e-3, "BY SECTION: no click where the sections meet (the change moves no faster than elsewhere)", jump, typ);
+        q.setParam ("sections", 0); settle (q);
+        check (q.session.view().plan.sections.empty(), "BY SECTION off: one balance for the song");
+    }
+    {   // the stem outputs: each stem as processed on its own pair; together they are the main output
+        DecantProcessor q; Head hq; q.setPlayHead (&hq); q.enableAllBuses(); q.prepareToPlay (sr, 512);
+        check (q.getTotalNumOutputChannels() == 10, "STEM OUTPUTS: main + four stereo stem outputs", q.getTotalNumOutputChannels());
+        q.session.adoptSong (song, 0, "Test song"); pump (200);
+        q.setParam ("target", 1); q.setParam ("amount", 100); q.setParam ("room", 0); q.setParam (DecantProcessor::stemId ("trim", 3), 3); settle (q);
+        juce::MidiBuffer m; double worst = 0, vocal = 0, mutedV = 0; const int b = 512;
+        for (long i = 0; i < (long) (6 * sr); i += b)
+        {   juce::AudioBuffer<float> buf (10, b); buf.clear();
+            for (int j = 0; j < b; ++j) { buf.setSample (0, j, song->mix[(size_t) (2 * (i + j))]); buf.setSample (1, j, song->mix[(size_t) (2 * (i + j) + 1)]); }
+            hq.pos = i; q.processBlock (buf, m);
+            if (i < (long) (0.5 * sr)) continue;
+            for (int j = 0; j < b; ++j) for (int c = 0; c < 2; ++c)
+            {   double sum = 0; for (int k = 0; k < 4; ++k) sum += buf.getSample (2 + 2 * k + c, j);
+                worst = std::max (worst, std::abs (sum - buf.getSample (c, j))); vocal = std::max (vocal, (double) std::abs (buf.getSample (8 + c, j))); } }
+        check (worst < 1e-5 && vocal > 0.05, "STEM OUTPUTS: the four stems add up to the main output", worst, vocal);
+        q.setParam (DecantProcessor::stemId ("mute", 3), 1);
+        for (long i = (long) (6 * sr); i < (long) (7 * sr); i += b)
+        {   juce::AudioBuffer<float> buf (10, b); buf.clear();
+            for (int j = 0; j < b; ++j) { buf.setSample (0, j, song->mix[(size_t) (2 * (i + j))]); buf.setSample (1, j, song->mix[(size_t) (2 * (i + j) + 1)]); }
+            hq.pos = i; q.processBlock (buf, m);
+            for (int j = 0; j < b; ++j) mutedV = std::max (mutedV, (double) std::abs (buf.getSample (8, j))); }
+        check (mutedV == 0.0, "STEM OUTPUTS: a muted stem's output is silent", mutedV);
+    }
     {   // the editor opens, draws and closes
         std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor());
         auto* de = dynamic_cast<DecantEditor*> (ed.get()); de->ui().pullNow();

@@ -45,7 +45,7 @@ private:
     // layout
     R rStemRow (int k) const, rStemBar (int k) const, rSolo (int k) const, rMute (int k) const, rKnob (int k) const;
     R rSongBtn() const, rA() const, rB() const, rDelta() const, rRoomBtn() const, rExportBtn() const;
-    R rRef() const, rStyle() const, rMan() const, rRefName() const, rRoomToggle() const, rRoomLimit() const, rEqToggle() const;
+    R rRef() const, rStyle() const, rMan() const, rRefName() const, rRoomToggle() const, rRoomLimit() const, rEqToggle() const, rSectionToggle() const;
     R rCapture() const, rLoad() const, rModel() const, rStop() const;
     R rRoomTab (int k) const, rBack() const;
     R rExVersion (int v) const, rExRow (int k) const, rExGo() const, rExClose() const;
