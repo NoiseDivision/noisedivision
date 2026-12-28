@@ -35,9 +35,31 @@ if(NOT eigen_POPULATED)
     FetchContent_Populate(eigen)
 endif()
 
-file(GLOB DEMUCS_SOURCES "${demucscpp_SOURCE_DIR}/src/*.cpp")
+# A copy of its sources with every tensor shape written as Eigen::Index instead of int: Eigen turns an int shape
+# into the tensor's own index type by itself with GCC and Clang, but not with Microsoft's compiler (C2665 in
+# Tensor.h). Same numbers, same results.
+set(DEMUCS_PATCHED "${CMAKE_CURRENT_BINARY_DIR}/demucs-src")
+file(GLOB DEMUCS_ORIGINALS "${demucscpp_SOURCE_DIR}/src/*.cpp" "${demucscpp_SOURCE_DIR}/src/*.hpp")
+set(DEMUCS_SOURCES "")
+foreach(f ${DEMUCS_ORIGINALS})
+    get_filename_component(name "${f}" NAME)
+    file(READ "${f}" text)
+    string(REGEX REPLACE "Eigen::array<int, *([0-9])>" "Eigen::array<Eigen::Index, \\1>" text "${text}")
+    set(out "${DEMUCS_PATCHED}/${name}")
+    if(EXISTS "${out}")
+        file(READ "${out}" old)
+    else()
+        set(old "")
+    endif()
+    if(NOT old STREQUAL text)
+        file(WRITE "${out}" "${text}")
+    endif()
+    if(name MATCHES "\\.cpp$")
+        list(APPEND DEMUCS_SOURCES "${out}")
+    endif()
+endforeach()
 add_library(DecantSeparator STATIC ${DEMUCS_SOURCES} Source/Separator.cpp)
-target_include_directories(DecantSeparator PUBLIC "${demucscpp_SOURCE_DIR}/src" SYSTEM PUBLIC "${eigen_SOURCE_DIR}")
+target_include_directories(DecantSeparator PUBLIC "${DEMUCS_PATCHED}" SYSTEM PUBLIC "${eigen_SOURCE_DIR}")
 target_compile_definitions(DecantSeparator PUBLIC NDEBUG=1 EIGEN_MPL2_ONLY=1)
 # Speed matters here (a song is minutes of network inference): fast maths that still keeps NaN/inf checks, and on
 # Intel the AVX2/FMA units (DECANT checks the processor has them before separating). Apple Silicon uses NEON.
