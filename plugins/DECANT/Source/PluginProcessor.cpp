@@ -18,6 +18,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout DecantProcessor::layout()
                                       juce::AudioParameterFloatAttributes().withLabel ("dB").withStringFromValueFunction ([] (float v, int) { return "-" + juce::String (v, 1) + " dB"; })));
     p.push_back (std::make_unique<B> (juce::ParameterID { "eq", 1 }, "Gentle EQ", true));
     p.push_back (std::make_unique<B> (juce::ParameterID { "sections", 1 }, "By Section", true));
+    p.push_back (std::make_unique<B> (juce::ParameterID { "live", 1 }, "Live", false));
     for (int k = 0; k < dc::kStems; ++k)
         p.push_back (std::make_unique<F> (juce::ParameterID { stemId ("trim", k), 1 }, juce::String (dc::kNames[k]).toLowerCase().replaceSection (0, 1, juce::String (dc::kNames[k]).substring (0, 1)) + " Trim",
                                           juce::NormalisableRange<float> (-6.0f, 6.0f, 0.1f), 0.0f, juce::AudioParameterFloatAttributes().withLabel ("dB").withStringFromValueFunction (db)));
@@ -59,13 +60,16 @@ void DecantProcessor::timerCallback()
     juce::String key; key << s.style << "/" << s.amount << s.rangeDb << (int) s.makeRoom << s.roomLimitDb << (int) s.gentleEq << (int) s.bySection << (int) useReference();
     for (double t : s.trimDb) key << "," << t;
     if (key != lastSettings) { lastSettings = key; session.settingsChanged (s, useReference()); }
+    session.setLive (param ("live") > 0.5f);
+    if (const int lat = (int) session.liveLatency(); lat != getLatencySamples()) setLatencySamples (lat);
 }
 
 void DecantProcessor::prepareToPlay (double sampleRate, int block)
 {
+    session.setLive (param ("live") > 0.5f);
     session.prepare (sampleRate, block);
-    bypass.prepare (sampleRate, 2, 0.05);
-    setLatencySamples (0);
+    bypass.prepare (sampleRate, 2, 4.0);                           // (LIVE's delay is under 3 s)
+    setLatencySamples ((int) session.liveLatency());
 }
 
 bool DecantProcessor::isBusesLayoutSupported (const BusesLayout& l) const
@@ -78,7 +82,7 @@ bool DecantProcessor::isBusesLayoutSupported (const BusesLayout& l) const
 
 void DecantProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
 {
-    bypass.bypass (buffer, getMainBusNumInputChannels(), getTotalNumOutputChannels(), 0);
+    bypass.bypass (buffer, getMainBusNumInputChannels(), getTotalNumOutputChannels(), getLatencySamples());
 }
 
 void DecantProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)

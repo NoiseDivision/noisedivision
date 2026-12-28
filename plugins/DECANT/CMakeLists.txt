@@ -58,7 +58,7 @@ foreach(f ${DEMUCS_ORIGINALS})
         list(APPEND DEMUCS_SOURCES "${out}")
     endif()
 endforeach()
-add_library(DecantSeparator STATIC ${DEMUCS_SOURCES} Source/Separator.cpp)
+add_library(DecantSeparator STATIC ${DEMUCS_SOURCES} Source/Separator.cpp Source/Live.cpp)
 target_include_directories(DecantSeparator PUBLIC "${DEMUCS_PATCHED}" SYSTEM PUBLIC "${eigen_SOURCE_DIR}")
 target_compile_definitions(DecantSeparator PUBLIC NDEBUG=1 EIGEN_MPL2_ONLY=1)
 # Speed matters here (a song is minutes of network inference): fast maths that still keeps NaN/inf checks, and on

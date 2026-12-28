@@ -6,6 +6,8 @@
 #include <juce_audio_formats/juce_audio_formats.h>
 #include "DecantDSP.h"
 #include "Separator.h"
+#include "Live.h"
+#include <deque>
 #include <atomic>
 #include <memory>
 
@@ -33,6 +35,11 @@ struct View                                                        // a copy for
     std::vector<float> overview;
     std::array<std::vector<float>, kStems> act;                    // each stem's activity, ~600 points
     std::array<std::array<float, kHomeBands>, kStems> bandDb {};   // each stem's level in the home bands, dB
+    // LIVE
+    bool live = false, haveLiveModel = false, liveLoading = false, liveSettled = false;
+    juce::String liveModelDetail;
+    double liveDelay = 0; float liveLoad = 0; long liveMisses = 0;  // seconds; share of one core; blocks passed through
+    Balance liveNow; std::array<double, kStems> liveGainDb {};     // the balance heard over the last 20 s, and the gains now
 };
 
 class Session : private juce::Thread
@@ -72,6 +79,14 @@ public:
     juce::ValueTree saveState() const;
     void restoreState (const juce::ValueTree& t);
 
+    // ---- LIVE: separated and balanced as it plays, with a lighter model and a fixed delay (message thread)
+    void setLive (bool on);
+    long liveLatency() const { return liveLat.load(); }             // samples (0: LIVE is off or has no model)
+    void setLiveModel (const juce::File& anyOfTheFour);
+    void adoptLiveModel (std::shared_ptr<live::Model> m);           // for tests
+    static juce::File liveModelFile();
+    static std::array<juce::File, kStems> liveModelFiles (const juce::File& anyOfTheFour);   // the four, found beside it
+
     static juce::File modelFile();                                  // the model chosen on this computer (shared by every instance)
     static juce::File cacheFolder();
 
@@ -86,6 +101,9 @@ private:
     bool writeCache (const Song& s, const juce::String& id);
     bool readCache (const juce::String& id, Song& s);
     void doExport();
+    void startLive();                                              // with liveLock held
+    void liveMeasure (const float* stems, int n);                  // the live worker's thread
+    bool processLive (float* L, float* R, int n, const Controls& c, const std::array<float*, 2 * kStems>& stemOut);
 
     // the song the audio thread plays against (under songLock)
     juce::SpinLock songLock;
@@ -118,6 +136,15 @@ private:
 
     // reference
     bool hasRef = false; Balance refBalance; std::array<std::array<double, kEqBands>, kStems> refEq {}; juce::String refName;
+
+    // LIVE
+    juce::SpinLock liveLock; live::Runner runner; std::shared_ptr<live::Model> liveModel;
+    std::atomic<bool> liveWanted { false }; std::atomic<long> liveLat { 0 }; bool prepared = false;
+    std::array<std::vector<float>, 2 * kStems> liveBuf; std::array<double, kStems> liveG { 1, 1, 1, 1 };
+    std::array<std::atomic<float>, kStems> liveTargetDb;
+    juce::File wantLiveModel;
+    Measure liveMeas; std::deque<std::array<double, 25>> liveWin; std::vector<float> liveMix; std::array<std::vector<float>, kStems> liveSt;
+    Settings liveSettings; bool liveUseRef = false; Balance liveRef;
 
     // what the editor sees
     mutable juce::CriticalSection viewLock;

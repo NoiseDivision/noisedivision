@@ -24,17 +24,37 @@ Session::Session() : juce::Thread ("DECANT worker")
 {
     formats.registerBasicFormats();
     for (auto& b : shapeBuf) b.assign (2 * 4096, 0.0f);
+    for (auto& b : liveBuf) b.assign (4096, 0.0f);
+    for (auto& t : liveTargetDb) t.store (0.0f);
     describeModel (modelFile());
+    if (liveModelFile().existsAsFile()) { wantLiveModel = liveModelFile(); const juce::ScopedLock l (viewLock); shown.liveLoading = true; }
     startThread (juce::Thread::Priority::low);
 }
 
-Session::~Session() { cancel.store (true); stopThread (20000); }
+Session::~Session() { cancel.store (true); stopThread (20000); const juce::SpinLock::ScopedLockType l (liveLock); runner.stop(); }
 
 juce::File Session::modelFile()
 {
     juce::PropertiesFile::Options o; o.applicationName = "DECANT"; o.filenameSuffix = ".settings"; o.folderName = "Noise Division"; o.osxLibrarySubFolder = "Application Support";
     juce::PropertiesFile p (o);
     return juce::File (p.getValue ("model"));
+}
+juce::File Session::liveModelFile()
+{
+    juce::PropertiesFile::Options o; o.applicationName = "DECANT"; o.filenameSuffix = ".settings"; o.folderName = "Noise Division"; o.osxLibrarySubFolder = "Application Support";
+    juce::PropertiesFile p (o);
+    return juce::File (p.getValue ("liveModel"));
+}
+std::array<juce::File, kStems> Session::liveModelFiles (const juce::File& any)
+{
+    const auto dir = any.isDirectory() ? any : any.getParentDirectory();
+    static const char* words[kStems] = { "drums", "bass", "other", "vocals" };
+    std::array<juce::File, kStems> out;
+    for (int k = 0; k < kStems; ++k)
+    {   auto found = dir.findChildFiles (juce::File::findFiles, false, juce::String (words[k]) + "*.pth");
+        found.sort();
+        if (! found.isEmpty()) out[(size_t) k] = found[0]; }
+    return out;
 }
 juce::File Session::cacheFolder()
 {
@@ -51,6 +71,106 @@ void Session::prepare (double sampleRate, int maxBlock)
     { const juce::SpinLock::ScopedLockType l (songLock); if (analysis) renderer.setPlan (livePlan, analysis.get()); }
     alignRing.assign ((size_t) (kAlignSeconds * rate), 0.0f); alignFill.store (0);
     expectNext = -1; badBlocks = 0; fade = 0;
+    const juce::SpinLock::ScopedLockType l (liveLock); prepared = true; startLive();
+}
+
+// ---------------------------------------------------------------- LIVE
+void Session::startLive()
+{
+    runner.stop();
+    if (liveWanted.load() && liveModel != nullptr && liveModel->loaded() && prepared)
+    {
+        liveMeas.begin (rate); liveWin.clear(); liveG = { 1, 1, 1, 1 };
+        for (auto& t : liveTargetDb) t.store (0.0f);
+        { const juce::ScopedLock l (viewLock); shown.liveSettled = false; shown.liveGainDb = {}; }
+        runner.onStems = [this] (const float* st, int n) { liveMeasure (st, n); };
+        runner.start (liveModel, rate, maxBlockSize);
+        liveLat.store (runner.latency());
+    }
+    else liveLat.store (0);
+}
+void Session::setLive (bool on)
+{
+    if (on == liveWanted.load()) return;
+    liveWanted.store (on);
+    const juce::SpinLock::ScopedLockType l (liveLock); startLive();
+}
+void Session::setLiveModel (const juce::File& any)
+{
+    { const juce::ScopedLock l (reqLock); wantLiveModel = any; }
+    { const juce::ScopedLock l (viewLock); shown.liveLoading = true; }
+    notify();
+}
+void Session::adoptLiveModel (std::shared_ptr<live::Model> m)
+{
+    { const juce::SpinLock::ScopedLockType l (liveLock); liveModel = std::move (m); startLive(); }
+    const juce::ScopedLock l (viewLock); shown.haveLiveModel = liveModel != nullptr && liveModel->loaded(); shown.liveLoading = false;
+}
+
+// On the live worker's thread: the stems as they come, measured the way a song is (400 ms blocks), the last 20 s of
+// sound kept (silence left out), and the gains that put that balance where the target wants it.
+void Session::liveMeasure (const float* st, int n)
+{
+    liveMix.resize ((size_t) n * 2); for (auto& v : liveSt) v.resize ((size_t) n * 2);
+    for (int i = 0; i < n; ++i) for (int c = 0; c < 2; ++c)
+    {   float m = 0; for (int k = 0; k < kStems; ++k) { const float v = st[(size_t) i * 8 + (size_t) (2 * k + c)]; liveSt[(size_t) k][(size_t) (2 * i + c)] = v; m += v; }
+        liveMix[(size_t) (2 * i + c)] = m; }
+    liveMeas.push (liveMix.data(), { liveSt[0].data(), liveSt[1].data(), liveSt[2].data(), liveSt[3].data() }, n);
+    bool fresh = false;
+    for (const auto& G : liveMeas.gram)
+        if (-0.691 + 10 * std::log10 (G[0] / liveMeas.block + 1e-20) > -50)
+        {   liveWin.push_back (G); if (liveWin.size() > 50) liveWin.pop_front(); fresh = true; }
+    liveMeas.gram.clear(); liveMeas.frames = 0;
+    if (! fresh || liveWin.size() < 10) return;                    // 4 s of sound before the first move
+
+    {   const juce::ScopedTryLock l (reqLock);
+        if (l.isLocked()) { liveSettings = settings; liveUseRef = useRef && hasRef; liveRef = refBalance; } }
+    Measure w; w.sr = rate; w.block = liveMeas.block; w.gram.assign (liveWin.begin(), liveWin.end()); w.frames = (int) w.gram.size();
+    const Balance now = balanceOf (w);
+    const Balance aim = liveSettings.style >= 0 ? styleTarget (now, liveSettings.style) : liveUseRef ? liveRef : now;
+    Balance want;
+    for (int k = 0; k < kStems; ++k) want.rel[k] = now.rel[k] + liveSettings.amount * (aim.rel[k] - now.rel[k]) + liveSettings.trimDb[(size_t) k];
+    auto g = solveGains (w, want, liveSettings.rangeDb);
+    for (int k = 0; k < kStems; ++k)
+        if (now.rel[k] < -30 && liveSettings.trimDb[(size_t) k] == 0) g[(size_t) k] = 0;   // a stem that is hardly there is left alone
+    for (int k = 0; k < kStems; ++k) liveTargetDb[(size_t) k].store ((float) g[(size_t) k]);
+    const juce::ScopedTryLock l (viewLock);
+    if (l.isLocked()) { shown.liveNow = now; shown.liveGainDb = g; shown.liveSettled = true; }
+}
+
+bool Session::processLive (float* L, float* R, int n, const Controls& c, const std::array<float*, 2 * kStems>& stemOut)
+{
+    const juce::SpinLock::ScopedTryLockType ll (liveLock);
+    if (! ll.isLocked() || ! runner.running()) return false;
+    bool anySolo = false; for (bool b : c.solo) anySolo |= b;
+    const double glide = 1.0 - std::exp (-1.0 / (0.5 * rate));      // gains move over about half a second
+    for (int i0 = 0; i0 < n; i0 += 4096)
+    {
+        const int m = juce::jmin (4096, n - i0);
+        std::array<float*, 2 * kStems> st; for (int k = 0; k < 2 * kStems; ++k) st[(size_t) k] = liveBuf[(size_t) k].data();
+        const bool ok = runner.process (L + i0, R + i0, m, st);
+        double gTo[kStems]; for (int k = 0; k < kStems; ++k) gTo[k] = dbToGain (liveTargetDb[(size_t) k].load());
+        for (int i = 0; i < m; ++i)
+        {
+            for (int k = 0; k < kStems; ++k) liveG[(size_t) k] += glide * (gTo[k] - liveG[(size_t) k]);
+            for (int ch = 0; ch < 2; ++ch)
+            {
+                double in = 0, sum = 0, change = 0;
+                for (int k = 0; k < kStems; ++k) in += st[(size_t) (2 * k + ch)][i];       // the delayed song
+                for (int k = 0; k < kStems; ++k)
+                {   const double s = st[(size_t) (2 * k + ch)][i];
+                    const double y = c.compare || ! ok ? s : liveG[(size_t) k] * s;     // (behind: the song passes as it was)
+                    const bool heard = anySolo ? c.solo[(size_t) k] : ! c.mute[(size_t) k];
+                    if (float* so = stemOut[(size_t) (2 * k + ch)]) so[i0 + i] = heard ? (float) y : 0.0f;
+                    if (heard) sum += y;
+                    change += (heard ? y : 0.0) - s; }
+                double out = anySolo ? sum : in + change;
+                if (c.delta) out = anySolo ? sum : change;
+                (ch == 0 ? L : R)[i0 + i] = (float) out;
+            }
+        }
+    }
+    return true;
 }
 
 void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c, const std::array<float*, 2 * kStems>& stemOut)
@@ -90,6 +210,8 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
         alignFill.store (f + m);
         if (f + m >= (long) alignRing.size()) { alignWanted.store (false); alignReady.store (true); notify(); }
     }
+
+    if (liveWanted.load() && processLive (L, R, n, c, stemOut)) { synced.store (false); return; }
 
     const juce::SpinLock::ScopedTryLockType sl (songLock);
     if (! sl.isLocked() || song == nullptr || analysis == nullptr || ! song->ready()) { synced.store (false); fade = 0; return; }
@@ -202,7 +324,12 @@ void Session::settingsChanged (const Settings& s, bool useReference)
     { const juce::ScopedLock l (reqLock); settings = s; useRef = useReference; planDirty = true; planAt = juce::Time::getMillisecondCounter(); }
     notify();
 }
-View Session::view() const { const juce::ScopedLock l (viewLock); View v = shown; v.hostBpm = hostTempo.load(); return v; }
+View Session::view() const
+{
+    const juce::ScopedLock l (viewLock); View v = shown; v.hostBpm = hostTempo.load();
+    v.live = liveWanted.load(); v.liveDelay = (double) liveLat.load() / rate; v.liveLoad = runner.load(); v.liveMisses = runner.misses();
+    return v;
+}
 
 void Session::setStatus (Stage st, const juce::String& s, float prog)
 {
@@ -226,11 +353,29 @@ void Session::run()
             if (separate (s, "the song")) { { const juce::SpinLock::ScopedLockType l (songLock); songStart = start; } finishSong (s, "Captured song", true); }
             continue;
         }
-        juce::File fSong, fRef; bool clearRef = false, restore = false, exp = false, doPlan = false; juce::String rid;
+        juce::File fSong, fRef, fLive; bool clearRef = false, restore = false, exp = false, doPlan = false; juce::String rid;
         {   const juce::ScopedLock l (reqLock);
+            fLive = wantLiveModel; wantLiveModel = juce::File();
             fSong = wantSong; wantSong = juce::File(); fRef = wantRef; wantRef = juce::File(); clearRef = wantClearRef; wantClearRef = false;
             restore = wantRestore; wantRestore = false; rid = restoreId; exp = wantExport; wantExport = false;
             doPlan = planDirty && juce::Time::getMillisecondCounter() - planAt > 120; }
+        if (fLive != juce::File())
+        {
+            const auto files = liveModelFiles (fLive); juce::String detail; bool all = true;
+            for (const auto& f : files) all &= f.existsAsFile();
+            auto m = std::make_shared<live::Model>();
+            if (! all) detail = "The four files (drums, bass, other, vocals) go in one folder: choose any one of them.";
+            else
+            {   std::string err;
+                if (m->load ({ files[0].getFullPathName().toStdString(), files[1].getFullPathName().toStdString(), files[2].getFullPathName().toStdString(), files[3].getFullPathName().toStdString() }, err))
+                {   juce::PropertiesFile::Options o; o.applicationName = "DECANT"; o.filenameSuffix = ".settings"; o.folderName = "Noise Division"; o.osxLibrarySubFolder = "Application Support";
+                    juce::PropertiesFile p (o); p.setValue ("liveModel", files[0].getFullPathName()); p.saveIfNeeded();
+                    { const juce::SpinLock::ScopedLockType l (liveLock); liveModel = m; startLive(); } }
+                else detail = "Can't use these files: " + juce::String (err); }
+            const juce::ScopedLock l (viewLock);
+            shown.liveLoading = false; shown.haveLiveModel = liveModel != nullptr && liveModel->loaded(); shown.liveModelDetail = detail;
+            continue;
+        }
         if (fSong != juce::File())
         {
             auto s = std::make_shared<Song>(); juce::String err;

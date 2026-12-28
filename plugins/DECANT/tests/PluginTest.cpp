@@ -1,6 +1,8 @@
 // DECANT as a host sees it, with ready-made stems (no model needed). Prints one line per check; "ALL OK" at the end.
 #include "PluginEditor.h"
 #include <cstdio>
+#include <chrono>
+#include <thread>
 
 static int fails = 0;
 static void check (bool ok, const char* what, double a = 0, double b = 0) { std::printf ("%s %s  (%.4f, %.4f)\n", ok ? "ok  " : "FAIL", what, a, b); if (! ok) ++fails; }
@@ -215,6 +217,53 @@ int main()
             hq.pos = i; q.processBlock (buf, m);
             for (int j = 0; j < b; ++j) mutedV = std::max (mutedV, (double) std::abs (buf.getSample (8, j))); }
         check (mutedV == 0.0, "STEM OUTPUTS: a muted stem's output is silent", mutedV);
+    }
+    {   // LIVE: separated as it plays (the live model's four files), with a fixed delay the host is told about
+        const std::string up = "/mnt/user-data/uploads/";
+        auto m = std::make_shared<dc::live::Model>(); std::string err;
+        if (! m->load ({ up + "drums-9619578f.pth", up + "bass-8d85a5bd.pth", up + "other-b52fbbf7.pth", up + "vocals-b62c91ce.pth" }, err))
+            std::printf ("skip LIVE checks (no live model here: %s)\n", err.c_str());
+        else
+        {
+            // a real piece of music if there is one (raw stereo floats at 44.1 kHz), else the made-up song
+            std::vector<float> x; { juce::File f ("/tmp/live/in85.f32"); juce::MemoryBlock mb; if (f.loadFileAsData (mb)) { x.resize (mb.getSize() / 4); std::memcpy (x.data(), mb.getData(), x.size() * 4); } }
+            if (x.size() < (size_t) (2 * 24 * sr)) x = song->mix; else x.resize ((size_t) (2 * 24 * sr));
+            const long N = (long) x.size() / 2;
+            DecantProcessor q; Head hq; q.setPlayHead (&hq);
+            q.setParam ("live", 1); q.setParam ("target", 1); q.setParam ("amount", 100);
+            for (int k = 0; k < 4; ++k) q.setParam (DecantProcessor::stemId ("trim", k), 0);
+            q.session.settingsChanged (q.settingsNow(), q.useReference());
+            q.session.adoptLiveModel (m);
+            q.prepareToPlay (sr, 512);
+            const long L = q.getLatencySamples();
+            check (L > 1.0 * sr && L < 3.0 * sr, "LIVE: the host is told the delay (seconds)", L / sr);
+            // played in real time, as a host would (the work runs beside the audio)
+            std::vector<float> out ((size_t) (2 * N)); juce::MidiBuffer mid; const auto t0 = std::chrono::steady_clock::now();
+            const long half = N / 2; std::array<double, 4> gainsA {};
+            for (long i = 0; i < N; i += 512)
+            {
+                if (i >= half && i - 512 < half)                         // halfway: the vocals' target 3 dB up
+                {   gainsA = q.session.view().liveGainDb;
+                    q.setParam (DecantProcessor::stemId ("trim", 3), 3); q.session.settingsChanged (q.settingsNow(), q.useReference()); }
+                const int b = (int) std::min (512L, N - i); juce::AudioBuffer<float> buf (2, b);
+                for (int j = 0; j < b; ++j) { buf.setSample (0, j, x[(size_t) (2 * (i + j))]); buf.setSample (1, j, x[(size_t) (2 * (i + j) + 1)]); }
+                hq.pos = i; q.processBlock (buf, mid);
+                for (int j = 0; j < b; ++j) { out[(size_t) (2 * (i + j))] = buf.getSample (0, j); out[(size_t) (2 * (i + j) + 1)] = buf.getSample (1, j); }
+                std::this_thread::sleep_until (t0 + std::chrono::duration<double> ((i + b) / sr));
+            }
+            const auto v = q.session.view();
+            double e = 0, d = 0;                                     // first half: no change asked, so the delayed song exactly
+            for (long i = L; i < half; ++i) for (int c = 0; c < 2; ++c) { const double a = out[(size_t) (2 * i + c)], r = x[(size_t) (2 * (i - L) + c)]; e += r * r; d += (a - r) * (a - r); }
+            check (10 * std::log10 ((d + 1e-30) / (e + 1e-30)) < -90, "LIVE: no change asked, the output is the song, delayed exactly by what the host was told (dB)", 10 * std::log10 ((d + 1e-30) / (e + 1e-30)));
+            check (std::abs (gainsA[0]) < 0.01 && std::abs (gainsA[3]) < 0.01, "LIVE: MANUAL with no trims keeps every stem at 0 dB", gainsA[0], gainsA[3]);
+            check (v.liveSettled && v.liveGainDb[3] - v.liveGainDb[0] > 2.5 && v.liveGainDb[3] - v.liveGainDb[0] < 3.5, "LIVE: a +3 dB vocal trim lifts the vocals about 3 dB against the drums",
+                   v.liveGainDb[3] - v.liveGainDb[0], v.liveNow.rel[3]);
+            check (v.liveMisses == 0, "LIVE: kept up with the music (never passed through)", (double) v.liveMisses, v.liveLoad);
+            std::printf ("     LIVE balance heard (LU against the song): drums %.1f, bass %.1f, other %.1f, vocals %.1f; work %.0f%% of real time\n",
+                         v.liveNow.rel[0], v.liveNow.rel[1], v.liveNow.rel[2], v.liveNow.rel[3], 100.0 * v.liveLoad);
+            q.setParam ("live", 0); pump (200);
+            check (q.getLatencySamples() == 0, "LIVE off: no delay any more", (double) q.getLatencySamples());
+        }
     }
     {   // the editor opens, draws and closes
         std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor());

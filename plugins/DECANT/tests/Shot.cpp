@@ -2,6 +2,8 @@
 // With files: those stems (already separated) are used; without, a little made-up song.
 #include "PluginEditor.h"
 #include <cstdio>
+#include <chrono>
+#include <thread>
 
 static void pump (int ms) { juce::MessageManager::getInstance()->runDispatchLoopUntil (ms); }
 struct Head : juce::AudioPlayHead
@@ -61,6 +63,31 @@ int main (int argc, char** argv)
             head.pos = upto + 777 + k * 4096; p.processBlock (buf, m); }
         de->ui().pullNow(); dc::View tv = p.session.view(); tv.hostBpm = tv.songBpm > 0 ? tv.songBpm - 4 : 124; if (tv.songBpm <= 0) tv.songBpm = 128;
         de->ui().setView (tv); save (*ed, out.getChildFile ("decant-tempo.png"));
+    }
+    {   // LIVE without its model
+        DecantProcessor p; p.setParam ("live", 1); p.prepareToPlay (sr, 512);
+        std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); auto* de = dynamic_cast<DecantEditor*> (ed.get());
+        dc::View v = p.session.view(); v.live = true; v.haveLiveModel = false; v.liveLoading = false;
+        de->ui().setView (v); save (*ed, out.getChildFile ("decant-live-nomodel.png"));
+    }
+    if (argc > 7)
+    {   // LIVE, really running: argv[7] = a folder with the four live model files; the song plays in real time for 14 s
+        const auto files = dc::Session::liveModelFiles (juce::File (argv[7]));
+        auto m = std::make_shared<dc::live::Model>(); std::string err;
+        if (m->load ({ files[0].getFullPathName().toStdString(), files[1].getFullPathName().toStdString(), files[2].getFullPathName().toStdString(), files[3].getFullPathName().toStdString() }, err))
+        {   DecantProcessor p; Head head; p.setPlayHead (&head);
+            p.setParam ("live", 1); p.setParam ("target", 1); p.setParam ("amount", 100); p.setParam ("trim3", 3); p.setParam ("trim1", -2);
+            p.session.settingsChanged (p.settingsNow(), p.useReference());
+            p.session.adoptLiveModel (m); p.prepareToPlay (sr, 512);
+            juce::MidiBuffer mb; const long upto = std::min (song->n, (long) (14 * sr)); const auto t0 = std::chrono::steady_clock::now();
+            for (long i = 0; i < upto; i += 512)
+            {   const int b = (int) std::min (512L, upto - i); juce::AudioBuffer<float> buf (2, b);
+                for (int j = 0; j < b; ++j) { buf.setSample (0, j, song->mix[(size_t) (2 * (i + j))]); buf.setSample (1, j, song->mix[(size_t) (2 * (i + j) + 1)]); }
+                head.pos = i; p.processBlock (buf, mb);
+                std::this_thread::sleep_until (t0 + std::chrono::duration<double> ((i + b) / sr)); }
+            std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); auto* de = dynamic_cast<DecantEditor*> (ed.get());
+            de->ui().pullNow(); save (*ed, out.getChildFile ("decant-live.png")); }
+        else std::printf ("live model: %s\n", err.c_str());
     }
     {   // first run, while decanting
         DecantProcessor p; p.prepareToPlay (sr, 512);

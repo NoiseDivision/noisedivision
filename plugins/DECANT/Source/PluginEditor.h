@@ -37,7 +37,7 @@ public:
     void pullNow() { timerCallback(); }
     enum class Page { main, room, exporter };
     void showPage (Page p, int roomStem = 3) { page = p; roomFor = roomStem; repaint(); }
-    void setView (const dc::View& v) { view = v; fixedView = true; repaint(); }   // for the pictures
+    void setView (const dc::View& v) { view = v; adaptLive(); fixedView = true; repaint(); }   // for the pictures
 
 private:
     void timerCallback() override;
@@ -48,6 +48,7 @@ private:
     R rRef() const, rStyle() const, rMan() const, rRefName() const, rRoomToggle() const, rRoomLimit() const, rEqToggle() const, rSectionToggle() const;
     R rCapture() const, rLoad() const, rModel() const, rStop() const;
     R rRoomTab (int k) const, rBack() const;
+    R rModeAcc() const, rModeLive() const, rLiveModel() const, rLiveChange() const;
     R rExVersion (int v) const, rExRow (int k) const, rExGo() const, rExClose() const;
 
     void drawHeader (juce::Graphics&);
@@ -62,6 +63,10 @@ private:
     void chooseFile (const juce::String& title, const juce::String& pattern, std::function<void (const juce::File&)> then, bool folder = false);
     float barX (double rel, const R& bar) const;
     bool hasSong() const { return view.hasSong; }
+    bool liveMode() const { return proc.param ("live") > 0.5f; }
+    void adaptLive();                                              // LIVE: its numbers shown in the main page's places
+    void drawLiveOverview (juce::Graphics&, R);
+    void chooseLiveModel();
 
     DecantProcessor& proc; Pal pal; Fonts fonts; juce::Image paper; std::unique_ptr<juce::Drawable> logo;   // the logo as vector shapes: sharp at any size
     void makePaper();                                              // the paper texture and the wine splashes, drawn once

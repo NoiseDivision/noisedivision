@@ -49,6 +49,10 @@ R UI::rModel() const     { return { 18, 276, 260, 84 }; }
 R UI::rStop() const      { return { 802, 108, 80, 28 }; }
 R UI::rRoomTab (int k) const { return { 530 + k * 66.0f, 12, 66, 28 }; }
 R UI::rBack() const      { return { 812, 12, 70, 28 }; }
+R UI::rModeAcc() const   { return { 262, 12, 78, 28 }; }
+R UI::rModeLive() const  { return { 340, 12, 52, 28 }; }
+R UI::rLiveModel() const { return { 18, 66, 614, 96 }; }
+R UI::rLiveChange() const { return { 676, 400, 198, 26 }; }
 R UI::rExVersion (int v) const { return { 210 + v * 240.0f, 148, 240, 32 }; }
 R UI::rExRow (int k) const { return { 210, 194 + k * 38.0f, 480, 32 }; }
 R UI::rExGo() const      { return { 540, 452, 150, 36 }; }
@@ -66,9 +70,26 @@ UI::UI (DecantProcessor& p) : proc (p)
 
 void UI::timerCallback()
 {
-    if (! fixedView) view = proc.session.view();
+    if (! fixedView) { view = proc.session.view(); adaptLive(); }
     playhead = proc.session.playheadSeconds(); synced = proc.session.inSync();
     repaint();
+}
+
+void UI::adaptLive()
+{
+    if (! view.live) return;
+    view.now = view.liveNow;
+    dc::Plan p; p.gainDb = view.liveGainDb; p.heardDb = view.liveGainDb;
+    for (int k = 0; k < dc::kStems; ++k)
+    {   p.target.rel[k] = view.liveNow.rel[k] + view.liveGainDb[(size_t) k];   // where it is headed: the target, as far as the range allows
+        p.trimUsed[(size_t) k] = proc.param (DecantProcessor::stemId ("trim", k));
+        if (view.liveGainDb[(size_t) k] > 0) p.boostTotal += view.liveGainDb[(size_t) k]; else p.cutTotal -= view.liveGainDb[(size_t) k]; }
+    view.plan = p;
+}
+
+void UI::chooseLiveModel()
+{
+    chooseFile ("Choose one of the four live model files (drums, bass, other, vocals)", "*.pth", [this] (const juce::File& f) { proc.session.setLiveModel (f); });
 }
 
 // ---------------------------------------------------------------- pieces
@@ -153,10 +174,11 @@ void UI::paint (juce::Graphics& g)
 {
     g.drawImage (paper, getLocalBounds().toFloat());
     drawHeader (g);
-    if (page == Page::room && hasSong()) drawRoom (g);
+    if (liveMode()) drawMain (g);
+    else if (page == Page::room && hasSong()) drawRoom (g);
     else if (hasSong() && view.stage != dc::Stage::separating && view.stage != dc::Stage::capturing) drawMain (g);
     else drawFirstRun (g);
-    if (page == Page::exporter && hasSong()) drawExport (g);
+    if (page == Page::exporter && hasSong() && ! liveMode()) drawExport (g);
 }
 
 void UI::drawHeader (juce::Graphics& g)
@@ -165,7 +187,13 @@ void UI::drawHeader (juce::Graphics& g)
     if (logo != nullptr) logo->drawWithin (g, R (18, 13, lw, lh), juce::RectanglePlacement::centred, 1.0f);
     text (g, fonts.mono (11), "STEM BALANCER", R (18 + lw + 14, 14, 140, 24), pal.muted, juce::Justification::centredLeft, 0.08f);
     g.setColour (pal.line); g.fillRect (R (0, 52, (float) kW, 1));
-    if (page == Page::room && hasSong())
+    // the mode: ACCURATE (the song separated first, the best model) or LIVE (separated as it plays)
+    {   const bool lv = liveMode();
+        g.setColour (pal.edge); g.drawRoundedRectangle (R (rModeAcc().getX(), 12, rModeAcc().getWidth() + rModeLive().getWidth(), 28).reduced (0.5f), 6, 1);
+        g.setColour (pal.line); g.fillRoundedRectangle (lv ? rModeLive() : rModeAcc(), 6);
+        text (g, fonts.mono (10.5f), "ACCURATE", rModeAcc(), lv ? pal.muted : pal.text, juce::Justification::centred, 0.04f);
+        text (g, fonts.mono (10.5f), "LIVE", rModeLive(), lv ? pal.text : pal.muted, juce::Justification::centred, 0.04f); }
+    if (page == Page::room && hasSong() && ! liveMode())
     {   text (g, fonts.mono (11), "ROOM FOR", R (450, 12, 76, 28), pal.muted, juce::Justification::centredRight, 0.06f);
         for (int k = 0; k < dc::kStems; ++k)
         {   const R r = rRoomTab (k); const bool on = k == roomFor;
@@ -178,20 +206,51 @@ void UI::drawHeader (juce::Graphics& g)
     juce::String st; juce::Colour dot = pal.dim;
     if (view.stage == dc::Stage::separating) { st = "DECANTING " + juce::String ((int) (view.progress * 100)) + "%"; dot = pal.gold; }
     else if (proc.session.capturing()) { st = "CAPTURING " + clock (proc.session.capturedSeconds()); dot = pal.rose; }
-    else if (hasSong()) { st = synced ? (juce::String ("4 STEMS ") + kDot + juce::String (" IN SYNC")) : (juce::String ("4 STEMS ") + kDot + juce::String (" PASSING THROUGH")); dot = synced ? pal.ok : pal.dim; if (view.planning) st = "UPDATING"; }
+    else if (hasSong()) { st = synced ? juce::String ("IN SYNC") : juce::String ("PASSING THROUGH"); dot = synced ? pal.ok : pal.dim; if (view.planning) st = "UPDATING"; }
     else st = "NO SONG YET";
+    if (liveMode())
+    {   if (view.liveLoading) { st = "LOADING THE MODEL"; dot = pal.gold; }
+        else if (! view.haveLiveModel) { st = "NO LIVE MODEL"; dot = pal.rose; }
+        else if (view.liveDelay <= 0) { st = "STARTING"; dot = pal.gold; }
+        else { st = (view.liveSettled ? juce::String ("BALANCING") : juce::String ("LISTENING")) + " " + kDot + " LOAD " + juce::String (juce::roundToInt (view.liveLoad * 100)) + "%";
+               dot = view.liveSettled ? pal.ok : pal.gold; } }
+    const float right = liveMode() ? rA().getX() - 4 : rSongBtn().getX();
     const float tw = juce::GlyphArrangement::getStringWidth (fonts.mono (10.5f).withExtraKerningFactor (0.06f), st);
-    text (g, fonts.mono (10.5f), st, R (rSongBtn().getX() - 12 - tw, 14, tw, 24), pal.muted, juce::Justification::centredRight, 0.06f);
-    g.setColour (dot); g.fillEllipse (rSongBtn().getX() - 24 - tw, 22.5f, 7, 7);
-    button (g, rSongBtn(), juce::String::fromUTF8 ("SONG \xe2\x96\xbe"), false);
+    text (g, fonts.mono (10.5f), st, R (right - 12 - tw, 14, tw, 24), pal.muted, juce::Justification::centredRight, 0.06f);
+    g.setColour (dot); g.fillEllipse (right - 24 - tw, 22.5f, 7, 7);
+    if (! liveMode()) button (g, rSongBtn(), juce::String::fromUTF8 ("SONG \xe2\x96\xbe"), false);
     const bool cmp = proc.param ("compare") > 0.5f;
     g.setColour (pal.edge); g.drawRoundedRectangle (R (rA().getX(), 12, 56, 28).reduced (0.5f), 6, 1);
     g.setColour (pal.rose); g.fillRoundedRectangle (cmp ? rB() : rA(), 6);
     text (g, fonts.monoBold (11.5f), "A", rA(), cmp ? pal.muted : pal.glass, juce::Justification::centred);
     text (g, fonts.monoBold (11.5f), "B", rB(), cmp ? pal.glass : pal.muted, juce::Justification::centred);
     button (g, rDelta(), "DELTA", proc.param ("delta") > 0.5f, true);
-    button (g, rRoomBtn(), "ROOM", page == Page::room, false);
-    button (g, rExportBtn(), "EXPORT", page == Page::exporter, false);
+    button (g, rRoomBtn(), "ROOM", page == Page::room && ! liveMode(), false);
+    button (g, rExportBtn(), "EXPORT", page == Page::exporter && ! liveMode(), false);
+    if (liveMode())                                                // (a song's own: faded in LIVE)
+    {   g.setColour (pal.glass.withAlpha (0.65f)); g.fillRect (rRoomBtn().expanded (1)); g.fillRect (rExportBtn().expanded (1)); }
+}
+
+void UI::drawLiveOverview (juce::Graphics& g, R ov)
+{
+    if (! view.haveLiveModel)
+    {   g.setColour (pal.rose); g.drawRoundedRectangle (ov.reduced (0.5f), 8, 1);
+        text (g, fonts.monoBold (12), view.liveLoading ? juce::String ("LOADING THE LIVE MODEL") : juce::String ("LIVE NEEDS ITS MODEL"), R (ov.getX() + 14, ov.getY() + 12, 400, 18), pal.text, juce::Justification::centredLeft, 0.1f);
+        g.setFont (fonts.mono (10.5f)); g.setColour (view.liveModelDetail.isNotEmpty() ? pal.rose : pal.muted);
+        g.drawFittedText (view.liveModelDetail.isNotEmpty() ? view.liveModelDetail
+                          : juce::String ("Four files, drums, bass, other and vocals (.pth), in one folder. Click to choose any one of them. LIVE is lighter than ACCURATE: rougher stems, but nothing to capture or load first."),
+                          R (ov.getX() + 14, ov.getY() + 38, ov.getWidth() - 28, 50).toNearestInt(), juce::Justification::topLeft, 3, 1.0f);
+        return; }
+    text (g, fonts.mono (11), juce::String ("LIVE ") + kDot + " BALANCING WHAT PLAYS", R (ov.getX() + 12, ov.getY() + 8, 300, 16), pal.muted, juce::Justification::centredLeft, 0.08f);
+    text (g, fonts.mono (11), "DELAY " + juce::String (view.liveDelay, 1) + " s " + kDot + " LOAD " + juce::String (juce::roundToInt (view.liveLoad * 100)) + "%",
+          R (ov.getRight() - 312, ov.getY() + 8, 300, 16), pal.muted, juce::Justification::centredRight, 0.06f);
+    g.setFont (fonts.mono (10.5f)); g.setColour (pal.text);
+    g.drawFittedText (view.liveSettled ? juce::String ("The balance of the last 20 s of sound, moving slowly as the song moves. The DAW lines the delay up.")
+                                       : juce::String ("Listening: it moves after 4 s of sound. The DAW lines the delay up."),
+                      R (ov.getX() + 12, ov.getY() + 34, ov.getWidth() - 24, 30).toNearestInt(), juce::Justification::topLeft, 2, 1.0f);
+    if (view.liveMisses > 0)
+        text (g, fonts.monoBold (10.5f), "FELL BEHIND " + juce::String (view.liveMisses) + (view.liveMisses == 1 ? " TIME" : " TIMES") + ": THE SONG PASSED THROUGH UNTOUCHED THERE",
+              R (ov.getX() + 12, ov.getY() + 70, ov.getWidth() - 24, 16), pal.rose, juce::Justification::centredLeft, 0.02f);
 }
 
 void UI::drawMain (juce::Graphics& g)
@@ -199,6 +258,9 @@ void UI::drawMain (juce::Graphics& g)
     // the song overview
     const R ov (18, 66, 614, 96);
     g.setColour (pal.panel); g.fillRoundedRectangle (ov, 8);
+    const bool live = liveMode();
+    if (live) drawLiveOverview (g, ov);
+    else
     {   // the song's length and its own tempo; when the DAW runs at another tempo, a clip it stretches no longer plays like the song
         auto bpmText = [] (double b) { return std::abs (b - std::round (b)) < 0.05 ? juce::String (juce::roundToInt (b)) : juce::String (b, 1); };
         juce::String head = juce::String ("SONG ") + kDot + juce::String (" ") + clock (view.songSeconds);
@@ -211,7 +273,7 @@ void UI::drawMain (juce::Graphics& g)
     }
     const R wave (ov.getX() + 12, ov.getY() + 30, ov.getWidth() - 24, 56);
     const float ph = view.songSeconds > 0 ? (float) (playhead / view.songSeconds) : 0;
-    if (! view.overview.empty())
+    if (! view.overview.empty() && ! live)
     {   const int bars = 150; const float bw = wave.getWidth() / bars;
         for (int i = 0; i < bars; ++i)
         {   float v = 0; const size_t a = view.overview.size() * (size_t) i / bars, b = juce::jmax (a + 1, view.overview.size() * (size_t) (i + 1) / bars);
@@ -219,11 +281,11 @@ void UI::drawMain (juce::Graphics& g)
             const float h = juce::jmax (2.0f, v * wave.getHeight());
             g.setColour ((float) i / bars < ph ? pal.rose : pal.edge);
             g.fillRoundedRectangle (wave.getX() + i * bw + 0.5f, wave.getCentreY() - h / 2, juce::jmax (1.0f, bw - 1.5f), h, 1); } }
-    if (view.plan.sections.size() > 1 && view.songSeconds > 0 && view.songRate > 0)     // where each section starts
+    if (! live && view.plan.sections.size() > 1 && view.songSeconds > 0 && view.songRate > 0)     // where each section starts
         for (size_t i = 1; i < view.plan.sections.size(); ++i)
         {   const float x = wave.getX() + wave.getWidth() * (float) (view.plan.sections[i].start / view.songRate / view.songSeconds);
             g.setColour (pal.gold.withAlpha (0.8f)); g.fillRect (R (x - 0.5f, wave.getY() - 6, 1.5f, wave.getHeight() + 12)); }
-    g.setColour (pal.text); g.fillRect (R (wave.getX() + ph * wave.getWidth() - 1, wave.getY() - 2, 2, wave.getHeight() + 4));
+    if (! live) { g.setColour (pal.text); g.fillRect (R (wave.getX() + ph * wave.getWidth() - 1, wave.getY() - 2, 2, wave.getHeight() + 4)); }
 
     // column heads
     text (g, fonts.mono (10.5f), "STEM", R (20, 170, 90, 16), pal.muted, juce::Justification::centredLeft, 0.08f);
@@ -279,6 +341,7 @@ void UI::drawMain (juce::Graphics& g)
         else if (pl.gainDb[(size_t) k] > 0.05) why = "lifted";
         else if (dips) why = "making room";
         else why = proc.targetMode() == 2 ? "in range" : "as it is";
+        if (live && ! view.liveSettled) why = "listening";
         const auto& trim = proc.param (DecantProcessor::stemId ("trim", k));
         if (std::abs (trim) > 0.05f && why.length() < 14) why << " " << kDot << " trim " << dB (trim);
         text (g, fonts.mono (15.5f), val, R (row.getRight() - 160, row.getY() + 10, 148, 22), std::abs (heard) < 0.05 ? pal.muted : pal.text, juce::Justification::centredRight);
@@ -304,31 +367,52 @@ void UI::drawMain (juce::Graphics& g)
     else rn = "the song's own balance + trims";
     text (g, fonts.mono (10.5f), rn, rRefName().reduced (9, 0), rc);
     knob (g, 0); knob (g, 1);
-    const R card (666, 262, 218, 108);
-    g.setColour (pal.panel); g.fillRoundedRectangle (card, 8);
-    text (g, fonts.monoBold (12), "MAKE ROOM", R (676, 274, 140, 20), pal.text, juce::Justification::centredLeft, 0.08f);
-    toggleSwitch (g, rRoomToggle(), proc.param ("room") > 0.5f, pal);
-    text (g, fonts.mono (10.5f), "ROOM LIMIT", R (676, 298, 120, 16), pal.muted);
-    text (g, fonts.mono (10.5f), "-" + juce::String (proc.param ("roomLimit"), 1) + " dB", R (774, 298, 100, 16), pal.text, juce::Justification::centredRight);
-    const R sl = rRoomLimit(); const float lv = proc.apvts.getParameter ("roomLimit")->getValue();
-    g.setColour (pal.line); g.fillRoundedRectangle (sl.withSizeKeepingCentre (sl.getWidth(), 4), 2);
-    g.setColour (pal.rose); g.fillRoundedRectangle (sl.withSizeKeepingCentre (sl.getWidth(), 4).withWidth (sl.getWidth() * lv), 2);
-    text (g, fonts.mono (10.5f), "GENTLE EQ", R (676, 342, 120, 16), pal.muted);
-    text (g, fonts.mono (10.5f), view.hasRef && useRef ? juce::String::fromUTF8 ("\xc2\xb1") + "2 dB" : "with a reference", R (746, 342, 88, 16), pal.text, juce::Justification::centredRight);
-    toggleSwitch (g, rEqToggle(), proc.param ("eq") > 0.5f, pal);
-    {   // BY SECTION: each part of the song its own balance
-        const R sc (666, 380, 218, 56);
-        g.setColour (pal.panel); g.fillRoundedRectangle (sc, 8);
-        text (g, fonts.monoBold (12), "BY SECTION", R (676, 392, 140, 20), pal.text, juce::Justification::centredLeft, 0.08f);
-        toggleSwitch (g, rSectionToggle(), proc.param ("sections") > 0.5f, pal);
-        const int ns = (int) view.plan.sections.size();
-        text (g, fonts.mono (10.5f), proc.param ("sections") < 0.5f ? juce::String ("one balance for the whole song")
-                                     : ns > 1 ? juce::String (ns) + " sections " + kDot + " up to " + juce::String::fromUTF8 ("\xc2\xb1") + "3 dB"
-                                     : juce::String ("one section found"), R (676, 414, 200, 14), pal.muted);
+    if (live)
+    {   // what LIVE does and doesn't do, and its model
+        const R card (666, 262, 218, 174);
+        g.setColour (pal.panel); g.fillRoundedRectangle (card, 8);
+        text (g, fonts.monoBold (12), "LIVE", R (676, 274, 140, 20), pal.text, juce::Justification::centredLeft, 0.08f);
+        g.setFont (fonts.mono (10.5f)); g.setColour (pal.muted);
+        g.drawFittedText ("Stem levels only, from the last 20 s. Make room, gentle EQ, sections and export: ACCURATE.", juce::Rectangle<int> (676, 298, 198, 56), juce::Justification::topLeft, 4, 1.0f);
+        text (g, fonts.mono (10.5f), "MODEL", R (676, 362, 60, 16), pal.muted);
+        text (g, fonts.mono (10.5f), view.haveLiveModel ? juce::String ("4 files ") + kDot + " ready" : view.liveLoading ? juce::String ("loading") : juce::String ("not chosen"),
+              R (736, 362, 138, 16), view.haveLiveModel ? pal.text : pal.rose, juce::Justification::centredRight);
+        button (g, rLiveChange(), view.haveLiveModel ? "CHANGE MODEL" : "CHOOSE MODEL", ! view.haveLiveModel, ! view.haveLiveModel);
+    }
+    else
+    {
+        const R card (666, 262, 218, 108);
+        g.setColour (pal.panel); g.fillRoundedRectangle (card, 8);
+        text (g, fonts.monoBold (12), "MAKE ROOM", R (676, 274, 140, 20), pal.text, juce::Justification::centredLeft, 0.08f);
+        toggleSwitch (g, rRoomToggle(), proc.param ("room") > 0.5f, pal);
+        text (g, fonts.mono (10.5f), "ROOM LIMIT", R (676, 298, 120, 16), pal.muted);
+        text (g, fonts.mono (10.5f), "-" + juce::String (proc.param ("roomLimit"), 1) + " dB", R (774, 298, 100, 16), pal.text, juce::Justification::centredRight);
+        const R sl = rRoomLimit(); const float lv = proc.apvts.getParameter ("roomLimit")->getValue();
+        g.setColour (pal.line); g.fillRoundedRectangle (sl.withSizeKeepingCentre (sl.getWidth(), 4), 2);
+        g.setColour (pal.rose); g.fillRoundedRectangle (sl.withSizeKeepingCentre (sl.getWidth(), 4).withWidth (sl.getWidth() * lv), 2);
+        text (g, fonts.mono (10.5f), "GENTLE EQ", R (676, 342, 120, 16), pal.muted);
+        text (g, fonts.mono (10.5f), view.hasRef && useRef ? juce::String::fromUTF8 ("\xc2\xb1") + "2 dB" : "with a reference", R (746, 342, 88, 16), pal.text, juce::Justification::centredRight);
+        toggleSwitch (g, rEqToggle(), proc.param ("eq") > 0.5f, pal);
+        {   // BY SECTION: each part of the song its own balance
+            const R sc (666, 380, 218, 56);
+            g.setColour (pal.panel); g.fillRoundedRectangle (sc, 8);
+            text (g, fonts.monoBold (12), "BY SECTION", R (676, 392, 140, 20), pal.text, juce::Justification::centredLeft, 0.08f);
+            toggleSwitch (g, rSectionToggle(), proc.param ("sections") > 0.5f, pal);
+            const int ns = (int) view.plan.sections.size();
+            text (g, fonts.mono (10.5f), proc.param ("sections") < 0.5f ? juce::String ("one balance for the whole song")
+                                         : ns > 1 ? juce::String (ns) + " sections " + kDot + " up to " + juce::String::fromUTF8 ("\xc2\xb1") + "3 dB"
+                                         : juce::String ("one section found"), R (676, 414, 200, 14), pal.muted);
+        }
     }
 
     auto line = [&] (float y, const juce::String& a, const juce::String& b, juce::Colour c)
     { text (g, fonts.mono (10.5f), a, R (666, y, 110, 16), pal.muted); text (g, fonts.mono (10.5f), b, R (770, y, 114, 16), c, juce::Justification::centredRight); };
+    if (live)
+    {   line (470, "DELAY", view.liveDelay > 0 ? juce::String (view.liveDelay, 2) + " s" : juce::String ("-"), pal.text);
+        line (490, "BOOST / CUT", juce::String (pl.boostTotal, 1) + " / " + juce::String (pl.cutTotal, 1) + " dB", pal.gold);
+        line (510, "LOAD", juce::String (juce::roundToInt (view.liveLoad * 100)) + "% of real time", pal.text);
+        line (530, "PASSED THROUGH", view.liveMisses == 0 ? juce::String ("never") : juce::String (view.liveMisses) + " blocks", view.liveMisses == 0 ? pal.ok : pal.rose);
+        return; }
     line (470, "LEVEL MATCH", dB (pl.levelDb), pal.text);
     line (490, "ROOM / BOOST", juce::String (pl.roomTotal, 1) + " / " + juce::String (pl.boostTotal, 1) + " dB", pal.gold);
     line (510, "CUT", juce::String (pl.cutTotal, 1) + " dB", pal.text);
@@ -528,6 +612,11 @@ void UI::mouseDown (const juce::MouseEvent& e)
     {   for (int k = 0; k < dc::kStems; ++k) if (rRoomTab (k).contains (p)) roomFor = k;
         if (rBack().contains (p)) page = Page::main;
         return; }
+    if (rModeAcc().contains (p)) { proc.setParam ("live", 0); return; }
+    if (rModeLive().contains (p)) { proc.setParam ("live", 1); page = Page::main; return; }
+    if (liveMode())
+    {   if ((rLiveModel().contains (p) && ! view.haveLiveModel) || rLiveChange().contains (p)) { chooseLiveModel(); return; }
+        if (rSongBtn().contains (p) || rRoomBtn().contains (p) || rExportBtn().contains (p)) return; }
     if (rSongBtn().contains (p)) { songMenu(); return; }
     if (rA().contains (p)) { proc.setParam ("compare", 0); return; }
     if (rB().contains (p)) { proc.setParam ("compare", 1); return; }
@@ -536,7 +625,7 @@ void UI::mouseDown (const juce::MouseEvent& e)
     {   int best = 3; double most = -1; for (int k = 0; k < dc::kStems; ++k) if (view.plan.roomDb[(size_t) k] > most) { most = view.plan.roomDb[(size_t) k]; best = k; }
         page = Page::room; roomFor = best; return; }
     if (rExportBtn().contains (p) && hasSong()) { page = Page::exporter; return; }
-    const bool main = hasSong() && view.stage != dc::Stage::separating && view.stage != dc::Stage::capturing;
+    const bool main = liveMode() || (hasSong() && view.stage != dc::Stage::separating && view.stage != dc::Stage::capturing);
     if (! main)
     {   if (rCapture().contains (p)) proc.session.armCapture();
         if (rLoad().contains (p)) chooseFile ("Load the song", "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg", [this] (const juce::File& f) { proc.session.loadSong (f); });
@@ -555,6 +644,7 @@ void UI::mouseDown (const juce::MouseEvent& e)
         if (rRefName().contains (p)) styleMenu();
         return; }
     if (rRefName().contains (p) && proc.useReference()) { chooseFile ("Load a reference song", "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg", [this] (const juce::File& f) { proc.session.loadReference (f); }); return; }
+    if (liveMode() && R (666, 262, 218, 174).contains (p)) return;
     if (rRoomToggle().expanded (40, 6).contains (p)) { proc.setParam ("room", proc.param ("room") > 0.5f ? 0.0f : 1.0f); return; }
     if (rEqToggle().expanded (40, 6).contains (p)) { proc.setParam ("eq", proc.param ("eq") > 0.5f ? 0.0f : 1.0f); return; }
     if (rSectionToggle().expanded (40, 6).contains (p)) { proc.setParam ("sections", proc.param ("sections") > 0.5f ? 0.0f : 1.0f); return; }
