@@ -33,6 +33,24 @@ static std::vector<float> render (const dc::Song& s, const dc::Analysis& a, cons
     return out;
 }
 
+
+// a drum pattern at a tempo, interleaved stereo: hits[] lists (beat position within a bar, kind 0 kick, 1 snare, 2 hat)
+static std::vector<float> drums (double bpm, double seconds, double sr, std::vector<std::pair<double, int>> hits, unsigned seed = 1)
+{
+    const long n = (long) (seconds * sr); std::vector<float> x ((size_t) (2 * n), 0.0f); const double beat = 60.0 / bpm;
+    for (double bar = 0; bar * 4 * beat < seconds; ++bar)
+        for (auto [pos, kind] : hits)
+        {   const long at = (long) (((bar * 4) + pos) * beat * sr);
+            for (long i = 0; i < (long) (0.15 * sr) && at + i < n; ++i)
+            {   const double t = i / sr; double v = 0;
+                seed = seed * 1664525u + 1013904223u; const double nz = (double) (seed >> 8) / 8388608.0 - 1.0;
+                if (kind == 0) v = 0.8 * std::sin (2 * 3.14159265 * (50 + 80 * std::exp (-t * 30)) * t) * std::exp (-t * 12);
+                else if (kind == 1) v = 0.5 * nz * std::exp (-t * 25);
+                else v = 0.15 * nz * std::exp (-t * 120);
+                x[(size_t) (2 * (at + i))] += (float) v; x[(size_t) (2 * (at + i) + 1)] += (float) v; } }
+    return x;
+}
+
 int main()
 {
     const double sr = 44100; const auto bad = song (sr, 20, -3, 2), good = song (sr, 20, 0, 0);
@@ -56,6 +74,21 @@ int main()
         mo.run (out.data(), st4, bad.n, sr); const double one[4] = { 1, 1, 1, 1 };
         check (std::abs (mo.levels (one).mix - ab.m.levels (one).mix) < 0.3, "making room: the song keeps its loudness", mo.levels (one).mix - ab.m.levels (one).mix);
         bool fin = true; for (float x : out) fin = fin && std::isfinite (x); check (fin, "making room: finite output"); }
+
+    {   // the song's tempo, from drum patterns
+        const double sr = 44100;
+        std::vector<std::pair<double, int>> house, half, dnb, hiphop;
+        for (int b = 0; b < 4; ++b) house.push_back ({ b, 0 }); for (int e = 0; e < 8; ++e) house.push_back ({ e * 0.5 + 0.5 * (e % 2 ? 0 : 1) * 0, 2 }); house.push_back ({ 1, 1 }); house.push_back ({ 3, 1 });
+        half = { { 0, 0 }, { 2, 1 } }; for (int e = 0; e < 8; ++e) half.push_back ({ e * 0.5, 2 });
+        dnb = { { 0, 0 }, { 1, 1 }, { 2.5, 0 }, { 3, 1 } }; for (int e = 0; e < 8; ++e) dnb.push_back ({ e * 0.5, 2 });
+        hiphop = { { 0, 0 }, { 1, 1 }, { 1.75, 0 }, { 2.5, 0 }, { 3, 1 } }; for (int e = 0; e < 8; ++e) hiphop.push_back ({ e * 0.5, 2 });
+        struct T { const char* what; double bpm; std::vector<std::pair<double, int>>* p; };
+        const T ts[] = { { "TEMPO: house at 128 BPM", 128, &house }, { "TEMPO: house at 124.5 BPM", 124.5, &house }, { "TEMPO: half-time dubstep at 140 BPM", 140, &half },
+                         { "TEMPO: drum & bass at 174 BPM (not 87)", 174, &dnb }, { "TEMPO: hip-hop at 92 BPM", 92, &hiphop } };
+        for (auto& t : ts) { auto x = drums (t.bpm, 40, sr, *t.p); const double b = dc::estimateBpm (x.data(), (long) x.size() / 2, sr); check (std::abs (b - t.bpm) < 0.1, t.what, b, t.bpm); }
+        std::vector<float> noise ((size_t) (2 * 40 * sr)); unsigned sd = 7; for (auto& v : noise) { sd = sd * 1664525u + 1013904223u; v = 0.1f * ((float) (sd >> 8) / 8388608.0f - 1.0f); }
+        check (dc::estimateBpm (noise.data(), (long) noise.size() / 2, sr) == 0, "TEMPO: steady noise has none", dc::estimateBpm (noise.data(), (long) noise.size() / 2, sr), 0);
+    }
     std::printf (fails == 0 ? "ALL OK\n" : "%d FAILED\n", fails);
     return fails == 0 ? 0 : 1;
 }

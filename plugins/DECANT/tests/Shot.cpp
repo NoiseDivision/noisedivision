@@ -55,6 +55,12 @@ int main (int argc, char** argv)
         p.session.settingsChanged (p.settingsNow(), p.useReference()); pump (400);
         for (int i = 0; i < 600 && p.session.busy(); ++i) pump (50);
         de->ui().pullNow(); de->ui().showPage (dui::UI::Page::main); save (*ed, out.getChildFile ("decant-style.png"));
+        // out of sync, with the DAW at another tempo: the hint in the overview
+        for (int k = 0; k < 4; ++k)
+        {   juce::AudioBuffer<float> buf (2, 4096); buf.clear(); for (int j = 0; j < 4096; ++j) { const float v = (float) std::sin (j * 0.05); buf.setSample (0, j, v * 0.1f); buf.setSample (1, j, v * 0.1f); }
+            head.pos = upto + 777 + k * 4096; p.processBlock (buf, m); }
+        de->ui().pullNow(); dc::View tv = p.session.view(); tv.hostBpm = tv.songBpm > 0 ? tv.songBpm - 4 : 124; if (tv.songBpm <= 0) tv.songBpm = 128;
+        de->ui().setView (tv); save (*ed, out.getChildFile ("decant-tempo.png"));
     }
     {   // first run, while decanting
         DecantProcessor p; p.prepareToPlay (sr, 512);

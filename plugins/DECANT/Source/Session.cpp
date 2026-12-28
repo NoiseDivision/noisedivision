@@ -61,7 +61,8 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
     if (head != nullptr)
         if (auto pos = head->getPosition())
         {   playing = pos->getIsPlaying();
-            if (auto s = pos->getTimeInSamples()) t = *s; }
+            if (auto s = pos->getTimeInSamples()) t = *s;
+            if (auto b = pos->getBpm()) hostTempo.store (*b); }
     float* L = buffer.getWritePointer (0); float* R = buffer.getWritePointer (1);
 
     // capture: the song as it plays, by its place on the timeline
@@ -199,7 +200,7 @@ void Session::settingsChanged (const Settings& s, bool useReference)
     { const juce::ScopedLock l (reqLock); settings = s; useRef = useReference; planDirty = true; planAt = juce::Time::getMillisecondCounter(); }
     notify();
 }
-View Session::view() const { const juce::ScopedLock l (viewLock); return shown; }
+View Session::view() const { const juce::ScopedLock l (viewLock); View v = shown; v.hostBpm = hostTempo.load(); return v; }
 
 void Session::setStatus (Stage st, const juce::String& s, float prog)
 {
@@ -324,6 +325,7 @@ void Session::finishSong (std::shared_ptr<Song> s, const juce::String& name, boo
 {
     setStatus (Stage::separating, "Measuring the stems", 0.99f);
     auto a = std::make_shared<Analysis>(); a->run (*s);
+    if (s->bpm <= 0) s->bpm = estimateBpm (s->mix.data(), s->n, s->sr);
     if (save) { cacheId = juce::Uuid().toString(); writeCache (*s, cacheId); }
     std::shared_ptr<Song> oldSong; std::shared_ptr<Analysis> oldAn;
     {   const juce::SpinLock::ScopedLockType l (songLock);
@@ -331,7 +333,7 @@ void Session::finishSong (std::shared_ptr<Song> s, const juce::String& name, boo
     oldSong.reset(); oldAn.reset();                                // freed here, not on the audio thread
     songName = name; songRate = s->sr;
     {   const juce::ScopedLock l (viewLock);
-        shown.hasSong = true; shown.songName = name; shown.songSeconds = (double) s->n / s->sr; shown.songRate = s->sr; shown.now = a->now; shown.overview = a->overview;
+        shown.hasSong = true; shown.songName = name; shown.songSeconds = (double) s->n / s->sr; shown.songRate = s->sr; shown.songBpm = s->bpm; shown.now = a->now; shown.overview = a->overview;
         for (int k = 0; k < kStems; ++k) { shown.home[(size_t) k] = a->p[(size_t) k].home; shown.act[(size_t) k] = squeeze (a->p[(size_t) k].act, 600);
             for (int b = 0; b < kHomeBands; ++b) shown.bandDb[(size_t) k][(size_t) b] = (float) (10 * std::log10 (a->p[(size_t) k].homeE[(size_t) b] / (double) s->n + 1e-20)); }
         shown.stage = Stage::ready; shown.progress = 1; shown.status = "Ready."; }
@@ -392,7 +394,12 @@ void Session::align()
             const double r = c / std::sqrt (tplE * (e + 1e-12));
             if (r > best) { best = r; bestLag = a + lag; } }
     }
-    if (best < 0.6) { setStatus (Stage::ready, "Couldn't find where this song plays here. Play a part where the song is on this track.", 1); alignFill.store (0); alignWanted.store (true); return; }
+    if (best < 0.6)
+    {   const double hb = hostTempo.load(), sb = s->bpm;
+        const juce::String why = sb > 0 && hb > 0 && std::abs (hb / sb - 1.0) > 0.002
+            ? " The DAW is at " + juce::String (hb, 1) + " BPM and the song at " + juce::String (sb, 1) + ": if the DAW stretches the clip, set it to " + juce::String (sb, 1) + " or turn stretching off."
+            : juce::String (" Play a part where the song is on this track.");
+        setStatus (Stage::ready, "Couldn't find where this song plays here." + why, 1); alignFill.store (0); alignWanted.store (true); return; }
     // to the sample, around the coarse answer
     const long len = (long) alignRing.size(); long fine = bestLag * D; double bestC = -1e30;
     for (long lag = bestLag * D - 2 * D; lag <= bestLag * D + 2 * D; ++lag)

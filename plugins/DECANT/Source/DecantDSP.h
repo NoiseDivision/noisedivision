@@ -71,11 +71,82 @@ struct KFilter
 // A song and its stems: each channel-interleaved stereo, all the same length, at one rate.
 struct Song
 {
-    double sr = 44100; long n = 0;
+    double sr = 44100; long n = 0; double bpm = 0;        // bpm: the song's own tempo (0: none found)
     std::vector<float> mix;
     std::array<std::vector<float>, kStems> stem;
     bool ready() const { return n > 0 && (long) mix.size() >= 2 * n; }
 };
+
+// ---------------------------------------------------------------- the song's tempo
+// From the song's onsets: the rises in level in three bands (lows, mids, highs), 200 times a second; the beat period whose
+// grid of beats lines up best with them over the whole song, searched from 80 to 180 BPM (house 124-128, dubstep 140, drum &
+// bass 170-175 all fall inside; when 2, 3/2, 4/3 or 5/4 times the tempo fits nearly as well, the faster one is taken), first in 0.25 BPM steps,
+// then to 0.01 BPM.
+// Returns 0 when the song is too short (under 6 s) or has no steady beat (the best grid hardly beats the average).
+inline double estimateBpmOnce (const float* interleaved, long n, double sr)
+{
+    if (n < (long) (6 * sr)) return 0;
+    const int hop = std::max (1, (int) std::lround (sr / 200)); const double fps = sr / hop;     // (the true frame rate: 44.1 kHz gives 200.45)
+    const long F = n / hop;
+    // three bands from one-pole splits, their frame energies in dB, the positive steps summed
+    const double aLo = 1 - std::exp (-2 * kPi * 200 / sr), aHi = 1 - std::exp (-2 * kPi * 2500 / sr);
+    double lp = 0, lp2 = 0; std::vector<double> e[3]; for (auto& v : e) v.assign ((size_t) F, 0.0);
+    for (long f = 0; f < F; ++f)
+    {   double b[3] = { 0, 0, 0 };
+        for (int i = 0; i < hop; ++i)
+        {   const long k = f * hop + i; const double x = 0.5 * (interleaved[2 * k] + interleaved[2 * k + 1]);
+            lp += aLo * (x - lp); lp2 += aHi * (x - lp2);
+            const double lo = lp, mid = lp2 - lp, hi = x - lp2; b[0] += lo * lo; b[1] += mid * mid; b[2] += hi * hi; }
+        for (int j = 0; j < 3; ++j) e[(size_t) j][(size_t) f] = 10 * std::log10 (b[j] / hop + 1e-10); }
+    std::vector<double> o ((size_t) F, 0.0);
+    const double w[3] = { 2.0, 1.0, 0.5 };                                     // (the lows carry the beat; hats only fill it in)
+    for (long f = 1; f < F; ++f) for (int j = 0; j < 3; ++j) o[(size_t) f] += w[j] * std::max (0.0, e[(size_t) j][(size_t) f] - e[(size_t) j][(size_t) f - 1]);
+    // remove the slow trend (1 s average) so loud and quiet parts count alike
+    { std::vector<double> c ((size_t) F + 1, 0.0); for (long f = 0; f < F; ++f) c[(size_t) f + 1] = c[(size_t) f] + o[(size_t) f];
+      const long W = (long) fps / 2; std::vector<double> d ((size_t) F);
+      for (long f = 0; f < F; ++f) { const long a = std::max (0L, f - W), b = std::min (F, f + W + 1); d[(size_t) f] = std::max (0.0, o[(size_t) f] - (c[(size_t) b] - c[(size_t) a]) / (double) (b - a)); }
+      o.swap (d); }
+    auto at = [&] (double t) { const long i = (long) t; const double fr = t - i; return i + 1 < F ? o[(size_t) i] * (1 - fr) + o[(size_t) i + 1] * fr : 0.0; };
+    // how well a beat grid of this period fits: the best phase's average onset on the beats, over the average onset
+    double mean = 0; for (double v : o) mean += v; mean /= (double) F; if (mean <= 0) return 0;
+    auto fit = [&] (double bpm)
+    {   const double P = fps * 60.0 / bpm; const int phases = 48; double best = 0;
+        for (int q = 0; q < phases; ++q)
+        {   double sum = 0; long cnt = 0;
+            for (double t = P * q / phases; t < F - 1; t += P) { sum += at (t) + 0.5 * at (t + 0.5 * P); ++cnt; }   // (the half-beats count half: an eighth-note grid fits a song, a dotted one less)
+            if (cnt > 0) best = std::max (best, sum / cnt); }
+        return best / mean; };
+    double bestB = 0, bestS = 0; std::vector<double> all;
+    for (double b = 80; b < 180; b += 0.25) { const double sc = fit (b); all.push_back (sc); if (sc > bestS) { bestS = sc; bestB = b; } }
+    std::nth_element (all.begin(), all.begin() + (long) all.size() / 2, all.end()); const double median = all[all.size() / 2];
+    // a grid at half the tempo fits every other beat just as well: when double the tempo fits nearly as well, it is the tempo
+    // and a grid that lands on every second, third, fourth or fifth beat of a faster one (common in breakdowns): when the faster
+    // one fits nearly as well, it is the tempo
+    for (bool changed = true; changed; )
+    {   changed = false;
+        for (double r : { 2.0, 1.5, 4.0 / 3.0, 1.25 })
+            if (bestB * r < 180 && fit (bestB * r) > 0.85 * bestS) { bestB *= r; bestS = fit (bestB); changed = true; break; } }
+    for (double step : { 0.05, 0.01 })
+    {   const double c = bestB; for (double b = c - 5 * step; b <= c + 5 * step + 1e-9; b += step) { const double sc = fit (b); if (sc > bestS) { bestS = sc; bestB = b; } } }
+    return bestS > 1.5 * median ? bestB : 0;
+}
+
+
+// over a whole song: the tempo of each 20 s stretch (every 10 s), and the one most stretches agree on (within 0.5 %); a
+// breakdown or an intro without drums can mislead one stretch, not the song
+inline double estimateBpm (const float* interleaved, long n, double sr)
+{
+    const long win = (long) (20 * sr), hop = (long) (10 * sr);
+    if (n <= win + hop / 2) return estimateBpmOnce (interleaved, n, sr);
+    std::vector<double> est;
+    for (long a = 0; a + win <= n; a += hop) { const double b = estimateBpmOnce (interleaved + 2 * a, win, sr); if (b > 0) est.push_back (b); }
+    if (est.empty()) return 0;
+    double best = 0; size_t most = 0;
+    for (double c : est)
+    {   std::vector<double> agree; for (double b : est) if (std::abs (b / c - 1) < 0.005) agree.push_back (b);
+        if (agree.size() > most) { most = agree.size(); std::sort (agree.begin(), agree.end()); best = agree[agree.size() / 2]; } }
+    return best;
+}
 
 // ---------------------------------------------------------------- loudness bookkeeping
 // For each 400 ms block, the K-weighted energies and cross terms of the song and its four stems (a 5 x 5 Gram

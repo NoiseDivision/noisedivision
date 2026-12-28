@@ -198,8 +198,16 @@ void UI::drawMain (juce::Graphics& g)
     // the song overview
     const R ov (18, 66, 614, 96);
     g.setColour (pal.panel); g.fillRoundedRectangle (ov, 8);
-    text (g, fonts.mono (11), (juce::String ("SONG ") + kDot + juce::String (" ")) + clock (view.songSeconds), R (ov.getX() + 12, ov.getY() + 8, 200, 16), pal.muted, juce::Justification::centredLeft, 0.08f);
-    text (g, fonts.mono (11), view.songName.toUpperCase(), R (ov.getRight() - 312, ov.getY() + 8, 300, 16), pal.muted, juce::Justification::centredRight, 0.04f);
+    {   // the song's length and its own tempo; when the DAW runs at another tempo, a clip it stretches no longer plays like the song
+        auto bpmText = [] (double b) { return std::abs (b - std::round (b)) < 0.05 ? juce::String (juce::roundToInt (b)) : juce::String (b, 1); };
+        juce::String head = juce::String ("SONG ") + kDot + juce::String (" ") + clock (view.songSeconds);
+        if (view.songBpm > 0) head += juce::String (" ") + kDot + juce::String (" ") + bpmText (view.songBpm) + " BPM";
+        text (g, fonts.mono (11), head, R (ov.getX() + 12, ov.getY() + 8, 240, 16), pal.muted, juce::Justification::centredLeft, 0.08f);
+        const bool off = ! synced && view.songBpm > 0 && view.hostBpm > 0 && std::abs (view.hostBpm / view.songBpm - 1.0) > 0.002;   // (in sync, the tempo does not matter)
+        if (off) text (g, fonts.monoBold (11), "DAW AT " + bpmText (view.hostBpm) + " BPM: SET IT TO " + bpmText (view.songBpm) + " OR TURN CLIP STRETCH OFF",
+                       R (ov.getRight() - 372, ov.getY() + 8, 360, 16), pal.rose, juce::Justification::centredRight, 0.02f);
+        else text (g, fonts.mono (11), view.songName.toUpperCase(), R (ov.getRight() - 352, ov.getY() + 8, 340, 16), pal.muted, juce::Justification::centredRight, 0.04f);
+    }
     const R wave (ov.getX() + 12, ov.getY() + 30, ov.getWidth() - 24, 56);
     const float ph = view.songSeconds > 0 ? (float) (playhead / view.songSeconds) : 0;
     if (! view.overview.empty())

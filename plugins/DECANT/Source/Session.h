@@ -26,7 +26,7 @@ struct View                                                        // a copy for
     float progress = 0;
     juce::String status, songName, refName, modelName, modelKind, modelDetail;
     bool hasSong = false, hasRef = false, haveModel = false, planning = false;
-    double songSeconds = 0, songRate = 0;
+    double songSeconds = 0, songRate = 0, songBpm = 0, hostBpm = 0;   // the song's own tempo, the DAW's (0: unknown)
     Balance now, target;
     Plan plan;
     std::array<int, kStems> home {};
@@ -46,6 +46,7 @@ public:
     void process (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c);
     float playheadSeconds() const { return playhead.load(); }
     bool inSync() const { return synced.load(); }
+    double hostBpm() const { return hostTempo.load(); }
     double capturedSeconds() const { return (double) capFrames.load() / rate; }
     bool capturing() const { return capArmed.load(); }
 
@@ -98,7 +99,7 @@ private:
     double rate = 48000; int maxBlockSize = 512;
     long long expectNext = -1, ownClock = 0;
     float syncErr = 0; int badBlocks = 0; float fade = 0;
-    std::atomic<float> playhead { 0 }; std::atomic<bool> synced { false };
+    std::atomic<float> playhead { 0 }; std::atomic<bool> synced { false }; std::atomic<double> hostTempo { 0 };
 
     // capture (audio thread writes, worker reads once finished)
     juce::SpinLock capLock; std::vector<float> capBuf; std::atomic<long> capFrames { 0 }; std::atomic<bool> capArmed { false }, capRunning { false }, capDone { false };
