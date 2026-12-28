@@ -98,7 +98,8 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
     const long long f = t - songStart;
     playhead.store ((float) ((double) juce::jlimit (0LL, (long long) s.n, f) / s.sr));
     const bool inside = playing && f >= 0 && f + n <= s.n;
-    if (f != expectNext) { renderer.clear(); badBlocks = 0; }
+    // a jump on the timeline: the filters start again from rest, so the change fades back in (20 ms) over the restart
+    if (f != expectNext) { renderer.clear(); badBlocks = 0; fade = 0; }
     expectNext = f + n;
 
     // is the song coming in the one we separated? (the input against the stored song)
@@ -113,8 +114,9 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
     const float want = ok ? 1.0f : 0.0f;
     if (want <= 0.0f && fade <= 0.0f) return;
 
-    double gNow[kStems], gTo[kStems];
-    for (int k = 0; k < kStems; ++k) { gNow[k] = liveGain[(size_t) k]; gTo[k] = stemGain (livePlan, k); liveGain[(size_t) k] = gTo[k]; }
+    // each stem's level glides to a new plan's over about 50 ms (whatever the block size), sample by sample
+    double gTo[kStems]; for (int k = 0; k < kStems; ++k) gTo[k] = stemGain (livePlan, k);
+    const double glide = 1.0 - std::exp (-1.0 / (0.016 * rate));
     bool anySolo = false; for (bool b : c.solo) anySolo |= b;
     const float fadeStep = 1.0f / (float) juce::jmax (1.0, 0.02 * rate);
     for (int i0 = 0; i0 < n; i0 += 4096)
@@ -123,7 +125,8 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
         if (! c.compare) renderer.shape (s, (long) (f + i0), m, { shapeBuf[0].data(), shapeBuf[1].data(), shapeBuf[2].data(), shapeBuf[3].data() });
         for (int i = 0; i < m; ++i)
         {
-            const long tt = (long) (f + i0 + i); const double w = (double) (i0 + i) / n;
+            const long tt = (long) (f + i0 + i);
+            for (int k = 0; k < kStems; ++k) liveGain[(size_t) k] += glide * (gTo[k] - liveGain[(size_t) k]);
             fade = want > fade ? juce::jmin (want, fade + fadeStep) : juce::jmax (want, fade - fadeStep);
             for (int ch = 0; ch < 2; ++ch)
             {
@@ -131,7 +134,7 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
                 double sum = 0, change = 0;
                 for (int k = 0; k < kStems; ++k)
                 {   const double st = tt >= 0 && tt < s.n ? s.stem[(size_t) k][(size_t) (2 * tt + ch)] : 0.0;
-                    const double g = gNow[k] + w * (gTo[k] - gNow[k]);
+                    const double g = liveGain[(size_t) k];
                     const double y = c.compare ? st : g * shapeBuf[(size_t) k][(size_t) (2 * i + ch)];
                     const bool heard = anySolo ? c.solo[(size_t) k] : ! c.mute[(size_t) k];
                     if (heard) sum += y;

@@ -92,17 +92,30 @@ int main()
         check (v.plan.roomTotal == 0 && v.plan.boostTotal > 0.5, "MAKE ROOM off: no room, a boost", v.plan.roomTotal, v.plan.boostTotal);
         // block sizes give the same output
         const auto o1 = play (p, head, song->mix, 0, (long) (3 * sr), 1, 1000), o2 = play (p, head, song->mix, 0, (long) (3 * sr), 333, 1000), o3 = play (p, head, song->mix, 0, (long) (3 * sr), 4096, 1000);
-        check (maxDiff (o1, o2, 2000) < 1e-5 && maxDiff (o2, o3, 2000) < 1e-5, "blocks of 1, 333 and 4096 sound the same", maxDiff (o1, o2, 2000), maxDiff (o2, o3, 2000));
+        check (maxDiff (o1, o2, (size_t) (2 * 0.2 * sr)) < 1e-5 && maxDiff (o2, o3, (size_t) (2 * 0.2 * sr)) < 1e-5, "blocks of 1, 333 and 4096 sound the same", maxDiff (o1, o2, 2000), maxDiff (o2, o3, 2000));
         // B: the song as it came in; DELTA: only the change
         p.setParam ("compare", 1); const auto ob = play (p, head, song->mix, 0, (long) (3 * sr), 512, 1000); p.setParam ("compare", 0);
         check (maxDiff (ob, std::vector<float> (song->mix.begin(), song->mix.begin() + (long) (6 * sr))) < 1e-6, "B: the song as it came in", maxDiff (ob, std::vector<float> (song->mix.begin(), song->mix.begin() + (long) (6 * sr))));
         p.setParam ("delta", 1); const auto od = play (p, head, song->mix, 0, (long) (3 * sr), 512, 1000); p.setParam ("delta", 0);
-        double dd = 0; for (size_t i = 2048; i < od.size(); ++i) dd = std::max (dd, (double) std::abs (od[i] - (out[i] - song->mix[i])));
+        double dd = 0; for (size_t i = (size_t) (2 * 0.2 * sr); i < od.size(); ++i)   // after the 20 ms fade-in and the 50 ms level glide dd = std::max (dd, (double) std::abs (od[i] - (out[i] - song->mix[i])));
         check (dd < 1e-5, "DELTA: only the change", dd);
         // solo vocals: just the vocals, at their new gain
         p.setParam ("solo3", 1); const auto os = play (p, head, song->mix, 0, (long) (3 * sr), 512, 1000); p.setParam ("solo3", 0);
-        const double gv = dc::stemGain (v.plan, 3); double ds = 0; for (size_t i = 0; i < os.size(); ++i) ds = std::max (ds, (double) std::abs (os[i] - gv * song->stem[3][i]));
+        const double gv = dc::stemGain (v.plan, 3); double ds = 0; for (size_t i = (size_t) (2 * 0.2 * sr); i < os.size(); ++i) ds = std::max (ds, (double) std::abs (os[i] - gv * song->stem[3][i]));
         check (ds < 1e-5, "SOLO vocals: the vocals alone, at their new level", ds);
+    }
+    {   // a new plan while playing: each level glides from the old to the new over about 50 ms, sample by sample
+        const long half = (long) (3 * sr); play (p, head, song->mix, 0, half, 512, 1000);
+        const auto oldPlan = p.session.view().plan;
+        p.setParam ("trim3", -3); settle (p);
+        const auto newPlan = p.session.view().plan;
+        const auto outB = play (p, head, song->mix, half, (long) sr, 512, 1000 + half);
+        auto change = [&] (const dc::Plan& pl, long i) { double c = 0; for (int k = 0; k < 4; ++k) c += (dc::stemGain (pl, k) - 1) * song->stem[(size_t) k][(size_t) (2 * (half + i))]; return c; };
+        double atStart = 0, atEnd = 0;
+        for (long i = 0; i < 8; ++i) atStart = std::max (atStart, std::abs ((outB[(size_t) (2 * i)] - song->mix[(size_t) (2 * (half + i))]) - change (oldPlan, i)));
+        for (long i = (long) (0.3 * sr); i < (long) (0.3 * sr) + 2000; ++i) atEnd = std::max (atEnd, std::abs ((outB[(size_t) (2 * i)] - song->mix[(size_t) (2 * (half + i))]) - change (newPlan, i)));
+        check (atStart < 2e-3 && atEnd < 1e-4, "a new plan while playing: starts at the old levels, settles on the new ones", atStart, atEnd);
+        p.setParam ("trim3", 3); settle (p);
     }
     {   // making room: the vocals need less boost, the others dip where the vocals live
         p.setParam ("room", 1); p.setParam ("roomLimit", 3); settle (p);

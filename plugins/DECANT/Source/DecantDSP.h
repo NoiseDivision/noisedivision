@@ -230,8 +230,8 @@ struct Analysis
             for (long h = 0; h < hops; ++h) a[(size_t) h] = (float) std::clamp ((db[(size_t) h] - (ref - 30.0)) / 6.0, 0.0, 1.0);
             P.act.assign ((size_t) hops, 0.0f); float held = 0;
             for (long h = 0; h < hops; ++h)
-            {   float want = 0; for (long d = 0; d < 3 && h + d < hops; ++d) want = std::max (want, a[(size_t) (h + d)]); // 2 hops early
-                held = want > held ? want : held + 0.12f * (want - held);                                                    // ~0.2 s release at 44.1 k
+            {   float want = 0; for (long d = 0; d < 4 && h + d < hops; ++d) want = std::max (want, a[(size_t) (h + d)]); // 3 hops (~70 ms) early
+                held += (want > held ? 0.55f : 0.12f) * (want - held);                                                        // in over ~30 ms, out over ~0.2 s (44.1 k)
                 P.act[(size_t) h] = held; } }
         overview.assign (600, 0.0f); double mx = 1e-9;
         for (int i = 0; i < 600; ++i)
