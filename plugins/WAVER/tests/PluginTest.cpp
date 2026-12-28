@@ -54,6 +54,11 @@ int main()
         const double fb = sineGain ({ { "type", 2 }, { "flStyle", 3 }, { "depth", 0 }, { "flDelay", 2 }, { "flFeedback", 80 }, { "mix", 100 }, { "toneHz", 20000 } }, 500);
         check (fb > f + 3, "FLANGER: FEEDBACK + rings at the comb's peaks (500 Hz " + juce::String (fb, 1) + " dB, against " + juce::String (f, 1) + " without)");
     }
+    {   // CLASSIC PHASER (the default style): DEPTH 0, FREQ 600, 8 stages, MIX 50 %: the measured reference's notch and bump
+        const std::initializer_list<std::pair<const char*, float>> c { { "type", 3 }, { "depth", 0 }, { "mix", 50 }, { "lowGuard", 0 }, { "monoGuard", 0 }, { "peakGuard", 0 } };
+        const double n = sineGain (c, 754), pk = sineGain (c, 1124);
+        check (std::abs (n + 11.8) < 0.6 && std::abs (pk - 2.16) < 0.3, "CLASSIC PHASER at DEPTH 0: the notch at 754 Hz " + juce::String (n, 2) + " dB (reference -11.8), the bump at 1124 Hz " + juce::String (pk, 2) + " dB (reference +2.16)");
+    }
     {   // PHASER: DEPTH 0, two stages at 1 kHz: one notch, at 1 kHz
         const std::initializer_list<std::pair<const char*, float>> ph { { "type", 3 }, { "phStyle", 1 }, { "depth", 0 }, { "phFreq", 1000 }, { "stages", 0 }, { "phFeedback", 0 }, { "mix", 100 } };
         const double n = sineGain (ph, 1000), lo = sineGain (ph, 100), hi = sineGain (ph, 10000);
@@ -188,7 +193,7 @@ int main()
     {   // back from bypass: no old echo of a ringing flanger
         auto tail = [] (bool bypassed)
         {
-            Rig r ({ { "type", 2 }, { "flFeedback", 95 }, { "mix", 100 } });
+            Rig r ({ { "type", 2 }, { "flStyle", 1 }, { "flDelay", 2 }, { "lfoShape", 0 }, { "flFeedback", 95 }, { "mix", 100 } });      // (JET: a longer, slower-dying ring than CLASSIC)
             juce::MidiBuffer m; double e = 0; juce::Random rnd (5);
             for (int i = 0; i < 300; ++i)
             {

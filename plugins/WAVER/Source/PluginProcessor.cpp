@@ -21,14 +21,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout WaverProcessor::layout()
     auto addFx = [&] (const juce::String pre, const juce::String name)
     {
         l.add (std::make_unique<Choice> (juce::ParameterID { pre + "type", 1 }, name + "Effect", juce::StringArray { "Chorus", "Hyper / Dimension", "Flanger", "Phaser", "Trem / Pan" }, 0));
-        l.add (std::make_unique<Choice> (juce::ParameterID { pre + "chStyle", 1 }, name + "Chorus style", juce::StringArray { "Ensemble", "Tape", "Analog", "Clean" }, 0));
-        l.add (std::make_unique<Choice> (juce::ParameterID { pre + "flStyle", 1 }, name + "Flanger style", juce::StringArray { "Tape", "Jet", "Through-zero", "Clean" }, 1));
-        l.add (std::make_unique<Choice> (juce::ParameterID { pre + "phStyle", 1 }, name + "Phaser style", juce::StringArray { "Vintage", "Smooth", "Deep", "Spiral" }, 0));
+        l.add (std::make_unique<Choice> (juce::ParameterID { pre + "chStyle", 1 }, name + "Chorus style", juce::StringArray { "Ensemble", "Tape", "Analog", "Clean", "Classic" }, 4));
+        l.add (std::make_unique<Choice> (juce::ParameterID { pre + "flStyle", 1 }, name + "Flanger style", juce::StringArray { "Tape", "Jet", "Through-zero", "Clean", "Classic" }, 4));
+        l.add (std::make_unique<Choice> (juce::ParameterID { pre + "phStyle", 1 }, name + "Phaser style", juce::StringArray { "Vintage", "Smooth", "Deep", "Spiral", "Classic" }, 4));
         // the LFO
         l.add (std::make_unique<Bool> (juce::ParameterID { pre + "sync", 1 }, name + "Rate follows the song", true));
         { juce::StringArray d; for (int i = 0; i < waver::kDivs; ++i) d.add (waver::divName (i)); l.add (std::make_unique<Choice> (juce::ParameterID { pre + "div", 1 }, name + "Rate (song)", d, 3)); }
         add (pre + "rateHz", name + "Rate (Hz)", range (0.02f, 20.0f, 0.001f, 1.0f), 0.5f, unit ("Hz", 2));
-        l.add (std::make_unique<Choice> (juce::ParameterID { pre + "lfoShape", 1 }, name + "LFO shape", juce::StringArray { "Sine", "Triangle", "Random", "Smooth random" }, 0));
+        l.add (std::make_unique<Choice> (juce::ParameterID { pre + "lfoShape", 1 }, name + "LFO shape", juce::StringArray { "Sine", "Triangle", "Random", "Smooth random" }, 1));
         add (pre + "lfoStart", name + "LFO start", range (0, 360, 1), 0, unit ("deg", 0));
         // the four main controls
         add (pre + "depth", name + "Depth", range (0, 100, 0.1f), 42, pct);
@@ -36,10 +36,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout WaverProcessor::layout()
         add (pre + "mix", name + "Mix", range (0, 100, 0.1f), 35, pct);
         // CHORUS
         l.add (std::make_unique<Int> (juce::ParameterID { pre + "voices", 1 }, name + "Chorus voices", 1, 8, 4));
-        add (pre + "delay", name + "Chorus delay", range (1, 30, 0.01f), 12, unit ("ms", 1));
-        add (pre + "spread", name + "Chorus spread", range (0, 20, 0.01f), 6, unit ("ms", 1));
-        add (pre + "chFeedback", name + "Chorus feedback", range (0, 90, 0.1f), 0, pct);
-        add (pre + "toneHz", name + "Tone", range (200, 20000, 1, 3000), 12000, unit ("Hz", 0));
+        add (pre + "delay", name + "Chorus delay", range (0, 30, 0.01f), 5, unit ("ms", 1));
+        add (pre + "spread", name + "Chorus spread", range (0, 20, 0.01f), 0, unit ("ms", 1));
+        add (pre + "chFeedback", name + "Chorus feedback", range (0, 100, 0.1f), 0, pct);
+        add (pre + "toneHz", name + "Tone", range (200, 20000, 1, 3000), 20000, unit ("Hz", 0));
         l.add (std::make_unique<Choice> (juce::ParameterID { pre + "toneMode", 1 }, name + "Tone filter", juce::StringArray { "LPF", "HPF" }, 0));
         // HYPER / DIMENSION
         l.add (std::make_unique<Bool> (juce::ParameterID { pre + "hyperOn", 1 }, name + "Hyper", true));
@@ -50,13 +50,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout WaverProcessor::layout()
         add (pre + "dimMix", name + "Dimension mix", range (0, 100, 0.1f), 40, pct);
         add (pre + "hyperWidth", name + "Hyper width", range (0, 100, 0.1f), 80, pct);
         // FLANGER
-        add (pre + "flDelay", name + "Flanger delay", range (0.1f, 10, 0.01f, 2), 2, unit ("ms", 2));
-        add (pre + "flFeedback", name + "Flanger feedback", range (-95, 95, 0.1f), 70, pct);
+        add (pre + "flDelay", name + "Flanger delay", range (0.05f, 10, 0.01f, 2), 0.14f, unit ("ms", 2));
+        add (pre + "flFeedback", name + "Flanger feedback", range (-100, 100, 0.1f), 0, pct);
         l.add (std::make_unique<Bool> (juce::ParameterID { pre + "flInvert", 1 }, name + "Flanger polarity inverted", false));
         // PHASER
-        add (pre + "phFreq", name + "Phaser frequency", range (40, 8000, 1, 800), 800, unit ("Hz", 0));
-        add (pre + "phFeedback", name + "Phaser feedback", range (0, 95, 0.1f), 40, pct);
-        l.add (std::make_unique<Choice> (juce::ParameterID { pre + "stages", 1 }, name + "Phaser stages", juce::StringArray { "2", "4", "6", "8", "10", "12" }, 2));
+        add (pre + "phFreq", name + "Phaser frequency", range (20, 18000, 1, 600), 600, unit ("Hz", 0));
+        add (pre + "phFeedback", name + "Phaser feedback", range (0, 100, 0.1f), 0, pct);
+        l.add (std::make_unique<Choice> (juce::ParameterID { pre + "stages", 1 }, name + "Phaser stages", juce::StringArray { "2", "4", "6", "8", "10", "12", "14", "16", "18", "20", "22", "24" }, 3));
         add (pre + "stageSpread", name + "Phaser stage spread", range (0, 100, 0.1f), 0, pct);
         // TREM / PAN
         l.add (std::make_unique<Choice> (juce::ParameterID { pre + "tremMode", 1 }, name + "Trem / pan mode", juce::StringArray { "Tremolo", "Auto-pan", "Both" }, 1));
@@ -115,7 +115,7 @@ waver::Fx WaverProcessor::fx (int slot) const
     const juce::String pre = slot == 1 ? "b_" : "";
     auto P = [&] (const char* id) { return apvts.getRawParameterValue (pre + id)->load(); };
     waver::Fx s;
-    s.type = juce::jlimit (0, waver::kTypes - 1, juce::roundToInt (P ("type"))); s.style = juce::jlimit (0, 3, juce::roundToInt (P (s.type == waver::Flanger ? "flStyle" : s.type == waver::Phaser ? "phStyle" : "chStyle")));
+    s.type = juce::jlimit (0, waver::kTypes - 1, juce::roundToInt (P ("type"))); s.style = juce::jlimit (0, 4, juce::roundToInt (P (s.type == waver::Flanger ? "flStyle" : s.type == waver::Phaser ? "phStyle" : "chStyle")));
     s.sync = P ("sync") > 0.5f; s.div = juce::roundToInt (P ("div")); s.rateHz = P ("rateHz"); s.lfoShape = juce::roundToInt (P ("lfoShape")); s.lfoStart = P ("lfoStart") / 360.0;
     s.depth = P ("depth") * 0.01; s.width = P ("width") * 0.01; s.mix = P ("mix") * 0.01;
     s.voices = juce::roundToInt (P ("voices")); s.delayMs = P ("delay"); s.spreadMs = P ("spread"); s.chFeedback = P ("chFeedback") * 0.01; s.toneHz = P ("toneHz"); s.toneMode = juce::roundToInt (P ("toneMode"));

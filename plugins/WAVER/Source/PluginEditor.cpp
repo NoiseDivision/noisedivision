@@ -153,8 +153,8 @@ void WaverUI::layout()
     // the style chips and the side value
     {
         const char* chipId = t == waver::Chorus ? "chStyle" : t == waver::Flanger ? "flStyle" : t == waver::Phaser ? "phStyle" : t == waver::TremPan ? "tremMode" : nullptr;
-        juce::StringArray names = t == waver::Chorus ? juce::StringArray { "ENSEMBLE", "TAPE", "ANALOG", "CLEAN" } : t == waver::HyperDim ? juce::StringArray { "HYPER", "DIMENSION" }
-                                : t == waver::Flanger ? juce::StringArray { "TAPE", "JET", "THROUGH-ZERO", "CLEAN" } : t == waver::Phaser ? juce::StringArray { "VINTAGE", "SMOOTH", "DEEP", "SPIRAL" }
+        juce::StringArray names = t == waver::Chorus ? juce::StringArray { "ENSEMBLE", "TAPE", "ANALOG", "CLEAN", "CLASSIC" } : t == waver::HyperDim ? juce::StringArray { "HYPER", "DIMENSION" }
+                                : t == waver::Flanger ? juce::StringArray { "TAPE", "JET", "THROUGH-ZERO", "CLEAN", "CLASSIC" } : t == waver::Phaser ? juce::StringArray { "VINTAGE", "SMOOTH", "DEEP", "SPIRAL", "CLASSIC" }
                                 : juce::StringArray { "TREMOLO", "AUTO-PAN", "BOTH" };
         float x = kChips.getX() + 62;
         for (int i = 0; i < names.size(); ++i)
@@ -165,14 +165,15 @@ void WaverUI::layout()
             else { const char* id = i == 0 ? "hyperOn" : "dimOn"; c.click = toggle (id); c.id = juce::String ("chip:") + id; }
             c.tip = t == waver::HyperDim ? (i == 0 ? "HYPER on or off: the unison stage." : "DIMENSION on or off: the widening stage. Both can run together, HYPER first.")
                   : t == waver::TremPan ? "TREMOLO moves the level, AUTO-PAN moves the sound between the sides, BOTH does the two."
+                  : names[i] == "CLASSIC" ? "CLASSIC: the familiar synth-effect sound, matched sample by sample to reference renders (the default)."
                   : "The style: the character of the effect.";
             add (c); x += w + 8;
         }
         const R slot (kChips.getRight() - 96, kChips.getY(), 96, 32);
-        if (t == waver::Chorus) add ({ pid ("voices"), "VOICES", slot, false, nullptr, nullptr, "VOICES: how many chorus voices, alternately left and right. Drag up or down; double-click to type." });
+        if (t == waver::Chorus) add ({ pid ("voices"), "VOICES", slot, false, nullptr, nullptr, "VOICES: how many chorus voices, alternately left and right (CLASSIC always uses two each side). Drag up or down; double-click to type." });
         if (t == waver::HyperDim) add ({ pid ("unison"), "UNISON", slot, false, nullptr, nullptr, "UNISON: how many HYPER voices. Drag up or down; double-click to type." });
-        if (t == waver::Flanger) add ({ pid ("flDelay"), "DELAY", slot, false, nullptr, nullptr, "DELAY: the longest delay of the sweep, which sets where the comb sits. Drag up or down; double-click to type." });
-        if (t == waver::Phaser) add ({ pid ("phFreq"), "FREQ", slot, false, nullptr, nullptr, "FREQ: the middle of the sweep. Drag up or down; double-click to type." });
+        if (t == waver::Flanger) add ({ pid ("flDelay"), "DELAY", slot, false, nullptr, nullptr, "DELAY: CLASSIC: the shortest delay of the sweep (0.14 ms as standard); other styles: the longest. It sets where the comb sits. Drag up or down; double-click to type." });
+        if (t == waver::Phaser) add ({ pid ("phFreq"), "FREQ", slot, false, nullptr, nullptr, "FREQ: CLASSIC: where the sweep starts, as the classic knob reads; other styles: the middle of the sweep. Drag up or down; double-click to type." });
         if (t == waver::TremPan) add ({ pid ("tremShape"), "SHAPE", slot, false, nullptr, nullptr, "SHAPE: the movement's shape. Drag up or down, or click through." });
     }
 
@@ -239,7 +240,7 @@ void WaverUI::layout()
         if (t == waver::Chorus) fine = { { "chFeedback", "FEEDBACK", "FEEDBACK: some of the voices back into the delays." }, { "delay", "DELAY", "DELAY: the voices' shortest delay." }, { "spread", "SPREAD", "SPREAD: how much longer each further voice is." }, { "toneHz", "TONE", "TONE: a filter on the voices (LPF or HPF, below)." }, { "lfoStart", "LFO START", "LFO START: where in its cycle the movement is at the start of each cycle of the song." } };
         if (t == waver::HyperDim) fine = { { "hyperWidth", "HYPER WIDTH", "HYPER WIDTH: how far the unison voices spread across the sides." }, { "toneHz", "TONE", "TONE: a filter on the HYPER voices." }, { "lfoStart", "LFO START", "LFO START: where in its cycle the movement starts." } };
         if (t == waver::Flanger) fine = { { "flFeedback", "FEEDBACK", "FEEDBACK: + or -: more ringing; minus sounds hollower." }, { "toneHz", "TONE", "TONE: a filter on the flanged sound." }, { "flInvert", "POLARITY", "POLARITY: the delayed sound upside down, for a hollow, thinner flange." }, { "lfoStart", "LFO START", "LFO START: where in its cycle the sweep starts." } };
-        if (t == waver::Phaser) fine = { { "phFeedback", "FEEDBACK", "FEEDBACK: more pronounced, ringing notches." }, { "stages", "STAGES", "STAGES: 2 to 12. Every 2 stages make one notch." }, { "stageSpread", "STAGE SPREAD", "STAGE SPREAD: the stages apart in frequency, for a wider, softer sweep." }, { "lfoStart", "LFO START", "LFO START: where in its cycle the sweep starts." } };
+        if (t == waver::Phaser) fine = { { "phFeedback", "FEEDBACK", "FEEDBACK: more pronounced, ringing notches." }, { "stages", "STAGES", "STAGES: 2 to 24 (CLASSIC; the other styles up to 12). Every 2 stages make one notch." }, { "stageSpread", "STAGE SPREAD", "STAGE SPREAD: the stages apart in frequency, for a wider, softer sweep (CLASSIC: up to an octave per step)." }, { "lfoStart", "LFO START", "LFO START: where in its cycle the sweep starts." } };
         if (t == waver::TremPan) fine = { { "smooth", "SMOOTH", "SMOOTH: rounds the edges of the movement (no clicks on SQUARE)." }, { "lfoStart", "LFO START", "LFO START: where in its cycle the movement starts." } };
         const float fx = kDrawer.getX() + 16, fw = (820 - 32 - 40) / 5.0f;
         for (size_t i = 0; i < fine.size(); ++i)
@@ -493,7 +494,7 @@ void WaverUI::drawView (juce::Graphics& g, R r) const
     juce::String la = "LEFT", lb = "RIGHT";
     if (s.type == waver::Phaser)
     {
-        const int S = juce::jlimit (2, 12, s.stages);
+        const int S = juce::jlimit (2, s.style == waver::kClassic ? 24 : 12, s.stages);
         auto ph1 = [S] (double fc) { return [S, fc] (double f) { return 20 * std::log10 (juce::jmax (0.01, std::abs (std::cos (-S * std::atan (f / juce::jmax (20.0, fc)))))); }; };
         curve (ph1 (um.sweepR.load()), kText.withAlpha (0.75f), 2.0f); curve (ph1 (um.sweepL.load()), kMint, 2.5f);
         la = "LEFT NOTCHES"; lb = "RIGHT NOTCHES";
