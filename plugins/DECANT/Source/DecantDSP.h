@@ -218,7 +218,7 @@ inline std::array<double, kStems> solveGains (const Measure& m, const Balance& t
 // ---------------------------------------------------------------- style targets
 // Where each stem usually sits against the whole song (LU), per style: a range, not a point. A stem inside its range
 // is left where it is; one outside is moved to the nearer edge. FIRST MEASUREMENTS (Dec 2026): 36 songs, separated
-// and measured the way DECANT measures; a style backed by one song gets a wide range; Drum & bass and Dubstep (14 songs each): 10th-90th percentile, at least 1.5 LU either side. More
+// and measured the way DECANT measures; a style backed by one song gets a wide range; Drum & bass, Dubstep and House (14 songs each): 10th-90th percentile, at least 1.5 LU either side. More
 // songs per style. `free`: the stem is too rare in the style to aim at (left alone).
 struct Style { const char* name; int songs; double lo[kStems], hi[kStems]; bool free[kStems]; };
 static constexpr Style kStyles[] = {
@@ -229,7 +229,7 @@ static constexpr Style kStyles[] = {
     { "Electronic", 7, { -5.7, -11.8, -16.6, -11.7 }, { -1.7, -5.8, -6.6, -5.9 }, { false, false, false, false } },
     { "Drum & bass", 14, { -6.0, -11.0, -14.8, -14.7 }, { -2.2, -4.8, -4.8, -6.9 }, { false, false, false, false } },
     { "Dubstep", 14, { -7.0, -12.4, -13.0, -14.2 }, { -2.1, -5.4, -5.4, -6.9 }, { false, false, false, false } },
-    { "House", 1, { -7.4, -15.3, -12.6, -9.4 }, { -0.5, -8.3, -5.6, -2.4 }, { false, false, false, false } },
+    { "House", 14, { -7.0, -13.5, -14.1, -13.5 }, { -2.2, -5.5, -4.2, -4.8 }, { false, false, false, false } },
     { "UK garage", 1, { -6.7, -11.3, -12.8, -12.7 }, { -0.5, -4.3, -5.8, -5.7 }, { false, false, false, false } },
     { "Trance", 1, { -7.2, -12.7, -10.1, -14.6 }, { -0.5, -5.7, -3.1, -7.6 }, { false, false, false, false } },
     { "Techno", 1, { -5.2, -10.9, -20.1, -60 }, { -0.5, -3.9, -13.1, 0 }, { false, false, false, true } },
