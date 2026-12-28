@@ -195,6 +195,24 @@ int main()
         q.setParam ("sections", 0); settle (q);
         check (q.session.view().plan.sections.empty(), "BY SECTION off: one balance for the song");
     }
+    {   // STEM EQ: the user's own EQ on one stem changes that stem only; off, the song is as it was
+        dc::UserEq e; e.band[2] = { 1000, 6, 1.0 };
+        check (std::abs (dc::userResponseDb (e, 1000) - 6) < 0.05 && std::abs (dc::userResponseDb (e, 60)) < 0.1, "STEM EQ: a +6 dB bell is +6 dB at its centre, flat far away", dc::userResponseDb (e, 1000), dc::userResponseDb (e, 60));
+        DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512);
+        q.session.adoptSong (song, 0, "Test song"); pump (200);
+        q.setParam ("target", 1); q.setParam ("amount", 0); q.setParam ("room", 0); q.setParam ("eq", 0); settle (q);
+        const auto plain = play (q, hq, song->mix, 0, n, 512, 0);
+        const auto g0 = landed (*song, plain, (long) (2 * sr), (long) (8 * sr));
+        q.setParam (DecantProcessor::eqId (3, "g", 2), 9); q.setParam (DecantProcessor::eqId (3, "f", 2), 1100); q.setParam (DecantProcessor::eqId (3, "q", 2), 1.0f);
+        const auto eqd = play (q, hq, song->mix, 0, n, 512, 0);
+        const auto g1 = landed (*song, eqd, (long) (2 * sr), (long) (8 * sr));
+        double others = 0; for (int k = 0; k < 3; ++k) others = std::max (others, std::abs (g1[(size_t) k] - g0[(size_t) k]));
+        check (g1[3] - g0[3] > 2.0 && others < 0.1, "STEM EQ: a vocal bell at the voice's upper partial lifts the vocals, the other stems stay put", g1[3] - g0[3], others);
+        q.setParam (DecantProcessor::eqId (3, "on"), 0);
+        play (q, hq, song->mix, 0, (long) sr, 512, 0);                 // (the glide back to flat)
+        const auto off = play (q, hq, song->mix, 0, n, 512, 0);
+        check (maxDiff (off, plain) < 1e-6, "STEM EQ off: the output is exactly what it was without it", maxDiff (off, plain));
+    }
     {   // the stem outputs: each stem as processed on its own pair; together they are the main output
         DecantProcessor q; Head hq; q.setPlayHead (&hq); q.enableAllBuses(); q.prepareToPlay (sr, 512);
         check (q.getTotalNumOutputChannels() == 10, "STEM OUTPUTS: main + four stereo stem outputs", q.getTotalNumOutputChannels());

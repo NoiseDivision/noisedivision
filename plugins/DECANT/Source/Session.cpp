@@ -25,6 +25,7 @@ Session::Session() : juce::Thread ("DECANT worker")
     formats.registerBasicFormats();
     for (auto& b : shapeBuf) b.assign (2 * 4096, 0.0f);
     for (auto& b : liveBuf) b.assign (4096, 0.0f);
+    for (auto& b : liveDry) b.assign (2 * 4096, 0.0f);
     for (auto& t : liveTargetDb) t.store (0.0f);
     describeModel (modelFile());
     if (liveModelFile().existsAsFile()) { wantLiveModel = liveModelFile(); const juce::ScopedLock l (viewLock); shown.liveLoading = true; }
@@ -67,7 +68,7 @@ void Session::prepare (double sampleRate, int maxBlock)
 {
     if (std::abs (sampleRate - rate) > 0.5 && song != nullptr) { const juce::ScopedLock l (reqLock); planDirty = true; }
     rate = sampleRate; maxBlockSize = juce::jmax (1, maxBlock);
-    renderer.prepare (rate);
+    renderer.prepare (rate); userEq.prepare (rate);
     { const juce::SpinLock::ScopedLockType l (songLock); if (analysis) renderer.setPlan (livePlan, analysis.get()); }
     alignRing.assign ((size_t) (kAlignSeconds * rate), 0.0f); alignFill.store (0);
     expectNext = -1; badBlocks = 0; fade = 0;
@@ -149,6 +150,9 @@ bool Session::processLive (float* L, float* R, int n, const Controls& c, const s
         const int m = juce::jmin (4096, n - i0);
         std::array<float*, 2 * kStems> st; for (int k = 0; k < 2 * kStems; ++k) st[(size_t) k] = liveBuf[(size_t) k].data();
         const bool ok = runner.process (L + i0, R + i0, m, st);
+        std::array<std::vector<float>, kStems>& dry = liveDry;                            // the stems as separated (for the change)
+        for (int k = 0; k < kStems; ++k) for (int ch = 0; ch < 2; ++ch) std::copy (st[(size_t) (2 * k + ch)], st[(size_t) (2 * k + ch)] + m, dry[(size_t) k].begin() + ch * 4096);
+        if (ok && ! c.compare) for (int k = 0; k < kStems; ++k) { userEq.set (k, c.eq[(size_t) k]); userEq.process (k, st[(size_t) (2 * k)], st[(size_t) (2 * k + 1)], m, 1); }
         double gTo[kStems]; for (int k = 0; k < kStems; ++k) gTo[k] = dbToGain (liveTargetDb[(size_t) k].load());
         for (int i = 0; i < m; ++i)
         {
@@ -156,10 +160,10 @@ bool Session::processLive (float* L, float* R, int n, const Controls& c, const s
             for (int ch = 0; ch < 2; ++ch)
             {
                 double in = 0, sum = 0, change = 0;
-                for (int k = 0; k < kStems; ++k) in += st[(size_t) (2 * k + ch)][i];       // the delayed song
+                for (int k = 0; k < kStems; ++k) in += dry[(size_t) k][(size_t) (ch * 4096 + i)];   // the delayed song
                 for (int k = 0; k < kStems; ++k)
-                {   const double s = st[(size_t) (2 * k + ch)][i];
-                    const double y = c.compare || ! ok ? s : liveG[(size_t) k] * s;     // (behind: the song passes as it was)
+                {   const double s = dry[(size_t) k][(size_t) (ch * 4096 + i)], e = st[(size_t) (2 * k + ch)][i];
+                    const double y = c.compare || ! ok ? s : liveG[(size_t) k] * e;     // (behind: the song passes as it was)
                     const bool heard = anySolo ? c.solo[(size_t) k] : ! c.mute[(size_t) k];
                     if (float* so = stemOut[(size_t) (2 * k + ch)]) so[i0 + i] = heard ? (float) y : 0.0f;
                     if (heard) sum += y;
@@ -245,7 +249,9 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
     for (int i0 = 0; i0 < n; i0 += 4096)
     {
         const int m = juce::jmin (4096, n - i0);
-        if (! c.compare) renderer.shape (s, (long) (f + i0), m, { shapeBuf[0].data(), shapeBuf[1].data(), shapeBuf[2].data(), shapeBuf[3].data() });
+        if (! c.compare)
+        {   renderer.shape (s, (long) (f + i0), m, { shapeBuf[0].data(), shapeBuf[1].data(), shapeBuf[2].data(), shapeBuf[3].data() });
+            for (int k = 0; k < kStems; ++k) { userEq.set (k, c.eq[(size_t) k]); userEq.process (k, shapeBuf[(size_t) k].data(), shapeBuf[(size_t) k].data() + 1, m, 2); } }
         for (int i = 0; i < m; ++i)
         {
             const long tt = (long) (f + i0 + i);
@@ -314,9 +320,9 @@ void Session::describeModel (const juce::File& f)
     const juce::ScopedLock l (viewLock);
     shown.haveModel = i.ok; shown.modelName = f.getFileName(); shown.modelKind = i.name; shown.modelDetail = ! f.existsAsFile() ? juce::String() : i.ok ? juce::String (i.detail) : "Can't use " + f.getFileName() + ": " + juce::String (i.detail);
 }
-void Session::exportStems (const juce::File& folder, bool rebalanced, std::array<bool, kStems> which, bool fullMix)
+void Session::exportStems (const juce::File& folder, bool rebalanced, std::array<bool, kStems> which, bool fullMix, const std::array<UserEq, kStems>& eq)
 {
-    { const juce::ScopedLock l (reqLock); wantExportDir = folder; wantExport = true; wantExportRebalanced = rebalanced; wantExportStems = which; wantExportMix = fullMix; }
+    { const juce::ScopedLock l (reqLock); wantExportDir = folder; wantExport = true; wantExportRebalanced = rebalanced; wantExportStems = which; wantExportMix = fullMix; wantExportEq = eq; }
     notify();
 }
 void Session::settingsChanged (const Settings& s, bool useReference)
@@ -611,6 +617,9 @@ void Session::doExport()
         if (os == nullptr) { setStatus (Stage::failed, "Can't write to " + dir.getFullPathName(), 0); return; }
         w[(size_t) k].reset (wav.createWriterFor (os, s->sr, 2, 24, {}, 0)); ++count; }
     Renderer r; r.prepare (s->sr); r.setPlan (p, a.get());
+    StemEq ueq; ueq.prepare (s->sr);
+    std::array<UserEq, kStems> eqs; { const juce::ScopedLock l (reqLock); eqs = wantExportEq; }
+    for (int k = 0; k < kStems; ++k) ueq.set (k, reb ? eqs[(size_t) k] : UserEq());
     const int chunk = 8192; std::array<std::vector<float>, kStems> buf; for (auto& v : buf) v.resize ((size_t) (2 * chunk));
     juce::AudioBuffer<float> outB (2, chunk);
     for (long pos = 0; pos < s->n; pos += chunk)
@@ -618,6 +627,7 @@ void Session::doExport()
         if (cancel.load()) { cancel.store (false); setStatus (back, "Export stopped.", 0); return; }
         const int m = (int) std::min ((long) chunk, s->n - pos);
         r.shape (*s, pos, m, { buf[0].data(), buf[1].data(), buf[2].data(), buf[3].data() });
+        for (int k = 0; k < kStems; ++k) ueq.process (k, buf[(size_t) k].data(), buf[(size_t) k].data() + 1, m, 2);
         for (int k = 0; k <= kStems; ++k)
         {   if (! w[(size_t) k]) continue;
             for (int i = 0; i < m; ++i) for (int c = 0; c < 2; ++c)

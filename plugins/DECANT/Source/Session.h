@@ -20,6 +20,7 @@ struct Controls                                                    // what the a
     bool compare = false;                                          // B: the song as it came in
     bool delta = false;                                            // only the change
     std::array<bool, kStems> solo {}, mute {};
+    std::array<UserEq, kStems> eq {};                              // the user's own EQ per stem
 };
 
 struct View                                                        // a copy for the editor
@@ -66,7 +67,7 @@ public:
     void clearReference();
     void setModel (const juce::File& f);
     void describeModel (const juce::File& f);
-    void exportStems (const juce::File& folder, bool rebalanced, std::array<bool, kStems> which, bool fullMix);
+    void exportStems (const juce::File& folder, bool rebalanced, std::array<bool, kStems> which, bool fullMix, const std::array<UserEq, kStems>& eq = {});
     void cancelWork();
     void settingsChanged (const Settings& s, bool useReference);  // re-plan in the background
     View view() const;
@@ -113,7 +114,7 @@ private:
     long long songStart = 0;                                       // host timeline sample where the song's frame 0 plays
 
     // audio thread state
-    Renderer renderer; Plan livePlan; std::array<double, kStems> liveGain { 1, 1, 1, 1 };
+    Renderer renderer; StemEq userEq; Plan livePlan; std::array<double, kStems> liveGain { 1, 1, 1, 1 };
     std::array<std::vector<float>, kStems> shapeBuf;
     double rate = 48000; int maxBlockSize = 512;
     long long expectNext = -1, ownClock = 0;
@@ -130,7 +131,7 @@ private:
     std::atomic<bool> cancel { false };
     juce::CriticalSection reqLock;
     juce::File wantSong, wantRef, wantExportDir; bool wantExport = false, wantExportRebalanced = true, wantExportMix = false;
-    std::array<bool, kStems> wantExportStems { true, true, true, true };
+    std::array<bool, kStems> wantExportStems { true, true, true, true }; std::array<UserEq, kStems> wantExportEq {};
     bool wantClearRef = false, wantRestore = false; juce::String restoreId;
     Settings settings; bool useRef = false; bool planDirty = false; juce::uint32 planAt = 0;
 
@@ -140,7 +141,7 @@ private:
     // LIVE
     juce::SpinLock liveLock; live::Runner runner; std::shared_ptr<live::Model> liveModel;
     std::atomic<bool> liveWanted { false }; std::atomic<long> liveLat { 0 }; bool prepared = false;
-    std::array<std::vector<float>, 2 * kStems> liveBuf; std::array<double, kStems> liveG { 1, 1, 1, 1 };
+    std::array<std::vector<float>, 2 * kStems> liveBuf; std::array<std::vector<float>, kStems> liveDry; std::array<double, kStems> liveG { 1, 1, 1, 1 };
     std::array<std::atomic<float>, kStems> liveTargetDb;
     juce::File wantLiveModel;
     Measure liveMeas; std::deque<std::array<double, 25>> liveWin; std::vector<float> liveMix; std::array<std::vector<float>, kStems> liveSt;

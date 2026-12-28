@@ -57,6 +57,19 @@ int main (int argc, char** argv)
         p.session.settingsChanged (p.settingsNow(), p.useReference()); pump (400);
         for (int i = 0; i < 600 && p.session.busy(); ++i) pump (50);
         de->ui().pullNow(); de->ui().showPage (dui::UI::Page::main); save (*ed, out.getChildFile ("decant-style.png"));
+        {   // STEM EQ on the vocals, with a test reference that is brighter in the vocals (so the gentle EQ shows)
+            dc::Analysis a; a.run (*song); auto eq = dc::tonalBalance (a); eq[3][3] += 3; eq[3][4] += 4; eq[3][0] -= 2;
+            p.session.adoptReference (a.now, eq, "test reference"); p.setParam ("target", 0); p.setParam ("eq", 1);
+            p.session.settingsChanged (p.settingsNow(), p.useReference()); pump (400);
+            for (int i = 0; i < 600 && p.session.busy(); ++i) pump (50);
+            p.setParam (DecantProcessor::eqId (3, "g", 0), -4); p.setParam (DecantProcessor::eqId (3, "f", 0), 140);
+            p.setParam (DecantProcessor::eqId (3, "g", 2), -3); p.setParam (DecantProcessor::eqId (3, "f", 2), 450); p.setParam (DecantProcessor::eqId (3, "q", 2), 2.2f);
+            p.setParam (DecantProcessor::eqId (3, "g", 3), 3.5f); p.setParam (DecantProcessor::eqId (3, "f", 3), 3200); p.setParam (DecantProcessor::eqId (3, "q", 3), 0.8f);
+            p.setParam (DecantProcessor::eqId (3, "g", 4), 2); p.setParam (DecantProcessor::eqId (3, "f", 4), 11000);
+            de->ui().pullNow(); de->ui().showPage (dui::UI::Page::eq, 3); save (*ed, out.getChildFile ("decant-eq.png"));
+            de->ui().showPage (dui::UI::Page::main); save (*ed, out.getChildFile ("decant-main-eq.png"));
+            for (int b = 0; b < dc::kUserBands; ++b) p.setParam (DecantProcessor::eqId (3, "g", b), 0);
+            p.setParam ("target", 1); }
         // out of sync, with the DAW at another tempo: the hint in the overview
         for (int k = 0; k < 4; ++k)
         {   juce::AudioBuffer<float> buf (2, 4096); buf.clear(); for (int j = 0; j < 4096; ++j) { const float v = (float) std::sin (j * 0.05); buf.setSample (0, j, v * 0.1f); buf.setSample (1, j, v * 0.1f); }

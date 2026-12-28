@@ -33,10 +33,10 @@ public:
     void mouseUp (const juce::MouseEvent&) override;
     void mouseDoubleClick (const juce::MouseEvent&) override;
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
-    void mouseMove (const juce::MouseEvent& e) override { hover = e.position; }
+    void mouseMove (const juce::MouseEvent& e) override { hover = e.position; if (page == Page::eq) eqHover = eqHit (e.position); }
     void pullNow() { timerCallback(); }
-    enum class Page { main, room, exporter };
-    void showPage (Page p, int roomStem = 3) { page = p; roomFor = roomStem; repaint(); }
+    enum class Page { main, room, exporter, eq };
+    void showPage (Page p, int roomStem = 3) { page = p; roomFor = roomStem; eqFor = roomStem; repaint(); }
     void setView (const dc::View& v) { view = v; adaptLive(); fixedView = true; repaint(); }   // for the pictures
 
 private:
@@ -48,6 +48,7 @@ private:
     R rRef() const, rStyle() const, rMan() const, rRefName() const, rRoomToggle() const, rRoomLimit() const, rEqToggle() const, rSectionToggle() const;
     R rCapture() const, rLoad() const, rModel() const, rStop() const;
     R rRoomTab (int k) const, rBack() const;
+    R rEqBtn (int k) const, rEqPlot() const, rEqTile (int b) const, rEqOn() const, rEqReset() const;
     R rModeAcc() const, rModeLive() const, rLiveModel() const, rLiveChange() const;
     R rExVersion (int v) const, rExRow (int k) const, rExGo() const, rExClose() const;
 
@@ -56,6 +57,10 @@ private:
     void drawFirstRun (juce::Graphics&);
     void drawRoom (juce::Graphics&);
     void drawExport (juce::Graphics&);
+    void drawEq (juce::Graphics&);
+    juce::Point<float> eqNode (int b) const;                       // where band b's point sits on the plot
+    int eqHit (juce::Point<float>) const;
+    float eqX (double hz) const; double eqHz (float x) const; float eqY (double db) const; double eqDb (float y) const;
     void button (juce::Graphics&, R, const juce::String&, bool on, bool strong = false);
     void knob (juce::Graphics&, int k);
     void songMenu();
@@ -71,7 +76,7 @@ private:
     DecantProcessor& proc; Pal pal; Fonts fonts; juce::Image paper; std::unique_ptr<juce::Drawable> logo;   // the logo as vector shapes: sharp at any size
     void makePaper();                                              // the paper texture and the wine splashes, drawn once
     dc::View view; bool fixedView = false;
-    Page page = Page::main; int roomFor = 3;
+    Page page = Page::main; int roomFor = 3, eqFor = 3, eqDrag = -1, eqHover = -1; juce::Point<float> eqGrab;
     std::array<bool, dc::kStems + 1> exWhich { true, true, true, true, false }; bool exRebalanced = true;
     juce::Point<float> hover { -1, -1 };
     juce::String dragId; float dragStart = 0; int dragStem = -1; juce::Point<float> down;

@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <complex>
 #include <vector>
 
 namespace dc
@@ -434,6 +435,82 @@ private:
     std::array<std::array<std::array<Biquad, kEqBands>, 2>, kStems> eq {};
     std::array<std::array<std::array<Biquad, kStems>, 2>, kStems> dip {};
     std::array<bool, kStems> dipOn {};
+};
+
+// ---------------------------------------------------------------- the user's own EQ, per stem
+// Five bands per stem: a low shelf, three bells, a high shelf. On top of everything DECANT decides (the gentle EQ
+// toward the reference stays as it is); it is not measured into the balance. Changes glide over about 20 ms.
+static constexpr int kUserBands = 5;
+static constexpr double kUserHz[kUserBands] = { 80, 250, 1000, 4000, 10000 };
+struct UserBand { double hz = 1000, db = 0, q = 0.9; };
+struct UserEq
+{
+    bool on = true;
+    std::array<UserBand, kUserBands> band { { { kUserHz[0] }, { kUserHz[1] }, { kUserHz[2] }, { kUserHz[3] }, { kUserHz[4] } } };
+    bool flat() const { if (! on) return true; for (const auto& b : band) if (std::abs (b.db) > 1e-4) return false; return true; }
+};
+inline Coefs userCoefs (double sr, int b, const UserBand& u)
+{
+    return b == 0 ? shelf (sr, u.hz, u.db, false) : b == kUserBands - 1 ? shelf (sr, u.hz, u.db, true) : peak (sr, u.hz, u.q, u.db);
+}
+// the level change of one filter at hz (dB)
+inline double responseDb (const Coefs& k, double sr, double hz)
+{
+    const double w = 2 * kPi * hz / sr; const std::complex<double> z1 = std::polar (1.0, -w), z2 = z1 * z1;
+    return 20 * std::log10 (std::abs ((k.b0 + k.b1 * z1 + k.b2 * z2) / (1.0 + k.a1 * z1 + k.a2 * z2)) + 1e-20);
+}
+inline double userResponseDb (const UserEq& e, double hz, double sr = 96000)
+{
+    if (! e.on) return 0; double d = 0;
+    for (int b = 0; b < kUserBands; ++b) if (std::abs (e.band[(size_t) b].db) > 1e-4) d += responseDb (userCoefs (sr, b, e.band[(size_t) b]), sr, hz);
+    return d;
+}
+// the gentle EQ toward the reference (a plan's eqDb), the same way
+inline double autoResponseDb (const std::array<double, kEqBands>& eqDb, double hz, double sr = 96000)
+{
+    double d = 0;
+    for (int b = 0; b < kEqBands; ++b) if (std::abs (eqDb[(size_t) b]) > 1e-4)
+        d += responseDb (b == 0 ? shelf (sr, kEqHz[0], eqDb[0], false) : b == kEqBands - 1 ? shelf (sr, kEqHz[b], eqDb[(size_t) b], true) : peak (sr, kEqHz[b], 0.9, eqDb[(size_t) b]), sr, hz);
+    return d;
+}
+
+class StemEq
+{
+public:
+    void prepare (double rate) { sr = rate; for (auto& s : st) { s.cur = s.want = UserEq(); s.cur.on = true; s.live = false; for (auto& c : s.f) for (auto& f : c) f.clear(); } }
+    void set (int k, const UserEq& e) { st[(size_t) k].want = e; }
+    // one stem's left and right samples (n of them, `step` apart), changed in place
+    void process (int k, float* L, float* R, int n, int step)
+    {
+        auto& s = st[(size_t) k];
+        UserEq goal = s.want; if (! goal.on) for (auto& b : goal.band) b.db = 0;      // off: glide to flat
+        goal.on = true;
+        bool goalFlat = true; for (const auto& b : goal.band) goalFlat &= std::abs (b.db) < 1e-4;
+        if (goalFlat && ! s.live) { s.cur = goal; return; }                           // flat and settled: untouched, exactly
+        const double a = 1.0 - std::exp (-(double) kSub / (0.02 * sr));
+        for (int i0 = 0; i0 < n; i0 += kSub)
+        {
+            const int m = std::min (kSub, n - i0);
+            bool moved = ! s.live, settled = true;
+            for (int b = 0; b < kUserBands; ++b)
+            {   auto& c = s.cur.band[(size_t) b]; const auto& g = goal.band[(size_t) b];
+                const double d0 = c.db, h0 = c.hz, q0 = c.q;
+                c.db += a * (g.db - c.db); c.hz = std::exp (std::log (c.hz) + a * (std::log (g.hz) - std::log (c.hz))); c.q = std::exp (std::log (c.q) + a * (std::log (g.q) - std::log (c.q)));
+                if (std::abs (c.db - g.db) < 1e-3 && std::abs (c.hz / g.hz - 1) < 1e-4 && std::abs (c.q / g.q - 1) < 1e-4) c = g; else settled = false;
+                moved |= c.db != d0 || c.hz != h0 || c.q != q0; }
+            if (moved) for (int b = 0; b < kUserBands; ++b) s.f[0][(size_t) b].k = s.f[1][(size_t) b].k = userCoefs (sr, b, s.cur.band[(size_t) b]);
+            s.live = true;
+            for (int i = i0; i < i0 + m; ++i)
+            {   double l = L[(size_t) i * (size_t) step], r = R[(size_t) i * (size_t) step];
+                for (int b = 0; b < kUserBands; ++b) { l = s.f[0][(size_t) b].run (l); r = s.f[1][(size_t) b].run (r); }
+                L[(size_t) i * (size_t) step] = (float) l; R[(size_t) i * (size_t) step] = (float) r; }
+            if (settled && goalFlat) { s.live = false; for (auto& c : s.f) for (auto& f : c) f.clear(); return; }   // back to flat: drop out
+        }
+    }
+private:
+    static constexpr int kSub = 32;
+    struct One { UserEq cur, want; bool live = false; std::array<std::array<Biquad, kUserBands>, 2> f {}; };
+    double sr = 44100; std::array<One, kStems> st {};
 };
 
 // ---------------------------------------------------------------- deciding the plan

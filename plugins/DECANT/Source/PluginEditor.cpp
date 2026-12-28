@@ -50,6 +50,11 @@ R UI::rStop() const      { return { 802, 108, 80, 28 }; }
 R UI::rRoomTab (int k) const { return { 530 + k * 66.0f, 12, 66, 28 }; }
 R UI::rBack() const      { return { 812, 12, 70, 28 }; }
 R UI::rModeAcc() const   { return { 262, 12, 78, 28 }; }
+R UI::rEqBtn (int k) const { const R r = rStemRow (k); return { r.getX() + 56, r.getY() + 38, 26, 16 }; }
+R UI::rEqPlot() const    { return { 58, 100, 800, 230 }; }
+R UI::rEqTile (int b) const { return { 18 + b * 175.0f, 370, 163, 70 }; }
+R UI::rEqOn() const      { return { 18, 452, 207, 36 }; }
+R UI::rEqReset() const   { return { 237, 452, 110, 36 }; }
 R UI::rModeLive() const  { return { 340, 12, 52, 28 }; }
 R UI::rLiveModel() const { return { 18, 66, 614, 96 }; }
 R UI::rLiveChange() const { return { 676, 400, 198, 26 }; }
@@ -174,7 +179,8 @@ void UI::paint (juce::Graphics& g)
 {
     g.drawImage (paper, getLocalBounds().toFloat());
     drawHeader (g);
-    if (liveMode()) drawMain (g);
+    if (page == Page::eq) drawEq (g);
+    else if (liveMode()) drawMain (g);
     else if (page == Page::room && hasSong()) drawRoom (g);
     else if (hasSong() && view.stage != dc::Stage::separating && view.stage != dc::Stage::capturing) drawMain (g);
     else drawFirstRun (g);
@@ -193,6 +199,15 @@ void UI::drawHeader (juce::Graphics& g)
         g.setColour (pal.line); g.fillRoundedRectangle (lv ? rModeLive() : rModeAcc(), 6);
         text (g, fonts.mono (10.5f), "ACCURATE", rModeAcc(), lv ? pal.muted : pal.text, juce::Justification::centred, 0.04f);
         text (g, fonts.mono (10.5f), "LIVE", rModeLive(), lv ? pal.text : pal.muted, juce::Justification::centred, 0.04f); }
+    if (page == Page::eq)
+    {   text (g, fonts.mono (11), "STEM EQ", R (450, 12, 76, 28), pal.muted, juce::Justification::centredRight, 0.06f);
+        for (int k = 0; k < dc::kStems; ++k)
+        {   const R r = rRoomTab (k); const bool on = k == eqFor;
+            g.setColour (on ? pal.stem[k] : pal.glass); g.fillRect (r.reduced (0, 0.5f));
+            text (g, on ? fonts.monoBold (11) : fonts.mono (11), dc::kNames[k], r, on ? pal.glass : pal.muted, juce::Justification::centred, 0.04f); }
+        g.setColour (pal.edge); g.drawRoundedRectangle (R (530, 12, 264, 28).reduced (0.5f), 6, 1);
+        button (g, rBack(), "BACK", false);
+        return; }
     if (page == Page::room && hasSong() && ! liveMode())
     {   text (g, fonts.mono (11), "ROOM FOR", R (450, 12, 76, 28), pal.muted, juce::Justification::centredRight, 0.06f);
         for (int k = 0; k < dc::kStems; ++k)
@@ -311,6 +326,10 @@ void UI::drawMain (juce::Graphics& g)
             g.setColour (on ? (b == 0 ? pal.gold : pal.rose) : pal.panel); g.fillRoundedRectangle (r, 3);
             g.setColour (on ? juce::Colours::transparentBlack : pal.edge); g.drawRoundedRectangle (r.reduced (0.5f), 3, 1);
             text (g, fonts.mono (10.5f), b == 0 ? "S" : "M", r, on ? pal.glass : pal.muted, juce::Justification::centred); }
+        {   const R r = rEqBtn (k); const auto ue = proc.userEq()[(size_t) k]; const bool on = ! ue.flat();
+            g.setColour (on ? pal.stem[k] : pal.panel); g.fillRoundedRectangle (r, 3);
+            g.setColour (on ? juce::Colours::transparentBlack : pal.edge); g.drawRoundedRectangle (r.reduced (0.5f), 3, 1);
+            text (g, fonts.mono (10.5f), "EQ", r, on ? pal.glass : pal.muted, juce::Justification::centred); }
         g.setColour (pal.glass); g.fillRoundedRectangle (bar, 4);
         if (proc.targetMode() == 2)
         {   const auto& sty = dc::kStyles[juce::jlimit (0, dc::kNumStyles - 1, (int) std::lround (proc.param ("style")))];
@@ -521,6 +540,90 @@ void UI::drawRoom (juce::Graphics& g)
     text (g, fonts.mono (10.5f), "The others dip only in this band and only while " + juce::String (kPlays[k]) + ". What the room can't give becomes a boost.", R (20, 500, 860, 30), pal.muted);
 }
 
+float UI::eqX (double hz) const { const R p = rEqPlot(); return p.getX() + p.getWidth() * (float) (std::log (hz / 20.0) / std::log (1000.0)); }
+double UI::eqHz (float x) const { const R p = rEqPlot(); return 20.0 * std::pow (1000.0, juce::jlimit (0.0, 1.0, (double) ((x - p.getX()) / p.getWidth()))); }
+float UI::eqY (double db) const { const R p = rEqPlot(); return p.getCentreY() - (float) (db / 15.0) * p.getHeight() / 2; }
+double UI::eqDb (float y) const { const R p = rEqPlot(); return juce::jlimit (-12.0, 12.0, (double) ((p.getCentreY() - y) / (p.getHeight() / 2) * 15.0f)); }
+juce::Point<float> UI::eqNode (int b) const
+{
+    const auto e = proc.userEq()[(size_t) eqFor].band[(size_t) b]; return { eqX (e.hz), eqY (e.db) };
+}
+int UI::eqHit (juce::Point<float> p) const
+{
+    int best = -1; float bd = 14;
+    for (int b = 0; b < dc::kUserBands; ++b) { const float d = eqNode (b).getDistanceFrom (p); if (d < bd) { bd = d; best = b; } }
+    return best;
+}
+
+void UI::drawEq (juce::Graphics& g)
+{
+    const int k = eqFor; const auto ue = proc.userEq()[(size_t) k];
+    const R card (18, 66, 864, 292), plot = rEqPlot();
+    g.setColour (pal.panel); g.fillRoundedRectangle (card, 8);
+    text (g, fonts.mono (10.5f), "YOUR EQ ON THE " + juce::String (k == 2 ? "OTHER PARTS" : dc::kNames[k]), R (30, 74, 400, 16), pal.muted, juce::Justification::centredLeft, 0.08f);
+    const bool autoOn = ! liveMode() && proc.param ("eq") > 0.5f;
+    {   juce::Path dash; dash.startNewSubPath (640, 82); dash.lineTo (664, 82); juce::Path d2; const float dl[] = { 3, 3 }; juce::PathStrokeType (1.5f).createDashedStroke (d2, dash, dl, 2);
+        g.setColour (pal.muted); g.fillPath (d2);
+        text (g, fonts.mono (10.5f), autoOn ? "GENTLE EQ (AUTO)" : liveMode() ? "AUTO EQ: ACCURATE ONLY" : "AUTO EQ OFF", R (670, 74, 200, 16), pal.muted, juce::Justification::centredLeft);
+        g.setColour (pal.stem[k]); g.fillRect (R (530, 81, 24, 2.5f));
+        text (g, fonts.mono (10.5f), "YOURS", R (560, 74, 70, 16), pal.stem[k], juce::Justification::centredLeft); }
+    // grid
+    for (double db : { -12.0, -6.0, 0.0, 6.0, 12.0 })
+    {   g.setColour (db == 0 ? pal.edge : pal.line); g.fillRect (R (plot.getX(), eqY (db) - 0.5f, plot.getWidth(), 1));
+        text (g, fonts.mono (10), (db > 0 ? "+" : "") + juce::String ((int) db), R (plot.getX() - 34, eqY (db) - 7, 28, 14), pal.muted, juce::Justification::centredRight); }
+    const double ticks[] = { 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000 }; const char* tl[] = { "20", "50", "100", "200", "500", "1k", "2k", "5k", "10k", "20k" };
+    for (int i = 0; i < 10; ++i)
+    {   g.setColour (pal.line); g.fillRect (R (eqX (ticks[i]) - 0.5f, plot.getY(), 1, plot.getHeight()));
+        text (g, fonts.mono (10), tl[i], R (eqX (ticks[i]) - 20, plot.getBottom() + 4, 40, 14), pal.muted, juce::Justification::centred); }
+    // where the stem lives (the song's measurement), faint
+    if (! liveMode() && hasSong())
+    {   float top = -1e9f; for (float v : view.bandDb[(size_t) k]) top = juce::jmax (top, v);
+        juce::Path body; body.startNewSubPath (plot.getX(), plot.getBottom());
+        for (int i = 0; i <= 160; ++i)
+        {   const double hz = 20.0 * std::pow (1000.0, i / 160.0); double v = 0, wsum = 0;
+            for (int b = 0; b < dc::kHomeBands; ++b) { const double d = std::log2 (hz / dc::kHomeHz[b]); const double w = std::exp (-d * d * 1.2); v += w * view.bandDb[(size_t) k][(size_t) b]; wsum += w; }
+            v /= juce::jmax (1e-9, wsum);
+            body.lineTo (eqX (hz), plot.getBottom() - plot.getHeight() * (float) juce::jlimit (0.0, 1.0, (v - top + 42) / 45.0)); }
+        body.lineTo (plot.getRight(), plot.getBottom()); body.closeSubPath();
+        g.setColour (pal.stem[k].withAlpha (0.07f)); g.fillPath (body); }
+    // the gentle EQ toward the reference (auto), dashed
+    if (autoOn)
+    {   juce::Path a; for (int i = 0; i <= 200; ++i) { const double hz = 20.0 * std::pow (1000.0, i / 200.0); const juce::Point<float> q (eqX (hz), eqY (dc::autoResponseDb (view.plan.eqDb[(size_t) k], hz)));
+            if (i == 0) a.startNewSubPath (q); else a.lineTo (q); }
+        juce::Path d; const float dl[] = { 3, 3 }; juce::PathStrokeType (1.5f).createDashedStroke (d, a, dl, 2); g.setColour (pal.muted); g.fillPath (d); }
+    // yours
+    juce::Path u, fill; fill.startNewSubPath (plot.getX(), eqY (0));
+    for (int i = 0; i <= 240; ++i)
+    {   const double hz = 20.0 * std::pow (1000.0, i / 240.0); const juce::Point<float> q (eqX (hz), eqY (dc::userResponseDb (ue, hz)));
+        if (i == 0) u.startNewSubPath (q); else u.lineTo (q); fill.lineTo (q); }
+    fill.lineTo (plot.getRight(), eqY (0)); fill.closeSubPath();
+    g.setColour (pal.stem[k].withAlpha (ue.on ? 0.14f : 0.05f)); g.fillPath (fill);
+    g.setColour (pal.stem[k].withAlpha (ue.on ? 1.0f : 0.35f)); g.strokePath (u, juce::PathStrokeType (2.2f));
+    for (int b = 0; b < dc::kUserBands; ++b)
+    {   const auto p = eqNode (b); const bool hot = b == eqDrag || b == eqHover; const float r = hot ? 9.0f : 7.5f;
+        g.setColour (pal.panel); g.fillEllipse (p.x - r, p.y - r, 2 * r, 2 * r);
+        g.setColour (pal.stem[k].withAlpha (ue.on ? 1.0f : 0.4f)); g.drawEllipse (p.x - r, p.y - r, 2 * r, 2 * r, hot ? 2.2f : 1.6f);
+        text (g, fonts.monoBold (10), juce::String (b + 1), R (p.x - r, p.y - r, 2 * r, 2 * r), pal.text, juce::Justification::centred); }
+    // the bands in numbers
+    static const char* kind[dc::kUserBands] = { "LOW SHELF", "BELL", "BELL", "BELL", "HIGH SHELF" };
+    for (int b = 0; b < dc::kUserBands; ++b)
+    {   const R t = rEqTile (b); const auto& e = ue.band[(size_t) b]; const bool hot = b == eqDrag || b == eqHover;
+        g.setColour (pal.panel); g.fillRoundedRectangle (t, 8);
+        if (hot) { g.setColour (pal.stem[k]); g.drawRoundedRectangle (t.reduced (0.5f), 8, 1); }
+        text (g, fonts.mono (10.5f), juce::String (b + 1) + " " + kDot + " " + kind[b], R (t.getX() + 12, t.getY() + 8, t.getWidth() - 24, 16), pal.muted, juce::Justification::centredLeft, 0.06f);
+        text (g, fonts.mono (15), dB (e.db), R (t.getX() + 12, t.getY() + 26, t.getWidth() - 24, 20), std::abs (e.db) < 0.05 ? pal.muted : pal.text, juce::Justification::centredLeft);
+        const juce::String hz = e.hz >= 1000 ? juce::String (e.hz / 1000.0, e.hz >= 10000 ? 1 : 2) + " kHz" : juce::String (juce::roundToInt (e.hz)) + " Hz";
+        text (g, fonts.mono (10.5f), hz + (b > 0 && b < dc::kUserBands - 1 ? juce::String (" ") + kDot + " Q " + juce::String (e.q, 1) : juce::String()), R (t.getX() + 12, t.getY() + 48, t.getWidth() - 24, 14), pal.muted, juce::Justification::centredLeft); }
+    {   const R r = rEqOn(); g.setColour (pal.panel); g.fillRoundedRectangle (r, 8);
+        text (g, fonts.mono (10.5f), "EQ ON", r.reduced (12, 0), pal.muted);
+        toggleSwitch (g, R (r.getRight() - 48, r.getCentreY() - 10, 36, 20), ue.on, pal); }
+    button (g, rEqReset(), "RESET", false);
+    text (g, fonts.mono (10.5f), "Drag a point: frequency and gain. Scroll on it: width. Double-click: back to 0 dB. Shift: finer.",
+          R (366, 452, 516, 36), pal.muted, juce::Justification::centredLeft);
+    text (g, fonts.mono (10.5f), "Your EQ comes after DECANT's balance and its gentle EQ toward the target; DECANT doesn't measure it into the balance.",
+          R (20, 500, 860, 30), pal.muted);
+}
+
 void UI::drawExport (juce::Graphics& g)
 {
     g.setColour (pal.glass.withAlpha (0.75f)); g.fillRect (getLocalBounds().toFloat().withTrimmedTop (53));
@@ -606,7 +709,21 @@ void UI::mouseDown (const juce::MouseEvent& e)
         if (rExGo().contains (p))
             chooseFile ("Export the stems to a folder", "", [this] (const juce::File& dir)
             {   std::array<bool, dc::kStems> w { exWhich[0], exWhich[1], exWhich[2], exWhich[3] };
-                proc.session.exportStems (dir, exRebalanced, w, exWhich[4]); page = Page::main; }, true);
+                proc.session.exportStems (dir, exRebalanced, w, exWhich[4], proc.userEq()); page = Page::main; }, true);
+        return; }
+    if (page == Page::eq)
+    {   for (int k = 0; k < dc::kStems; ++k) if (rRoomTab (k).contains (p)) { eqFor = k; return; }
+        if (rBack().contains (p)) { page = Page::main; return; }
+        if (rModeAcc().contains (p)) { proc.setParam ("live", 0); return; }
+        if (rModeLive().contains (p)) { proc.setParam ("live", 1); return; }
+        if (rEqOn().contains (p)) { const auto id = DecantProcessor::eqId (eqFor, "on"); proc.setParam (id, proc.param (id) > 0.5f ? 0.0f : 1.0f); return; }
+        if (rEqReset().contains (p))
+        {   for (int b = 0; b < dc::kUserBands; ++b) { proc.setParam (DecantProcessor::eqId (eqFor, "g", b), 0); proc.setParam (DecantProcessor::eqId (eqFor, "f", b), (float) dc::kUserHz[b]); proc.setParam (DecantProcessor::eqId (eqFor, "q", b), 0.9f); }
+            return; }
+        eqDrag = eqHit (p);
+        if (eqDrag >= 0)
+        {   for (const char* w : { "g", "f" }) if (auto* q = proc.apvts.getParameter (DecantProcessor::eqId (eqFor, w, eqDrag))) q->beginChangeGesture();
+            const auto e = proc.userEq()[(size_t) eqFor].band[(size_t) eqDrag]; eqGrab = { (float) e.hz, (float) e.db }; }
         return; }
     if (page == Page::room && hasSong())
     {   for (int k = 0; k < dc::kStems; ++k) if (rRoomTab (k).contains (p)) roomFor = k;
@@ -635,6 +752,7 @@ void UI::mouseDown (const juce::MouseEvent& e)
     for (int k = 0; k < dc::kStems; ++k)
     {   if (rSolo (k).contains (p)) { const auto id = DecantProcessor::stemId ("solo", k); proc.setParam (id, proc.param (id) > 0.5f ? 0.0f : 1.0f); return; }
         if (rMute (k).contains (p)) { const auto id = DecantProcessor::stemId ("mute", k); proc.setParam (id, proc.param (id) > 0.5f ? 0.0f : 1.0f); return; }
+        if (rEqBtn (k).contains (p)) { page = Page::eq; eqFor = k; return; }
         if (rStemBar (k).expanded (0, 10).contains (p)) { dragStem = k; dragId = DecantProcessor::stemId ("trim", k); dragStart = proc.param (dragId);
             if (auto* q = proc.apvts.getParameter (dragId)) q->beginChangeGesture(); return; } }
     if (rRef().contains (p)) { proc.setParam ("target", 0); if (! view.hasRef) chooseFile ("Load a reference song", "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg", [this] (const juce::File& f) { proc.session.loadReference (f); }); return; }
@@ -654,6 +772,13 @@ void UI::mouseDown (const juce::MouseEvent& e)
 
 void UI::mouseDrag (const juce::MouseEvent& e)
 {
+    if (page == Page::eq && eqDrag >= 0)
+    {   const float fine = e.mods.isShiftDown() ? 0.2f : 1.0f; const auto d = e.position - down;
+        const double hz = juce::jlimit (20.0, 20000.0, (double) eqGrab.x * std::pow (1000.0, (double) (d.x * fine / rEqPlot().getWidth())));
+        const double db = juce::jlimit (-12.0, 12.0, (double) eqGrab.y - (double) (d.y * fine) / (rEqPlot().getHeight() / 2) * 15.0);
+        proc.setParam (DecantProcessor::eqId (eqFor, "f", eqDrag), (float) hz);
+        proc.setParam (DecantProcessor::eqId (eqFor, "g", eqDrag), (float) db);
+        return; }
     if (dragId.isEmpty()) return;
     auto* q = proc.apvts.getParameter (dragId); if (q == nullptr) return;
     if (dragStem >= 0)
@@ -667,12 +792,14 @@ void UI::mouseDrag (const juce::MouseEvent& e)
 void UI::mouseUp (const juce::MouseEvent&)
 {
     if (dragId.isNotEmpty()) if (auto* q = proc.apvts.getParameter (dragId)) q->endChangeGesture();
-    dragId = {}; dragStem = -1;
+    if (eqDrag >= 0) for (const char* w : { "g", "f" }) if (auto* q = proc.apvts.getParameter (DecantProcessor::eqId (eqFor, w, eqDrag))) q->endChangeGesture();
+    dragId = {}; dragStem = -1; eqDrag = -1;
 }
 
 void UI::mouseDoubleClick (const juce::MouseEvent& e)
 {
     const auto p = e.position;
+    if (page == Page::eq) { const int b = eqHit (p); if (b >= 0) proc.setParam (DecantProcessor::eqId (eqFor, "g", b), 0); return; }
     if (page != Page::main) return;
     for (int k = 0; k < dc::kStems; ++k) if (rStemBar (k).expanded (0, 10).contains (p)) { proc.setParam (DecantProcessor::stemId ("trim", k), 0); return; }
     if (rKnob (0).contains (p)) proc.setParam ("amount", 70);
@@ -683,6 +810,11 @@ void UI::mouseDoubleClick (const juce::MouseEvent& e)
 void UI::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w)
 {
     const auto p = e.position; juce::String id;
+    if (page == Page::eq)
+    {   const int b = eqHit (p); if (b < 0) return;
+        if (b == 0 || b == dc::kUserBands - 1)                       // the shelves have no width: the wheel moves their gain
+        {   const auto gid = DecantProcessor::eqId (eqFor, "g", b); proc.setParam (gid, juce::jlimit (-12.0f, 12.0f, proc.param (gid) + (w.deltaY > 0 ? 0.5f : -0.5f))); return; }
+        const auto qid = DecantProcessor::eqId (eqFor, "q", b); proc.setParam (qid, juce::jlimit (0.3f, 6.0f, proc.param (qid) * (w.deltaY > 0 ? 1.12f : 1 / 1.12f))); return; }
     for (int k = 0; k < 2; ++k) if (rKnob (k).contains (p)) id = k == 0 ? "amount" : "range";
     for (int k = 0; k < dc::kStems; ++k) if (rStemBar (k).expanded (0, 10).contains (p)) id = DecantProcessor::stemId ("trim", k);
     if (rRoomLimit().expanded (0, 8).contains (p)) id = "roomLimit";

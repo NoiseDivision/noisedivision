@@ -22,6 +22,20 @@ juce::AudioProcessorValueTreeState::ParameterLayout DecantProcessor::layout()
     for (int k = 0; k < dc::kStems; ++k)
         p.push_back (std::make_unique<F> (juce::ParameterID { stemId ("trim", k), 1 }, juce::String (dc::kNames[k]).toLowerCase().replaceSection (0, 1, juce::String (dc::kNames[k]).substring (0, 1)) + " Trim",
                                           juce::NormalisableRange<float> (-6.0f, 6.0f, 0.1f), 0.0f, juce::AudioParameterFloatAttributes().withLabel ("dB").withStringFromValueFunction (db)));
+    // the user's own EQ per stem: low shelf, three bells, high shelf
+    for (int k = 0; k < dc::kStems; ++k)
+    {   const juce::String nm = juce::String (dc::kNames[k]).toLowerCase().replaceSection (0, 1, juce::String (dc::kNames[k]).substring (0, 1));
+        p.push_back (std::make_unique<B> (juce::ParameterID { eqId (k, "on"), 1 }, nm + " EQ On", true));
+        for (int b = 0; b < dc::kUserBands; ++b)
+        {   const juce::String bn = nm + " EQ " + juce::String (b + 1);
+            juce::NormalisableRange<float> fr (20.0f, 20000.0f); fr.setSkewForCentre (632.0f);
+            juce::NormalisableRange<float> qr (0.3f, 6.0f); qr.setSkewForCentre (1.2f);
+            p.push_back (std::make_unique<F> (juce::ParameterID { eqId (k, "g", b), 1 }, bn + " Gain", juce::NormalisableRange<float> (-12.0f, 12.0f, 0.1f), 0.0f,
+                                              juce::AudioParameterFloatAttributes().withLabel ("dB").withStringFromValueFunction (db)));
+            p.push_back (std::make_unique<F> (juce::ParameterID { eqId (k, "f", b), 1 }, bn + " Freq", fr, (float) dc::kUserHz[b],
+                                              juce::AudioParameterFloatAttributes().withLabel ("Hz").withStringFromValueFunction ([] (float v, int) { return v >= 1000 ? juce::String (v / 1000.0f, 2) + " kHz" : juce::String (juce::roundToInt (v)) + " Hz"; })));
+            p.push_back (std::make_unique<F> (juce::ParameterID { eqId (k, "q", b), 1 }, bn + " Width (Q)", qr, 0.9f,
+                                              juce::AudioParameterFloatAttributes().withStringFromValueFunction ([] (float v, int) { return juce::String (v, 2); }))); } }
     p.push_back (std::make_unique<B> (juce::ParameterID { "compare", 1 }, "Compare (B)", false));
     p.push_back (std::make_unique<B> (juce::ParameterID { "delta", 1 }, "Delta", false));
     for (int k = 0; k < dc::kStems; ++k)
@@ -96,12 +110,23 @@ void DecantProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     dc::Controls c;
     c.compare = param ("compare") > 0.5f; c.delta = param ("delta") > 0.5f;
     for (int k = 0; k < dc::kStems; ++k) { c.solo[(size_t) k] = param (stemId ("solo", k)) > 0.5f; c.mute[(size_t) k] = param (stemId ("mute", k)) > 0.5f; }
+    c.eq = userEq();
     // the stem outputs the host has switched on (each stem as processed, on its own channel pair)
     std::array<float*, 2 * dc::kStems> stemOut {};
     for (int k = 0; k < dc::kStems; ++k)
         if (auto* bus = getBus (false, 1 + k); bus != nullptr && bus->isEnabled() && bus->getNumberOfChannels() == 2)
         {   auto sb = getBusBuffer (buffer, false, 1 + k); stemOut[(size_t) (2 * k)] = sb.getWritePointer (0); stemOut[(size_t) (2 * k + 1)] = sb.getWritePointer (1); }
     session.process (buffer, nIn, getPlayHead(), c, stemOut);
+}
+
+std::array<dc::UserEq, dc::kStems> DecantProcessor::userEq() const
+{
+    std::array<dc::UserEq, dc::kStems> e;
+    for (int k = 0; k < dc::kStems; ++k)
+    {   e[(size_t) k].on = param (eqId (k, "on")) > 0.5f;
+        for (int b = 0; b < dc::kUserBands; ++b)
+            e[(size_t) k].band[(size_t) b] = { param (eqId (k, "f", b)), param (eqId (k, "g", b)), param (eqId (k, "q", b)) }; }
+    return e;
 }
 
 void DecantProcessor::setParam (const juce::String& id, float v)

@@ -35,6 +35,9 @@ public:
     int targetMode() const { return (int) std::lround (param ("target")); }   // 0: REFERENCE, 1: MANUAL, 2: STYLE
     bool useReference() const { return targetMode() == 0; }
     static juce::String stemId (const char* what, int k) { return juce::String (what) + juce::String (k); }
+    // the user's EQ: "ueq<stem>on", "ueq<stem><g|f|q><band>"
+    static juce::String eqId (int k, const char* what, int band = -1) { return "ueq" + juce::String (k) + what + (band >= 0 ? juce::String (band) : juce::String()); }
+    std::array<dc::UserEq, dc::kStems> userEq() const;
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
