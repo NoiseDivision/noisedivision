@@ -58,6 +58,7 @@ private:
     void drawRoom (juce::Graphics&);
     void drawExport (juce::Graphics&);
     void drawEq (juce::Graphics&);
+    static void powerToPoints (const float* power, int bins, double binHz, std::array<float, 240>& out);
     juce::Point<float> eqNode (int b) const;                       // where band b's point sits on the plot
     int eqHit (juce::Point<float>) const;
     float eqX (double hz) const; double eqHz (float x) const; float eqY (double db) const; double eqDb (float y) const;
@@ -77,6 +78,11 @@ private:
     void makePaper();                                              // the paper texture and the wine splashes, drawn once
     dc::View view; bool fixedView = false;
     Page page = Page::main; int roomFor = 3, eqFor = 3, eqDrag = -1, eqHover = -1; juce::Point<float> eqGrab;
+    // the EQ page's spectrum: the stem as it plays, or (stopped) its average over the song
+    static constexpr int kSpecPts = 240;   // (powerToPoints above uses the same number)
+    void updateSpectrum();
+    std::array<float, kSpecPts> specLive {}, specSong {}; bool specLiveOn = false, specSongOk = false;
+    long long specLastW = -1; double specLastNew = 0; int specSongFor = -1; double specSongLen = -1;
     std::array<bool, dc::kStems + 1> exWhich { true, true, true, true, false }; bool exRebalanced = true;
     juce::Point<float> hover { -1, -1 };
     juce::String dragId; float dragStart = 0; int dragStem = -1; juce::Point<float> down;

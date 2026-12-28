@@ -1,5 +1,6 @@
 #include "PluginEditor.h"
 #include <BinaryData.h>
+#include <juce_dsp/juce_dsp.h>
 
 namespace dui
 {
@@ -77,7 +78,47 @@ void UI::timerCallback()
 {
     if (! fixedView) { view = proc.session.view(); adaptLive(); }
     playhead = proc.session.playheadSeconds(); synced = proc.session.inSync();
+    proc.session.watchStem (page == Page::eq ? eqFor : -1);
+    if (page == Page::eq) updateSpectrum();
     repaint();
+}
+
+// power per FFT bin -> dB at the plot's points (20 Hz .. 20 kHz, log), each an average over a sixth of an octave,
+// tilted 3 dB an octave around 1 kHz so a balanced mix reads about level
+void UI::powerToPoints (const float* power, int bins, double binHz, std::array<float, kSpecPts>& out)
+{
+    for (int i = 0; i < kSpecPts; ++i)
+    {   const double hz = 20.0 * std::pow (1000.0, i / (double) (kSpecPts - 1));
+        const int a = juce::jlimit (1, bins - 1, (int) std::floor (hz * std::pow (2.0, -1.0 / 12) / binHz)), b = juce::jlimit (a, bins - 1, (int) std::ceil (hz * std::pow (2.0, 1.0 / 12) / binHz));
+        double e = 0; for (int j = a; j <= b; ++j) e += power[j]; e /= (b - a + 1);
+        out[(size_t) i] = (float) (10 * std::log10 (e + 1e-30) + 3.0 * std::log2 (hz / 1000.0)); }
+}
+
+void UI::updateSpectrum()
+{
+    const double now = juce::Time::getMillisecondCounterHiRes() * 0.001;
+    constexpr int order = 12, N = 1 << order;
+    static thread_local std::vector<float> buf ((size_t) (2 * N)), win;
+    if (win.empty()) { win.resize ((size_t) N); for (int i = 0; i < N; ++i) win[(size_t) i] = 0.5f - 0.5f * std::cos (2.0f * juce::MathConstants<float>::pi * (float) i / (float) N); }
+    const long long w = proc.session.readScope (buf.data(), N);
+    if (w != specLastW && w >= N)
+    {   specLastW = w; specLastNew = now;
+        for (int i = 0; i < N; ++i) buf[(size_t) i] *= win[(size_t) i];
+        std::fill (buf.begin() + N, buf.end(), 0.0f);
+        juce::dsp::FFT fft (order); fft.performFrequencyOnlyForwardTransform (buf.data(), true);
+        const float norm = 4.0f / (float) N;                         // a full-scale sine reads 0 dB
+        for (int b = 0; b <= N / 2; ++b) buf[(size_t) b] = (buf[(size_t) b] * norm) * (buf[(size_t) b] * norm);
+        std::array<float, kSpecPts> fresh; powerToPoints (buf.data(), N / 2 + 1, proc.session.sampleRate() / N, fresh);
+        for (int i = 0; i < kSpecPts; ++i)                           // up quickly, down slowly
+        {   float& v = specLive[(size_t) i]; v = ! specLiveOn ? fresh[(size_t) i] : fresh[(size_t) i] > v ? v + 0.6f * (fresh[(size_t) i] - v) : v + 0.15f * (fresh[(size_t) i] - v); }
+        specLiveOn = true; }
+    if (now - specLastNew > 0.4) specLiveOn = false;               // stopped: the song's own, if there is one
+    if (! specLiveOn && (specSongFor != eqFor || specSongLen != view.songSeconds) && ! liveMode())
+    {   specSongFor = eqFor; specSongLen = view.songSeconds;
+        const auto p = proc.session.songSpectrum (eqFor, order); specSongOk = ! p.empty();
+        if (specSongOk)
+        {   std::vector<float> q (p); const float norm = 4.0f / (float) N; for (auto& v : q) v *= norm * norm;
+            powerToPoints (q.data(), (int) q.size(), (view.songRate > 0 ? view.songRate : proc.session.sampleRate()) / N, specSong); } }
 }
 
 void UI::adaptLive()
@@ -575,17 +616,18 @@ void UI::drawEq (juce::Graphics& g)
     for (int i = 0; i < 10; ++i)
     {   g.setColour (pal.line); g.fillRect (R (eqX (ticks[i]) - 0.5f, plot.getY(), 1, plot.getHeight()));
         text (g, fonts.mono (10), tl[i], R (eqX (ticks[i]) - 20, plot.getBottom() + 4, 40, 14), pal.muted, juce::Justification::centred); }
-    // where the stem lives (the song's measurement), faint
-    if (! liveMode() && hasSong())
-    {   float top = -1e9f; for (float v : view.bandDb[(size_t) k]) top = juce::jmax (top, v);
-        juce::Path body; body.startNewSubPath (plot.getX(), plot.getBottom());
-        for (int i = 0; i <= 160; ++i)
-        {   const double hz = 20.0 * std::pow (1000.0, i / 160.0); double v = 0, wsum = 0;
-            for (int b = 0; b < dc::kHomeBands; ++b) { const double d = std::log2 (hz / dc::kHomeHz[b]); const double w = std::exp (-d * d * 1.2); v += w * view.bandDb[(size_t) k][(size_t) b]; wsum += w; }
-            v /= juce::jmax (1e-9, wsum);
-            body.lineTo (eqX (hz), plot.getBottom() - plot.getHeight() * (float) juce::jlimit (0.0, 1.0, (v - top + 42) / 45.0)); }
+    // the stem's spectrum, faint in its colour: as it plays (after its gain and your EQ), or stopped, its average over the song
+    if (specLiveOn || (specSongOk && ! liveMode()))
+    {   const auto& sp = specLiveOn ? specLive : specSong;
+        auto yOf = [&] (float db) { return plot.getBottom() - plot.getHeight() * juce::jlimit (0.0f, 1.0f, (db + 84.0f) / 72.0f); };   // -84 .. -12 dB
+        juce::Path body, edge; body.startNewSubPath (plot.getX(), plot.getBottom());
+        for (int i = 0; i < kSpecPts; ++i)
+        {   const juce::Point<float> q (plot.getX() + plot.getWidth() * (float) i / (kSpecPts - 1), yOf (sp[(size_t) i]));
+            body.lineTo (q); if (i == 0) edge.startNewSubPath (q); else edge.lineTo (q); }
         body.lineTo (plot.getRight(), plot.getBottom()); body.closeSubPath();
-        g.setColour (pal.stem[k].withAlpha (0.07f)); g.fillPath (body); }
+        g.setColour (pal.stem[k].withAlpha (0.12f)); g.fillPath (body);
+        g.setColour (pal.stem[k].withAlpha (0.28f)); g.strokePath (edge, juce::PathStrokeType (1.0f));
+        text (g, fonts.mono (10), specLiveOn ? "PLAYING" : "WHOLE SONG", R (plot.getRight() - 106, plot.getY() + 4, 100, 14), pal.stem[k].withAlpha (0.7f), juce::Justification::centredRight, 0.06f); }
     // the gentle EQ toward the reference (auto), dashed
     if (autoOn)
     {   juce::Path a; for (int i = 0; i <= 200; ++i) { const double hz = 20.0 * std::pow (1000.0, i / 200.0); const juce::Point<float> q (eqX (hz), eqY (dc::autoResponseDb (view.plan.eqDb[(size_t) k], hz)));

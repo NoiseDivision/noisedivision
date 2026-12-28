@@ -66,7 +66,12 @@ int main (int argc, char** argv)
             p.setParam (DecantProcessor::eqId (3, "g", 2), -3); p.setParam (DecantProcessor::eqId (3, "f", 2), 450); p.setParam (DecantProcessor::eqId (3, "q", 2), 2.2f);
             p.setParam (DecantProcessor::eqId (3, "g", 3), 3.5f); p.setParam (DecantProcessor::eqId (3, "f", 3), 3200); p.setParam (DecantProcessor::eqId (3, "q", 3), 0.8f);
             p.setParam (DecantProcessor::eqId (3, "g", 4), 2); p.setParam (DecantProcessor::eqId (3, "f", 4), 11000);
-            de->ui().pullNow(); de->ui().showPage (dui::UI::Page::eq, 3); save (*ed, out.getChildFile ("decant-eq.png"));
+            de->ui().showPage (dui::UI::Page::eq, 3); de->ui().pullNow(); save (*ed, out.getChildFile ("decant-eq-song.png"));
+            for (long i = upto; i < upto + (long) (3 * sr); i += 1024)  // playing: the spectrum as heard
+            {   juce::AudioBuffer<float> buf (2, 1024);
+                for (int j = 0; j < 1024; ++j) { buf.setSample (0, j, song->mix[(size_t) (2 * (i + j))]); buf.setSample (1, j, song->mix[(size_t) (2 * (i + j) + 1)]); }
+                head.pos = i; p.processBlock (buf, m); if (((i - upto) / 1024) % 2 == 0) de->ui().pullNow(); }
+            de->ui().pullNow(); save (*ed, out.getChildFile ("decant-eq.png"));
             de->ui().showPage (dui::UI::Page::main); save (*ed, out.getChildFile ("decant-main-eq.png"));
             for (int b = 0; b < dc::kUserBands; ++b) p.setParam (DecantProcessor::eqId (3, "g", b), 0);
             p.setParam ("target", 1); }

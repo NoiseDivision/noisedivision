@@ -88,6 +88,12 @@ public:
     static juce::File liveModelFile();
     static std::array<juce::File, kStems> liveModelFiles (const juce::File& anyOfTheFour);   // the four, found beside it
 
+    // the EQ page's spectrum: one stem as heard (after its gain and EQ), the last samples played; and its average over the song
+    void watchStem (int k) { scopeStem.store (k); }                 // -1: none
+    double sampleRate() const { return rate; }
+    long long readScope (float* out, int n) const;                  // the last n samples (mono); returns how many were ever written
+    std::vector<float> songSpectrum (int k, int order = 12) const;  // power per bin, while the stem plays (empty: no song)
+
     static juce::File modelFile();                                  // the model chosen on this computer (shared by every instance)
     static juce::File cacheFolder();
 
@@ -146,6 +152,9 @@ private:
     juce::File wantLiveModel;
     Measure liveMeas; std::deque<std::array<double, 25>> liveWin; std::vector<float> liveMix; std::array<std::vector<float>, kStems> liveSt;
     Settings liveSettings; bool liveUseRef = false; Balance liveRef;
+
+    static constexpr int kScope = 16384;
+    std::atomic<int> scopeStem { -1 }; std::vector<float> scope = std::vector<float> (kScope, 0.0f); std::atomic<long long> scopeW { 0 };
 
     // what the editor sees
     mutable juce::CriticalSection viewLock;

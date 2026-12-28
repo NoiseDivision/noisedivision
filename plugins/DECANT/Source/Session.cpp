@@ -145,6 +145,7 @@ bool Session::processLive (float* L, float* R, int n, const Controls& c, const s
     if (! ll.isLocked() || ! runner.running()) return false;
     bool anySolo = false; for (bool b : c.solo) anySolo |= b;
     const double glide = 1.0 - std::exp (-1.0 / (0.5 * rate));      // gains move over about half a second
+    const int sk = scopeStem.load (std::memory_order_relaxed); const long long w0 = scopeW.load (std::memory_order_relaxed);
     for (int i0 = 0; i0 < n; i0 += 4096)
     {
         const int m = juce::jmin (4096, n - i0);
@@ -164,6 +165,7 @@ bool Session::processLive (float* L, float* R, int n, const Controls& c, const s
                 for (int k = 0; k < kStems; ++k)
                 {   const double s = dry[(size_t) k][(size_t) (ch * 4096 + i)], e = st[(size_t) (2 * k + ch)][i];
                     const double y = c.compare || ! ok ? s : liveG[(size_t) k] * e;     // (behind: the song passes as it was)
+                    if (k == sk) { float& r = scope[(size_t) ((w0 + i0 + i) & (kScope - 1))]; r = (ch == 0 ? 0.0f : r) + 0.5f * (float) y; }
                     const bool heard = anySolo ? c.solo[(size_t) k] : ! c.mute[(size_t) k];
                     if (float* so = stemOut[(size_t) (2 * k + ch)]) so[i0 + i] = heard ? (float) y : 0.0f;
                     if (heard) sum += y;
@@ -174,7 +176,35 @@ bool Session::processLive (float* L, float* R, int n, const Controls& c, const s
             }
         }
     }
+    if (sk >= 0) scopeW.store (w0 + n, std::memory_order_release);
     return true;
+}
+
+// ---------------------------------------------------------------- what one stem sounds like, for the EQ page
+long long Session::readScope (float* out, int n) const
+{
+    const long long w = scopeW.load (std::memory_order_acquire);
+    for (int i = 0; i < n; ++i) out[i] = scope[(size_t) ((w - n + i) & (kScope - 1))];
+    return w;
+}
+
+std::vector<float> Session::songSpectrum (int k, int order) const
+{
+    std::shared_ptr<Song> s; { const juce::SpinLock::ScopedLockType l (const_cast<juce::SpinLock&> (songLock)); s = song; }
+    std::vector<float> out; if (s == nullptr || ! s->ready() || k < 0 || k >= kStems) return out;
+    const int N = 1 << order; juce::dsp::FFT fft (order); std::vector<float> buf ((size_t) (2 * N)), win ((size_t) N); std::vector<double> sum ((size_t) (N / 2 + 1), 0.0);
+    for (int i = 0; i < N; ++i) win[(size_t) i] = 0.5f - 0.5f * std::cos (2.0f * juce::MathConstants<float>::pi * (float) i / (float) N);
+    const float* x = s->stem[(size_t) k].data(); long frames = 0;
+    for (long p = 0; p + N <= s->n; p += N)
+    {   double e = 0;
+        for (int i = 0; i < N; ++i) { const float v = 0.5f * (x[2 * (p + i)] + x[2 * (p + i) + 1]); buf[(size_t) i] = v * win[(size_t) i]; e += v * v; }
+        if (e / N < 1e-9) continue;                                // only while it plays
+        std::fill (buf.begin() + N, buf.end(), 0.0f); fft.performFrequencyOnlyForwardTransform (buf.data(), true);
+        for (int b = 0; b <= N / 2; ++b) sum[(size_t) b] += (double) buf[(size_t) b] * buf[(size_t) b];
+        ++frames; }
+    if (frames == 0) return out;
+    out.resize (sum.size()); for (size_t b = 0; b < sum.size(); ++b) out[b] = (float) (sum[b] / (double) frames);   // power per bin
+    return out;
 }
 
 void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c, const std::array<float*, 2 * kStems>& stemOut)
@@ -246,6 +276,7 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
     const double glide = 1.0 - std::exp (-1.0 / (0.016 * rate));
     bool anySolo = false; for (bool b : c.solo) anySolo |= b;
     const float fadeStep = 1.0f / (float) juce::jmax (1.0, 0.02 * rate);
+    const int sk = scopeStem.load (std::memory_order_relaxed); const long long w0 = scopeW.load (std::memory_order_relaxed);
     for (int i0 = 0; i0 < n; i0 += 4096)
     {
         const int m = juce::jmin (4096, n - i0);
@@ -266,6 +297,7 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
                 {   const double st = tt >= 0 && tt < s.n ? s.stem[(size_t) k][(size_t) (2 * tt + ch)] : 0.0;
                     const double g = liveGain[(size_t) k];
                     const double y = c.compare ? st : g * shapeBuf[(size_t) k][(size_t) (2 * i + ch)];
+                    if (k == sk) { float& r = scope[(size_t) ((w0 + i0 + i) & (kScope - 1))]; r = (ch == 0 ? 0.0f : r) + 0.5f * (float) y; }
                     const bool heard = anySolo ? c.solo[(size_t) k] : ! c.mute[(size_t) k];
                     if (float* so = stemOut[(size_t) (2 * k + ch)]) so[i0 + i] = heard ? (float) (fade * y) : 0.0f;
                     if (heard) sum += y;
@@ -276,6 +308,7 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
             }
         }
     }
+    if (sk >= 0) scopeW.store (w0 + n, std::memory_order_release);
 }
 
 // ---------------------------------------------------------------- message thread
