@@ -1,0 +1,424 @@
+// DECANT's engine, without JUCE. A finished song and its four stems in; a CHANGE to the song out:
+//      out = song + sum_j ( g_j * shaped_j - stem_j )
+// shaped_j is stem j through its gentle EQ and the dips that make room for the others. With every setting at zero
+// the output is the song exactly, so the separation's flaws only show in proportion to what is changed.
+//
+// Making room comes before boosting. When a stem should come forward, the others first step back where it lives
+// (one band around its home frequency) and only while it plays, up to ROOM LIMIT. Only what is still missing after
+// that becomes a lift of the stem itself. A stem that is too loud is turned down.
+#pragma once
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <vector>
+
+namespace dc
+{
+static constexpr int kStems = 4;                                   // the separator's order
+static constexpr const char* kNames[kStems] = { "DRUMS", "BASS", "OTHER", "VOCALS" };
+static constexpr double kPi = 3.14159265358979323846;
+static constexpr int kHomeBands = 8;                               // where a stem can live: octaves from 80 Hz
+static constexpr double kHomeHz[kHomeBands] = { 80, 160, 315, 630, 1250, 2500, 5000, 10000 };
+static constexpr int kEqBands = 5;                                 // the gentle EQ: shelf, three bells, shelf
+static constexpr double kEqHz[kEqBands] = { 120, 400, 1200, 3500, 8000 };
+static constexpr int kHop = 1024;                                  // the dips follow a stem's activity at this step
+
+inline double dbToGain (double db) { return std::pow (10.0, db / 20.0); }
+
+// ---------------------------------------------------------------- filters
+struct Coefs { double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0; };
+inline Coefs peak (double sr, double hz, double q, double db)
+{
+    const double A = std::pow (10.0, db / 40.0), w = 2 * kPi * std::min (hz, 0.45 * sr) / sr, al = std::sin (w) / (2 * q), c = std::cos (w), a0 = 1 + al / A;
+    return { (1 + al * A) / a0, -2 * c / a0, (1 - al * A) / a0, -2 * c / a0, (1 - al / A) / a0 };
+}
+inline Coefs shelf (double sr, double hz, double db, bool high)
+{
+    const double A = std::pow (10.0, db / 40.0), w = 2 * kPi * std::min (hz, 0.45 * sr) / sr, c = std::cos (w), s = std::sin (w), al = s / 2 * std::sqrt (2.0), sq = 2 * std::sqrt (A) * al;
+    if (high) { const double a0 = (A + 1) - (A - 1) * c + sq;
+        return { A * ((A + 1) + (A - 1) * c + sq) / a0, -2 * A * ((A - 1) + (A + 1) * c) / a0, A * ((A + 1) + (A - 1) * c - sq) / a0, 2 * ((A - 1) - (A + 1) * c) / a0, ((A + 1) - (A - 1) * c - sq) / a0 }; }
+    const double a0 = (A + 1) + (A - 1) * c + sq;
+    return { A * ((A + 1) - (A - 1) * c + sq) / a0, 2 * A * ((A - 1) - (A + 1) * c) / a0, A * ((A + 1) - (A - 1) * c - sq) / a0, -2 * ((A - 1) + (A + 1) * c) / a0, ((A + 1) + (A - 1) * c - sq) / a0 };
+}
+inline Coefs bandpass (double sr, double hz, double q)
+{
+    const double w = 2 * kPi * std::min (hz, 0.45 * sr) / sr, al = std::sin (w) / (2 * q), c = std::cos (w), a0 = 1 + al;
+    return { al / a0, 0, -al / a0, -2 * c / a0, (1 - al) / a0 };
+}
+struct Biquad
+{
+    Coefs k; double z1 = 0, z2 = 0;
+    inline double run (double x) { const double y = k.b0 * x + z1; z1 = k.b1 * x - k.a1 * y + z2; z2 = k.b2 * x - k.a2 * y; return y; }
+    void clear() { z1 = z2 = 0; }
+};
+
+// K weighting (BS.1770), one channel
+struct KFilter
+{
+    Biquad a, b;
+    explicit KFilter (double sr)
+    {
+        { const double f0 = 1681.974450955533, G = 3.999843853973347, Q = 0.7071752369554196, K = std::tan (kPi * f0 / sr);
+          const double Vh = std::pow (10.0, G / 20.0), Vb = std::pow (Vh, 0.4996667741545416), a0 = 1 + K / Q + K * K;
+          a.k = { (Vh + Vb * K / Q + K * K) / a0, 2 * (K * K - Vh) / a0, (Vh - Vb * K / Q + K * K) / a0, 2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0 }; }
+        { const double f0 = 38.13547087602444, Q = 0.5003270373238773, K = std::tan (kPi * f0 / sr), a0 = 1 + K / Q + K * K;
+          b.k = { 1, -2, 1, 2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0 }; }
+    }
+    inline double run (double x) { return b.run (a.run (x)); }
+};
+
+// ---------------------------------------------------------------- audio held in memory
+// A song and its stems: each channel-interleaved stereo, all the same length, at one rate.
+struct Song
+{
+    double sr = 44100; long n = 0;
+    std::vector<float> mix;
+    std::array<std::vector<float>, kStems> stem;
+    bool ready() const { return n > 0 && (long) mix.size() >= 2 * n; }
+};
+
+// ---------------------------------------------------------------- loudness bookkeeping
+// For each 400 ms block, the K-weighted energies and cross terms of the song and its four stems (a 5 x 5 Gram
+// matrix): the loudness of ANY set of stem gains can then be worked out exactly without touching the audio again.
+struct Measure
+{
+    double sr = 44100; int block = 17640; int frames = 0;
+    std::vector<std::array<double, 25>> gram;
+    std::vector<KFilter> f; std::array<double, 25> cur {}; int fill = 0;
+
+    // fed piece by piece (begin, push..., finish), or all at once with run()
+    void begin (double rate)
+    {
+        sr = rate; block = std::max (1, (int) std::lround (0.4 * sr)); frames = 0; gram.clear(); fill = 0; cur = {};
+        f.assign (10, KFilter (sr));
+    }
+    void push (const float* mix, const std::array<const float*, kStems>& st, long n)
+    {
+        for (long i = 0; i < n; ++i)
+        {
+            double v[2][5];
+            for (int c = 0; c < 2; ++c) { v[c][0] = f[(size_t) c].run (mix[2 * i + c]); for (int s = 0; s < kStems; ++s) v[c][s + 1] = f[(size_t) (2 + 2 * s + c)].run (st[(size_t) s][2 * i + c]); }
+            for (int c = 0; c < 2; ++c) for (int r = 0; r < 5; ++r) for (int k = r; k < 5; ++k) cur[(size_t) (r * 5 + k)] += v[c][r] * v[c][k];
+            if (++fill == block) { for (int r = 0; r < 5; ++r) for (int k = 0; k < r; ++k) cur[(size_t) (r * 5 + k)] = cur[(size_t) (k * 5 + r)];
+                                   gram.push_back (cur); cur = {}; fill = 0; ++frames; }
+        }
+    }
+    void finish() { f.clear(); }
+    void run (const float* mix, const std::array<const float*, kStems>& st, long n, double rate) { begin (rate); push (mix, st, n); finish(); }
+    struct Levels { double mix, stem[kStems]; };
+    // loudness (LUFS, ungated) of song + sum (g - 1) stem, and of each stem times its gain
+    Levels levels (const double* gain) const
+    {
+        double v[5] = { 1, gain[0] - 1, gain[1] - 1, gain[2] - 1, gain[3] - 1 }, em = 0, es[kStems] {};
+        for (const auto& G : gram)
+        {   for (int r = 0; r < 5; ++r) for (int k = 0; k < 5; ++k) em += v[r] * v[k] * G[(size_t) (r * 5 + k)];
+            for (int s = 0; s < kStems; ++s) es[s] += gain[s] * gain[s] * G[(size_t) ((s + 1) * 6)]; }
+        const double n = std::max (1.0, (double) frames * block);
+        Levels L; L.mix = -0.691 + 10 * std::log10 (em / n + 1e-20);
+        for (int s = 0; s < kStems; ++s) L.stem[s] = -0.691 + 10 * std::log10 (es[s] / n + 1e-20);
+        return L;
+    }
+};
+
+// Each stem against the whole song, in LU (VOCALS -5.6: the vocals alone are 5.6 LU under the song).
+struct Balance { double rel[kStems] {}; };
+inline Balance balanceOf (const Measure& m, const double* gain)
+{
+    const auto L = m.levels (gain); Balance b; for (int s = 0; s < kStems; ++s) b.rel[s] = L.stem[s] - L.mix; return b;
+}
+inline Balance balanceOf (const Measure& m) { const double one[kStems] = { 1, 1, 1, 1 }; return balanceOf (m, one); }
+
+// The gains (dB) that put each stem where `target` has it, with the song kept as loud as it was. Solved a few times
+// over, since lifting one stem also lifts the song it is measured against. `rangeDb` limits each gain.
+inline std::array<double, kStems> solveGains (const Measure& m, const Balance& target, double rangeDb)
+{
+    std::array<double, kStems> gDb {}; double g[kStems] = { 1, 1, 1, 1 };
+    const double one[kStems] = { 1, 1, 1, 1 }, before = m.levels (one).mix;
+    for (int it = 0; it < 16; ++it)
+    {
+        const Balance now = balanceOf (m, g);
+        for (int s = 0; s < kStems; ++s) { gDb[(size_t) s] = std::clamp (gDb[(size_t) s] + 0.8 * (target.rel[s] - now.rel[s]), -rangeDb, rangeDb); g[s] = dbToGain (gDb[(size_t) s]); }
+        const double shift = before - m.levels (g).mix;
+        for (int s = 0; s < kStems; ++s) { gDb[(size_t) s] = std::clamp (gDb[(size_t) s] + shift, -rangeDb, rangeDb); g[s] = dbToGain (gDb[(size_t) s]); }
+    }
+    return gDb;
+}
+
+// ---------------------------------------------------------------- style targets
+// Where each stem usually sits against the whole song (LU), per style: a range, not a point. A stem inside its range
+// is left where it is; one outside is moved to the nearer edge. FIRST MEASUREMENTS (Dec 2026): 23 songs, separated
+// and measured the way DECANT measures; a style backed by one song gets a wide range. To be re-measured with more
+// songs per style. `free`: the stem is too rare in the style to aim at (left alone).
+struct Style { const char* name; int songs; double lo[kStems], hi[kStems]; bool free[kStems]; };
+static constexpr Style kStyles[] = {
+    { "General", 23, { -12.9, -11.8, -13.9, -9.6 }, { -4.9, -3.8, -5.9, -1.6 }, { false, false, false, false } },
+    { "Vocal-led", 1, { -14.9, -10.2, -11.6, -7.1 }, { -7.9, -3.2, -4.6, -0.5 }, { false, false, false, false } },
+    { "Band", 14, { -12.4, -12.7, -7.1, -9.6 }, { -6.1, -7.8, -2.4, -4.8 }, { false, false, false, false } },
+    { "Hip-hop", 1, { -12.0, -8.1, -19.2, -7.6 }, { -5.0, -1.1, -12.2, -0.6 }, { false, false, false, false } },
+    { "Electronic", 7, { -5.7, -11.8, -16.6, -11.7 }, { -1.7, -5.8, -6.6, -5.9 }, { false, false, false, false } },
+    { "Drum & bass", 1, { -8.8, -10.1, -11.5, -13.2 }, { -1.8, -3.1, -4.5, -6.2 }, { false, false, false, false } },
+    { "Dubstep", 1, { -6.4, -11.2, -12.6, -15.2 }, { -0.5, -4.2, -5.6, -8.2 }, { false, false, false, false } },
+    { "House", 1, { -7.4, -15.3, -12.6, -9.4 }, { -0.5, -8.3, -5.6, -2.4 }, { false, false, false, false } },
+    { "UK garage", 1, { -6.7, -11.3, -12.8, -12.7 }, { -0.5, -4.3, -5.8, -5.7 }, { false, false, false, false } },
+    { "Trance", 1, { -7.2, -12.7, -10.1, -14.6 }, { -0.5, -5.7, -3.1, -7.6 }, { false, false, false, false } },
+    { "Techno", 1, { -5.2, -10.9, -20.1, -60 }, { -0.5, -3.9, -13.1, 0 }, { false, false, false, true } },
+};
+static constexpr int kNumStyles = (int) (sizeof (kStyles) / sizeof (kStyles[0]));
+
+inline Balance styleTarget (const Balance& now, int style)
+{
+    Balance t = now; const Style& s = kStyles[std::clamp (style, 0, kNumStyles - 1)];
+    for (int k = 0; k < kStems; ++k)
+        if (! s.free[k] && now.rel[k] > -20.0)                     // a stem that is barely there is not lifted into a range
+            t.rel[k] = std::clamp (now.rel[k], s.lo[k], s.hi[k]);
+    return t;
+}
+
+// ---------------------------------------------------------------- what each stem is like
+struct Profile
+{
+    std::array<double, kHomeBands> homeE {};                       // energy in each home band (relative)
+    std::array<double, kEqBands> eqShareDb {};                     // tonal balance: each EQ band against the stem's total, dB
+    int home = 4;                                                  // the band it lives in most, against the others
+    std::vector<float> act;                                        // 0..1 per hop: playing in its home band (with a little look-ahead)
+};
+
+struct Analysis
+{
+    std::array<Profile, kStems> p;
+    Measure m;                                                     // the song as it is
+    Balance now;
+    std::vector<float> overview;                                   // song level per ~1/600 of its length, 0..1, for the display
+
+    void run (const Song& s)
+    {
+        m.run (s.mix.data(), { s.stem[0].data(), s.stem[1].data(), s.stem[2].data(), s.stem[3].data() }, s.n, s.sr);
+        now = balanceOf (m);
+        const long hops = s.n / kHop + 1;
+        for (int k = 0; k < kStems; ++k)
+        {
+            auto& P = p[(size_t) k]; P.homeE = {}; P.eqShareDb = {};
+            std::array<Biquad, kHomeBands> hb {}; std::array<Biquad, kEqBands> eb {};
+            for (int b = 0; b < kHomeBands; ++b) hb[(size_t) b].k = bandpass (s.sr, kHomeHz[b], 1.0);
+            for (int b = 0; b < kEqBands; ++b) eb[(size_t) b].k = bandpass (s.sr, kEqHz[b], 0.9);
+            double total = 1e-20; const float* x = s.stem[(size_t) k].data();
+            for (long i = 0; i < s.n; i += 2)                        // every other frame is plenty for a profile
+            {   const double v = 0.5 * (x[2 * i] + x[2 * i + 1]); total += v * v;
+                for (int b = 0; b < kHomeBands; ++b) { const double y = hb[(size_t) b].run (v); P.homeE[(size_t) b] += y * y; }
+                for (int b = 0; b < kEqBands; ++b) { const double y = eb[(size_t) b].run (v); P.eqShareDb[(size_t) b] += y * y; } }
+            for (auto& e : P.eqShareDb) e = 10 * std::log10 (e / total + 1e-20);
+        }
+        // home: where the stem stands out most against the other three, among the bands that hold much of it
+        for (int k = 0; k < kStems; ++k)
+        {   auto& P = p[(size_t) k]; const double top = *std::max_element (P.homeE.begin(), P.homeE.end()); double best = -1e30;
+            for (int b = 0; b < kHomeBands; ++b)
+            {   if (P.homeE[(size_t) b] < 0.15 * top) continue;
+                double others = 1e-20; for (int j = 0; j < kStems; ++j) if (j != k) others += p[(size_t) j].homeE[(size_t) b];
+                const double score = 10 * std::log10 (P.homeE[(size_t) b] / others) + 3 * std::log10 (P.homeE[(size_t) b] / top + 1e-9);
+                if (score > best) { best = score; P.home = b; } } }
+        // activity in the home band, hop by hop
+        for (int k = 0; k < kStems; ++k)
+        {   auto& P = p[(size_t) k]; std::vector<double> db ((size_t) hops, -120.0);
+            Biquad bp; bp.k = bandpass (s.sr, kHomeHz[P.home], 1.0); const float* x = s.stem[(size_t) k].data();
+            for (long h = 0; h < hops; ++h)
+            {   double e = 1e-20; const long a = h * kHop, b = std::min (s.n, a + kHop);
+                for (long i = a; i < b; ++i) { const double y = bp.run (0.5 * (x[2 * i] + x[2 * i + 1])); e += y * y; }
+                db[(size_t) h] = 10 * std::log10 (e / std::max (1L, b - a)); }
+            std::vector<double> sorted = db; std::sort (sorted.begin(), sorted.end());
+            const double ref = sorted[(size_t) std::min ((long) sorted.size() - 1, (long) (0.95 * (double) sorted.size()))];
+            std::vector<float> a ((size_t) hops);
+            for (long h = 0; h < hops; ++h) a[(size_t) h] = (float) std::clamp ((db[(size_t) h] - (ref - 30.0)) / 6.0, 0.0, 1.0);
+            P.act.assign ((size_t) hops, 0.0f); float held = 0;
+            for (long h = 0; h < hops; ++h)
+            {   float want = 0; for (long d = 0; d < 3 && h + d < hops; ++d) want = std::max (want, a[(size_t) (h + d)]); // 2 hops early
+                held = want > held ? want : held + 0.12f * (want - held);                                                    // ~0.2 s release at 44.1 k
+                P.act[(size_t) h] = held; } }
+        overview.assign (600, 0.0f); double mx = 1e-9;
+        for (int i = 0; i < 600; ++i)
+        {   const long a = (long) ((double) s.n * i / 600), b = std::max (a + 1, (long) ((double) s.n * (i + 1) / 600)); double e = 0;
+            for (long t = a; t < b; t += 4) e = std::max (e, (double) std::abs (s.mix[(size_t) (2 * t)]) + std::abs (s.mix[(size_t) (2 * t + 1)]));
+            overview[(size_t) i] = (float) e; mx = std::max (mx, e); }
+        for (auto& v : overview) v = (float) (v / mx);
+    }
+};
+
+// ---------------------------------------------------------------- the plan: what is done to each stem
+struct Settings
+{
+    double amount = 0.7;                                           // 0..1 of the way to the target
+    double rangeDb = 6;                                            // the most any stem gain moves
+    bool makeRoom = true; double roomLimitDb = 3;                  // how deep the others may dip
+    bool gentleEq = true; double eqLimitDb = 2;
+    std::array<double, kStems> trimDb {};                          // the user's own nudges on top of the target
+    int style = -1;                                                // >= 0: aim at that style's ranges (kStyles)
+};
+
+struct Plan
+{
+    std::array<double, kStems> gainDb {};                          // the level change of each stem (before levelDb)
+    double levelDb = 0;                                            // added to every stem: keeps the song as loud as it was
+    std::array<double, kStems> roomDb {};                          // how deep the others dip for this stem (0: none)
+    std::array<double, kStems> roomGotDb {};                       // what that dip gave it, heard in its band (dB)
+    std::array<double, kStems> heardDb {};                         // its change as heard: room + gain
+    std::array<int, kStems> home {};
+    std::array<std::array<double, kEqBands>, kStems> eqDb {};
+    Balance target, after;
+    double roomTotal = 0, boostTotal = 0, cutTotal = 0;
+    bool any() const
+    {   for (int s = 0; s < kStems; ++s) { if (std::abs (gainDb[(size_t) s]) > 1e-4 || roomDb[(size_t) s] > 1e-4) return true;
+            for (double e : eqDb[(size_t) s]) if (std::abs (e) > 1e-4) return true; }
+        return false; }
+};
+
+// ---------------------------------------------------------------- the renderer (used live AND for measuring)
+// Turns stems into shaped stems: gentle EQ, then a dip for every stem the others make room for, its depth following
+// that stem's activity. One renderer per playback; state carries across blocks, reset on a jump.
+class Renderer
+{
+public:
+    void prepare (double rate) { sr = rate; clear(); }
+    void setPlan (const Plan& p, const Analysis* a)
+    {
+        plan = p; an = a;
+        for (int j = 0; j < kStems; ++j) for (int c = 0; c < 2; ++c)
+            for (int b = 0; b < kEqBands; ++b)
+                eq[(size_t) j][(size_t) c][(size_t) b].k = b == 0 ? shelf (sr, kEqHz[0], p.eqDb[(size_t) j][0], false)
+                                                      : b == kEqBands - 1 ? shelf (sr, kEqHz[b], p.eqDb[(size_t) j][(size_t) b], true)
+                                                      : peak (sr, kEqHz[b], 0.9, p.eqDb[(size_t) j][(size_t) b]);
+    }
+    void clear() { for (auto& a : eq) for (auto& b : a) for (auto& f : b) f.clear(); for (auto& a : dip) for (auto& b : a) for (auto& f : b) f.clear(); }
+
+    // the shaped stems for frames [pos, pos + n), each written as interleaved stereo into out[j] (gain NOT applied)
+    void shape (const Song& s, long pos, int n, std::array<float*, kStems> out)
+    {
+        for (int i0 = 0; i0 < n; i0 += kSub)
+        {
+            const int m = std::min (kSub, n - i0); const long at = pos + i0;
+            updateDips (at);
+            for (int j = 0; j < kStems; ++j)
+            {   const float* x = s.stem[(size_t) j].data(); float* y = out[(size_t) j];
+                for (int i = 0; i < m; ++i)
+                {   const long t = at + i;
+                    for (int c = 0; c < 2; ++c)
+                    {   double v = (t >= 0 && t < s.n) ? x[2 * t + c] : 0.0;
+                        for (int b = 0; b < kEqBands; ++b) v = eq[(size_t) j][(size_t) c][(size_t) b].run (v);
+                        for (int k = 0; k < kStems; ++k) if (dipOn[(size_t) k] && k != j && plan.roomDb[(size_t) j] <= 1e-4) v = dip[(size_t) j][(size_t) c][(size_t) k].run (v);
+                        y[2 * (i0 + i) + c] = (float) v; } } }
+        }
+    }
+private:
+    static constexpr int kSub = 32;
+    void updateDips (long at)
+    {
+        for (int k = 0; k < kStems; ++k)
+        {   dipOn[(size_t) k] = plan.roomDb[(size_t) k] > 1e-4 && an != nullptr;
+            if (! dipOn[(size_t) k]) continue;
+            const auto& act = an->p[(size_t) k].act; float a = 0;
+            if (! act.empty() && at >= 0)
+            {   const double hp = (double) at / kHop; const long h = (long) hp; const double f = hp - (double) h;
+                const float a0 = act[(size_t) std::min ((long) act.size() - 1, h)], a1 = act[(size_t) std::min ((long) act.size() - 1, h + 1)];
+                a = (float) (a0 + f * (a1 - a0)); }
+            const Coefs co = peak (sr, kHomeHz[plan.home[(size_t) k]], 1.1, -plan.roomDb[(size_t) k] * a);
+            for (int j = 0; j < kStems; ++j) for (int c = 0; c < 2; ++c) dip[(size_t) j][(size_t) c][(size_t) k].k = co; }
+    }
+    double sr = 44100; Plan plan; const Analysis* an = nullptr;
+    std::array<std::array<std::array<Biquad, kEqBands>, 2>, kStems> eq {};
+    std::array<std::array<std::array<Biquad, kStems>, 2>, kStems> dip {};
+    std::array<bool, kStems> dipOn {};
+};
+
+// ---------------------------------------------------------------- deciding the plan
+// How well stem k is heard where it lives: its level against the other three, in its home band, only while it plays
+// (dB). A plain lift of x dB raises this by x; the others dipping there by d raises it by about d. That is the
+// yardstick that tells how much of a stem's lift the room already gave it.
+struct Heard
+{
+    Biquad me, rest, me2, rest2; double em = 1e-20, er = 1e-20; long t = 0; int k = 0; const std::vector<float>* act = nullptr;
+    void begin (double sr, int stem, const Analysis& an)
+    {   k = stem; act = &an.p[(size_t) k].act; t = 0; em = er = 1e-20;
+        me.k = rest.k = me2.k = rest2.k = bandpass (sr, kHomeHz[an.p[(size_t) k].home], 1.4); }        // 4th order: the band, not its skirts
+    void push (const std::array<const float*, kStems>& st, long n, const double* g)
+    {   for (long i = 0; i < n; ++i, ++t)
+        {   double vm = 0, vr = 0;
+            for (int j = 0; j < kStems; ++j) { const double v = g[j] * 0.5 * (st[(size_t) j][2 * i] + st[(size_t) j][2 * i + 1]); (j == k ? vm : vr) += v; }
+            const double ym = me2.run (me.run (vm)), yr = rest2.run (rest.run (vr));
+            const long h = t / kHop; if (h < (long) act->size() && (*act)[(size_t) h] > 0.5f) { em += ym * ym; er += yr * yr; } } }
+    double db() const { return 10 * std::log10 (em / er); }
+};
+
+// target: the balance wanted (from a reference song, or the song's own balance for MANUAL); refEq: the reference
+// stems' tonal balance for the gentle EQ (nullptr: no EQ). Runs the shaping over the whole song to measure what the
+// dips and EQ really do, so what is shown is what will be heard.
+inline Plan decide (const Song& s, const Analysis& an, const Balance& target, const Settings& st, const std::array<std::array<double, kEqBands>, kStems>* refEq)
+{
+    Plan p;
+    for (int k = 0; k < kStems; ++k) p.home[(size_t) k] = an.p[(size_t) k].home;
+    for (int k = 0; k < kStems; ++k) p.target.rel[k] = an.now.rel[k] + st.amount * (target.rel[k] - an.now.rel[k]) + st.trimDb[(size_t) k];
+    const auto first = solveGains (an.m, p.target, st.rangeDb);    // the plain answer: gains only
+    p.gainDb = first;
+
+    if (st.gentleEq && refEq != nullptr && st.amount > 0)
+        for (int k = 0; k < kStems; ++k) for (int b = 0; b < kEqBands; ++b)
+            p.eqDb[(size_t) k][(size_t) b] = std::clamp (0.5 * st.amount * ((*refEq)[(size_t) k][(size_t) b] - an.p[(size_t) k].eqShareDb[(size_t) b]), -st.eqLimitDb, st.eqLimitDb);
+    // the lift each stem needs against the others (the loudness-keeping shift moves all four alike, so take it out)
+    double mean = 0; for (double g : first) mean += g / kStems;
+    std::array<double, kStems> lift {};
+    for (int k = 0; k < kStems; ++k) lift[(size_t) k] = first[(size_t) k] - *std::min_element (first.begin(), first.end()) > 0.25 ? first[(size_t) k] - mean : 0.0;
+    if (st.makeRoom)
+        for (int k = 0; k < kStems; ++k) if (lift[(size_t) k] > 0.25) p.roomDb[(size_t) k] = std::min (lift[(size_t) k], st.roomLimitDb);
+
+    const double one[kStems] = { 1, 1, 1, 1 };
+    if (! p.any()) { p.after = an.now; return p; }
+    bool shaping = false; for (int k = 0; k < kStems; ++k) { if (p.roomDb[(size_t) k] > 0) shaping = true; for (double e : p.eqDb[(size_t) k]) if (std::abs (e) > 1e-9) shaping = true; }
+    if (! shaping)
+    {   double g[kStems]; for (int k = 0; k < kStems; ++k) g[k] = dbToGain (p.gainDb[(size_t) k]);
+        p.after = balanceOf (an.m, g);
+        for (int k = 0; k < kStems; ++k) { if (p.gainDb[(size_t) k] > 0) p.boostTotal += p.gainDb[(size_t) k]; else p.cutTotal -= p.gainDb[(size_t) k]; }
+        p.heardDb = p.gainDb; return p; }
+
+    // the shaped stems, as they will be heard: measured piece by piece (never all held at once)
+    double g[kStems]; for (int k = 0; k < kStems; ++k) g[k] = dbToGain (first[(size_t) k]);
+    Renderer r; r.prepare (s.sr); r.setPlan (p, &an);
+    Measure m2; m2.begin (s.sr);
+    std::array<Heard, kStems> hRaw, hShp;
+    for (int k = 0; k < kStems; ++k) if (p.roomDb[(size_t) k] > 0) { hRaw[(size_t) k].begin (s.sr, k, an); hShp[(size_t) k].begin (s.sr, k, an); }
+    const long chunk = 4096; std::array<std::vector<float>, kStems> buf; for (auto& v : buf) v.resize ((size_t) (2 * chunk));
+    std::vector<float> mixBuf ((size_t) (2 * chunk));
+    for (long pos = 0; pos < s.n; pos += chunk)
+    {   const int m = (int) std::min (chunk, s.n - pos);
+        r.shape (s, pos, m, { buf[0].data(), buf[1].data(), buf[2].data(), buf[3].data() });
+        for (long i = 0; i < 2 * m; ++i)
+        {   double v = s.mix[(size_t) (2 * pos + i)]; for (int k = 0; k < kStems; ++k) v += buf[(size_t) k][(size_t) i] - s.stem[(size_t) k][(size_t) (2 * pos + i)];
+            mixBuf[(size_t) i] = (float) v; }
+        const std::array<const float*, kStems> raw { s.stem[0].data() + 2 * pos, s.stem[1].data() + 2 * pos, s.stem[2].data() + 2 * pos, s.stem[3].data() + 2 * pos },
+                                               shp { buf[0].data(), buf[1].data(), buf[2].data(), buf[3].data() };
+        m2.push (mixBuf.data(), shp, m);
+        for (int k = 0; k < kStems; ++k) if (p.roomDb[(size_t) k] > 0) { hRaw[(size_t) k].push (raw, m, g); hShp[(size_t) k].push (shp, m, g); } }
+    m2.finish();
+
+    // how much of each lift the room already gave: heard in its band, shaped against plain, at the plain gains
+    for (int k = 0; k < kStems; ++k)
+        if (p.roomDb[(size_t) k] > 0)
+        {   const double credit = std::clamp (hShp[(size_t) k].db() - hRaw[(size_t) k].db(), 0.0, lift[(size_t) k]);
+            p.roomGotDb[(size_t) k] = credit; p.gainDb[(size_t) k] = first[(size_t) k] - credit; }
+    // keep the song as loud as it was
+    for (int k = 0; k < kStems; ++k) g[k] = dbToGain (p.gainDb[(size_t) k]);
+    p.levelDb = std::clamp (an.m.levels (one).mix - m2.levels (g).mix, -st.rangeDb, st.rangeDb);
+    for (int k = 0; k < kStems; ++k) g[k] = dbToGain (p.gainDb[(size_t) k] + p.levelDb);
+    p.after = balanceOf (m2, g);
+    for (int k = 0; k < kStems; ++k)
+    {   p.heardDb[(size_t) k] = p.gainDb[(size_t) k] + p.roomGotDb[(size_t) k];  // against the others; levelDb moves all alike
+        p.roomTotal += p.roomGotDb[(size_t) k];
+        if (p.gainDb[(size_t) k] > 0) p.boostTotal += p.gainDb[(size_t) k]; else p.cutTotal -= p.gainDb[(size_t) k]; }
+    return p;
+}
+inline double stemGain (const Plan& p, int k) { return dbToGain (p.gainDb[(size_t) k] + p.levelDb); }
+
+// The reference's stem tonal balance, for the gentle EQ
+inline std::array<std::array<double, kEqBands>, kStems> tonalBalance (const Analysis& a)
+{
+    std::array<std::array<double, kEqBands>, kStems> t {};
+    for (int k = 0; k < kStems; ++k) t[(size_t) k] = a.p[(size_t) k].eqShareDb;
+    return t;
+}
+}

@@ -1,0 +1,185 @@
+// DECANT as a host sees it, with ready-made stems (no model needed). Prints one line per check; "ALL OK" at the end.
+#include "PluginEditor.h"
+#include <cstdio>
+
+static int fails = 0;
+static void check (bool ok, const char* what, double a = 0, double b = 0) { std::printf ("%s %s  (%.4f, %.4f)\n", ok ? "ok  " : "FAIL", what, a, b); if (! ok) ++fails; }
+static void pump (int ms) { juce::MessageManager::getInstance()->runDispatchLoopUntil (ms); }
+
+struct Head : juce::AudioPlayHead
+{
+    long long pos = 0; bool playing = true;
+    juce::Optional<PositionInfo> getPosition() const override { PositionInfo p; p.setTimeInSamples (pos); p.setIsPlaying (playing); return p; }
+};
+
+// a little song with four clear parts: kick and hats, a bass line, chords, a voice-like line with gaps
+static std::shared_ptr<dc::Song> makeSong (double sr, double seconds, double vocalDb = 0, double bassDb = 0)
+{
+    auto s = std::make_shared<dc::Song>(); s->sr = sr; s->n = (long) (sr * seconds);
+    for (auto& v : s->stem) v.assign ((size_t) (2 * s->n), 0.0f);
+    s->mix.assign ((size_t) (2 * s->n), 0.0f);
+    unsigned h = 777; double pb = 0, pc[3] = { 0, 0.2, 0.4 }, pv = 0, pv2 = 0;
+    const double gv = std::pow (10.0, vocalDb / 20), gb = std::pow (10.0, bassDb / 20);
+    for (long i = 0; i < s->n; ++i)
+    {
+        const double t = i / sr, beat = std::fmod (t, 0.5);
+        h = h * 1664525u + 1013904223u; const double nz = (h >> 8) / 8388608.0 - 1.0;
+        const double drums = 0.7 * std::exp (-beat * 18) * std::sin (2 * dc::kPi * (50 + 90 * std::exp (-beat * 40)) * beat) + (std::fmod (t + 0.25, 0.5) < 0.03 ? 0.25 : 0.0) * nz;
+        const double bf = std::fmod (t, 2.0) < 1.0 ? 55 : 73.4; pb += bf / sr; pb -= std::floor (pb);
+        const double bass = gb * 0.35 * (2 * pb - 1) * (std::fmod (t, 0.25) < 0.2 ? 1.0 : 0.2);
+        double other = 0; const double cf[3] = { 330, 415, 494 }; for (int v = 0; v < 3; ++v) { pc[v] += cf[v] / sr; pc[v] -= std::floor (pc[v]); other += 0.08 * std::sin (2 * dc::kPi * pc[v]); }
+        const bool sing = std::fmod (t, 4.0) < 2.8; const double vf = 220 + 30 * std::sin (2 * dc::kPi * 0.5 * t);
+        pv += vf / sr; pv -= std::floor (pv); pv2 += 5 * vf / sr; pv2 -= std::floor (pv2);
+        const double voice = sing ? gv * 0.18 * (std::sin (2 * dc::kPi * pv) * 0.4 + std::sin (2 * dc::kPi * pv2) * 0.6) : 0.0;
+        const double part[4] = { drums, bass, other, voice };
+        for (int k = 0; k < 4; ++k) for (int c = 0; c < 2; ++c) { const float v = (float) (part[k] * (c == 0 ? 1.0 : 0.97)); s->stem[(size_t) k][(size_t) (2 * i + c)] = v; s->mix[(size_t) (2 * i + c)] += v; }
+    }
+    return s;
+}
+
+// plays the song's mix through the plugin from timeline position `from`, in blocks; returns the output
+static std::vector<float> play (DecantProcessor& p, Head& head, const std::vector<float>& mix, long from, long n, int block, long long timeline)
+{
+    std::vector<float> out ((size_t) (2 * n)); juce::MidiBuffer m;
+    for (long i = 0; i < n; i += block)
+    {   const int b = (int) std::min ((long) block, n - i); juce::AudioBuffer<float> buf (2, b);
+        for (int j = 0; j < b; ++j) { buf.setSample (0, j, mix[(size_t) (2 * (from + i + j))]); buf.setSample (1, j, mix[(size_t) (2 * (from + i + j) + 1)]); }
+        head.pos = timeline + i; p.processBlock (buf, m);
+        for (int j = 0; j < b; ++j) { out[(size_t) (2 * (i + j))] = buf.getSample (0, j); out[(size_t) (2 * (i + j) + 1)] = buf.getSample (1, j); } }
+    return out;
+}
+static double maxDiff (const std::vector<float>& a, const std::vector<float>& b, size_t from = 0)
+{ double d = 0; for (size_t i = from; i < std::min (a.size(), b.size()); ++i) d = std::max (d, (double) std::abs (a[i] - b[i])); return d; }
+static void settle (DecantProcessor& p) { p.session.settingsChanged (p.settingsNow(), p.useReference()); pump (300); for (int i = 0; i < 400 && p.session.busy(); ++i) pump (50); }
+// each stem's gain in the output (least squares on the true stems), dB
+static std::array<double, 4> landed (const dc::Song& s, const std::vector<float>& out, long from, long n)
+{
+    double A[4][4] {}, y[4] {};
+    for (long i = from; i < from + n; ++i) for (int c = 0; c < 2; ++c)
+    {   double x[4]; for (int k = 0; k < 4; ++k) x[k] = s.stem[(size_t) k][(size_t) (2 * i + c)];
+        for (int r = 0; r < 4; ++r) { y[r] += x[r] * out[(size_t) (2 * i + c)]; for (int k = 0; k < 4; ++k) A[r][k] += x[r] * x[k]; } }
+    for (int r = 0; r < 4; ++r) { const double piv = A[r][r]; for (int k = 0; k < 4; ++k) A[r][k] /= piv; y[r] /= piv;
+        for (int q = 0; q < 4; ++q) if (q != r) { const double f = A[q][r]; for (int k = 0; k < 4; ++k) A[q][k] -= f * A[r][k]; y[q] -= f * y[r]; } }
+    std::array<double, 4> g {}; for (int k = 0; k < 4; ++k) g[(size_t) k] = 20 * std::log10 (std::max (1e-9, y[k])); return g;
+}
+
+int main()
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    const double sr = 44100; const double secs = 24; const auto song = makeSong (sr, secs); const long n = song->n;
+    {   // no song yet: every sample untouched
+        DecantProcessor p; Head head; p.setPlayHead (&head); p.prepareToPlay (sr, 512);
+        const auto out = play (p, head, song->mix, 0, (long) sr * 2, 512, 0);
+        check (maxDiff (out, std::vector<float> (song->mix.begin(), song->mix.begin() + (long) (4 * sr))) == 0.0, "no song: every sample untouched");
+    }
+    DecantProcessor p; Head head; p.setPlayHead (&head); p.prepareToPlay (sr, 512);
+    p.session.adoptSong (song, 1000, "Test song"); pump (200);
+    {   // nothing asked: the output is the song exactly
+        p.setParam ("amount", 0); for (int k = 0; k < 4; ++k) p.setParam (DecantProcessor::stemId ("trim", k), 0); settle (p);
+        const auto out = play (p, head, song->mix, 0, n, 512, 1000);
+        check (maxDiff (out, song->mix) < 1e-6, "amount 0, no trims: the output is the song", maxDiff (out, song->mix));
+        check (p.session.inSync(), "the stems are in sync with the timeline");
+    }
+    {   // vocals +3, bass -2, plain gains
+        p.setParam ("amount", 100); p.setParam ("target", 1); p.setParam ("room", 0); p.setParam ("eq", 0);
+        p.setParam ("trim3", 3); p.setParam ("trim1", -2); settle (p);
+        const auto out = play (p, head, song->mix, 0, n, 512, 1000);
+        const auto g = landed (*song, out, (long) sr, n - 2 * (long) sr);
+        const auto v = p.session.view();
+        check (std::abs ((g[3] - g[0]) - 3.0) < 0.25 && std::abs ((g[1] - g[0]) + 2.0) < 0.25, "plain gains: vocals +3 and bass -2 against the drums", g[3] - g[0], g[1] - g[0]);
+        double ei = 0, eo = 0; for (size_t i = 0; i < out.size(); ++i) { ei += (double) song->mix[i] * song->mix[i]; eo += (double) out[i] * out[i]; }
+        check (std::abs (10 * std::log10 (eo / ei)) < 0.8, "the song stays about as loud", 10 * std::log10 (eo / ei));
+        check (v.plan.roomTotal == 0 && v.plan.boostTotal > 0.5, "MAKE ROOM off: no room, a boost", v.plan.roomTotal, v.plan.boostTotal);
+        // block sizes give the same output
+        const auto o1 = play (p, head, song->mix, 0, (long) (3 * sr), 1, 1000), o2 = play (p, head, song->mix, 0, (long) (3 * sr), 333, 1000), o3 = play (p, head, song->mix, 0, (long) (3 * sr), 4096, 1000);
+        check (maxDiff (o1, o2, 2000) < 1e-5 && maxDiff (o2, o3, 2000) < 1e-5, "blocks of 1, 333 and 4096 sound the same", maxDiff (o1, o2, 2000), maxDiff (o2, o3, 2000));
+        // B: the song as it came in; DELTA: only the change
+        p.setParam ("compare", 1); const auto ob = play (p, head, song->mix, 0, (long) (3 * sr), 512, 1000); p.setParam ("compare", 0);
+        check (maxDiff (ob, std::vector<float> (song->mix.begin(), song->mix.begin() + (long) (6 * sr))) < 1e-6, "B: the song as it came in", maxDiff (ob, std::vector<float> (song->mix.begin(), song->mix.begin() + (long) (6 * sr))));
+        p.setParam ("delta", 1); const auto od = play (p, head, song->mix, 0, (long) (3 * sr), 512, 1000); p.setParam ("delta", 0);
+        double dd = 0; for (size_t i = 2048; i < od.size(); ++i) dd = std::max (dd, (double) std::abs (od[i] - (out[i] - song->mix[i])));
+        check (dd < 1e-5, "DELTA: only the change", dd);
+        // solo vocals: just the vocals, at their new gain
+        p.setParam ("solo3", 1); const auto os = play (p, head, song->mix, 0, (long) (3 * sr), 512, 1000); p.setParam ("solo3", 0);
+        const double gv = dc::stemGain (v.plan, 3); double ds = 0; for (size_t i = 0; i < os.size(); ++i) ds = std::max (ds, (double) std::abs (os[i] - gv * song->stem[3][i]));
+        check (ds < 1e-5, "SOLO vocals: the vocals alone, at their new level", ds);
+    }
+    {   // making room: the vocals need less boost, the others dip where the vocals live
+        p.setParam ("room", 1); p.setParam ("roomLimit", 3); settle (p);
+        const auto v = p.session.view();
+        check (v.plan.roomGotDb[3] > 0.5 && v.plan.gainDb[3] < 2.6, "MAKE ROOM: room gives the vocals part of their lift, the boost shrinks", v.plan.roomGotDb[3], v.plan.gainDb[3]);
+        check (std::abs (v.plan.heardDb[3] - 3.0) < 0.6, "MAKE ROOM: the vocals still come up about 3 dB where they live", v.plan.heardDb[3]);
+        const auto out = play (p, head, song->mix, 0, n, 512, 1000);
+        bool finite = true; for (float x : out) finite = finite && std::isfinite (x);
+        check (finite, "MAKE ROOM: the output is finite");
+    }
+    {   // a different song on the track: DECANT steps aside
+        const auto other = makeSong (sr, secs, -40, 6);
+        const auto out = play (p, head, other->mix, 0, (long) (6 * sr), 512, 1000);
+        check (maxDiff (out, std::vector<float> (other->mix.begin(), other->mix.begin() + (long) (12 * sr)), (size_t) (2 * 2 * sr)) < 1e-6 && ! p.session.inSync(),
+               "a different song: passes through untouched (after the first moment)");
+    }
+    {   // jumping around the timeline and stopping
+        const auto a = play (p, head, song->mix, (long) (10 * sr), (long) (2 * sr), 512, 1000 + (long long) (10 * sr));
+        check (p.session.inSync(), "after a jump: in sync again");
+        head.playing = false; const auto st = play (p, head, song->mix, (long) (12 * sr), (long) sr, 512, 1000 + (long long) (12 * sr)); head.playing = true;
+        check (maxDiff (st, std::vector<float> (song->mix.begin() + (long) (24 * sr), song->mix.begin() + (long) (26 * sr)), 2000) < 1e-6, "stopped: passes through");
+        const auto before = play (p, head, song->mix, 0, (long) sr, 512, 0);
+        check (maxDiff (before, std::vector<float> (song->mix.begin(), song->mix.begin() + (long) (2 * sr)), 4096) < 1e-6, "lined up wrong (1000 samples off): steps aside within a block or two");
+    }
+    {   // saved and opened again: the settings come back
+        juce::MemoryBlock mb; p.getStateInformation (mb);
+        DecantProcessor q; q.setStateInformation (mb.getData(), (int) mb.getSize());
+        check (std::abs (q.param ("trim3") - 3.0f) < 1e-4 && q.param ("room") > 0.5f && q.param ("target") > 0.5f, "state: the settings come back", q.param ("trim3"));
+    }
+    {   // a reference: the target is the reference's balance
+        auto ref = makeSong (sr, 12, 4, -3); dc::Analysis a; a.run (*ref);
+        p.session.adoptReference (a.now, dc::tonalBalance (a), "ref"); p.setParam ("target", 0);
+        for (int k = 0; k < 4; ++k) p.setParam (DecantProcessor::stemId ("trim", k), 0);
+        p.setParam ("room", 0); settle (p);
+        const auto out = play (p, head, song->mix, 0, n, 512, 1000);
+        const auto g = landed (*song, out, (long) sr, n - 2 * (long) sr);
+        check (std::abs ((g[3] - g[0]) - 4.0) < 0.6 && std::abs ((g[1] - g[0]) + 3.0) < 0.6, "REFERENCE: vocals +4, bass -3 like the reference", g[3] - g[0], g[1] - g[0]);
+    }
+    {   // a style: stems outside the style's range move to its nearer edge, stems inside stay
+        p.setParam ("target", 2); p.setParam ("room", 0);
+        for (int sIx : { 2, 4 })
+        {   p.setParam ("style", (float) sIx); settle (p);
+            const auto v = p.session.view(); const auto& sty = dc::kStyles[sIx]; double worst = 0;
+            for (int k = 0; k < 4; ++k)
+            {   const double want = (sty.free[k] || v.now.rel[k] <= -20) ? v.now.rel[k] : std::clamp (v.now.rel[k], sty.lo[k], sty.hi[k]);
+                worst = std::max (worst, std::abs (v.plan.target.rel[k] - want)); }
+            char what[96]; std::snprintf (what, sizeof (what), "STYLE %s: each stem aimed at its range (inside stays, outside to the edge)", sty.name);
+            check (worst < 0.05, what, worst); }
+    }
+    {   // the editor opens, draws and closes
+        std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor());
+        auto* de = dynamic_cast<DecantEditor*> (ed.get()); de->ui().pullNow();
+        for (auto pg : { dui::UI::Page::main, dui::UI::Page::room, dui::UI::Page::exporter }) { de->ui().showPage (pg); auto img = ed->createComponentSnapshot (ed->getLocalBounds()); (void) img; }
+        ed->setSize (450, 280); ed->setSize (1800, 1120);
+        check (true, "the editor opens, draws every page and resizes");
+    }
+    if (const char* model = std::getenv ("DECANT_MODEL"))
+    {   // the whole road with the real separator: load a song file, decant it, play it on the track, line up, balance
+        const char* file = std::getenv ("DECANT_SONG");
+        DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (44100, 512);
+        q.session.setModel (juce::File (model)); q.session.loadSong (juce::File (file));
+        const auto t0 = juce::Time::getMillisecondCounterHiRes();
+        pump (500); while (q.session.busy() || q.session.view().stage == dc::Stage::separating) pump (500);
+        const auto v = q.session.view();
+        check (v.hasSong && v.stage == dc::Stage::ready, "real separation: the song file is decanted", (juce::Time::getMillisecondCounterHiRes() - t0) / 1000.0, v.songSeconds);
+        juce::AudioFormatManager fm; fm.registerBasicFormats(); std::unique_ptr<juce::AudioFormatReader> r (fm.createReaderFor (juce::File (file)));
+        const long fn = (long) r->lengthInSamples; juce::AudioBuffer<float> b (2, (int) fn); r->read (&b, 0, (int) fn, 0, true, true);
+        std::vector<float> mix ((size_t) (2 * fn)); for (long i = 0; i < fn; ++i) { mix[(size_t) (2 * i)] = b.getSample (0, (int) i); mix[(size_t) (2 * i + 1)] = b.getSample (1, (int) i); }
+        // the song sits 3 s into the timeline; play from 8 s so DECANT can find it
+        const long long at = 3 * 44100; play (q, hq, mix, 8 * 44100, 6 * 44100, 512, at + 8 * 44100); pump (300);
+        for (int i = 0; i < 100 && q.session.view().status.startsWith ("Ready."); ++i) pump (100);
+        play (q, hq, mix, 14 * 44100, 2 * 44100, 512, at + 14 * 44100);
+        check (q.session.inSync(), "real separation: lined up with the track by itself", q.session.view().status.length());
+        q.setParam ("target", 1); q.setParam ("amount", 100); q.setParam ("trim3", 3); q.setParam ("trim1", -2); settle (q);
+        const auto w = q.session.view();
+        check (std::abs (w.plan.heardDb[3] - w.plan.heardDb[0] - 3.0) < 0.6 && std::abs (w.plan.heardDb[1] - w.plan.heardDb[0] + 2.0) < 0.6, "real separation: the plan lifts the vocals and lowers the bass", w.plan.heardDb[3], w.plan.heardDb[1]);
+    }
+    std::printf (fails == 0 ? "ALL OK\n" : "%d FAILED\n", fails);
+    return fails == 0 ? 0 : 1;
+}

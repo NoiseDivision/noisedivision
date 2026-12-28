@@ -1,0 +1,499 @@
+#include "Session.h"
+#include <juce_dsp/juce_dsp.h>
+#include <climits>
+
+namespace dc
+{
+namespace
+{
+constexpr double kMaxSongSeconds = 12 * 60;
+constexpr double kAlignSeconds = 4;
+
+std::vector<float> squeeze (const std::vector<float>& v, int points)
+{
+    std::vector<float> out ((size_t) points, 0.0f);
+    if (v.empty()) return out;
+    for (int i = 0; i < points; ++i)
+    {   const size_t a = (size_t) ((double) v.size() * i / points), b = std::max (a + 1, (size_t) ((double) v.size() * (i + 1) / points));
+        float s = 0; for (size_t t = a; t < b && t < v.size(); ++t) s = std::max (s, v[t]); out[(size_t) i] = s; }
+    return out;
+}
+}
+
+Session::Session() : juce::Thread ("DECANT worker")
+{
+    formats.registerBasicFormats();
+    for (auto& b : shapeBuf) b.assign (2 * 4096, 0.0f);
+    describeModel (modelFile());
+    startThread (juce::Thread::Priority::low);
+}
+
+Session::~Session() { cancel.store (true); stopThread (20000); }
+
+juce::File Session::modelFile()
+{
+    juce::PropertiesFile::Options o; o.applicationName = "DECANT"; o.filenameSuffix = ".settings"; o.folderName = "Noise Division"; o.osxLibrarySubFolder = "Application Support";
+    juce::PropertiesFile p (o);
+    return juce::File (p.getValue ("model"));
+}
+juce::File Session::cacheFolder()
+{
+    auto f = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("Noise Division").getChildFile ("DECANT").getChildFile ("Stems");
+    f.createDirectory(); return f;
+}
+
+// ---------------------------------------------------------------- audio thread
+void Session::prepare (double sampleRate, int maxBlock)
+{
+    if (std::abs (sampleRate - rate) > 0.5 && song != nullptr) { const juce::ScopedLock l (reqLock); planDirty = true; }
+    rate = sampleRate; maxBlockSize = juce::jmax (1, maxBlock);
+    renderer.prepare (rate);
+    { const juce::SpinLock::ScopedLockType l (songLock); if (analysis) renderer.setPlan (livePlan, analysis.get()); }
+    alignRing.assign ((size_t) (kAlignSeconds * rate), 0.0f); alignFill.store (0);
+    expectNext = -1; badBlocks = 0; fade = 0;
+}
+
+void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c)
+{
+    const int n = buffer.getNumSamples();
+    if (n <= 0 || channels < 2) { synced.store (false); return; }
+    bool playing = true; long long t = ownClock; ownClock += n;
+    if (head != nullptr)
+        if (auto pos = head->getPosition())
+        {   playing = pos->getIsPlaying();
+            if (auto s = pos->getTimeInSamples()) t = *s; }
+    float* L = buffer.getWritePointer (0); float* R = buffer.getWritePointer (1);
+
+    // capture: the song as it plays, by its place on the timeline
+    const juce::SpinLock::ScopedTryLockType cl (capLock);
+    if (cl.isLocked() && capArmed.load())
+    {
+        if (playing)
+        {   if (capStart < 0) { capStart = t; capNext = t; capRunning.store (true); }
+            if (t != capNext) { capArmed.store (false); capDone.store (true); notify(); }
+            else
+            {   const long at = (long) (t - capStart), room = (long) capBuf.size() / 2 - at, m = juce::jmin ((long) n, room);
+                for (long i = 0; i < m; ++i) { capBuf[(size_t) (2 * (at + i))] = L[i]; capBuf[(size_t) (2 * (at + i) + 1)] = R[i]; }
+                capNext = t + n; capFrames.store (at + juce::jmax (0L, m));
+                if (m < n) { capArmed.store (false); capDone.store (true); notify(); } } }
+        else if (capStart >= 0) { capArmed.store (false); capDone.store (true); notify(); }
+    }
+    // alignment of a loaded song: hold the last few seconds of input
+    if (alignWanted.load() && playing && ! alignRing.empty())
+    {
+        long f = alignFill.load();
+        if (f > 0 && t != alignStartPos + f) f = 0;
+        if (f == 0) alignStartPos = t;
+        const long room = (long) alignRing.size() - f, m = juce::jmin ((long) n, room);
+        for (long i = 0; i < m; ++i) alignRing[(size_t) (f + i)] = 0.5f * (L[i] + R[i]);
+        alignFill.store (f + m);
+        if (f + m >= (long) alignRing.size()) { alignWanted.store (false); alignReady.store (true); notify(); }
+    }
+
+    const juce::SpinLock::ScopedTryLockType sl (songLock);
+    if (! sl.isLocked() || song == nullptr || analysis == nullptr || ! song->ready()) { synced.store (false); fade = 0; return; }
+    const Song& s = *song;
+    if (planFresh.exchange (false)) { livePlan = plan; renderer.setPlan (livePlan, analysis.get()); }
+    if (songStart == LLONG_MIN) { synced.store (false); fade = 0; return; }      // a loaded song not lined up yet
+    const long long f = t - songStart;
+    playhead.store ((float) ((double) juce::jlimit (0LL, (long long) s.n, f) / s.sr));
+    const bool inside = playing && f >= 0 && f + n <= s.n;
+    if (f != expectNext) { renderer.clear(); badBlocks = 0; }
+    expectNext = f + n;
+
+    // is the song coming in the one we separated? (the input against the stored song)
+    if (inside)
+    {   double ein = 1e-12, ed = 0;
+        for (int i = 0; i < n; ++i) { const double a = L[i], b = R[i], ma = s.mix[(size_t) (2 * (f + i))], mb = s.mix[(size_t) (2 * (f + i) + 1)];
+            ein += a * a + b * b; ed += (a - ma) * (a - ma) + (b - mb) * (b - mb); }
+        const bool quiet = ein < 1e-8 * n;
+        if (! quiet) badBlocks = ed > 0.05 * ein ? badBlocks + 1 : 0; }
+    const bool ok = inside && badBlocks == 0;                       // one wrong block and DECANT steps aside
+    synced.store (ok);
+    const float want = ok ? 1.0f : 0.0f;
+    if (want <= 0.0f && fade <= 0.0f) return;
+
+    double gNow[kStems], gTo[kStems];
+    for (int k = 0; k < kStems; ++k) { gNow[k] = liveGain[(size_t) k]; gTo[k] = stemGain (livePlan, k); liveGain[(size_t) k] = gTo[k]; }
+    bool anySolo = false; for (bool b : c.solo) anySolo |= b;
+    const float fadeStep = 1.0f / (float) juce::jmax (1.0, 0.02 * rate);
+    for (int i0 = 0; i0 < n; i0 += 4096)
+    {
+        const int m = juce::jmin (4096, n - i0);
+        if (! c.compare) renderer.shape (s, (long) (f + i0), m, { shapeBuf[0].data(), shapeBuf[1].data(), shapeBuf[2].data(), shapeBuf[3].data() });
+        for (int i = 0; i < m; ++i)
+        {
+            const long tt = (long) (f + i0 + i); const double w = (double) (i0 + i) / n;
+            fade = want > fade ? juce::jmin (want, fade + fadeStep) : juce::jmax (want, fade - fadeStep);
+            for (int ch = 0; ch < 2; ++ch)
+            {
+                float* io = ch == 0 ? L : R; const double in = io[i0 + i];
+                double sum = 0, change = 0;
+                for (int k = 0; k < kStems; ++k)
+                {   const double st = tt >= 0 && tt < s.n ? s.stem[(size_t) k][(size_t) (2 * tt + ch)] : 0.0;
+                    const double g = gNow[k] + w * (gTo[k] - gNow[k]);
+                    const double y = c.compare ? st : g * shapeBuf[(size_t) k][(size_t) (2 * i + ch)];
+                    const bool heard = anySolo ? c.solo[(size_t) k] : ! c.mute[(size_t) k];
+                    if (heard) sum += y;
+                    change += (heard ? y : 0.0) - st; }
+                double out = anySolo ? sum : in + change;
+                if (c.delta) out = anySolo ? sum : change;
+                io[i0 + i] = (float) (in + fade * (out - in));
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- message thread
+void Session::armCapture()
+{
+    cancel.store (false); capArmed.store (false);
+    std::vector<float> fresh ((size_t) (2 * kMaxSongSeconds * rate), 0.0f);
+    {   const juce::SpinLock::ScopedLockType l (capLock);
+        capStart = -1; capNext = -1; capFrames.store (0); capDone.store (false); capRunning.store (false);
+        capBuf.swap (fresh); capArmed.store (true); }
+    setStatus (Stage::capturing, "Play the song from its start. Stop to finish.", 0);
+}
+void Session::stopCapture() { if (capArmed.load()) { capArmed.store (false); capDone.store (true); notify(); } }
+void Session::loadSong (const juce::File& f) { cancel.store (false); { const juce::ScopedLock l (reqLock); wantSong = f; } notify(); }
+void Session::loadReference (const juce::File& f) { cancel.store (false); { const juce::ScopedLock l (reqLock); wantRef = f; } notify(); }
+void Session::clearReference() { { const juce::ScopedLock l (reqLock); wantClearRef = true; } notify(); }
+void Session::adoptSong (std::shared_ptr<Song> s, long long start, const juce::String& name)
+{
+    { const juce::SpinLock::ScopedLockType l (songLock); songStart = start; }
+    finishSong (s, name, false);
+}
+void Session::adoptReference (const Balance& b, const std::array<std::array<double, kEqBands>, kStems>& eq, const juce::String& name)
+{
+    { const juce::ScopedLock l (reqLock); hasRef = true; refBalance = b; refEq = eq; refName = name; planDirty = true; planAt = 0; }
+    const juce::ScopedLock l (viewLock); shown.hasRef = true; shown.refName = name;
+}
+bool Session::busy() const
+{
+    { const juce::ScopedLock l (const_cast<juce::CriticalSection&> (reqLock)); if (planDirty || wantExport) return true; }
+    const juce::ScopedLock l (viewLock); return shown.planning || shown.stage == Stage::separating;
+}
+void Session::cancelWork() { cancel.store (true); capArmed.store (false); }
+void Session::setModel (const juce::File& f)
+{
+    juce::PropertiesFile::Options o; o.applicationName = "DECANT"; o.filenameSuffix = ".settings"; o.folderName = "Noise Division"; o.osxLibrarySubFolder = "Application Support";
+    juce::PropertiesFile p (o); p.setValue ("model", f.getFullPathName()); p.saveIfNeeded();
+    describeModel (f);
+}
+void Session::describeModel (const juce::File& f)
+{
+    const auto i = modelInfo (f.getFullPathName().toStdString());
+    const juce::ScopedLock l (viewLock);
+    shown.haveModel = i.ok; shown.modelName = f.getFileName(); shown.modelKind = i.name; shown.modelDetail = ! f.existsAsFile() ? juce::String() : i.ok ? juce::String (i.detail) : "Can't use " + f.getFileName() + ": " + juce::String (i.detail);
+}
+void Session::exportStems (const juce::File& folder, bool rebalanced, std::array<bool, kStems> which, bool fullMix)
+{
+    { const juce::ScopedLock l (reqLock); wantExportDir = folder; wantExport = true; wantExportRebalanced = rebalanced; wantExportStems = which; wantExportMix = fullMix; }
+    notify();
+}
+void Session::settingsChanged (const Settings& s, bool useReference)
+{
+    { const juce::ScopedLock l (reqLock); settings = s; useRef = useReference; planDirty = true; planAt = juce::Time::getMillisecondCounter(); }
+    notify();
+}
+View Session::view() const { const juce::ScopedLock l (viewLock); return shown; }
+
+void Session::setStatus (Stage st, const juce::String& s, float prog)
+{
+    const juce::ScopedLock l (viewLock); shown.stage = st; shown.status = s; if (prog >= 0) shown.progress = prog;
+}
+
+// ---------------------------------------------------------------- worker
+void Session::run()
+{
+    while (! threadShouldExit())
+    {
+        wait (100);
+        if (threadShouldExit()) break;
+        if (capDone.exchange (false))
+        {
+            const long nf = capFrames.load();
+            if (nf < (long) (5 * rate)) { capBuf.clear(); capBuf.shrink_to_fit(); setStatus (Stage::failed, "Too short. Capture at least 5 seconds.", 0); continue; }
+            auto s = std::make_shared<Song>(); s->sr = rate; s->n = nf;
+            capBuf.resize ((size_t) (2 * nf)); s->mix.swap (capBuf); capBuf.clear(); capBuf.shrink_to_fit();
+            const long long start = capStart;
+            if (separate (s, "the song")) { { const juce::SpinLock::ScopedLockType l (songLock); songStart = start; } finishSong (s, "Captured song", true); }
+            continue;
+        }
+        juce::File fSong, fRef; bool clearRef = false, restore = false, exp = false, doPlan = false; juce::String rid;
+        {   const juce::ScopedLock l (reqLock);
+            fSong = wantSong; wantSong = juce::File(); fRef = wantRef; wantRef = juce::File(); clearRef = wantClearRef; wantClearRef = false;
+            restore = wantRestore; wantRestore = false; rid = restoreId; exp = wantExport; wantExport = false;
+            doPlan = planDirty && juce::Time::getMillisecondCounter() - planAt > 250; }
+        if (fSong != juce::File())
+        {
+            auto s = std::make_shared<Song>(); juce::String err;
+            setStatus (Stage::separating, "Reading " + fSong.getFileName(), 0);
+            if (! readFile (fSong, *s, rate, err)) { setStatus (Stage::failed, err, 0); continue; }
+            if (separate (s, fSong.getFileName()))
+            {   { const juce::SpinLock::ScopedLockType l (songLock); songStart = LLONG_MIN; }
+                finishSong (s, fSong.getFileNameWithoutExtension(), true);
+                alignFill.store (0); alignWanted.store (true);
+                const juce::ScopedLock l (viewLock); shown.status = "Ready. Play the song on this track to line it up."; }
+            continue;
+        }
+        if (fRef != juce::File())
+        {
+            auto s = std::make_shared<Song>(); juce::String err;
+            setStatus (Stage::separating, "Reading reference " + fRef.getFileName(), 0);
+            const Stage back = song ? Stage::ready : Stage::empty;
+            juce::AudioFormatReader* probe = formats.createReaderFor (fRef);
+            const double refRate = probe ? probe->sampleRate : 44100.0; delete probe;
+            if (! readFile (fRef, *s, refRate, err)) { setStatus (Stage::failed, err, 0); continue; }
+            if (separate (s, "the reference " + fRef.getFileName()))
+            {   Analysis a; a.run (*s);
+                { const juce::ScopedLock l (reqLock); hasRef = true; refBalance = a.now; refEq = tonalBalance (a); refName = fRef.getFileNameWithoutExtension(); planDirty = true; planAt = 0; useRef = true; }
+                { const juce::ScopedLock l (viewLock); shown.hasRef = true; shown.refName = refName; }
+                setStatus (back, song ? "Reference ready." : "Reference ready. Now capture or load the song.", 1); }
+            continue;
+        }
+        if (clearRef) { { const juce::ScopedLock l (reqLock); hasRef = false; refName = {}; planDirty = true; planAt = 0; } const juce::ScopedLock l (viewLock); shown.hasRef = false; shown.refName = {}; }
+        if (restore && rid.isNotEmpty())
+        {
+            setStatus (Stage::separating, "Opening the stems saved with this project", 0.5f);
+            auto s = std::make_shared<Song>();
+            if (readCache (rid, *s))
+            {   if (std::abs (s->sr - rate) > 0.5)
+                {   long n2 = 0; auto conv = [&] (std::vector<float>& v) { v = resampleStereo (v.data(), s->n, s->sr, rate, &n2); };
+                    conv (s->mix); for (auto& st : s->stem) conv (st);
+                    { const juce::SpinLock::ScopedLockType l (songLock); if (songStart != LLONG_MIN) songStart = (long long) std::llround ((double) songStart * rate / s->sr); }
+                    s->n = n2; s->sr = rate; }
+                cacheId = rid; finishSong (s, songName, false); }
+            else setStatus (Stage::failed, "The stems saved with this project are gone. Capture or load the song again.", 0);
+            continue;
+        }
+        if (alignReady.exchange (false)) { align(); continue; }
+        if (song && std::abs (song->sr - rate) > 0.5)
+        {   // the host's rate changed: bring the stems to it
+            auto s = std::make_shared<Song> (*song); long n2 = 0;
+            auto conv = [&] (std::vector<float>& v) { v = resampleStereo (v.data(), s->n, s->sr, rate, &n2); };
+            conv (s->mix); for (auto& st : s->stem) conv (st);
+            { const juce::SpinLock::ScopedLockType l (songLock); if (songStart != LLONG_MIN) songStart = (long long) std::llround ((double) songStart * rate / s->sr); }
+            s->n = n2; s->sr = rate; finishSong (s, songName, false); continue;
+        }
+        if (exp) { doExport(); continue; }
+        if (doPlan) replan();
+    }
+}
+
+bool Session::readFile (const juce::File& f, Song& into, double atRate, juce::String& err)
+{
+    std::unique_ptr<juce::AudioFormatReader> r (formats.createReaderFor (f));
+    if (r == nullptr) { err = "Can't read " + f.getFileName(); return false; }
+    const long n = (long) juce::jmin ((juce::int64) r->lengthInSamples, (juce::int64) (kMaxSongSeconds * r->sampleRate));
+    if (n < (long) (5 * r->sampleRate)) { err = "Too short: at least 5 seconds."; return false; }
+    juce::AudioBuffer<float> b (2, (int) n);
+    r->read (&b, 0, (int) n, 0, true, r->numChannels > 1);
+    if (r->numChannels == 1) b.copyFrom (1, 0, b, 0, 0, (int) n);
+    std::vector<float> il ((size_t) (2 * n));
+    for (long i = 0; i < n; ++i) { il[(size_t) (2 * i)] = b.getSample (0, (int) i); il[(size_t) (2 * i + 1)] = b.getSample (1, (int) i); }
+    long m = n; into.mix = resampleStereo (il.data(), n, r->sampleRate, atRate, &m);
+    into.n = m; into.sr = atRate;
+    return true;
+}
+
+bool Session::separate (std::shared_ptr<Song>& s, const juce::String& what)
+{
+#if JUCE_INTEL
+    if (! (juce::SystemStats::hasAVX2() && juce::SystemStats::hasFMA3())) { setStatus (Stage::failed, "This processor is too old for DECANT's separator (it needs AVX2).", 0); return false; }
+#endif
+    const auto mf = modelFile();
+    if (! mf.existsAsFile()) { setStatus (Stage::failed, "Choose the separation model first (MODEL).", 0); return false; }
+    setStatus (Stage::separating, "Loading the model", 0.01f);
+    Separator sep; std::string err;
+    if (! sep.load (mf.getFullPathName().toStdString(), err)) { setStatus (Stage::failed, "Model: " + juce::String (err), 0); return false; }
+    const int mem = juce::SystemStats::getMemorySizeInMegabytes();
+    const int threads = juce::jlimit (1, 8, juce::jmin (juce::SystemStats::getNumPhysicalCpus(), (mem - 3000) / 2600));
+    setStatus (Stage::separating, "Decanting " + what + " into stems", 0.02f);
+    std::array<std::vector<float>, 4> out;
+    const bool ok = sep.run (s->mix.data(), s->n, s->sr, out, [this] (float p) { const juce::ScopedLock l (viewLock); shown.progress = p; }, cancel, threads, err);
+    if (! ok) { setStatus (cancel.load() ? (song ? Stage::ready : Stage::empty) : Stage::failed, cancel.load() ? juce::String ("Stopped.") : "Separation failed: " + juce::String (err), 0); cancel.store (false); return false; }
+    for (int k = 0; k < kStems; ++k) s->stem[(size_t) k].swap (out[(size_t) k]);
+    return true;
+}
+
+void Session::finishSong (std::shared_ptr<Song> s, const juce::String& name, bool save)
+{
+    setStatus (Stage::separating, "Measuring the stems", 0.99f);
+    auto a = std::make_shared<Analysis>(); a->run (*s);
+    if (save) { cacheId = juce::Uuid().toString(); writeCache (*s, cacheId); }
+    std::shared_ptr<Song> oldSong; std::shared_ptr<Analysis> oldAn;
+    {   const juce::SpinLock::ScopedLockType l (songLock);
+        oldSong = song; oldAn = analysis; song = s; analysis = a; plan = Plan(); plan.after = a->now; livePlan = plan; planFresh.store (true); expectNext = -1; }
+    oldSong.reset(); oldAn.reset();                                // freed here, not on the audio thread
+    songName = name; songRate = s->sr;
+    {   const juce::ScopedLock l (viewLock);
+        shown.hasSong = true; shown.songName = name; shown.songSeconds = (double) s->n / s->sr; shown.songRate = s->sr; shown.now = a->now; shown.overview = a->overview;
+        for (int k = 0; k < kStems; ++k) { shown.home[(size_t) k] = a->p[(size_t) k].home; shown.act[(size_t) k] = squeeze (a->p[(size_t) k].act, 600);
+            for (int b = 0; b < kHomeBands; ++b) shown.bandDb[(size_t) k][(size_t) b] = (float) (10 * std::log10 (a->p[(size_t) k].homeE[(size_t) b] / (double) s->n + 1e-20)); }
+        shown.stage = Stage::ready; shown.progress = 1; shown.status = "Ready."; }
+    { const juce::ScopedLock l (reqLock); planDirty = true; planAt = 0; }
+}
+
+void Session::replan()
+{
+    Settings st; bool ref = false; Balance target; std::array<std::array<double, kEqBands>, kStems> eq {};
+    {   const juce::ScopedLock l (reqLock); planDirty = false; st = settings; ref = useRef && hasRef; target = refBalance; eq = refEq; }
+    if (! song || ! analysis) return;
+    { const juce::ScopedLock l (viewLock); shown.planning = true; }
+    if (st.style >= 0) { target = styleTarget (analysis->now, st.style); ref = false; }   // STYLE: into the style's ranges
+    else if (! ref) target = analysis->now;                         // MANUAL: the song's own balance, moved by the trims
+    const Plan p = decide (*song, *analysis, target, st, ref ? &eq : nullptr);
+    { const juce::SpinLock::ScopedLockType l (songLock); plan = p; planFresh.store (true); }
+    const juce::ScopedLock l (viewLock); shown.plan = p; shown.target = p.target; shown.planning = false;
+}
+
+// Where does the loaded song play on the timeline? The last seconds of input against the song, by cross-correlation
+// (coarse, at an eighth of the rate), then to the sample.
+void Session::align()
+{
+    std::shared_ptr<Song> s; { const juce::SpinLock::ScopedLockType l (songLock); s = song; }
+    if (! s) return;
+    const int D = 8; const long M = (long) alignRing.size() / D, N = s->n / D;
+    std::vector<float> tpl ((size_t) M), sig ((size_t) N);
+    for (long i = 0; i < M; ++i) { double v = 0; for (int d = 0; d < D; ++d) v += alignRing[(size_t) (i * D + d)]; tpl[(size_t) i] = (float) (v / D); }
+    for (long i = 0; i < N; ++i) { double v = 0; for (int d = 0; d < D; ++d) v += 0.5 * (s->mix[(size_t) (2 * (i * D + d))] + s->mix[(size_t) (2 * (i * D + d) + 1)]); sig[(size_t) i] = (float) (v / D); }
+    double tplE = 1e-12; for (float v : tpl) tplE += (double) v * v;
+    int order = 1; while ((1L << order) < 2 * M) ++order; ++order;
+    const long F = 1L << order, step = F - M;
+    juce::dsp::FFT fft (order);
+    std::vector<std::complex<float>> T ((size_t) F), X ((size_t) F), Y ((size_t) F), tmp ((size_t) F);
+    for (long i = 0; i < M; ++i) tmp[(size_t) i] = tpl[(size_t) i];
+    fft.perform (tmp.data(), T.data(), false);
+    double best = -1; long bestLag = 0;
+    std::vector<double> csum ((size_t) N + 1, 0.0); for (long i = 0; i < N; ++i) csum[(size_t) i + 1] = csum[(size_t) i] + (double) sig[(size_t) i] * sig[(size_t) i];
+    for (long a = 0; a + M <= N; a += step)
+    {
+        std::fill (tmp.begin(), tmp.end(), std::complex<float> {});
+        for (long i = 0; i < F && a + i < N; ++i) tmp[(size_t) i] = sig[(size_t) (a + i)];
+        fft.perform (tmp.data(), X.data(), false);
+        for (long i = 0; i < F; ++i) X[(size_t) i] *= std::conj (T[(size_t) i]);
+        fft.perform (X.data(), Y.data(), true);
+        for (long lag = 0; lag < step && a + lag + M <= N; ++lag)
+        {   const double c = Y[(size_t) lag].real(), e = csum[(size_t) (a + lag + M)] - csum[(size_t) (a + lag)];
+            const double r = c / std::sqrt (tplE * (e + 1e-12));
+            if (r > best) { best = r; bestLag = a + lag; } }
+    }
+    if (best < 0.6) { setStatus (Stage::ready, "Couldn't find where this song plays here. Play a part where the song is on this track.", 1); alignFill.store (0); alignWanted.store (true); return; }
+    // to the sample, around the coarse answer
+    const long len = (long) alignRing.size(); long fine = bestLag * D; double bestC = -1e30;
+    for (long lag = bestLag * D - 2 * D; lag <= bestLag * D + 2 * D; ++lag)
+    {   if (lag < 0 || lag + len > s->n) continue; double c = 0;
+        for (long i = 0; i < len; i += 2) c += (double) alignRing[(size_t) i] * 0.5 * (s->mix[(size_t) (2 * (lag + i))] + s->mix[(size_t) (2 * (lag + i) + 1)]);
+        if (c > bestC) { bestC = c; fine = lag; } }
+    { const juce::SpinLock::ScopedLockType l (songLock); songStart = alignStartPos - fine; expectNext = -1; }
+    setStatus (Stage::ready, "Lined up with the track.", 1);
+}
+
+// ---------------------------------------------------------------- the stems saved with the project
+bool Session::writeCache (const Song& s, const juce::String& id)
+{
+    auto f = cacheFolder().getChildFile (id + ".dcstems");
+    juce::FileOutputStream o (f);
+    if (! o.openedOk()) return false;
+    o.write ("DCS1", 4); o.writeDouble (s.sr); o.writeInt64 (s.n);
+    auto track = [&] (const std::vector<float>& v)
+    {   float peak = 1e-9f; for (long i = 0; i < 2 * s.n; ++i) peak = std::max (peak, std::abs (v[(size_t) i]));
+        const float scale = peak / 32767.0f; o.writeFloat (scale);
+        std::vector<juce::int16> q ((size_t) (2 * s.n));
+        for (long i = 0; i < 2 * s.n; ++i) q[(size_t) i] = (juce::int16) juce::jlimit (-32767, 32767, (int) std::lround (v[(size_t) i] / scale));
+        o.write (q.data(), q.size() * sizeof (juce::int16)); };
+    track (s.mix); for (auto& v : s.stem) track (v);
+    o.flush(); return ! o.getStatus().failed();
+}
+bool Session::readCache (const juce::String& id, Song& s)
+{
+    auto f = cacheFolder().getChildFile (id + ".dcstems");
+    juce::FileInputStream in (f);
+    if (! in.openedOk()) return false;
+    char magic[4] {}; in.read (magic, 4); if (std::memcmp (magic, "DCS1", 4) != 0) return false;
+    s.sr = in.readDouble(); s.n = (long) in.readInt64();
+    if (s.n <= 0 || s.sr < 8000 || s.n > (long) (kMaxSongSeconds * 400000)) return false;
+    auto track = [&] (std::vector<float>& v)
+    {   const float scale = in.readFloat(); std::vector<juce::int16> q ((size_t) (2 * s.n));
+        if (in.read (q.data(), (int) (q.size() * sizeof (juce::int16))) != (int) (q.size() * sizeof (juce::int16))) return false;
+        v.resize (q.size()); for (size_t i = 0; i < q.size(); ++i) v[i] = q[i] * scale; return true; };
+    if (! track (s.mix)) return false;
+    for (auto& v : s.stem) if (! track (v)) return false;
+    return true;
+}
+
+void Session::doExport()
+{
+    juce::File dir; bool reb; bool mixToo; std::array<bool, kStems> which;
+    { const juce::ScopedLock l (reqLock); dir = wantExportDir; reb = wantExportRebalanced; mixToo = wantExportMix; which = wantExportStems; }
+    std::shared_ptr<Song> s; std::shared_ptr<Analysis> a; Plan p;
+    { const juce::SpinLock::ScopedLockType l (songLock); s = song; a = analysis; p = plan; }
+    if (! s || ! a) return;
+    if (! reb) p = Plan();
+    const Stage back = Stage::ready; dir.createDirectory();
+    const juce::String base = juce::File::createLegalFileName (songName.isEmpty() ? juce::String ("song") : songName);
+    const char* lower[kStems] = { "drums", "bass", "other", "vocals" };
+    std::array<std::unique_ptr<juce::AudioFormatWriter>, kStems + 1> w;
+    juce::WavAudioFormat wav; int count = 0;
+    for (int k = 0; k <= kStems; ++k)
+    {   if (k < kStems ? ! which[(size_t) k] : ! mixToo) continue;
+        auto f = dir.getChildFile (base + "_" + (k < kStems ? juce::String (lower[k]) : juce::String (reb ? "rebalanced" : "mix")) + ".wav");
+        f.deleteFile(); auto* os = f.createOutputStream().release();
+        if (os == nullptr) { setStatus (Stage::failed, "Can't write to " + dir.getFullPathName(), 0); return; }
+        w[(size_t) k].reset (wav.createWriterFor (os, s->sr, 2, 24, {}, 0)); ++count; }
+    Renderer r; r.prepare (s->sr); r.setPlan (p, a.get());
+    const int chunk = 8192; std::array<std::vector<float>, kStems> buf; for (auto& v : buf) v.resize ((size_t) (2 * chunk));
+    juce::AudioBuffer<float> outB (2, chunk);
+    for (long pos = 0; pos < s->n; pos += chunk)
+    {
+        if (cancel.load()) { cancel.store (false); setStatus (back, "Export stopped.", 0); return; }
+        const int m = (int) std::min ((long) chunk, s->n - pos);
+        r.shape (*s, pos, m, { buf[0].data(), buf[1].data(), buf[2].data(), buf[3].data() });
+        for (int k = 0; k <= kStems; ++k)
+        {   if (! w[(size_t) k]) continue;
+            for (int i = 0; i < m; ++i) for (int c = 0; c < 2; ++c)
+            {   double v;
+                if (k < kStems) v = stemGain (p, k) * buf[(size_t) k][(size_t) (2 * i + c)];
+                else { v = s->mix[(size_t) (2 * (pos + i) + c)]; for (int j = 0; j < kStems; ++j) v += stemGain (p, j) * buf[(size_t) j][(size_t) (2 * i + c)] - s->stem[(size_t) j][(size_t) (2 * (pos + i) + c)]; }
+                outB.setSample (c, i, (float) v); }
+            w[(size_t) k]->writeFromAudioSampleBuffer (outB, 0, m); }
+        setStatus (Stage::ready, "Exporting " + juce::String (count) + " files", (float) pos / (float) s->n);
+    }
+    for (auto& x : w) x.reset();
+    setStatus (back, "Exported " + juce::String (count) + " files to " + dir.getFileName() + ".", 1);
+}
+
+// ---------------------------------------------------------------- project state
+juce::ValueTree Session::saveState() const
+{
+    juce::ValueTree t ("SESSION");
+    t.setProperty ("cache", cacheId, nullptr); t.setProperty ("name", songName, nullptr);
+    long long start; { const juce::SpinLock::ScopedLockType l (const_cast<juce::SpinLock&> (songLock)); start = songStart; }
+    t.setProperty ("start", juce::String (start), nullptr); t.setProperty ("rate", songRate, nullptr);
+    const juce::ScopedLock l (const_cast<juce::CriticalSection&> (reqLock));
+    t.setProperty ("hasRef", hasRef, nullptr); t.setProperty ("refName", refName, nullptr);
+    juce::String r; for (int k = 0; k < kStems; ++k) r << juce::String (refBalance.rel[k], 4) << " ";
+    for (int k = 0; k < kStems; ++k) for (int b = 0; b < kEqBands; ++b) r << juce::String (refEq[(size_t) k][(size_t) b], 3) << " ";
+    t.setProperty ("ref", r.trim(), nullptr);
+    return t;
+}
+void Session::restoreState (const juce::ValueTree& t)
+{
+    if (! t.isValid()) return;
+    const juce::String id = t["cache"].toString();
+    songName = t["name"].toString(); songRate = (double) t["rate"];
+    const juce::String st = t["start"].toString();
+    { const juce::SpinLock::ScopedLockType l (songLock); songStart = st.isEmpty() ? LLONG_MIN : st.getLargeIntValue(); }
+    {   const juce::ScopedLock l (reqLock);
+        hasRef = (bool) t["hasRef"]; refName = t["refName"].toString();
+        juce::StringArray v; v.addTokens (t["ref"].toString(), " ", {});
+        if (v.size() >= kStems * (1 + kEqBands))
+        {   int i = 0; for (int k = 0; k < kStems; ++k) refBalance.rel[k] = v[i++].getDoubleValue();
+            for (int k = 0; k < kStems; ++k) for (int b = 0; b < kEqBands; ++b) refEq[(size_t) k][(size_t) b] = v[i++].getDoubleValue(); }
+        else hasRef = false;
+        if (id.isNotEmpty()) { wantRestore = true; restoreId = id; } }
+    { const juce::ScopedLock l (viewLock); shown.hasRef = hasRef; shown.refName = refName; }
+    notify();
+}
+}

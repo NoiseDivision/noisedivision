@@ -1,0 +1,66 @@
+// Pictures of DECANT's window: Shot <folder> [song.wav drums.wav bass.wav other.wav vocals.wav]
+// With files: those stems (already separated) are used; without, a little made-up song.
+#include "PluginEditor.h"
+#include <cstdio>
+
+static void pump (int ms) { juce::MessageManager::getInstance()->runDispatchLoopUntil (ms); }
+struct Head : juce::AudioPlayHead
+{
+    long long pos = 0;
+    juce::Optional<PositionInfo> getPosition() const override { PositionInfo p; p.setTimeInSamples (pos); p.setIsPlaying (true); return p; }
+};
+static bool readWav (const juce::File& f, std::vector<float>& v, double& sr, long& n)
+{
+    juce::AudioFormatManager fm; fm.registerBasicFormats(); std::unique_ptr<juce::AudioFormatReader> r (fm.createReaderFor (f));
+    if (! r) return false;
+    n = (long) r->lengthInSamples; sr = r->sampleRate; juce::AudioBuffer<float> b (2, (int) n); r->read (&b, 0, (int) n, 0, true, true);
+    v.resize ((size_t) (2 * n)); for (long i = 0; i < n; ++i) { v[(size_t) (2 * i)] = b.getSample (0, (int) i); v[(size_t) (2 * i + 1)] = b.getSample (r->numChannels > 1 ? 1 : 0, (int) i); }
+    return true;
+}
+static void save (juce::AudioProcessorEditor& ed, const juce::File& f)
+{
+    const auto img = ed.createComponentSnapshot (ed.getLocalBounds(), true, 2.0f);
+    f.deleteFile(); juce::FileOutputStream o (f); juce::PNGImageFormat png; png.writeImageToStream (img, o);
+    std::printf ("%s\n", f.getFullPathName().toRawUTF8());
+}
+
+int main (int argc, char** argv)
+{
+    juce::ScopedJuceInitialiser_GUI gui;
+    const juce::File out (argc > 1 ? juce::String (argv[1]) : juce::String ("/tmp/decantshots")); out.createDirectory();
+    auto song = std::make_shared<dc::Song>();
+    if (argc > 6)
+    {   long n = 0; double sr = 44100; readWav (juce::File (argv[2]), song->mix, sr, n); song->sr = sr; song->n = n;
+        for (int k = 0; k < 4; ++k) { long m = 0; readWav (juce::File (argv[3 + k]), song->stem[(size_t) k], sr, m); song->n = std::min (song->n, m); } }
+    else return 1;
+    const double sr = song->sr;
+    {
+        DecantProcessor p; Head head; p.setPlayHead (&head); p.prepareToPlay (sr, 512);
+        p.session.adoptSong (song, 0, "my song (rough mix)"); pump (300);
+        p.setParam ("target", 1); p.setParam ("amount", 100); p.setParam ("trim3", 3); p.setParam ("trim1", -2);
+        p.session.settingsChanged (p.settingsNow(), p.useReference()); pump (400);
+        for (int i = 0; i < 600 && p.session.busy(); ++i) pump (50);
+        // play to 38% of the song so the playhead sits in it
+        juce::MidiBuffer m; const long upto = (long) (0.38 * song->n);
+        for (long i = 0; i < upto; i += 4096)
+        {   const int b = (int) std::min (4096L, upto - i); juce::AudioBuffer<float> buf (2, b);
+            for (int j = 0; j < b; ++j) { buf.setSample (0, j, song->mix[(size_t) (2 * (i + j))]); buf.setSample (1, j, song->mix[(size_t) (2 * (i + j) + 1)]); }
+            head.pos = i; p.processBlock (buf, m); }
+        std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); auto* de = dynamic_cast<DecantEditor*> (ed.get());
+        de->ui().pullNow();
+        de->ui().showPage (dui::UI::Page::main); save (*ed, out.getChildFile ("decant-main.png"));
+        de->ui().showPage (dui::UI::Page::room, 3); save (*ed, out.getChildFile ("decant-room.png"));
+        de->ui().showPage (dui::UI::Page::exporter); save (*ed, out.getChildFile ("decant-export.png"));
+        p.setParam ("target", 2); p.setParam ("style", 2); p.setParam ("trim3", 0); p.setParam ("trim1", 0);
+        p.session.settingsChanged (p.settingsNow(), p.useReference()); pump (400);
+        for (int i = 0; i < 600 && p.session.busy(); ++i) pump (50);
+        de->ui().pullNow(); de->ui().showPage (dui::UI::Page::main); save (*ed, out.getChildFile ("decant-style.png"));
+    }
+    {   // first run, while decanting
+        DecantProcessor p; p.prepareToPlay (sr, 512);
+        std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); auto* de = dynamic_cast<DecantEditor*> (ed.get());
+        dc::View v = p.session.view(); v.stage = dc::Stage::separating; v.progress = 0.62f; v.status = "Decanting my song.wav into stems"; v.haveModel = true; v.modelName = "htdemucs-4s-f16.bin"; v.modelKind = "4-SOURCE"; v.modelDetail = "Balanced speed and quality. The usual choice.";
+        de->ui().setView (v); save (*ed, out.getChildFile ("decant-first.png"));
+    }
+    return 0;
+}

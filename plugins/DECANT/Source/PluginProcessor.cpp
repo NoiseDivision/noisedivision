@@ -1,0 +1,117 @@
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+
+juce::AudioProcessorValueTreeState::ParameterLayout DecantProcessor::layout()
+{
+    using F = juce::AudioParameterFloat; using B = juce::AudioParameterBool; using C = juce::AudioParameterChoice;
+    auto db = [] (float v, int) { return (v > 0 ? "+" : "") + juce::String (v, 1) + " dB"; };
+    std::vector<std::unique_ptr<juce::RangedAudioParameter>> p;
+    p.push_back (std::make_unique<C> (juce::ParameterID { "target", 1 }, "Target", juce::StringArray { "Reference", "Manual", "Style" }, 1));
+    {   juce::StringArray names; for (const auto& st : dc::kStyles) names.add (st.name);
+        p.push_back (std::make_unique<C> (juce::ParameterID { "style", 1 }, "Style", names, 0)); }
+    p.push_back (std::make_unique<F> (juce::ParameterID { "amount", 1 }, "Amount", juce::NormalisableRange<float> (0.0f, 100.0f, 1.0f), 70.0f,
+                                      juce::AudioParameterFloatAttributes().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return juce::String ((int) v) + " %"; })));
+    p.push_back (std::make_unique<F> (juce::ParameterID { "range", 1 }, "Range", juce::NormalisableRange<float> (1.0f, 12.0f, 0.5f), 6.0f,
+                                      juce::AudioParameterFloatAttributes().withLabel ("dB").withStringFromValueFunction ([] (float v, int) { return "+-" + juce::String (v, 1) + " dB"; })));
+    p.push_back (std::make_unique<B> (juce::ParameterID { "room", 1 }, "Make Room", true));
+    p.push_back (std::make_unique<F> (juce::ParameterID { "roomLimit", 1 }, "Room Limit", juce::NormalisableRange<float> (0.5f, 6.0f, 0.1f), 3.0f,
+                                      juce::AudioParameterFloatAttributes().withLabel ("dB").withStringFromValueFunction ([] (float v, int) { return "-" + juce::String (v, 1) + " dB"; })));
+    p.push_back (std::make_unique<B> (juce::ParameterID { "eq", 1 }, "Gentle EQ", true));
+    for (int k = 0; k < dc::kStems; ++k)
+        p.push_back (std::make_unique<F> (juce::ParameterID { stemId ("trim", k), 1 }, juce::String (dc::kNames[k]).toLowerCase().replaceSection (0, 1, juce::String (dc::kNames[k]).substring (0, 1)) + " Trim",
+                                          juce::NormalisableRange<float> (-6.0f, 6.0f, 0.1f), 0.0f, juce::AudioParameterFloatAttributes().withLabel ("dB").withStringFromValueFunction (db)));
+    p.push_back (std::make_unique<B> (juce::ParameterID { "compare", 1 }, "Compare (B)", false));
+    p.push_back (std::make_unique<B> (juce::ParameterID { "delta", 1 }, "Delta", false));
+    for (int k = 0; k < dc::kStems; ++k)
+    {   const juce::String nm = juce::String (dc::kNames[k]).toLowerCase().replaceSection (0, 1, juce::String (dc::kNames[k]).substring (0, 1));
+        p.push_back (std::make_unique<B> (juce::ParameterID { stemId ("solo", k), 1 }, nm + " Solo", false));
+        p.push_back (std::make_unique<B> (juce::ParameterID { stemId ("mute", k), 1 }, nm + " Mute", false)); }
+    return { p.begin(), p.end() };
+}
+
+DecantProcessor::DecantProcessor()
+    : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true).withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+      apvts (*this, nullptr, "DECANT", layout())
+{
+    startTimerHz (10);
+}
+
+DecantProcessor::~DecantProcessor() { stopTimer(); }
+
+dc::Settings DecantProcessor::settingsNow() const
+{
+    dc::Settings s;
+    s.amount = param ("amount") / 100.0; s.rangeDb = param ("range");
+    s.makeRoom = param ("room") > 0.5f; s.roomLimitDb = param ("roomLimit");
+    s.gentleEq = param ("eq") > 0.5f;
+    for (int k = 0; k < dc::kStems; ++k) s.trimDb[(size_t) k] = param (stemId ("trim", k));
+    s.style = targetMode() == 2 ? (int) std::lround (param ("style")) : -1;
+    return s;
+}
+
+// The plan follows the settings: whenever they change, it is worked out again in the background.
+void DecantProcessor::timerCallback()
+{
+    const auto s = settingsNow();
+    juce::String key; key << s.style << "/" << s.amount << s.rangeDb << (int) s.makeRoom << s.roomLimitDb << (int) s.gentleEq << (int) useReference();
+    for (double t : s.trimDb) key << "," << t;
+    if (key != lastSettings) { lastSettings = key; session.settingsChanged (s, useReference()); }
+}
+
+void DecantProcessor::prepareToPlay (double sampleRate, int block)
+{
+    session.prepare (sampleRate, block);
+    bypass.prepare (sampleRate, 2, 0.05);
+    setLatencySamples (0);
+}
+
+bool DecantProcessor::isBusesLayoutSupported (const BusesLayout& l) const
+{
+    return l.getMainOutputChannelSet() == juce::AudioChannelSet::stereo() && l.getMainInputChannelSet() == juce::AudioChannelSet::stereo();
+}
+
+void DecantProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    bypass.bypass (buffer, getMainBusNumInputChannels(), getTotalNumOutputChannels(), 0);
+}
+
+void DecantProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer&)
+{
+    juce::ScopedNoDenormals noDenormals;
+    const int nIn = getMainBusNumInputChannels(), n = buffer.getNumSamples();
+    for (int c = nIn; c < buffer.getNumChannels(); ++c) buffer.clear (c, 0, n);
+    nd::cleanInput (buffer);
+    bypass.push (buffer, nIn);
+    if (nIn < 2 || n <= 0) return;
+    dc::Controls c;
+    c.compare = param ("compare") > 0.5f; c.delta = param ("delta") > 0.5f;
+    for (int k = 0; k < dc::kStems; ++k) { c.solo[(size_t) k] = param (stemId ("solo", k)) > 0.5f; c.mute[(size_t) k] = param (stemId ("mute", k)) > 0.5f; }
+    session.process (buffer, nIn, getPlayHead(), c);
+}
+
+void DecantProcessor::setParam (const juce::String& id, float v)
+{
+    if (auto* p = apvts.getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 (v));
+}
+
+void DecantProcessor::getStateInformation (juce::MemoryBlock& dest)
+{
+    auto st = apvts.copyState(); st.setProperty ("version", JucePlugin_VersionString, nullptr);
+    st.removeChild (st.getChildWithName ("SESSION"), nullptr);
+    st.appendChild (session.saveState(), nullptr);
+    if (auto xml = st.createXml()) copyXmlToBinary (*xml, dest);
+}
+
+void DecantProcessor::setStateInformation (const void* data, int size)
+{
+    if (auto xml = getXmlFromBinary (data, size))
+        if (xml->hasTagName (apvts.state.getType()))
+        {   auto t = juce::ValueTree::fromXml (*xml);
+            const auto ses = t.getChildWithName ("SESSION").createCopy();
+            t.removeChild (t.getChildWithName ("SESSION"), nullptr);
+            apvts.replaceState (t);
+            session.restoreState (ses); }
+}
+
+juce::AudioProcessorEditor* DecantProcessor::createEditor() { return new DecantEditor (*this); }
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new DecantProcessor(); }

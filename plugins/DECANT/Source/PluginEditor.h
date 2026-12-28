@@ -1,0 +1,86 @@
+#pragma once
+#include <juce_audio_processors/juce_audio_processors.h>
+#include "PluginProcessor.h"
+
+namespace dui
+{
+struct Pal                                                         // paper and wine
+{
+    // glass: the page (paper); panel: cards on it; rose: the wine red of the logo
+    juce::Colour glass { 0xfff4efe6 }, panel { 0xfffbf8f2 }, line { 0xffe6ddd0 }, edge { 0xffd3c6b5 }, dim { 0xffb3a197 },
+                 text { 0xff2a1418 }, muted { 0xff76595f }, rose { 0xff8b1026 }, gold { 0xffb07d1f }, ok { 0xff2f8a5c };
+    juce::Colour stem[dc::kStems] { juce::Colour (0xffa8243c), juce::Colour (0xff9a5a2a), juce::Colour (0xff6e4a8a), juce::Colour (0xff3f6b4f) };   // vocals: bottle green
+};
+struct Fonts
+{
+    Fonts();
+    juce::Font mono (float h) const { return juce::Font (juce::FontOptions (monoT).withHeight (h)); }
+    juce::Font monoBold (float h) const { return juce::Font (juce::FontOptions (monoB).withHeight (h)); }
+    juce::Font head (float h) const { return juce::Font (juce::FontOptions (headT).withHeight (h)); }
+    juce::Typeface::Ptr monoT, monoB, headT;
+};
+
+// the whole window, drawn at 900 x 560 and scaled
+class UI : public juce::Component, private juce::Timer
+{
+public:
+    static constexpr int kW = 900, kH = 560;
+    explicit UI (DecantProcessor&);
+    ~UI() override { stopTimer(); }
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+    void mouseDoubleClick (const juce::MouseEvent&) override;
+    void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+    void mouseMove (const juce::MouseEvent& e) override { hover = e.position; }
+    void pullNow() { timerCallback(); }
+    enum class Page { main, room, exporter };
+    void showPage (Page p, int roomStem = 3) { page = p; roomFor = roomStem; repaint(); }
+    void setView (const dc::View& v) { view = v; fixedView = true; repaint(); }   // for the pictures
+
+private:
+    void timerCallback() override;
+    using R = juce::Rectangle<float>;
+    // layout
+    R rStemRow (int k) const, rStemBar (int k) const, rSolo (int k) const, rMute (int k) const, rKnob (int k) const;
+    R rSongBtn() const, rA() const, rB() const, rDelta() const, rRoomBtn() const, rExportBtn() const;
+    R rRef() const, rStyle() const, rMan() const, rRefName() const, rRoomToggle() const, rRoomLimit() const, rEqToggle() const;
+    R rCapture() const, rLoad() const, rModel() const, rStop() const;
+    R rRoomTab (int k) const, rBack() const;
+    R rExVersion (int v) const, rExRow (int k) const, rExGo() const, rExClose() const;
+
+    void drawHeader (juce::Graphics&);
+    void drawMain (juce::Graphics&);
+    void drawFirstRun (juce::Graphics&);
+    void drawRoom (juce::Graphics&);
+    void drawExport (juce::Graphics&);
+    void button (juce::Graphics&, R, const juce::String&, bool on, bool strong = false);
+    void knob (juce::Graphics&, int k);
+    void songMenu();
+    void styleMenu();
+    void chooseFile (const juce::String& title, const juce::String& pattern, std::function<void (const juce::File&)> then, bool folder = false);
+    float barX (double rel, const R& bar) const;
+    bool hasSong() const { return view.hasSong; }
+
+    DecantProcessor& proc; Pal pal; Fonts fonts; juce::Image logo, paper;
+    void makePaper();                                              // the paper texture and the wine splashes, drawn once
+    dc::View view; bool fixedView = false;
+    Page page = Page::main; int roomFor = 3;
+    std::array<bool, dc::kStems + 1> exWhich { true, true, true, true, false }; bool exRebalanced = true;
+    juce::Point<float> hover { -1, -1 };
+    juce::String dragId; float dragStart = 0; int dragStem = -1; juce::Point<float> down;
+    std::unique_ptr<juce::FileChooser> chooser;
+    float playhead = 0; bool synced = false;
+};
+}
+
+class DecantEditor : public juce::AudioProcessorEditor
+{
+public:
+    explicit DecantEditor (DecantProcessor&);
+    void resized() override;
+    dui::UI& ui() { return view; }
+private:
+    dui::UI view;
+};
