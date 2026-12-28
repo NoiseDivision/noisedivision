@@ -263,6 +263,7 @@ struct Plan
     std::array<int, kStems> home {};
     std::array<std::array<double, kEqBands>, kStems> eqDb {};
     Balance target, after;
+    std::array<double, kStems> trimUsed {};                        // the trims this plan was worked out with
     double roomTotal = 0, boostTotal = 0, cutTotal = 0;
     bool any() const
     {   for (int s = 0; s < kStems; ++s) { if (std::abs (gainDb[(size_t) s]) > 1e-4 || roomDb[(size_t) s] > 1e-4) return true;
@@ -351,7 +352,7 @@ struct Heard
 // dips and EQ really do, so what is shown is what will be heard.
 inline Plan decide (const Song& s, const Analysis& an, const Balance& target, const Settings& st, const std::array<std::array<double, kEqBands>, kStems>* refEq)
 {
-    Plan p;
+    Plan p; p.trimUsed = st.trimDb;
     for (int k = 0; k < kStems; ++k) p.home[(size_t) k] = an.p[(size_t) k].home;
     for (int k = 0; k < kStems; ++k) p.target.rel[k] = an.now.rel[k] + st.amount * (target.rel[k] - an.now.rel[k]) + st.trimDb[(size_t) k];
     const auto first = solveGains (an.m, p.target, st.rangeDb);    // the plain answer: gains only

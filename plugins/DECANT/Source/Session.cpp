@@ -224,7 +224,7 @@ void Session::run()
         {   const juce::ScopedLock l (reqLock);
             fSong = wantSong; wantSong = juce::File(); fRef = wantRef; wantRef = juce::File(); clearRef = wantClearRef; wantClearRef = false;
             restore = wantRestore; wantRestore = false; rid = restoreId; exp = wantExport; wantExport = false;
-            doPlan = planDirty && juce::Time::getMillisecondCounter() - planAt > 250; }
+            doPlan = planDirty && juce::Time::getMillisecondCounter() - planAt > 120; }
         if (fSong != juce::File())
         {
             auto s = std::make_shared<Song>(); juce::String err;
@@ -343,9 +343,19 @@ void Session::replan()
     { const juce::ScopedLock l (viewLock); shown.planning = true; }
     if (st.style >= 0) { target = styleTarget (analysis->now, st.style); ref = false; }   // STYLE: into the style's ranges
     else if (! ref) target = analysis->now;                         // MANUAL: the song's own balance, moved by the trims
+    // first the plain gains (worked out from the loudness record alone, in a moment), so what is heard and shown
+    // follows at once; then the room and the EQ, which need a pass over the whole song
+    auto publish = [this] (const Plan& p, bool final)
+    {   { const juce::SpinLock::ScopedLockType l (songLock); plan = p; planFresh.store (true); }
+        const juce::ScopedLock l (viewLock); shown.plan = p; shown.target = p.target; shown.planning = ! final; };
+    const bool shaping = st.makeRoom || (st.gentleEq && ref);
+    Settings quick = st; quick.makeRoom = false; quick.gentleEq = false;
+    publish (decide (*song, *analysis, target, quick, nullptr), ! shaping);
+    if (! shaping) return;
+    { const juce::ScopedLock l (reqLock); if (planDirty) return; }   // changed again meanwhile: start over with the new settings
     const Plan p = decide (*song, *analysis, target, st, ref ? &eq : nullptr);
-    { const juce::SpinLock::ScopedLockType l (songLock); plan = p; planFresh.store (true); }
-    const juce::ScopedLock l (viewLock); shown.plan = p; shown.target = p.target; shown.planning = false;
+    { const juce::ScopedLock l (reqLock); if (planDirty) return; }
+    publish (p, true);
 }
 
 // Where does the loaded song play on the timeline? The last seconds of input against the song, by cross-correlation

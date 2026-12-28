@@ -33,7 +33,7 @@ DecantProcessor::DecantProcessor()
     : AudioProcessor (BusesProperties().withInput ("Input", juce::AudioChannelSet::stereo(), true).withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       apvts (*this, nullptr, "DECANT", layout())
 {
-    startTimerHz (10);
+    startTimerHz (30);
 }
 
 DecantProcessor::~DecantProcessor() { stopTimer(); }

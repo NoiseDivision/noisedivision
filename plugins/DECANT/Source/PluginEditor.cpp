@@ -251,7 +251,14 @@ void UI::drawMain (juce::Graphics& g)
         const float fillEnd = lift > 0.05f && pl.roomGotDb[(size_t) k] > 0.05 ? xRoom : xAfter;
         g.setColour (pal.stem[k].withAlpha (dips ? 0.5f : 0.95f)); g.fillRoundedRectangle (R (bar.getX(), bar.getY() + 4, fillEnd - bar.getX(), bar.getHeight() - 8), 2);
         if (lift > 0.05f && pl.roomGotDb[(size_t) k] > 0.05) { g.setColour (pal.gold); g.fillRect (R (xRoom, bar.getY() + 4, juce::jmax (0.0f, xAfter - xRoom), bar.getHeight() - 8)); }
-        g.setColour (pal.text); g.fillRect (R (barX (target, bar) - 1, bar.getY() - 4, 2, bar.getHeight() + 8));
+        // the target line follows the trim at once (the plan catches up behind it)
+        const double trimNow = proc.param (DecantProcessor::stemId ("trim", k));
+        const float xT = barX (target - pl.trimUsed[(size_t) k] + trimNow, bar);
+        g.setColour (pal.text); g.fillRect (R (xT - 1, bar.getY() - 4, 2, bar.getHeight() + 8));
+        if (dragStem == k)
+        {   const R tag (juce::jlimit (bar.getX(), bar.getRight() - 64, xT - 32), bar.getY() - 19, 64, 14);
+            g.setColour (pal.text); g.fillRoundedRectangle (tag, 3);
+            text (g, fonts.mono (10.5f), "trim " + dB (trimNow), tag, pal.glass, juce::Justification::centred); }
         // the change in words
         juce::String val = dB (heard), why;
         if (pl.roomGotDb[(size_t) k] > 0.05) why = juce::String (pl.roomGotDb[(size_t) k], 1) + (juce::String (" room ") + kDot + juce::String (" ")) + juce::String (juce::jmax (0.0, pl.gainDb[(size_t) k]), 1) + " boost";
