@@ -355,7 +355,7 @@ void Stream::reset()
     for (auto& f : fwd) for (int l = 0; l < 3; ++l) { f.h[l].assign (kCell, 0.0f); f.c[l].assign (kCell, 0.0f); }
     for (auto& b : bwd) b.set = false;
     ola.assign ((size_t) nfft * 2 * kStemsLive, 0.0f);
-    outQ.clear(); dropped = 0;
+    outQ.clear(); dropped = 0; pic.clear();
 }
 
 long Stream::latency() const { return (long) (block + ahead) * hop + (nfft - hop); }
@@ -509,6 +509,9 @@ void Stream::runBlock (int count, bool toEnd)
     {
         const auto& f = frames[(size_t) t];
         for (auto& m : masks) m.resize ((size_t) 2 * kBins);
+        if (refine)
+        {   for (int s = 0; s < kStemsLive; ++s) for (int i = 0; i < 2 * kBins; ++i) masks[s][(size_t) i] = outM[(size_t) s] (i, t) * f.feat[(size_t) i];   // each stem's magnitude
+            synthRefined (f, masks); continue; }
         for (int i = 0; i < 2 * kBins; ++i)                           // each stem's share of the power at each bin
         {   float v[kStemsLive], sum = 0;
             for (int s = 0; s < kStemsLive; ++s) { const float e = outM[(size_t) s] (i, t) * f.feat[(size_t) i]; v[s] = e * e; sum += v[s]; }
@@ -538,6 +541,58 @@ void Stream::synth (const Frame& f, const std::vector<float> masks[kStemsLive])
             ola[(size_t) i * 8 + (size_t) (2 * s + 1)] += z[(size_t) i].imag() * win[(size_t) i] * g; }
     }
     const long skip = std::min<long> (hop, (long) (nfft - hop) - dropped);    // the padding in front is not output
+    if (skip > 0) dropped += skip;
+    outQ.insert (outQ.end(), ola.begin() + (long) std::max (0L, skip) * 8, ola.begin() + (long) hop * 8);
+    ola.erase (ola.begin(), ola.begin() + (long) hop * 8); ola.resize ((size_t) nfft * 8, 0.0f);
+}
+
+// The stems refined by where they sit between the speakers (one round of the usual multichannel Wiener filter): the
+// model's magnitudes, with the song's phase, give each stem a power and a 2 x 2 stereo picture per frequency (its picture
+// averaged over the last few seconds, as the frames come); then each stem takes, at each bin, the part of the song that
+// its power and picture explain. A stem panned somewhere gives back what the plain share wrongly took from the others.
+void Stream::synthRefined (const Frame& f, const std::vector<float> mag[kStemsLive])
+{
+    const double perHost = sr / nfft, perModel = 44100.0 / 4096;
+    const int half = nfft / 2;
+    if ((int) pic.size() != (half + 1) * kStemsLive) pic.assign ((size_t) ((half + 1) * kStemsLive), Picture {});
+    std::array<std::vector<std::complex<float>>, kStemsLive> z;
+    for (auto& v : z) v.assign ((size_t) nfft, {});
+    for (int k = 0; k <= half; ++k)
+    {
+        const double q = std::min ((double) (kBins - 1), k * perHost / perModel); const int a = std::min ((int) q, kBins - 2); const double fr = q - a;
+        const std::complex<double> x0 = f.X[0][(size_t) k], x1 = f.X[1][(size_t) k];
+        const double ax0 = std::abs (x0), ax1 = std::abs (x1);
+        const std::complex<double> u0 = ax0 > 1e-20 ? x0 / ax0 : 1.0, u1 = ax1 > 1e-20 ? x1 / ax1 : 1.0;
+        double v[kStemsLive]; double r00[kStemsLive], r11[kStemsLive]; std::complex<double> r01[kStemsLive];
+        double c00 = 0, c11 = 0; std::complex<double> c01 = 0;
+        for (int s = 0; s < kStemsLive; ++s)
+        {   double m[2]; for (int c = 0; c < 2; ++c) { const double m0 = mag[s][(size_t) (c * kBins + a)], m1 = mag[s][(size_t) (c * kBins + a + 1)]; m[c] = m0 + fr * (m1 - m0); }
+            const std::complex<double> y0 = m[0] * u0, y1 = m[1] * u1;       // the model's first guess, with the song's phase
+            v[s] = 0.5 * (m[0] * m[0] + m[1] * m[1]);
+            Picture& P = pic[(size_t) (k * kStemsLive + s)];
+            P.r00 = picKeep * P.r00 + std::norm (y0); P.r11 = picKeep * P.r11 + std::norm (y1); P.r01 = picKeep * P.r01 + y0 * std::conj (y1); P.w = picKeep * P.w + v[s];
+            const double w = P.w + 1e-20, tr = (P.r00 + P.r11) / w;
+            r00[s] = P.r00 / w + 1e-6 * tr + 1e-12; r11[s] = P.r11 / w + 1e-6 * tr + 1e-12; r01[s] = P.r01 / w;
+            c00 += v[s] * r00[s]; c11 += v[s] * r11[s]; c01 += v[s] * r01[s]; }
+        const double reg = 1e-9 * (c00 + c11) + 1e-20; c00 += reg; c11 += reg;
+        const double det = c00 * c11 - std::norm (c01);
+        // C^-1 = [c11, -c01; -conj(c01), c00] / det (nothing there at all: each stem a quarter of the song)
+        const bool none = det <= 1e-30;
+        const double i00 = none ? 0 : c11 / det, i11 = none ? 0 : c00 / det; const std::complex<double> i01 = none ? 0.0 : -c01 / det, i10 = none ? 0.0 : -std::conj (c01) / det;
+        const std::complex<double> w0 = i00 * x0 + i01 * x1, w1 = i10 * x0 + i11 * x1;          // C^-1 x
+        for (int s = 0; s < kStemsLive; ++s)
+        {   const std::complex<double> y0 = none ? 0.25 * x0 : v[s] * (r00[s] * w0 + r01[s] * w1), y1 = none ? 0.25 * x1 : v[s] * (std::conj (r01[s]) * w0 + r11[s] * w1);
+            const std::complex<float> A ((float) y0.real(), (float) y0.imag()), B ((float) y1.real(), (float) y1.imag());
+            z[(size_t) s][(size_t) k] = A + std::complex<float> (0, 1) * B;
+            if (k > 0 && k < half) z[(size_t) s][(size_t) (nfft - k)] = std::conj (A) + std::complex<float> (0, 1) * std::conj (B); }
+    }
+    for (int s = 0; s < kStemsLive; ++s)
+    {   fft (z[(size_t) s], true);
+        const float g = 1.0f / ((float) nfft * 1.5f);
+        for (int i = 0; i < nfft; ++i)
+        {   ola[(size_t) i * 8 + (size_t) (2 * s)] += z[(size_t) s][(size_t) i].real() * win[(size_t) i] * g;
+            ola[(size_t) i * 8 + (size_t) (2 * s + 1)] += z[(size_t) s][(size_t) i].imag() * win[(size_t) i] * g; } }
+    const long skip = std::min<long> (hop, (long) (nfft - hop) - dropped);
     if (skip > 0) dropped += skip;
     outQ.insert (outQ.end(), ola.begin() + (long) std::max (0L, skip) * 8, ola.begin() + (long) hop * 8);
     ola.erase (ola.begin(), ola.begin() + (long) hop * 8); ola.resize ((size_t) nfft * 8, 0.0f);

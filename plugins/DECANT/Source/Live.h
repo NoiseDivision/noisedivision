@@ -67,6 +67,9 @@ private:
     struct Frame { std::vector<std::complex<float>> X[2]; std::vector<float> feat; };   // spectra, the model's input (2 x 1487)
     void runBlock (int count, bool toEnd);
     void synth (const Frame& f, const std::vector<float> masks[kStemsLive]);
+    void synthRefined (const Frame& f, const std::vector<float> mag[kStemsLive]);
+    struct Picture { double r00 = 0, r11 = 0, w = 0; std::complex<double> r01 = 0; };   // a stem's stereo picture at one frequency, kept over time
+    std::vector<Picture> pic;
     void featuresOf (Frame& f) const;
 
     const Model* model = nullptr;
@@ -76,7 +79,7 @@ private:
     struct Cache { std::vector<float> z, gf, gb, hf, h1, c1; } cache[kStemsLive];   // per waiting frame: what needs no look-ahead, worked out once
     struct Pool; std::unique_ptr<Pool> pool;
     struct State { std::vector<float> h[3], c[3]; bool set = false; } fwd[kStemsLive], bwd[kStemsLive];   // the forward pass carries on; the backward one starts from a recent state
-public: bool recycle = true; private:
+public: bool recycle = true; bool refine = true; double picKeep = 0.98; private:
     std::vector<float> ola;                                        // overlap-add of the stems (8 channels per sample)
     std::vector<float> outQ; long started = 0, dropped = 0;
     std::vector<float> fftRe, fftIm; std::vector<std::complex<float>> tw; std::vector<int> rev;

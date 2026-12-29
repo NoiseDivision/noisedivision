@@ -401,6 +401,32 @@ int main()
                 const double took = std::chrono::duration<double> (std::chrono::steady_clock::now() - tb).count();
                 pump (4500); const long m1 = q.session.view().liveMisses; q.setNonRealtime (false);
                 check (m1 == m0, "LIVE bounce (offline, faster than real time): never passed through (s taken for the 24 s)", took, (double) (m1 - m0)); }
+            {   // a decanted song lined up here: LIVE plays its own stems (at the same delay), the fader moves exactly that stem
+                auto S = std::make_shared<dc::Song>(); S->sr = sr; S->n = N; S->mix = x;
+                for (int k = 0; k < 4; ++k) { S->stem[(size_t) k].resize ((size_t) (2 * N)); for (long i = 0; i < N; ++i) for (int c = 0; c < 2; ++c) S->stem[(size_t) k][(size_t) (2 * i + c)] = whole[(size_t) (i * 8 + 2 * k + c)]; }
+                const long long T0 = (long long) (100 * sr);
+                q.session.adoptSong (S, T0, "Decanted"); pump (300);
+                q.setParam ("lufs", 0); q.setParam (DecantProcessor::stemId ("gain", 3), 6); q.setParam ("focus", 3);
+                std::vector<float> o ((size_t) (2 * N)); const auto t2 = std::chrono::steady_clock::now();
+                for (long i = 0; i < N; i += 512)
+                {   const int b = (int) std::min (512L, N - i); juce::AudioBuffer<float> buf (2, b);
+                    for (int j = 0; j < b; ++j) { buf.setSample (0, j, x[(size_t) (2 * (i + j))]); buf.setSample (1, j, x[(size_t) (2 * (i + j) + 1)]); }
+                    hq.pos = T0 + i; q.processBlock (buf, mid);
+                    for (int j = 0; j < b; ++j) { o[(size_t) (2 * (i + j))] = buf.getSample (0, j); o[(size_t) (2 * (i + j) + 1)] = buf.getSample (1, j); }
+                    std::this_thread::sleep_until (t2 + std::chrono::duration<double> ((i + b) / sr)); }
+                double ew = 0, ed = 0;                                  // exactly +6 dB of the song's own vocal stem, delayed
+                for (long i = L + (long) sr; i < N; ++i) for (int c = 0; c < 2; ++c)
+                {   const double want = x[(size_t) (2 * (i - L) + c)] + (std::pow (10.0, 6.0 / 20) - 1) * S->stem[3][(size_t) (2 * (i - L) + c)];
+                    ew += want * want; ed += (o[(size_t) (2 * i + c)] - want) * (o[(size_t) (2 * i + c)] - want); }
+                check (q.session.liveStems() == 1 && 10 * std::log10 (ew / (ed + 1e-30)) > 60, "LIVE on a decanted song: its own stems at the same delay, +6 dB on exactly its vocals (dB)", 10 * std::log10 (ew / (ed + 1e-30)));
+                // something else plays: back to the live model
+                std::vector<float> other ((size_t) (2 * 4 * sr)); juce::Random rnd (5); for (auto& v2 : other) v2 = 0.1f * (rnd.nextFloat() - 0.5f);
+                const auto t3 = std::chrono::steady_clock::now();
+                for (long i = 0; i < (long) (4 * sr); i += 512)
+                {   juce::AudioBuffer<float> buf (2, 512); for (int j = 0; j < 512; ++j) { buf.setSample (0, j, other[(size_t) (2 * (i + j))]); buf.setSample (1, j, other[(size_t) (2 * (i + j) + 1)]); }
+                    hq.pos = T0 + i; q.processBlock (buf, mid); std::this_thread::sleep_until (t3 + std::chrono::duration<double> ((i + 512) / sr)); }
+                check (q.session.liveStems() == 0, "LIVE: something else playing goes back to the live model");
+                q.setParam (DecantProcessor::stemId ("gain", 3), 0); }
             q.setParam ("live", 0); pump (200);
             check (q.getLatencySamples() == 0, "LIVE off: no delay any more", (double) q.getLatencySamples());
         }

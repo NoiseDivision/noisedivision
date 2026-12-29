@@ -61,6 +61,7 @@ public:
     // stemOut: where each stem goes on its own (L, R per stem; nullptr: not wanted), already cleared by the caller
     void process (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c, const std::array<float*, 2 * kStems>& stemOut = {});
     float matchDb() const { return matchGain.load(); }              // what the LUFS match is doing now
+    int liveStems() const { return liveSource.load(); }            // LIVE: 1 the decanted song's own stems are playing, 0 the live model's
     float playheadSeconds() const { return playhead.load(); }
     bool inSync() const { return synced.load(); }
     int syncTrouble() const { return syncProblem.load(); }         // lined up but stepping aside: 1 the level is far off, 2 it plays differently
@@ -126,14 +127,15 @@ private:
     void replan();
     void align();
     void processInner (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c, const std::array<float*, 2 * kStems>& stemOut);
-    LoudMatch loud; bool liveRan = false; std::vector<float> matchRef[2], matchG; std::atomic<float> matchGain { 0.0f };
+    LoudMatch loud; bool liveRan = false; std::vector<float> matchRef[2], matchG; std::atomic<float> matchGain { 0.0f }; std::atomic<int> liveSource { 0 };
     void restartAlign();
     bool writeCache (const Song& s, const juce::String& id);
     bool readCache (const juce::String& id, Song& s);
     void doExport();
     void startLive();                                              // with liveLock held
     void liveMeasure (const float* stems, int n);                  // the live worker's thread
-    bool processLive (float* L, float* R, int n, const Controls& c, const std::array<float*, 2 * kStems>& stemOut);
+    bool processLive (float* L, float* R, int n, const Controls& c, const std::array<float*, 2 * kStems>& stemOut, long long t, bool playing);
+    long long accNext = LLONG_MIN; long accRun = 0; bool accFresh = true; double accGain = 1.0; float accFade = 0.0f;   // LIVE on a decanted song
 
     // the song the audio thread plays against (under songLock)
     juce::SpinLock songLock;

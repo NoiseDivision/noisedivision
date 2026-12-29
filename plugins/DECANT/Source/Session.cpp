@@ -262,7 +262,7 @@ void Session::liveMeasure (const float* st, int n)
     if (l.isLocked()) { shown.liveNow = now; shown.liveGainDb = g; shown.liveSettled = true; }
 }
 
-bool Session::processLive (float* L, float* R, int n, const Controls& c, const std::array<float*, 2 * kStems>& stemOut)
+bool Session::processLive (float* L, float* R, int n, const Controls& c, const std::array<float*, 2 * kStems>& stemOut, long long t, bool playing)
 {
     const juce::SpinLock::ScopedTryLockType ll (liveLock);
     if (! ll.isLocked() || ! runner.running()) return false;
@@ -273,9 +273,39 @@ bool Session::processLive (float* L, float* R, int n, const Controls& c, const s
     {
         const int m = juce::jmin (4096, n - i0);
         std::array<float*, 2 * kStems> st; for (int k = 0; k < 2 * kStems; ++k) st[(size_t) k] = liveBuf[(size_t) k].data();
-        const bool ok = runner.process (L + i0, R + i0, m, st, c.offline);
+        bool ok = runner.process (L + i0, R + i0, m, st, c.offline);
         std::array<std::vector<float>, kStems>& dry = liveDry;                            // the stems as separated (for the change)
         for (int k = 0; k < kStems; ++k) for (int ch = 0; ch < 2; ++ch) std::copy (st[(size_t) (2 * k + ch)], st[(size_t) (2 * k + ch)] + m, dry[(size_t) k].begin() + ch * 4096);
+        // The song decanted with the ACCURATE model and lined up here: its stems are far cleaner than the live model's, so
+        // they take over (at the same delay) for as long as what comes in matches the song; the live model covers the rest.
+        {   const juce::SpinLock::ScopedTryLockType sl (songLock);
+            const Song* sg = sl.isLocked() && song != nullptr && song->ready() && songStart != LLONG_MIN && playing ? song.get() : nullptr;
+            const long long fd = sg != nullptr ? t + i0 - liveLat.load() - songStart : -1;
+            const bool inside = sg != nullptr && fd >= 0 && fd + m <= sg->n;
+            if (! inside || fd != accNext) { accRun = 0; accFresh = true; }
+            accNext = inside ? fd + m : LLONG_MIN;
+            if (inside)
+            {   double ein = 1e-12, em = 1e-12, ex = 0;                   // the delayed input against the song (as the ACCURATE check)
+                for (int i = 0; i < m; ++i) for (int ch = 0; ch < 2; ++ch)
+                {   double a = 0; for (int k = 0; k < kStems; ++k) a += dry[(size_t) k][(size_t) (ch * 4096 + i)];
+                    const double b = sg->mix[(size_t) (2 * (fd + i) + ch)]; ein += a * a; em += b * b; ex += a * b; }
+                if (ein > 1e-8 * m && em > 1e-8 * m)
+                {   const double gl = ex / em, ed = juce::jmax (0.0, ein - ex * ex / em);
+                    if (gl > 0.25 && gl < 4.0 && ed <= 0.05 * ein) { accRun += m; accGain = accFresh ? gl : accGain + 0.1 * (gl - accGain); accFresh = false; }
+                    else accRun = 0; } }
+            const bool want = inside && accRun >= (long) (0.25 * rate);
+            const float step = 1.0f / (float) juce::jmax (1.0, 0.02 * rate);
+            if (want || accFade > 0.0f)
+                for (int i = 0; i < m; ++i)
+                {   accFade = want ? juce::jmin (1.0f, accFade + step) : juce::jmax (0.0f, accFade - step);
+                    const float a = accFade;
+                    for (int k = 0; k < kStems; ++k) for (int ch = 0; ch < 2; ++ch)
+                    {   const float acc = inside ? (float) (accGain * sg->stem[(size_t) k][(size_t) (2 * (fd + i) + ch)]) : 0.0f;
+                        float& e = st[(size_t) (2 * k + ch)][i]; float& d = dry[(size_t) k][(size_t) (ch * 4096 + i)];
+                        const float in = ok ? e : d;
+                        e = a * acc + (1 - a) * in; d = a * acc + (1 - a) * d; } }
+            liveSource.store (accFade > 0.5f ? 1 : 0);
+            if (accFade >= 1.0f) ok = true; }                         // (the work behind doesn't matter while the song's own stems play)
         if (ok && ! c.compare) for (int k = 0; k < kStems; ++k) { userEq.set (k, c.eq[(size_t) k]); userEq.process (k, st[(size_t) (2 * k)], st[(size_t) (2 * k + 1)], m, 1); }
         double mTo[kStems];                                          // the faders only (no target in LIVE: the stems aren't clean enough for it)
         for (int k = 0; k < kStems; ++k) mTo[k] = dbToGain (juce::jlimit (-24.0f, 24.0f, c.liveGainDb[(size_t) k]));
@@ -398,7 +428,7 @@ void Session::processInner (juce::AudioBuffer<float>& buffer, int channels, juce
         // (full: it just stops writing; only the worker ends the listening, so a restart it asks for can't be lost)
     }
 
-    liveRan = liveWanted.load() && processLive (L, R, n, c, stemOut);
+    liveRan = liveWanted.load() && processLive (L, R, n, c, stemOut, t, playing);
     if (liveRan) { synced.store (false); return; }
 
     const juce::SpinLock::ScopedTryLockType sl (songLock);

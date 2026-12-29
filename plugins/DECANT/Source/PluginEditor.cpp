@@ -300,13 +300,15 @@ void UI::drawHeader (juce::Graphics& g)
     {   if (view.liveLoading) { st = "LOADING THE MODEL"; dot = pal.gold; }
         else if (! view.haveLiveModel) { st = "NO LIVE MODEL"; dot = pal.rose; }
         else if (view.liveDelay <= 0) { st = "STARTING"; dot = pal.gold; }
-        else { st = (view.liveSettled ? juce::String ("BALANCING") : juce::String ("LISTENING")) + " " + kDot + " LOAD " + juce::String (juce::roundToInt (view.liveLoad * 100)) + "%";
-               dot = view.liveSettled ? pal.ok : pal.gold; } }
-    const float right = liveMode() ? rA().getX() - 4 : rSongBtn().getX();
+        else if (view.stage == dc::Stage::separating) { st = "LIVE MODEL " + kDot + " DECANTING " + juce::String ((int) (view.progress * 100)) + "%"; dot = pal.gold; }
+        else if (proc.session.capturing()) { st = "LIVE MODEL " + kDot + " CAPTURING " + clock (proc.session.capturedSeconds()); dot = pal.rose; }
+        else if (proc.session.liveStems() == 1) { st = "DECANTED STEMS"; dot = pal.ok; }
+        else { st = "LIVE MODEL " + kDot + " LOAD " + juce::String (juce::roundToInt (view.liveLoad * 100)) + "%"; dot = hasSong() ? pal.gold : pal.ok; } }
+    const float right = rSongBtn().getX();
     const float tw = juce::GlyphArrangement::getStringWidth (fonts.mono (10.5f).withExtraKerningFactor (0.06f), st);
     text (g, fonts.mono (10.5f), st, R (right - 12 - tw, 14, tw, 24), pal.muted, juce::Justification::centredRight, 0.06f);
     g.setColour (dot); g.fillEllipse (right - 24 - tw, 22.5f, 7, 7);
-    if (! liveMode()) button (g, rSongBtn(), juce::String::fromUTF8 ("SONG \xe2\x96\xbe"), false);
+    button (g, rSongBtn(), juce::String::fromUTF8 ("SONG \xe2\x96\xbe"), false);   // (in LIVE too: a decanted song gives LIVE its clean stems)
     const bool cmp = proc.param ("compare") > 0.5f;
     g.setColour (pal.edge); g.drawRoundedRectangle (R (rA().getX(), 12, 56, 28).reduced (0.5f), 6, 1);
     g.setColour (pal.rose); g.fillRoundedRectangle (cmp ? rB() : rA(), 6);
@@ -365,7 +367,8 @@ void UI::drawLive (juce::Graphics& g)
     g.setColour (pal.panel); g.fillRoundedRectangle (card, 8);
     if (! view.haveLiveModel) drawLiveOverview (g, R (18, 66, 614, 96));
     else
-    {   text (g, fonts.mono (11), juce::String ("LIVE ") + kDot + " REBALANCE", R (30, 70, 300, 16), pal.muted, juce::Justification::centredLeft, 0.08f);
+    {   const bool clean = proc.session.liveStems() == 1;
+        text (g, fonts.mono (11), clean ? juce::String ("STEMS: THE DECANTED SONG") : juce::String ("STEMS: THE LIVE MODEL"), R (30, 70, 300, 16), clean ? pal.ok : pal.muted, juce::Justification::centredLeft, 0.08f);
         g.setColour (pal.dim); g.fillRect (R (330, 77, 18, 2.5f));
         text (g, fonts.mono (10.5f), "AS IT COMES IN", R (352, 70, 110, 16), pal.muted, juce::Justification::centredLeft);
         g.setColour (pal.stem[fk]); g.fillRect (R (470, 77, 18, 2.5f));
@@ -457,7 +460,8 @@ void UI::drawLive (juce::Graphics& g)
     g.setColour (pal.panel); g.fillRoundedRectangle (lc, 8);
     text (g, fonts.monoBold (12), "LIVE", R (676, 220, 140, 20), pal.text, juce::Justification::centredLeft, 0.08f);
     g.setFont (fonts.mono (10.5f)); g.setColour (pal.muted);
-    g.drawFittedText ("Pick a focus and move its fader: heard at once. Double-click a fader: 0 dB. Shift: finer. Target balance, make room and sections: ACCURATE.",
+    g.drawFittedText (hasSong() ? juce::String ("While this song plays here, LIVE uses its decanted stems (much cleaner); anything else gets the live model.")
+                                : juce::String ("For much cleaner stems, decant the song first (SONG menu): LIVE then uses them while it plays here."),
                       juce::Rectangle<int> (676, 244, 198, 70), juce::Justification::topLeft, 5, 1.0f);
     text (g, fonts.mono (10.5f), "MODEL", R (676, 314, 60, 16), pal.muted);
     text (g, fonts.mono (10.5f), view.haveLiveModel ? juce::String ("4 files ") + kDot + " ready" : view.liveLoading ? juce::String ("loading") : juce::String ("not chosen"),
@@ -995,7 +999,8 @@ void UI::mouseDown (const juce::MouseEvent& e)
         {   if (view.haveLiveFiles) proc.session.setLiveModel (dc::Session::liveModelFile()); else dc::Session::modelsFolder().startAsProcess();
             return; }
         if (rLiveChange().contains (p)) { chooseLiveModel(); return; }
-        if (rSongBtn().contains (p) || rRoomBtn().contains (p) || rExportBtn().contains (p)) return;
+        if (rSongBtn().contains (p)) { songMenu(); return; }
+        if (rRoomBtn().contains (p) || rExportBtn().contains (p)) return;
         if (page == Page::main)
         {   const int fk = focus();
             for (int k = 0; k < dc::kStems; ++k) if (rFocus (k).contains (p)) { proc.setParam ("focus", (float) k); return; }
