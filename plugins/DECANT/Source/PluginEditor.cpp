@@ -63,6 +63,11 @@ R UI::rModeLive() const  { return { 340, 12, 52, 28 }; }
 R UI::rLiveModel() const { return { 18, 66, 614, 96 }; }
 R UI::rResync() const    { return { 270, 71, 72, 20 }; }
 R UI::rLiveChange() const { return { 676, 400, 198, 26 }; }
+R UI::rLivePlot() const  { return { 30, 92, 590, 226 }; }
+static const int kFocusOrder[dc::kStems] = { 3, 1, 0, 2 };         // as listed: vocals, bass, drums, other
+R UI::rFocus (int k) const { int i = 0; while (kFocusOrder[i] != k) ++i; return { 30, 398.0f + i * 36.0f, 220, 30 }; }
+R UI::rFader() const     { return { 290, 404, 28, 110 }; }
+R UI::rFocusBtn (int b) const { return { 384.0f + b * 78.0f, 398, b == 2 ? 88.0f : 70.0f, 28 }; }
 R UI::rExVersion (int v) const { return { 210 + v * 240.0f, 148, 240, 32 }; }
 R UI::rExRow (int k) const { return { 210, 194 + k * 38.0f, 480, 32 }; }
 R UI::rExGo() const      { return { 540, 452, 150, 36 }; }
@@ -82,13 +87,14 @@ void UI::timerCallback()
 {
     if (! fixedView) { view = proc.session.view(); adaptLive(); }
     playhead = proc.session.playheadSeconds(); synced = proc.session.inSync();
-    proc.session.watchStem (page == Page::eq ? eqFor : -1);
+    proc.session.watchStem (page == Page::eq ? eqFor : liveMode() && page == Page::main ? focus() : -1);
     if (! fixedView && ++modelTick >= 60)                         // every 2 s: new files in the Models folder are picked up by themselves
     {   modelTick = 0;
         const int n = dc::Session::modelsFolder().getNumberOfChildFiles (juce::File::findFiles, "*.bin;*.pth");
         if (n != modelFiles && modelFiles >= 0 && ! view.lookingForModels) proc.session.lookForModels();
         modelFiles = n; }
     if (page == Page::eq) updateSpectrum();
+    else if (liveMode() && page == Page::main) updateLiveSpectrum();
     repaint();
 }
 
@@ -230,7 +236,7 @@ void UI::paint (juce::Graphics& g)
     g.drawImage (paper, getLocalBounds().toFloat());
     drawHeader (g);
     if (page == Page::eq) drawEq (g);
-    else if (liveMode()) drawMain (g);
+    else if (liveMode()) drawLive (g);
     else if (page == Page::room && hasSong()) drawRoom (g);
     else if (hasSong() && view.stage != dc::Stage::separating && view.stage != dc::Stage::capturing) drawMain (g);
     else drawFirstRun (g);
@@ -318,6 +324,151 @@ void UI::drawLiveOverview (juce::Graphics& g, R ov)
               R (ov.getX() + 12, ov.getY() + 70, ov.getWidth() - 24, 16), pal.rose, juce::Justification::centredLeft, 0.02f);
 }
 
+// LIVE: the song as it comes in (grey) and the focus as it goes out (its colour, after its gain and EQ), the same moments
+void UI::updateLiveSpectrum()
+{
+    constexpr int order = 12, N = 1 << order;
+    static thread_local std::vector<float> a ((size_t) (2 * N)), b ((size_t) (2 * N)), win;
+    if (win.empty()) { win.resize ((size_t) N); for (int i = 0; i < N; ++i) win[(size_t) i] = 0.5f - 0.5f * std::cos (2.0f * juce::MathConstants<float>::pi * (float) i / (float) N); }
+    if (specFocusFor != focus()) { specFocusFor = focus(); specInOn = false; specLiveW = proc.session.readScope (a.data(), 1) + N; return; }   // a new focus: from its own sound only
+    const long long w = proc.session.readScope (a.data(), N); proc.session.readScopeIn (b.data(), N);
+    if (w == specLiveW || w < specLiveW || w < N) return;
+    specLiveW = w;
+    juce::dsp::FFT fft (order); const float norm = 4.0f / (float) N;
+    for (auto* v : { &a, &b })
+    {   for (int i = 0; i < N; ++i) (*v)[(size_t) i] *= win[(size_t) i];
+        std::fill (v->begin() + N, v->end(), 0.0f);
+        fft.performFrequencyOnlyForwardTransform (v->data(), true);
+        for (int k = 0; k <= N / 2; ++k) (*v)[(size_t) k] = ((*v)[(size_t) k] * norm) * ((*v)[(size_t) k] * norm); }
+    std::array<float, kSpecPts> fa, fb;
+    powerToPoints (a.data(), N / 2 + 1, proc.session.sampleRate() / N, fa); powerToPoints (b.data(), N / 2 + 1, proc.session.sampleRate() / N, fb);
+    for (int i = 0; i < kSpecPts; ++i)                               // up quickly, down slowly
+    {   auto ease = [this] (float& v, float f) { v = ! specInOn ? f : f > v ? v + 0.6f * (f - v) : v + 0.15f * (f - v); };
+        ease (specFocus[(size_t) i], fa[(size_t) i]); ease (specIn[(size_t) i], fb[(size_t) i]); }
+    specInOn = true;
+}
+
+void UI::drawLive (juce::Graphics& g)
+{
+    const int fk = focus();
+    // the spectrum
+    const R card (18, 64, 614, 292), plot = rLivePlot();
+    g.setColour (pal.panel); g.fillRoundedRectangle (card, 8);
+    if (! view.haveLiveModel) drawLiveOverview (g, R (18, 66, 614, 96));
+    else
+    {   text (g, fonts.mono (11), juce::String ("LIVE ") + kDot + " REBALANCE", R (30, 70, 300, 16), pal.muted, juce::Justification::centredLeft, 0.08f);
+        g.setColour (pal.dim); g.fillRect (R (330, 77, 18, 2.5f));
+        text (g, fonts.mono (10.5f), "AS IT COMES IN", R (352, 70, 110, 16), pal.muted, juce::Justification::centredLeft);
+        g.setColour (pal.stem[fk]); g.fillRect (R (470, 77, 18, 2.5f));
+        text (g, fonts.mono (10.5f), juce::String (dc::kNames[fk]), R (492, 70, 120, 16), pal.stem[fk], juce::Justification::centredLeft, 0.04f);
+        if (view.liveMisses > 0)
+            text (g, fonts.monoBold (10.5f), "FELL BEHIND " + juce::String (view.liveMisses) + "x: PASSED THROUGH THERE", R (300, 334, 320, 16), pal.rose, juce::Justification::centredRight, 0.02f); }
+    auto xOf = [&] (double hz) { return plot.getX() + plot.getWidth() * (float) (std::log (hz / 20.0) / std::log (1000.0)); };
+    auto yOf = [&] (float db) { return plot.getBottom() - plot.getHeight() * juce::jlimit (0.0f, 1.0f, (db + 90.0f) / 78.0f); };   // -90 .. -12 dB
+    if (view.haveLiveModel)
+    {   for (int i = 1; i < 4; ++i) { g.setColour (pal.line.withAlpha (0.7f)); g.fillRect (R (plot.getX(), plot.getY() + plot.getHeight() * i / 4.0f, plot.getWidth(), 1)); }
+        const double ticks[] = { 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000 }; const char* tl[] = { "20", "50", "100", "200", "500", "1k", "2k", "5k", "10k", "20k" };
+        for (int i = 0; i < 10; ++i)
+        {   g.setColour (pal.line.withAlpha (0.7f)); g.fillRect (R (xOf (ticks[i]) - 0.5f, plot.getY(), 1, plot.getHeight()));
+            text (g, fonts.mono (10), tl[i], R (juce::jlimit (plot.getX(), plot.getRight() - 40, xOf (ticks[i]) - 20), plot.getBottom() + 4, 40, 14), pal.muted,
+                  i == 0 ? juce::Justification::centredLeft : i == 9 ? juce::Justification::centredRight : juce::Justification::centred); }
+        auto curve = [&] (const std::array<float, kSpecPts>& sp, juce::Colour c, float fillA, float lineW)
+        {   juce::Path body, edge; body.startNewSubPath (plot.getX(), plot.getBottom());
+            for (int i = 0; i < kSpecPts; ++i)
+            {   const juce::Point<float> q (plot.getX() + plot.getWidth() * (float) i / (kSpecPts - 1), yOf (sp[(size_t) i]));
+                body.lineTo (q); if (i == 0) edge.startNewSubPath (q); else edge.lineTo (q); }
+            body.lineTo (plot.getRight(), plot.getBottom()); body.closeSubPath();
+            g.setColour (c.withAlpha (fillA)); g.fillPath (body);
+            g.setColour (c); g.strokePath (edge, juce::PathStrokeType (lineW)); };
+        if (specInOn)
+        {   curve (specIn, pal.dim.withAlpha (0.9f), 0.16f, 1.2f);
+            curve (specFocus, pal.stem[fk], 0.22f, 1.8f); }
+        else text (g, fonts.mono (10.5f), "Play something on this track: the spectrum shows here.", plot, pal.muted, juce::Justification::centred); }
+
+    // the focus and its gain
+    const R fc (18, 366, 614, 184);
+    g.setColour (pal.panel); g.fillRoundedRectangle (fc, 8);
+    text (g, fonts.mono (10.5f), "FOCUS", R (30, 376, 100, 16), pal.muted, juce::Justification::centredLeft, 0.08f);
+    for (int k = 0; k < dc::kStems; ++k)
+    {   const R r = rFocus (k); const bool on = k == fk; const float gv = proc.param (DecantProcessor::stemId ("gain", k));
+        g.setColour (on ? pal.stem[k] : pal.glass); g.fillRoundedRectangle (r, 6);
+        if (! on) { g.setColour (pal.edge); g.drawRoundedRectangle (r.reduced (0.5f), 6, 1); g.setColour (pal.stem[k]); g.fillEllipse (r.getX() + 12, r.getCentreY() - 4, 8, 8); }
+        text (g, on ? fonts.monoBold (11.5f) : fonts.mono (11.5f), dc::kNames[k], R (r.getX() + 28, r.getY(), 110, r.getHeight()), on ? pal.glass : pal.text, juce::Justification::centredLeft, 0.06f);
+        text (g, fonts.mono (11.5f), dB (gv), R (r.getRight() - 92, r.getY(), 80, r.getHeight()), on ? pal.glass : std::abs (gv) < 0.05f ? pal.muted : pal.text, juce::Justification::centredRight); }
+    {   const R f = rFader(); const float gv = proc.param (DecantProcessor::stemId ("gain", fk));
+        text (g, fonts.mono (10.5f), "GAIN", R (f.getX() - 20, 376, 68, 16), pal.muted, juce::Justification::centred, 0.08f);
+        const float cx = f.getCentreX(), top = f.getY(), bot = f.getBottom();
+        auto yG = [&] (float db) { return bot - (bot - top) * (db + 12.0f) / 24.0f; };
+        g.setColour (pal.line); g.fillRoundedRectangle (R (cx - 3, top, 6, bot - top), 3);
+        const float y0 = yG (0), yv = yG (gv);
+        g.setColour (pal.stem[fk]); g.fillRect (R (cx - 3, juce::jmin (y0, yv), 6, std::abs (yv - y0)));
+        for (float db : { 12.0f, 6.0f, 0.0f, -6.0f, -12.0f })
+        {   g.setColour (db == 0 ? pal.muted : pal.edge); g.fillRect (R (cx + 9, yG (db) - 0.5f, db == 0 ? 8.0f : 5.0f, 1));
+            text (g, fonts.mono (9.5f), (db > 0 ? "+" : "") + juce::String ((int) db), R (cx + 20, yG (db) - 6, 26, 12), pal.muted, juce::Justification::centredLeft); }
+        const R th (cx - 14, yv - 7, 28, 14);
+        g.setColour (pal.glass); g.fillRoundedRectangle (th, 4);
+        g.setColour (dragId.startsWith ("gain") ? pal.text : pal.stem[fk]); g.drawRoundedRectangle (th.reduced (0.5f), 4, 1.5f);
+        g.fillRect (R (cx - 7, yv - 0.75f, 14, 1.5f));
+        text (g, fonts.monoBold (12), dB (gv), R (cx - 44, 520, 88, 18), std::abs (gv) < 0.05f ? pal.muted : pal.text, juce::Justification::centred); }
+    {   // the focus stem: solo, mute, its EQ
+        const bool so = proc.param (DecantProcessor::stemId ("solo", fk)) > 0.5f, mu = proc.param (DecantProcessor::stemId ("mute", fk)) > 0.5f, eqOn = ! proc.userEq()[(size_t) fk].flat();
+        const juce::String names[3] = { "SOLO", "MUTE", "STEM EQ" }; const bool ons[3] = { so, mu, eqOn };
+        const juce::Colour cols[3] = { pal.gold, pal.rose, pal.stem[fk] };
+        for (int b = 0; b < 3; ++b)
+        {   const R r = rFocusBtn (b);
+            g.setColour (ons[b] ? cols[b] : pal.glass); g.fillRoundedRectangle (r, 6);
+            g.setColour (ons[b] ? juce::Colours::transparentBlack : pal.edge); g.drawRoundedRectangle (r.reduced (0.5f), 6, 1);
+            text (g, fonts.mono (10.5f), names[b], r, ons[b] ? pal.glass : pal.text, juce::Justification::centred, 0.06f); }
+        // every stem's change now: its fader plus the move toward the target
+        text (g, fonts.mono (10.5f), "CHANGE NOW", R (384, 440, 120, 16), pal.muted, juce::Justification::centredLeft, 0.08f);
+        text (g, fonts.mono (10), "FADER + TARGET", R (504, 440, 112, 16), pal.dim, juce::Justification::centredRight, 0.04f);
+        for (int i = 0; i < dc::kStems; ++i)
+        {   const int k = kFocusOrder[i]; const float y = 462 + i * 20.0f;
+            const double tot = proc.param (DecantProcessor::stemId ("gain", k)) + view.liveGainDb[(size_t) k];
+            text (g, fonts.mono (10.5f), dc::kNames[k], R (384, y, 70, 16), pal.stem[k], juce::Justification::centredLeft, 0.04f);
+            const R bar (458, y + 6, 92, 4); g.setColour (pal.line); g.fillRoundedRectangle (bar, 2);
+            const float mid = bar.getCentreX(), x = mid + bar.getWidth() / 2 * (float) juce::jlimit (-1.0, 1.0, tot / 12.0);
+            g.setColour (pal.stem[k]); g.fillRect (R (juce::jmin (mid, x), bar.getY(), std::abs (x - mid), bar.getHeight()));
+            g.setColour (pal.muted); g.fillRect (R (mid - 0.5f, bar.getY() - 2, 1, bar.getHeight() + 4));
+            text (g, fonts.mono (10.5f), dB (tot), R (554, y, 62, 16), std::abs (tot) < 0.05 ? pal.muted : pal.text, juce::Justification::centredRight); } }
+
+    // the right panel: the target the AMOUNT knob moves toward, and LIVE itself
+    g.setColour (pal.line); g.fillRect (R (650, 53, 1, (float) kH - 53));
+    text (g, fonts.mono (10.5f), "TARGET", R (666, 64, 120, 16), pal.muted, juce::Justification::centredLeft, 0.08f);
+    const int mode = proc.targetMode();
+    const int styleIx = juce::jlimit (0, dc::kNumStyles - 1, (int) std::lround (proc.param ("style")));
+    g.setColour (pal.edge); g.drawRoundedRectangle (R (666, 84, 218, 30).reduced (0.5f), 6, 1);
+    g.setColour (pal.line); g.fillRoundedRectangle (mode == 0 ? rRef() : mode == 2 ? rStyle() : rMan(), 6);
+    text (g, fonts.mono (10.5f), "REFERENCE", rRef(), mode == 0 ? pal.text : pal.muted, juce::Justification::centred, 0.02f);
+    text (g, fonts.mono (10.5f), "STYLE", rStyle(), mode == 2 ? pal.text : pal.muted, juce::Justification::centred, 0.02f);
+    text (g, fonts.mono (10.5f), "OFF", rMan(), mode == 1 ? pal.text : pal.muted, juce::Justification::centred, 0.02f);
+    g.setColour (pal.panel); g.fillRoundedRectangle (rRefName(), 6);
+    juce::String rn; juce::Colour rc = pal.text;
+    if (mode == 0) { rn = view.hasRef ? view.refName + " " + kDot + " matched" : juce::String ("LOAD A REFERENCE SONG"); if (! view.hasRef) rc = pal.rose; }
+    else if (mode == 2) rn = juce::String (dc::kStyles[styleIx].name).toUpperCase() + juce::String::fromUTF8 (" \xe2\x96\xbe ") + kDot + " " + juce::String (dc::kStyles[styleIx].songs) + (dc::kStyles[styleIx].songs == 1 ? " song" : " songs");
+    else { rn = "the faders only"; rc = pal.muted; }
+    text (g, fonts.mono (10.5f), rn, rRefName().reduced (9, 0), rc);
+    knob (g, 0); knob (g, 1);
+    if (mode == 1) { g.setColour (pal.glass.withAlpha (0.6f)); g.fillRect (R (666, 158, 218, 96)); }
+    const R lc (666, 262, 218, 174);
+    g.setColour (pal.panel); g.fillRoundedRectangle (lc, 8);
+    text (g, fonts.monoBold (12), "LIVE", R (676, 274, 140, 20), pal.text, juce::Justification::centredLeft, 0.08f);
+    g.setFont (fonts.mono (10.5f)); g.setColour (pal.muted);
+    g.drawFittedText ("Pick a focus and move its fader: heard at once. AMOUNT moves the balance toward the target, from the last 20 s of sound.",
+                      juce::Rectangle<int> (676, 298, 198, 60), juce::Justification::topLeft, 5, 1.0f);
+    text (g, fonts.mono (10.5f), "MODEL", R (676, 362, 60, 16), pal.muted);
+    text (g, fonts.mono (10.5f), view.haveLiveModel ? juce::String ("4 files ") + kDot + " ready" : view.liveLoading ? juce::String ("loading") : juce::String ("not chosen"),
+          R (736, 362, 138, 16), view.haveLiveModel ? pal.text : pal.rose, juce::Justification::centredRight);
+    button (g, rLiveChange(), view.haveLiveModel ? "CHANGE MODEL" : "CHOOSE MODEL", ! view.haveLiveModel, ! view.haveLiveModel);
+    auto line = [&] (float y, const juce::String& a, const juce::String& b, juce::Colour c)
+    { text (g, fonts.mono (10.5f), a, R (666, y, 110, 16), pal.muted); text (g, fonts.mono (10.5f), b, R (770, y, 114, 16), c, juce::Justification::centredRight); };
+    double up = 0, dn = 0; for (int k = 0; k < dc::kStems; ++k) { const double v = view.liveGainDb[(size_t) k]; if (v > 0) up += v; else dn -= v; }
+    line (470, "DELAY", view.liveDelay > 0 ? juce::String (view.liveDelay, 2) + " s" : juce::String ("-"), pal.text);
+    line (490, "TARGET MOVE", mode == 1 ? juce::String ("off") : ! view.liveSettled ? juce::String ("listening") : "+" + juce::String (up, 1) + " / -" + juce::String (dn, 1) + " dB", pal.gold);
+    line (510, "LOAD", juce::String (juce::roundToInt (view.liveLoad * 100)) + "% of real time", pal.text);
+    line (530, "PASSED THROUGH", view.liveMisses == 0 ? juce::String ("never") : juce::String (view.liveMisses) + " blocks", view.liveMisses == 0 ? pal.ok : pal.rose);
+}
+
 void UI::drawMain (juce::Graphics& g)
 {
     // the song overview
@@ -332,7 +483,12 @@ void UI::drawMain (juce::Graphics& g)
         if (view.songBpm > 0) head += juce::String (" ") + kDot + juce::String (" ") + bpmText (view.songBpm) + " BPM";
         text (g, fonts.mono (11), head, R (ov.getX() + 12, ov.getY() + 8, 240, 16), pal.muted, juce::Justification::centredLeft, 0.08f);
         const bool off = ! synced && view.songBpm > 0 && view.hostBpm > 0 && std::abs (view.hostBpm / view.songBpm - 1.0) > 0.002;   // (in sync, the tempo does not matter)
-        if (off) text (g, fonts.monoBold (11), "DAW AT " + bpmText (view.hostBpm) + " BPM: SET IT TO " + bpmText (view.songBpm) + " OR TURN CLIP STRETCH OFF",
+        const bool lined = proc.session.lineUp() != LLONG_MIN, trouble = lined && ! synced && proc.session.syncTrouble() > 0;
+        if (trouble && ! off)
+            text (g, fonts.monoBold (11), proc.session.syncTrouble() == 2 ? juce::String ("THIS TRACK PLAYS IT DIFFERENTLY: STRETCHED, PROCESSED OR ANOTHER FILE?")
+                                                                         : juce::String ("THE TRACK PLAYS IT OVER 12 dB LOUDER OR QUIETER"),
+                  R (ov.getRight() - 452, ov.getY() + 8, 440, 16), pal.rose, juce::Justification::centredRight, 0.0f);
+        else if (off) text (g, fonts.monoBold (11), "DAW AT " + bpmText (view.hostBpm) + " BPM: SET IT TO " + bpmText (view.songBpm) + " OR TURN CLIP STRETCH OFF",
                        R (ov.getRight() - 372, ov.getY() + 8, 360, 16), pal.rose, juce::Justification::centredRight, 0.02f);
         else text (g, fonts.mono (11), view.songName.toUpperCase(), R (ov.getRight() - 252, ov.getY() + 8, 240, 16), pal.muted, juce::Justification::centredRight, 0.04f);
         button (g, rResync(), "RESYNC", false);                    // where the song plays: found again
@@ -486,7 +642,9 @@ void UI::drawMain (juce::Graphics& g)
     line (470, "LEVEL MATCH", dB (pl.levelDb), pal.text);
     line (490, "ROOM / BOOST", juce::String (pl.roomTotal, 1) + " / " + juce::String (pl.boostTotal, 1) + " dB", pal.gold);
     line (510, "CUT", juce::String (pl.cutTotal, 1) + " dB", pal.text);
-    line (530, "SYNC", synced ? "in sync" : "waiting for the song", synced ? pal.ok : pal.muted);
+    const float lv = proc.session.syncLevelDb();
+    line (530, "SYNC", synced ? (std::abs (lv) >= 0.5f ? "in sync " + kDot + " " + dB (lv) : juce::String ("in sync"))
+                     : proc.session.lineUp() == LLONG_MIN ? juce::String ("lining up") : juce::String ("passing through"), synced ? pal.ok : pal.muted);
 }
 
 void UI::drawFirstRun (juce::Graphics& g)
@@ -835,7 +993,17 @@ void UI::mouseDown (const juce::MouseEvent& e)
         {   if (view.haveLiveFiles) proc.session.setLiveModel (dc::Session::liveModelFile()); else dc::Session::modelsFolder().startAsProcess();
             return; }
         if (rLiveChange().contains (p)) { chooseLiveModel(); return; }
-        if (rSongBtn().contains (p) || rRoomBtn().contains (p) || rExportBtn().contains (p)) return; }
+        if (rSongBtn().contains (p) || rRoomBtn().contains (p) || rExportBtn().contains (p)) return;
+        if (page == Page::main)
+        {   const int fk = focus();
+            for (int k = 0; k < dc::kStems; ++k) if (rFocus (k).contains (p)) { proc.setParam ("focus", (float) k); return; }
+            if (rFader().expanded (14, 10).contains (p))
+            {   dragId = DecantProcessor::stemId ("gain", fk); dragStart = proc.param (dragId);
+                if (auto* q = proc.apvts.getParameter (dragId)) q->beginChangeGesture(); return; }
+            if (rFocusBtn (0).contains (p)) { const auto id = DecantProcessor::stemId ("solo", fk); proc.setParam (id, proc.param (id) > 0.5f ? 0.0f : 1.0f); return; }
+            if (rFocusBtn (1).contains (p)) { const auto id = DecantProcessor::stemId ("mute", fk); proc.setParam (id, proc.param (id) > 0.5f ? 0.0f : 1.0f); return; }
+            if (rFocusBtn (2).contains (p)) { page = Page::eq; eqFor = fk; return; }
+            if (p.x < 640 && ! rDelta().contains (p) && ! rA().contains (p) && ! rB().contains (p) && p.y > 52) return; } }
     if (rSongBtn().contains (p)) { songMenu(); return; }
     if (page == Page::main && hasSong() && ! liveMode() && rResync().contains (p)) { proc.session.resync(); return; }
     if (rA().contains (p)) { proc.setParam ("compare", 0); return; }
@@ -891,6 +1059,9 @@ void UI::mouseDrag (const juce::MouseEvent& e)
     if (dragStem >= 0)
     {   const float lu = (e.position.x - down.x) / rStemBar (dragStem).getWidth() * 36.0f * (e.mods.isShiftDown() ? 0.2f : 1.0f);
         proc.setParam (dragId, juce::jlimit (-6.0f, 6.0f, dragStart + lu)); return; }
+    if (dragId.startsWith ("gain"))                                 // LIVE fader: 24 dB over its height
+    {   const float d = (down.y - e.position.y) / rFader().getHeight() * 24.0f * (e.mods.isShiftDown() ? 0.2f : 1.0f);
+        proc.setParam (dragId, juce::jlimit (-12.0f, 12.0f, dragStart + d)); return; }
     if (dragId == "roomLimit") { q->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, (e.position.x - rRoomLimit().getX()) / rRoomLimit().getWidth())); return; }
     const float dy = (down.y - e.position.y) / (e.mods.isShiftDown() ? 600.0f : 150.0f);
     q->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, dragStart + dy));
@@ -908,6 +1079,12 @@ void UI::mouseDoubleClick (const juce::MouseEvent& e)
     const auto p = e.position;
     if (page == Page::eq) { const int b = eqHit (p); if (b >= 0) proc.setParam (DecantProcessor::eqId (eqFor, "g", b), 0); return; }
     if (page != Page::main) return;
+    if (liveMode())
+    {   if (rFader().expanded (14, 10).contains (p)) { proc.setParam (DecantProcessor::stemId ("gain", focus()), 0); return; }
+        for (int k = 0; k < dc::kStems; ++k) if (rFocus (k).contains (p)) { proc.setParam (DecantProcessor::stemId ("gain", k), 0); return; }
+        if (rKnob (0).contains (p)) proc.setParam ("amount", 70);
+        if (rKnob (1).contains (p)) proc.setParam ("range", 6);
+        return; }
     for (int k = 0; k < dc::kStems; ++k) if (rStemBar (k).expanded (0, 10).contains (p)) { proc.setParam (DecantProcessor::stemId ("trim", k), 0); return; }
     if (rKnob (0).contains (p)) proc.setParam ("amount", 70);
     if (rKnob (1).contains (p)) proc.setParam ("range", 6);
@@ -923,7 +1100,10 @@ void UI::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetail
         {   const auto gid = DecantProcessor::eqId (eqFor, "g", b); proc.setParam (gid, juce::jlimit (-12.0f, 12.0f, proc.param (gid) + (w.deltaY > 0 ? 0.5f : -0.5f))); return; }
         const auto qid = DecantProcessor::eqId (eqFor, "q", b); proc.setParam (qid, juce::jlimit (0.3f, 6.0f, proc.param (qid) * (w.deltaY > 0 ? 1.12f : 1 / 1.12f))); return; }
     for (int k = 0; k < 2; ++k) if (rKnob (k).contains (p)) id = k == 0 ? "amount" : "range";
-    for (int k = 0; k < dc::kStems; ++k) if (rStemBar (k).expanded (0, 10).contains (p)) id = DecantProcessor::stemId ("trim", k);
+    if (liveMode() && page == Page::main)
+    {   if (rFader().expanded (14, 10).contains (p))
+        {   const auto gid = DecantProcessor::stemId ("gain", focus()); proc.setParam (gid, juce::jlimit (-12.0f, 12.0f, proc.param (gid) + (w.deltaY > 0 ? 0.5f : -0.5f))); return; } }
+    else for (int k = 0; k < dc::kStems; ++k) if (rStemBar (k).expanded (0, 10).contains (p)) id = DecantProcessor::stemId ("trim", k);
     if (rRoomLimit().expanded (0, 8).contains (p)) id = "roomLimit";
     if (id.isEmpty()) return;
     auto* q = proc.apvts.getParameter (id);

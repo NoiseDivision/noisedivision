@@ -51,6 +51,7 @@ private:
     R rPick (int k) const, rLookAgain() const, rOpenModels() const;
     R rEqBtn (int k) const, rEqPlot() const, rEqTile (int b) const, rEqOn() const, rEqReset() const;
     R rModeAcc() const, rModeLive() const, rLiveModel() const, rLiveChange() const, rResync() const;
+    R rLivePlot() const, rFocus (int k) const, rFader() const, rFocusBtn (int b) const;   // LIVE: the spectrum, the focus rows, the gain fader, solo / mute / EQ
     R rExVersion (int v) const, rExRow (int k) const, rExGo() const, rExClose() const;
 
     void drawHeader (juce::Graphics&);
@@ -73,6 +74,9 @@ private:
     bool liveMode() const { return proc.param ("live") > 0.5f; }
     void adaptLive();                                              // LIVE: its numbers shown in the main page's places
     void drawLiveOverview (juce::Graphics&, R);
+    void drawLive (juce::Graphics&);                              // LIVE: the spectrum, the focus and its gain
+    void updateLiveSpectrum();
+    int focus() const { return juce::jlimit (0, dc::kStems - 1, (int) std::lround (proc.param ("focus"))); }
     void chooseLiveModel();
 
     DecantProcessor& proc; Pal pal; Fonts fonts; juce::Image paper; std::unique_ptr<juce::Drawable> logo;   // the logo as vector shapes: sharp at any size
@@ -83,6 +87,7 @@ private:
     static constexpr int kSpecPts = 240;   // (powerToPoints above uses the same number)
     void updateSpectrum();
     std::array<float, kSpecPts> specLive {}, specSong {}; bool specLiveOn = false, specSongOk = false;
+    std::array<float, kSpecPts> specIn {}, specFocus {}; bool specInOn = false; long long specLiveW = -1; int specFocusFor = -1;   // LIVE: the song as it comes in, the focus
     int modelTick = 0, modelFiles = -1;
     mutable double sepStarted = 0; mutable float sepLastP = 0;   // decanting: when it began, for the time left
     long long specLastW = -1; double specLastNew = 0; int specSongFor = -1; double specSongLen = -1;

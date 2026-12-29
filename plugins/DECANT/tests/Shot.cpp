@@ -2,6 +2,8 @@
 // With files: those stems (already separated) are used; without, a little made-up song.
 #include "PluginEditor.h"
 #include <cstdio>
+#include <cstring>
+#include <cstdlib>
 #include <chrono>
 #include <thread>
 
@@ -94,17 +96,31 @@ int main (int argc, char** argv)
         auto m = std::make_shared<dc::live::Model>(); std::string err;
         if (m->load ({ files[0].getFullPathName().toStdString(), files[1].getFullPathName().toStdString(), files[2].getFullPathName().toStdString(), files[3].getFullPathName().toStdString() }, err))
         {   DecantProcessor p; Head head; p.setPlayHead (&head);
-            p.setParam ("live", 1); p.setParam ("target", 1); p.setParam ("amount", 100); p.setParam ("trim3", 3); p.setParam ("trim1", -2);
+            p.setParam ("live", 1); p.setParam ("target", 2); p.setParam ("amount", 60);
+            p.setParam ("gain3", 2.5f); p.setParam ("gain1", -1.5f); p.setParam ("focus", 3);
             p.session.settingsChanged (p.settingsNow(), p.useReference());
             p.session.adoptLiveModel (m); p.prepareToPlay (sr, 512);
-            juce::MidiBuffer mb; const long upto = std::min (song->n, (long) (14 * sr)); const auto t0 = std::chrono::steady_clock::now();
+            // what plays: DECANT_SHOT_LIVE = raw stereo floats at 44.1 kHz (a real piece of music), else the made-up song
+            std::vector<float> x = song->mix;
+            if (const char* f = std::getenv ("DECANT_SHOT_LIVE")) { juce::MemoryBlock d; if (juce::File (f).loadFileAsData (d)) { x.resize (d.getSize() / 4); std::memcpy (x.data(), d.getData(), x.size() * 4); } }
+            std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); auto* de = dynamic_cast<DecantEditor*> (ed.get());
+            de->ui().pullNow();
+            juce::MidiBuffer mb; const long upto = std::min ((long) x.size() / 2, (long) (14 * sr)); const auto t0 = std::chrono::steady_clock::now();
             for (long i = 0; i < upto; i += 512)
             {   const int b = (int) std::min (512L, upto - i); juce::AudioBuffer<float> buf (2, b);
-                for (int j = 0; j < b; ++j) { buf.setSample (0, j, song->mix[(size_t) (2 * (i + j))]); buf.setSample (1, j, song->mix[(size_t) (2 * (i + j) + 1)]); }
+                for (int j = 0; j < b; ++j) { buf.setSample (0, j, x[(size_t) (2 * (i + j))]); buf.setSample (1, j, x[(size_t) (2 * (i + j) + 1)]); }
                 head.pos = i; p.processBlock (buf, mb);
+                if ((i / 512) % 4 == 0) de->ui().pullNow();
                 std::this_thread::sleep_until (t0 + std::chrono::duration<double> ((i + b) / sr)); }
-            std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); auto* de = dynamic_cast<DecantEditor*> (ed.get());
-            de->ui().pullNow(); save (*ed, out.getChildFile ("decant-live.png")); }
+            de->ui().pullNow(); save (*ed, out.getChildFile ("decant-live.png"));
+            p.setParam ("focus", 0); de->ui().pullNow(); const auto t1 = std::chrono::steady_clock::now();
+            for (long i = upto; i < upto + (long) (1.5 * sr); i += 512)     // a moment more, so the drums' own sound shows
+            {   juce::AudioBuffer<float> buf (2, 512);
+                for (int j = 0; j < 512; ++j) { buf.setSample (0, j, x[(size_t) (2 * (i + j))]); buf.setSample (1, j, x[(size_t) (2 * (i + j) + 1)]); }
+                head.pos = i; p.processBlock (buf, mb); if ((i / 512) % 4 == 0) de->ui().pullNow();
+                std::this_thread::sleep_until (t1 + std::chrono::duration<double> ((i - upto + 512) / sr)); }
+            de->ui().pullNow();
+            save (*ed, out.getChildFile ("decant-live-drums.png")); }
         else std::printf ("live model: %s\n", err.c_str());
     }
     {   // first run, while decanting

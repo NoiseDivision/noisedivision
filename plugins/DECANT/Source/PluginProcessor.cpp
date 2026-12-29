@@ -42,6 +42,12 @@ juce::AudioProcessorValueTreeState::ParameterLayout DecantProcessor::layout()
     {   const juce::String nm = juce::String (dc::kNames[k]).toLowerCase().replaceSection (0, 1, juce::String (dc::kNames[k]).substring (0, 1));
         p.push_back (std::make_unique<B> (juce::ParameterID { stemId ("solo", k), 1 }, nm + " Solo", false));
         p.push_back (std::make_unique<B> (juce::ParameterID { stemId ("mute", k), 1 }, nm + " Mute", false)); }
+    // LIVE: each stem's own gain (the one the focus picks is on the fader), heard at once
+    for (int k = 0; k < dc::kStems; ++k)
+    {   const juce::String nm = juce::String (dc::kNames[k]).toLowerCase().replaceSection (0, 1, juce::String (dc::kNames[k]).substring (0, 1));
+        p.push_back (std::make_unique<F> (juce::ParameterID { stemId ("gain", k), 1 }, nm + " Gain (Live)", juce::NormalisableRange<float> (-12.0f, 12.0f, 0.1f), 0.0f,
+                                          juce::AudioParameterFloatAttributes().withLabel ("dB").withStringFromValueFunction (db))); }
+    p.push_back (std::make_unique<C> (juce::ParameterID { "focus", 1 }, "Focus (Live)", juce::StringArray { "Drums", "Bass", "Other", "Vocals" }, 3));
     return { p.begin(), p.end() };
 }
 
@@ -111,6 +117,8 @@ void DecantProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     c.compare = param ("compare") > 0.5f; c.delta = param ("delta") > 0.5f;
     for (int k = 0; k < dc::kStems; ++k) { c.solo[(size_t) k] = param (stemId ("solo", k)) > 0.5f; c.mute[(size_t) k] = param (stemId ("mute", k)) > 0.5f; }
     c.eq = userEq();
+    for (int k = 0; k < dc::kStems; ++k) c.liveGainDb[(size_t) k] = param (stemId ("gain", k));
+    c.offline = isNonRealtime();
     // the stem outputs the host has switched on (each stem as processed, on its own channel pair)
     std::array<float*, 2 * dc::kStems> stemOut {};
     for (int k = 0; k < dc::kStems; ++k)

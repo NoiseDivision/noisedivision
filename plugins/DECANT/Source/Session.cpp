@@ -201,7 +201,7 @@ void Session::startLive()
     runner.stop();
     if (liveWanted.load() && liveModel != nullptr && liveModel->loaded() && prepared)
     {
-        liveMeas.begin (rate); liveWin.clear(); liveG = { 1, 1, 1, 1 };
+        liveMeas.begin (rate); liveWin.clear(); liveG = { 1, 1, 1, 1 }; liveM = { 1, 1, 1, 1 };
         for (auto& t : liveTargetDb) t.store (0.0f);
         { const juce::ScopedLock l (viewLock); shown.liveSettled = false; shown.liveGainDb = {}; }
         runner.onStems = [this] (const float* st, int n) { liveMeasure (st, n); };
@@ -251,10 +251,11 @@ void Session::liveMeasure (const float* st, int n)
     const Balance now = balanceOf (w);
     const Balance aim = liveSettings.style >= 0 ? styleTarget (now, liveSettings.style) : liveUseRef ? liveRef : now;
     Balance want;
-    for (int k = 0; k < kStems; ++k) want.rel[k] = now.rel[k] + liveSettings.amount * (aim.rel[k] - now.rel[k]) + liveSettings.trimDb[(size_t) k];
+    // (the faders are not in this: they act on their own, at once)
+    for (int k = 0; k < kStems; ++k) want.rel[k] = now.rel[k] + liveSettings.amount * (aim.rel[k] - now.rel[k]);
     auto g = solveGains (w, want, liveSettings.rangeDb);
     for (int k = 0; k < kStems; ++k)
-        if (now.rel[k] < -30 && liveSettings.trimDb[(size_t) k] == 0) g[(size_t) k] = 0;   // a stem that is hardly there is left alone
+        if (now.rel[k] < -30) g[(size_t) k] = 0;                   // a stem that is hardly there is left alone
     for (int k = 0; k < kStems; ++k) liveTargetDb[(size_t) k].store ((float) g[(size_t) k]);
     const juce::ScopedTryLock l (viewLock);
     if (l.isLocked()) { shown.liveNow = now; shown.liveGainDb = g; shown.liveSettled = true; }
@@ -265,27 +266,29 @@ bool Session::processLive (float* L, float* R, int n, const Controls& c, const s
     const juce::SpinLock::ScopedTryLockType ll (liveLock);
     if (! ll.isLocked() || ! runner.running()) return false;
     bool anySolo = false; for (bool b : c.solo) anySolo |= b;
-    const double glide = 1.0 - std::exp (-1.0 / (0.5 * rate));      // gains move over about half a second
+    const double glide = 1.0 - std::exp (-1.0 / (0.5 * rate));      // the gains toward the target move over about half a second,
+    const double quick = 1.0 - std::exp (-1.0 / (0.02 * rate));     // the faders' own at once (20 ms, so a move doesn't click)
     const int sk = scopeStem.load (std::memory_order_relaxed); const long long w0 = scopeW.load (std::memory_order_relaxed);
     for (int i0 = 0; i0 < n; i0 += 4096)
     {
         const int m = juce::jmin (4096, n - i0);
         std::array<float*, 2 * kStems> st; for (int k = 0; k < 2 * kStems; ++k) st[(size_t) k] = liveBuf[(size_t) k].data();
-        const bool ok = runner.process (L + i0, R + i0, m, st);
+        const bool ok = runner.process (L + i0, R + i0, m, st, c.offline);
         std::array<std::vector<float>, kStems>& dry = liveDry;                            // the stems as separated (for the change)
         for (int k = 0; k < kStems; ++k) for (int ch = 0; ch < 2; ++ch) std::copy (st[(size_t) (2 * k + ch)], st[(size_t) (2 * k + ch)] + m, dry[(size_t) k].begin() + ch * 4096);
         if (ok && ! c.compare) for (int k = 0; k < kStems; ++k) { userEq.set (k, c.eq[(size_t) k]); userEq.process (k, st[(size_t) (2 * k)], st[(size_t) (2 * k + 1)], m, 1); }
-        double gTo[kStems]; for (int k = 0; k < kStems; ++k) gTo[k] = dbToGain (liveTargetDb[(size_t) k].load());
+        double gTo[kStems], mTo[kStems];
+        for (int k = 0; k < kStems; ++k) { gTo[k] = dbToGain (liveTargetDb[(size_t) k].load()); mTo[k] = dbToGain (juce::jlimit (-24.0f, 24.0f, c.liveGainDb[(size_t) k])); }
         for (int i = 0; i < m; ++i)
         {
-            for (int k = 0; k < kStems; ++k) liveG[(size_t) k] += glide * (gTo[k] - liveG[(size_t) k]);
+            for (int k = 0; k < kStems; ++k) { liveG[(size_t) k] += glide * (gTo[k] - liveG[(size_t) k]); liveM[(size_t) k] += quick * (mTo[k] - liveM[(size_t) k]); }
             for (int ch = 0; ch < 2; ++ch)
             {
                 double in = 0, sum = 0, change = 0;
                 for (int k = 0; k < kStems; ++k) in += dry[(size_t) k][(size_t) (ch * 4096 + i)];   // the delayed song
                 for (int k = 0; k < kStems; ++k)
                 {   const double s = dry[(size_t) k][(size_t) (ch * 4096 + i)], e = st[(size_t) (2 * k + ch)][i];
-                    const double y = c.compare || ! ok ? s : liveG[(size_t) k] * e;     // (behind: the song passes as it was)
+                    const double y = c.compare || ! ok ? s : liveG[(size_t) k] * liveM[(size_t) k] * e;     // (behind: the song passes as it was)
                     if (k == sk) { float& r = scope[(size_t) ((w0 + i0 + i) & (kScope - 1))]; r = (ch == 0 ? 0.0f : r) + 0.5f * (float) y; }
                     const bool heard = anySolo ? c.solo[(size_t) k] : ! c.mute[(size_t) k];
                     if (float* so = stemOut[(size_t) (2 * k + ch)]) so[i0 + i] = heard ? (float) y : 0.0f;
@@ -294,6 +297,7 @@ bool Session::processLive (float* L, float* R, int n, const Controls& c, const s
                 double out = anySolo ? sum : in + change;
                 if (c.delta) out = anySolo ? sum : change;
                 (ch == 0 ? L : R)[i0 + i] = (float) out;
+                if (sk >= 0) { float& r = scopeIn[(size_t) ((w0 + i0 + i) & (kScope - 1))]; r = (ch == 0 ? 0.0f : r) + 0.5f * (float) in; }
             }
         }
     }
@@ -302,6 +306,12 @@ bool Session::processLive (float* L, float* R, int n, const Controls& c, const s
 }
 
 // ---------------------------------------------------------------- what one stem sounds like, for the EQ page
+long long Session::readScopeIn (float* out, int n) const
+{
+    const long long w = scopeW.load (std::memory_order_acquire);
+    for (int i = 0; i < n; ++i) out[i] = scopeIn[(size_t) ((w - n + i) & (kScope - 1))];
+    return w;
+}
 long long Session::readScope (float* out, int n) const
 {
     const long long w = scopeW.load (std::memory_order_acquire);
@@ -358,7 +368,8 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
     if (alignWanted.load() && playing && ! alignRing.empty())
     {
         long f = alignFill.load();
-        if (f > 0 && t != alignStartPos + f) f = 0;
+        if (alignRestart.exchange (false)) f = 0;                   // (asked for by the worker: only this thread resets the ring)
+        if (f > 0 && f < (long) alignRing.size() && t != alignStartPos + f) f = 0;   // a jump while listening: start again (full: left for the worker)
         if (f == 0) alignStartPos = t;
         // it keeps listening past the window (up to the ring's end) while the window is looked at, so a longer look needs no wait
         const long len = juce::jmin (alignLen.load(), (long) alignRing.size()), cap = (long) alignRing.size();
@@ -366,7 +377,7 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
         for (long i = 0; i < m; ++i) alignRing[(size_t) (f + i)] = 0.5f * (L[i] + R[i]);
         alignFill.store (f + m);
         if (f < len && f + m >= len) { alignReady.store (true); notify(); }
-        if (f + m >= cap) alignWanted.store (false);
+        // (full: it just stops writing; only the worker ends the listening, so a restart it asks for can't be lost)
     }
 
     if (liveWanted.load() && processLive (L, R, n, c, stemOut)) { synced.store (false); return; }
@@ -380,16 +391,26 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
     playhead.store ((float) ((double) juce::jlimit (0LL, (long long) s.n, f) / s.sr));
     const bool inside = playing && f >= 0 && f + n <= s.n;
     // a jump on the timeline: the filters start again from rest, so the change fades back in (20 ms) over the restart
-    if (f != expectNext) { renderer.clear(); badBlocks = 0; fade = 0; }
+    if (f != expectNext) { renderer.clear(); badBlocks = 0; goodRun = 1L << 40; fade = 0; syncFresh = true; }
     expectNext = f + n;
 
     // is the song coming in the one we separated? (the input against the stored song)
+    // The track may play it louder or quieter (a clip's gain, the channel's volume): that level is measured and followed,
+    // the stems scaled to it. What must match is the shape: anything else (stretched, processed, another file) steps aside.
     if (inside)
-    {   double ein = 1e-12, ed = 0;
+    {   double ein = 1e-12, em = 1e-12, ex = 0;
         for (int i = 0; i < n; ++i) { const double a = L[i], b = R[i], ma = s.mix[(size_t) (2 * (f + i))], mb = s.mix[(size_t) (2 * (f + i) + 1)];
-            ein += a * a + b * b; ed += (a - ma) * (a - ma) + (b - mb) * (b - mb); }
-        const bool quiet = ein < 1e-8 * n;
-        if (! quiet) badBlocks = ed > 0.05 * ein ? badBlocks + 1 : 0; }
+            ein += a * a + b * b; em += ma * ma + mb * mb; ex += a * ma + b * mb; }
+        const bool quiet = ein < 1e-8 * n || em < 1e-8 * n;
+        if (! quiet)
+        {   const double gl = ex / em, ed = juce::jmax (0.0, ein - ex * ex / em);          // the level that fits best, and what's left
+            const bool level = gl > 0.25 && gl < 4.0, shape = ed <= 0.05 * ein;
+            // after a wrong block it trusts the song again only after a quarter second of right ones (a different version can
+            // match now and then; the same song matches all the time)
+            if (level && shape) { goodRun += n; if (goodRun >= (long) (0.25 * rate)) badBlocks = 0; }
+            else { badBlocks += 1; goodRun = 0; }
+            syncProblem.store (! shape ? 2 : ! level ? 1 : 0);
+            if (level && shape) { syncGain = syncFresh ? gl : syncGain + 0.1 * (gl - syncGain); syncFresh = false; syncLevel.store ((float) (20 * std::log10 (syncGain))); } } }
     const bool ok = inside && badBlocks == 0;                       // one wrong block and DECANT steps aside
     synced.store (ok);
     const float want = ok ? 1.0f : 0.0f;
@@ -418,8 +439,8 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
                 float* io = ch == 0 ? L : R; const double in = io[i0 + i];
                 double sum = 0, change = 0;
                 for (int k = 0; k < kStems; ++k)
-                {   const double st = tt >= 0 && tt < s.n ? s.stem[(size_t) k][(size_t) (2 * tt + ch)] : 0.0;
-                    const double g = liveGain[(size_t) k];
+                {   const double st = syncGain * (tt >= 0 && tt < s.n ? s.stem[(size_t) k][(size_t) (2 * tt + ch)] : 0.0);   // at the level the track plays it
+                    const double g = liveGain[(size_t) k] * syncGain;
                     const double y = c.compare ? st : g * shapeBuf[(size_t) k][(size_t) (2 * i + ch)];
                     if (k == sk) { float& r = scope[(size_t) ((w0 + i0 + i) & (kScope - 1))]; r = (ch == 0 ? 0.0f : r) + 0.5f * (float) y; }
                     const bool heard = anySolo ? c.solo[(size_t) k] : ! c.mute[(size_t) k];
@@ -560,7 +581,7 @@ void Session::run()
             if (separate (s, fSong.getFileName()))
             {   { const juce::SpinLock::ScopedLockType l (songLock); songStart = LLONG_MIN; }
                 finishSong (s, fSong.getFileNameWithoutExtension(), true);
-                alignFill.store (0); alignWanted.store (true);
+                restartAlign();
                 const juce::ScopedLock l (viewLock); shown.status = "Ready. Play the song on this track to line it up."; }
             continue;
         }
@@ -732,7 +753,7 @@ void Session::align()
         const juce::String why = sb > 0 && hb > 0 && std::abs (hb / sb - 1.0) > 0.002
             ? " The DAW is at " + juce::String (hb, 1) + " BPM and the song at " + juce::String (sb, 1) + ": if the DAW stretches the clip, set it to " + juce::String (sb, 1) + " or turn stretching off."
             : juce::String (" Play a part where the song is on this track.");
-        setStatus (Stage::ready, "Couldn't find where this song plays here." + why, 1); alignFill.store (0); alignWanted.store (true); return; }
+        setStatus (Stage::ready, "Couldn't find where this song plays here." + why, 1); restartAlign(); return; }
     // the song repeats here (another place, over a second away, matches about as well): listen longer before choosing;
     // after RESYNC, of places that match about as well, the one it chose before is left out
     {
@@ -759,13 +780,20 @@ void Session::align()
     setStatus (Stage::ready, "Lined up with the track.", 1);
 }
 
+// listening for the song from scratch: the audio thread empties the ring itself at its next block (the old way, the
+// worker zeroing the count while the audio thread wrote, could lose the reset and leave it never trying again)
+void Session::restartAlign()
+{
+    alignRestart.store (true); alignWanted.store (true);
+}
+
 // RESYNC: forget where the song was found and find it again from what plays next (somewhere else if the music repeats)
 void Session::resync()
 {
     {   const juce::SpinLock::ScopedLockType l (songLock);
         if (song == nullptr) return;
         avoidStart = songStart; songStart = LLONG_MIN; expectNext = -1; }
-    alignLen.store ((long) (kAlignSeconds * rate)); alignFill.store (0); alignWanted.store (true);
+    alignLen.store ((long) (kAlignSeconds * rate)); restartAlign();
     setStatus (Stage::ready, "Lining up again: play the song on this track.", 1);
 }
 

@@ -350,7 +350,8 @@ void Stream::prepare (const Model& m, double sampleRate, int blk, int ahd)
 void Stream::reset()
 {
     inBuf.assign ((size_t) (nfft - hop) * 2, 0.0f);
-    frames.clear(); for (auto& c : fc1Cache) c.clear();
+    frames.clear();
+    for (auto& c : cache) { c.z.clear(); c.gf.clear(); c.gb.clear(); c.hf.clear(); c.h1.assign (kCell, 0.0f); c.c1.assign (kCell, 0.0f); }
     for (auto& f : fwd) for (int l = 0; l < 3; ++l) { f.h[l].assign (kCell, 0.0f); f.c[l].assign (kCell, 0.0f); }
     for (auto& b : bwd) b.set = false;
     ola.assign ((size_t) nfft * 2 * kStemsLive, 0.0f);
@@ -395,42 +396,86 @@ void Stream::feed (const float* in, int n)
 
 static inline float sigm (float x) { return 1.0f / (1.0f + std::exp (-x)); }
 
+// the helpers that work out the stems side by side (one each where the computer has the cores)
+struct Stream::Pool
+{
+    explicit Pool (int helpers)
+    {   for (int i = 0; i < helpers; ++i) th.emplace_back ([this, i] { loop (i + 1); }); }
+    ~Pool()
+    {   { std::lock_guard<std::mutex> g (m); quit = true; } cv.notify_all();
+        for (auto& t : th) t.join(); }
+    int ways() const { return (int) th.size() + 1; }
+    void run (const std::function<void (int)>& f)                   // f (0 .. ways - 1), all at once; returns when all are done
+    {   { std::lock_guard<std::mutex> g (m); job = &f; ++gen; left = (int) th.size(); } cv.notify_all();
+        f (0);
+        std::unique_lock<std::mutex> g (m); done.wait (g, [this] { return left == 0; }); job = nullptr; }
+private:
+    void loop (int id)
+    {   long long seen = 0;
+        for (;;)
+        {   const std::function<void (int)>* f = nullptr;
+            {   std::unique_lock<std::mutex> g (m); cv.wait (g, [&] { return quit || gen != seen; });
+                if (quit) return; seen = gen; f = job; }
+            (*f) (id);
+            {   std::lock_guard<std::mutex> g (m); --left; } done.notify_one(); } }
+    std::vector<std::thread> th; std::mutex m; std::condition_variable cv, done;
+    const std::function<void (int)>* job = nullptr; long long gen = 0; int left = 0; bool quit = false;
+};
+Stream::Stream() = default;
+Stream::~Stream() = default;
+
 void Stream::runBlock (int count, bool toEnd)
 {
     const int W = toEnd ? (int) frames.size() : std::min ((int) frames.size(), count + ahead);
     count = std::min (count, W);
     if (count <= 0) return;
     std::array<Mat, kStemsLive> outM;
+    auto cell = [] (Vec& g, Vec& h, Vec& c)
+    {   for (int u = 0; u < kCell; ++u)
+        {   const float ig = sigm (g[u]), fg = sigm (g[kCell + u]), gg = std::tanh (g[2 * kCell + u]), og = sigm (g[3 * kCell + u]);
+            c[u] = fg * c[u] + ig * gg; h[u] = og * std::tanh (c[u]); } };
     auto one = [&] (int s)
     {
         const Net& n = *model->net[(size_t) s];
-        auto& cache = fc1Cache[s];
-        const int have = (int) cache.size() / kHid;
-        if (have < W)                                                  // the first layer: per frame, kept for the frames still waiting
-        {   Mat X (2 * kIn, W - have);
+        Cache& C = cache[s];
+        const int have = (int) C.z.size() / kHid;
+        if (have < W)                                                  // per frame and kept while it waits: the first layer, and what the
+        {   Mat X (2 * kIn, W - have);                                  // first recurrent layer takes from it in both directions
             for (int t = have; t < W; ++t) for (int c = 0; c < 2; ++c) for (int j = 0; j < kIn; ++j)
                 X (c * kIn + j, t - have) = (frames[(size_t) t].feat[(size_t) (c * kBins + j)] + n.inMean[j]) * n.inScale[j];
             Mat Z = n.fc1 * X;
             Z = ((Z.array().colwise() * n.a1.array()).colwise() + n.b1.array()).tanh();
-            cache.insert (cache.end(), Z.data(), Z.data() + Z.size()); }
-        const Eigen::Map<const Mat> X0 (cache.data(), kHid, W);
-        Mat in = X0, Hf (kCell, W), Hb (kCell, W);
+            Mat Gf = n.lstm[0][0].wih * Z; Gf.colwise() += n.lstm[0][0].b;
+            Mat Gb = n.lstm[0][1].wih * Z; Gb.colwise() += n.lstm[0][1].b;
+            C.z.insert (C.z.end(), Z.data(), Z.data() + Z.size());
+            C.gf.insert (C.gf.end(), Gf.data(), Gf.data() + Gf.size());
+            C.gb.insert (C.gb.end(), Gb.data(), Gb.data() + Gb.size()); }
+        const Eigen::Map<const Mat> X0 (C.z.data(), kHid, W), G1f (C.gf.data(), 4 * kCell, W), G1b (C.gb.data(), 4 * kCell, W);
+        Vec g (4 * kCell);
+        // the first layer forwards: exact from the start, so a frame is worked out once and kept
+        {   Vec h = Eigen::Map<const Vec> (C.h1.data(), kCell), c = Eigen::Map<const Vec> (C.c1.data(), kCell);
+            for (int t = (int) C.hf.size() / kCell; t < W; ++t)
+            {   g.noalias() = G1f.col (t); g.noalias() += n.lstm[0][0].whh * h; cell (g, h, c);
+                C.hf.insert (C.hf.end(), h.data(), h.data() + kCell); }
+            std::copy (h.data(), h.data() + kCell, C.h1.begin()); std::copy (c.data(), c.data() + kCell, C.c1.begin()); }
+        Mat in (2 * kCell, W), Hf (kCell, W), Hb (kCell, W);
+        in.topRows (kCell) = Eigen::Map<const Mat> (C.hf.data(), kCell, W);
         for (int l = 0; l < 3; ++l)
         {
             for (int d = 0; d < 2; ++d)
             {
+                if (l == 0 && d == 0) continue;                             // (done above)
                 const auto& L = n.lstm[l][d];
-                Mat G = L.wih * in; G.colwise() += L.b;
-                Vec h = Vec::Zero (kCell), c = Vec::Zero (kCell), g (4 * kCell);
+                Mat Gm; if (l > 0) { Gm = L.wih * in; Gm.colwise() += L.b; }
+                Vec h = Vec::Zero (kCell), c = Vec::Zero (kCell);
                 if (d == 0) { h = Eigen::Map<const Vec> (fwd[s].h[l].data(), kCell); c = Eigen::Map<const Vec> (fwd[s].c[l].data(), kCell); }
                 else if (! toEnd && recycle && bwd[s].set) { h = Eigen::Map<const Vec> (bwd[s].h[l].data(), kCell); c = Eigen::Map<const Vec> (bwd[s].c[l].data(), kCell); }
-                for (int k = 0; k < W; ++k)
+                const int steps = d == 0 && l == 2 ? count : W;                // the last layer forwards: only the frames that come out now
+                for (int k = 0; k < steps; ++k)
                 {
                     const int t = d == 0 ? k : W - 1 - k;
-                    g.noalias() = G.col (t); g.noalias() += L.whh * h;
-                    for (int u = 0; u < kCell; ++u)
-                    {   const float ig = sigm (g[u]), fg = sigm (g[kCell + u]), gg = std::tanh (g[2 * kCell + u]), og = sigm (g[3 * kCell + u]);
-                        c[u] = fg * c[u] + ig * gg; h[u] = og * std::tanh (c[u]); }
+                    if (l == 0) g.noalias() = G1b.col (t); else g.noalias() = Gm.col (t);
+                    g.noalias() += L.whh * h; cell (g, h, c);
                     (d == 0 ? Hf : Hb).col (t) = h;
                     if (d == 0 && t == count - 1)                           // the next block carries on from here
                     {   std::copy (h.data(), h.data() + kCell, fwd[s].h[l].begin()); std::copy (c.data(), c.data() + kCell, fwd[s].c[l].begin()); }
@@ -438,7 +483,8 @@ void Stream::runBlock (int count, bool toEnd)
                     {   bwd[s].h[l].assign (h.data(), h.data() + kCell); bwd[s].c[l].assign (c.data(), c.data() + kCell); }
                 }
             }
-            Mat next (2 * kCell, W); next << Hf, Hb; in.swap (next);
+            if (l == 0) in.bottomRows (kCell) = Hb;
+            else { if (l == 2) Hf.rightCols (W - count).setZero(); Mat next (2 * kCell, W); next << Hf, Hb; in.swap (next); }
         }
         bwd[s].set = true;
         Mat Y (2 * kHid, count); Y << X0.leftCols (count), in.leftCols (count);
@@ -447,12 +493,17 @@ void Stream::runBlock (int count, bool toEnd)
         for (int c = 0; c < 2; ++c)
             B.middleRows (c * kBins, kBins) = ((B.middleRows (c * kBins, kBins).array().colwise() * n.outScale.array()).colwise() + n.outMean.array()).max (0.0f);
         outM[(size_t) s] = std::move (B);
-        cache.erase (cache.begin(), cache.begin() + (long) count * kHid);
+        C.z.erase (C.z.begin(), C.z.begin() + (long) count * kHid);
+        C.gf.erase (C.gf.begin(), C.gf.begin() + (long) count * 4 * kCell);
+        C.gb.erase (C.gb.begin(), C.gb.begin() + (long) count * 4 * kCell);
+        C.hf.erase (C.hf.begin(), C.hf.begin() + (long) count * kCell);
     };
-    // two stems on a helper thread, two here: a block is ready in about half the time
-    std::thread helper ([&] { one (0); one (1); });
-    one (2); one (3);
-    helper.join();
+    if (pool == nullptr)
+    {   const int hw = (int) std::thread::hardware_concurrency();
+        pool = std::make_unique<Pool> (std::max (1, std::min (kStemsLive - 1, hw - 1))); }
+    const int ways = pool->ways();
+    const std::function<void (int)> job = [&] (int id) { for (int s = id; s < kStemsLive; s += ways) one (s); };
+    pool->run (job);
     std::vector<float> masks[kStemsLive];
     for (int t = 0; t < count; ++t)
     {
@@ -524,9 +575,9 @@ void Runner::start (std::shared_ptr<const Model> m, double sampleRate, int maxBl
     stop();
     model = std::move (m); sr = sampleRate;
     if (model == nullptr || ! model->loaded()) return;
-    st.prepare (*model, sr, 32, 48);
-    // the stream's own delay, plus time for the work: a block may take up to its own length to work out
-    lat = st.latency() + (long) 32 * st.hopSize() + maxBlock;
+    st.prepare (*model, sr, kBlock, kAhead);
+    // the stream's own delay, plus time for the work: a block may take up to its own length to work out (and 5 ms to notice it)
+    lat = st.latency() + (long) kBlock * st.hopSize() + maxBlock + (long) (0.005 * sr);
     ringN = 1; while (ringN < lat * 2 + 8 * maxBlock + 65536) ringN *= 2;
     inRing.assign ((size_t) ringN * 2, 0.0f); outRing.assign ((size_t) ringN * 8, 0.0f);
     written = 0; produced = 0; validFrom = 0; readPos = 0; consumed = 0; busy = 0; missed = 0;
@@ -559,12 +610,16 @@ void Runner::loop()
     }
 }
 
-bool Runner::process (const float* inL, const float* inR, int n, const std::array<float*, 2 * kStemsLive>& stems)
+bool Runner::process (const float* inL, const float* inR, int n, const std::array<float*, 2 * kStemsLive>& stems, bool wait)
 {
     if (! running()) return false;
     const long long w = written.load (std::memory_order_relaxed);
     for (int i = 0; i < n; ++i) { const size_t r = (size_t) ((w + i) & (ringN - 1)); inRing[r * 2] = inL[i]; inRing[r * 2 + 1] = inR[i]; }
     written.store (w + n, std::memory_order_release);
+    if (wait)                                                        // offline: everything these stems need went in long ago, so the work
+    {   const auto until = std::chrono::steady_clock::now() + std::chrono::seconds (5);   // can always finish them; wait for it
+        while (produced.load (std::memory_order_acquire) < w + n - lat && std::chrono::steady_clock::now() < until)
+            std::this_thread::sleep_for (std::chrono::microseconds (200)); }
     const long long have = produced.load (std::memory_order_acquire);
     bool all = true;
     for (int i = 0; i < n; ++i)

@@ -22,6 +22,8 @@ struct Controls                                                    // what the a
     bool delta = false;                                            // only the change
     std::array<bool, kStems> solo {}, mute {};
     std::array<UserEq, kStems> eq {};                              // the user's own EQ per stem
+    std::array<float, kStems> liveGainDb {};                       // LIVE: each stem's own gain, set by hand (heard at once)
+    bool offline = false;                                          // the host renders faster than real time (a bounce)
 };
 
 struct View                                                        // a copy for the editor
@@ -58,6 +60,8 @@ public:
     void process (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c, const std::array<float*, 2 * kStems>& stemOut = {});
     float playheadSeconds() const { return playhead.load(); }
     bool inSync() const { return synced.load(); }
+    int syncTrouble() const { return syncProblem.load(); }         // lined up but stepping aside: 1 the level is far off, 2 it plays differently
+    float syncLevelDb() const { return syncLevel.load(); }         // how much louder (+) or quieter the track plays the song
     double hostBpm() const { return hostTempo.load(); }
     double capturedSeconds() const { return (double) capFrames.load() / rate; }
     bool capturing() const { return capArmed.load(); }
@@ -97,6 +101,7 @@ public:
     void watchStem (int k) { scopeStem.store (k); }                 // -1: none
     double sampleRate() const { return rate; }
     long long readScope (float* out, int n) const;                  // the last n samples (mono); returns how many were ever written
+    long long readScopeIn (float* out, int n) const;                // LIVE: the same moments of the song as it came in (mono)
     std::vector<float> songSpectrum (int k, int order = 12) const;  // power per bin, while the stem plays (empty: no song)
 
     static juce::File modelFile();                                  // the model chosen on this computer (shared by every instance)
@@ -117,6 +122,7 @@ private:
     void finishSong (std::shared_ptr<Song> song, const juce::String& name, bool save);
     void replan();
     void align();
+    void restartAlign();
     bool writeCache (const Song& s, const juce::String& id);
     bool readCache (const juce::String& id, Song& s);
     void doExport();
@@ -143,7 +149,8 @@ private:
     juce::SpinLock capLock; std::vector<float> capBuf; std::atomic<long> capFrames { 0 }; std::atomic<bool> capArmed { false }, capRunning { false }, capDone { false };
     long long capStart = -1, capNext = -1;
     // alignment of a loaded song: the last seconds of input with their host position
-    std::vector<float> alignRing; std::atomic<long> alignFill { 0 }, alignLen { 0 }; long long avoidStart = LLONG_MIN; long long alignStartPos = 0; std::atomic<bool> alignWanted { false }, alignReady { false };
+    std::vector<float> alignRing; std::atomic<long> alignFill { 0 }, alignLen { 0 }; long long avoidStart = LLONG_MIN; long long alignStartPos = 0; std::atomic<bool> alignWanted { false }, alignReady { false }, alignRestart { false };
+    double syncGain = 1.0; bool syncFresh = true; long goodRun = 1L << 40; std::atomic<int> syncProblem { 0 }; std::atomic<float> syncLevel { 0.0f };
 
     // background work requests
     std::atomic<bool> cancel { false };
@@ -159,14 +166,14 @@ private:
     // LIVE
     juce::SpinLock liveLock; live::Runner runner; std::shared_ptr<live::Model> liveModel;
     std::atomic<bool> liveWanted { false }; std::atomic<long> liveLat { 0 }; bool prepared = false;
-    std::array<std::vector<float>, 2 * kStems> liveBuf; std::array<std::vector<float>, kStems> liveDry; std::array<double, kStems> liveG { 1, 1, 1, 1 };
+    std::array<std::vector<float>, 2 * kStems> liveBuf; std::array<std::vector<float>, kStems> liveDry; std::array<double, kStems> liveG { 1, 1, 1, 1 }, liveM { 1, 1, 1, 1 };
     std::array<std::atomic<float>, kStems> liveTargetDb;
     juce::File wantLiveModel; bool wantFind = false; void useFound (const Found& f);
     Measure liveMeas; std::deque<std::array<double, 25>> liveWin; std::vector<float> liveMix; std::array<std::vector<float>, kStems> liveSt;
     Settings liveSettings; bool liveUseRef = false; Balance liveRef;
 
     static constexpr int kScope = 16384;
-    std::atomic<int> scopeStem { -1 }; std::vector<float> scope = std::vector<float> (kScope, 0.0f); std::atomic<long long> scopeW { 0 };
+    std::atomic<int> scopeStem { -1 }; std::vector<float> scope = std::vector<float> (kScope, 0.0f), scopeIn = std::vector<float> (kScope, 0.0f); std::atomic<long long> scopeW { 0 };
 
     // what the editor sees
     mutable juce::CriticalSection viewLock;

@@ -16,10 +16,13 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include <condition_variable>
 
 namespace dc::live
 {
 static constexpr int kStemsLive = 4;                               // drums, bass, other, vocals (DECANT's order)
+// the frames worked out per run and the look-ahead after them: about 0.45 s of delay in all at 44.1 kHz
+static constexpr int kBlock = 4, kAhead = 8;
 
 // ---- the model files (PyTorch's own saved format, both the older one and the zip one; nothing in them is run)
 struct Tensor { std::vector<long long> shape; std::vector<float> data; };
@@ -43,6 +46,8 @@ private:
 class Stream
 {
 public:
+    Stream(); ~Stream();
+    Stream (const Stream&) = delete; Stream& operator= (const Stream&) = delete;
     // block: frames worked out per run; ahead: frames of look-ahead (the delay grows with both, the work with ahead/block)
     void prepare (const Model& m, double sampleRate, int block = 32, int ahead = 48);
     void reset();
@@ -68,7 +73,8 @@ private:
     double sr = 44100; int nfft = 4096, hop = 1024, block = 24, ahead = 32;
     std::vector<float> win, inBuf; long inFill = 0;
     std::vector<Frame> frames;                                     // waiting: [0, block) to work out, then the look-ahead
-    std::vector<float> fc1Cache[kStemsLive];                       // per waiting frame: the first layer's output (it needs no context)
+    struct Cache { std::vector<float> z, gf, gb, hf, h1, c1; } cache[kStemsLive];   // per waiting frame: what needs no look-ahead, worked out once
+    struct Pool; std::unique_ptr<Pool> pool;
     struct State { std::vector<float> h[3], c[3]; bool set = false; } fwd[kStemsLive], bwd[kStemsLive];   // the forward pass carries on; the backward one starts from a recent state
 public: bool recycle = true; private:
     std::vector<float> ola;                                        // overlap-add of the stems (8 channels per sample)
@@ -90,7 +96,8 @@ public:
     long latency() const { return lat; }
     // audio thread: push this block's input, then read the stems of the input `latency()` samples ago.
     // stems: 8 channels (drums L R ... vocals L R), n samples each. Returns false (and the delayed mix in OTHER) if not ready.
-    bool process (const float* inL, const float* inR, int n, const std::array<float*, 2 * kStemsLive>& stems);
+    // wait: rendering offline (the host isn't playing in real time): waits for the work instead of passing the song through
+    bool process (const float* inL, const float* inR, int n, const std::array<float*, 2 * kStemsLive>& stems, bool wait = false);
     float load() const { return busy.load(); }                     // share of real time the work takes (0..1+)
     // called on the worker thread with each new run of stems (same layout as process gives), before the audio thread sees them
     std::function<void (const float* stems, int n)> onStems;
