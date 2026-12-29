@@ -192,38 +192,41 @@ struct Measure
     }
 };
 
-// ---------------------------------------------------------------- LUFS match
-// Keeps what comes out as loud as what came in: both K-weighted (as LUFS is) over the last 3 s, and the output turned
-// by the difference, gliding over about half a second. Silence (under -70 LUFS) leaves the gain where it was.
-struct LoudMatch
+// ---------------------------------------------------------------- peak guard
+// Keeps the output out of the red: when DECANT's changes would take the peaks above the song's own (over the last 3 s,
+// and never above 0 dBFS), the whole output comes down by the difference: quickly (10 ms) down, slowly (1.5 s) back up.
+// It only ever turns down; a quieter result stays quieter.
+struct PeakGuard
 {
     void prepare (double rate)
-    {   sr = rate; kf.assign (4, KFilter (rate)); blk = std::max (1, (int) std::lround (0.1 * rate));
-        tc = 1.0 - std::exp (-1.0 / (0.5 * rate)); fast = 1.0 - std::exp (-1.0 / (0.02 * rate)); reset(); }
-    void reset() { inE.assign (30, 0.0); outE.assign (30, 0.0); at = 0; fill = 0; accIn = accOut = 0; g = gTo = 1; }
+    {   blk = std::max (1, (int) std::lround (0.01 * rate));
+        down = 1.0 - std::exp (-1.0 / (0.01 * rate)); up = 1.0 - std::exp (-1.0 / (1.5 * rate)); off = 1.0 - std::exp (-1.0 / (0.02 * rate)); reset(); }
+    void reset() { inPk.assign (300, 0.0f); outPk.assign (300, 0.0f); at = 0; fill = 0; curIn = curOut = 0; g = gTo = 1; }
     // ref: the song as it came in, at the same moments as L / R (which are turned in place when `apply`)
     void process (const float* refL, const float* refR, float* L, float* R, int n, bool on, bool apply, float* gains = nullptr)
     {
-        if (kf.empty()) return;
+        if (inPk.empty()) return;
+        if (on && ! apply)                                           // only the change heard (DELTA): held as it is, so letting go of
+        {   if (gains != nullptr) std::fill (gains, gains + n, (float) g);   // DELTA brings back exactly the level it left
+            return; }
         for (int i = 0; i < n; ++i)
         {
-            const double a = kf[0].run (refL[i]), b = kf[1].run (refR[i]), c = kf[2].run (L[i]), d = kf[3].run (R[i]);
-            accIn += a * a + b * b; accOut += c * c + d * d;
+            curIn = std::max ({ curIn, std::abs (refL[i]), std::abs (refR[i]) }); curOut = std::max ({ curOut, std::abs (L[i]), std::abs (R[i]) });
             if (++fill == blk)
-            {   inE[(size_t) at] = accIn; outE[(size_t) at] = accOut; at = (at + 1) % (int) inE.size(); accIn = accOut = 0; fill = 0;
-                double si = 0, so = 0; for (size_t j = 0; j < inE.size(); ++j) { si += inE[j]; so += outE[j]; }
-                const double gate = std::pow (10.0, (-70.0 + 0.691) / 10.0) * 2.0 * blk * (double) inE.size();
-                if (si > gate && so > gate) gTo = std::clamp (std::sqrt (si / so), 0.25, 4.0); }
-            if (on) g += tc * (gTo - g);
-            else { g += fast * (1.0 - g); gTo = 1; std::fill (inE.begin(), inE.end(), 0.0); std::fill (outE.begin(), outE.end(), 0.0); }   // off or passing through: back to 0 dB in 20 ms, and start afresh
+            {   inPk[(size_t) at] = curIn; outPk[(size_t) at] = curOut; at = (at + 1) % (int) inPk.size(); curIn = curOut = 0; fill = 0;
+                float pi = 0, po = 0; for (size_t j = 0; j < inPk.size(); ++j) { pi = std::max (pi, inPk[j]); po = std::max (po, outPk[j]); }
+                const double ceil = std::min (1.0, (double) pi);
+                gTo = po > 1e-6f && po > ceil ? std::max (0.0625, ceil / po) : 1.0; }
+            if (! on) { gTo = 1; std::fill (inPk.begin(), inPk.end(), 0.0f); std::fill (outPk.begin(), outPk.end(), 0.0f); }
+            g += (! on ? off : gTo < g ? down : up) * (gTo - g);           // (off, or passing the song through: back to 0 dB in 20 ms)
             if (apply) { L[i] = (float) (L[i] * g); R[i] = (float) (R[i] * g); }
             if (gains != nullptr) gains[i] = (float) g;
         }
     }
     double gainDb() const { return 20 * std::log10 (g); }
 private:
-    double sr = 44100, tc = 0, fast = 0, accIn = 0, accOut = 0, g = 1, gTo = 1; int blk = 4410, fill = 0, at = 0;
-    std::vector<KFilter> kf; std::vector<double> inE, outE;
+    double down = 0, up = 0, off = 0, g = 1, gTo = 1; float curIn = 0, curOut = 0; int blk = 441, fill = 0, at = 0;
+    std::vector<float> inPk, outPk;
 };
 
 // ---------------------------------------------------------------- sections
@@ -407,6 +410,11 @@ struct Settings
     int style = -1;                                                // >= 0: aim at that style's ranges (kStyles)
     bool targetIsSong = false;                                     // MANUAL: the target is the song's own balance (each section's, by section)
     bool bySection = false; double sectionLimitDb = 3;             // each section its own balance, within this of the song's gains
+    // the user's own section lines (song frames, after 0; empty: the ones DECANT found), and sections given another's
+    // balance by hand (one per section, in order; `set` false: its own)
+    std::vector<long> userStarts;
+    struct Copy { bool set = false; std::array<double, kStems> gainDb {}; double levelDb = 0; };
+    std::vector<Copy> copies;
 };
 
 struct Plan
@@ -421,7 +429,7 @@ struct Plan
     Balance target, after;
     std::array<double, kStems> trimUsed {};                        // the trims this plan was worked out with
     double roomTotal = 0, boostTotal = 0, cutTotal = 0;
-    struct Section { long start = 0; std::array<double, kStems> gainDb {}; double levelDb = 0; };
+    struct Section { long start = 0; std::array<double, kStems> gainDb {}; double levelDb = 0; bool copied = false; };
     std::vector<Section> sections;                                 // by section: from each start (song frames) on; empty: one balance
     bool any() const
     {   for (int s = 0; s < kStems; ++s) { if (std::abs (gainDb[(size_t) s]) > 1e-4 || roomDb[(size_t) s] > 1e-4) return true;
@@ -588,22 +596,27 @@ struct Heard
 inline void addSections (Plan& p, const Analysis& an, const Measure& levels, const Balance& target, const Settings& st, const std::array<double, kStems>& first)
 {
     p.sections.clear();
-    if (! st.bySection || an.sections.size() < 2) return;
+    std::vector<long> starts { 0 };                                // where each section starts (song frames)
+    if (! st.userStarts.empty()) { for (long f : st.userStarts) if (f > 0 && f < (long) an.m.frames * an.m.block) starts.push_back (f); }
+    else for (size_t i = 1; i < an.sections.size(); ++i) starts.push_back ((long) an.sections[i] * an.m.block);
+    if (! st.bySection || starts.size() < 2) return;
     double gSong[kStems]; for (int k = 0; k < kStems; ++k) gSong[k] = dbToGain (p.gainDb[(size_t) k] + p.levelDb);
-    for (size_t i = 0; i < an.sections.size(); ++i)
+    auto blockOf = [&] (long f) { return std::clamp ((int) std::lround ((double) f / an.m.block), 0, an.m.frames); };
+    for (size_t i = 0; i < starts.size(); ++i)
     {
-        const int a = an.sections[i], b = i + 1 < an.sections.size() ? an.sections[i + 1] : an.m.frames;
+        const int a = std::min (blockOf (starts[i]), an.m.frames - 1), b = std::max (a + 1, i + 1 < starts.size() ? blockOf (starts[i + 1]) : an.m.frames);
         const Measure raw = partOf (an.m, a, b), shaped = partOf (levels, a, b);
         const Balance now = balanceOf (raw);
         const Balance aim = st.style >= 0 ? styleTarget (now, st.style) : st.targetIsSong ? now : target;
         Balance want; for (int k = 0; k < kStems; ++k) want.rel[k] = now.rel[k] + st.amount * (aim.rel[k] - now.rel[k]) + st.trimDb[(size_t) k];
         const auto plain = solveGains (raw, want, st.rangeDb);
-        Plan::Section sec; sec.start = (long) a * an.m.block;
+        Plan::Section sec; sec.start = starts[i];
         double g[kStems];
         for (int k = 0; k < kStems; ++k)
         {   const double d = now.rel[k] < -30.0 ? 0.0 : std::clamp (plain[(size_t) k] - first[(size_t) k], -st.sectionLimitDb, st.sectionLimitDb);
             sec.gainDb[(size_t) k] = p.gainDb[(size_t) k] + d; g[k] = dbToGain (sec.gainDb[(size_t) k] + p.levelDb); }
         sec.levelDb = p.levelDb + std::clamp (shaped.levels (gSong).mix - shaped.levels (g).mix, -st.sectionLimitDb, st.sectionLimitDb);
+        if (i < st.copies.size() && st.copies[i].set) { sec.gainDb = st.copies[i].gainDb; sec.levelDb = st.copies[i].levelDb; sec.copied = true; }   // given another's by hand
         p.sections.push_back (sec);
     }
 }

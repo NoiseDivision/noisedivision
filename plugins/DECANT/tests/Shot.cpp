@@ -41,9 +41,14 @@ int main (int argc, char** argv)
     {
         DecantProcessor p; Head head; p.setPlayHead (&head); p.prepareToPlay (sr, 512);
         p.session.adoptSong (song, 0, "my song (rough mix)"); pump (300);
-        p.setParam ("target", 1); p.setParam ("amount", 100); p.setParam ("trim3", 3); p.setParam ("trim1", -2);
+        p.setParam ("target", 1); p.setParam ("amount", 100); p.setParam ("trim3", 3); p.setParam ("trim1", -2); p.setParam ("sections", 1);
         p.session.settingsChanged (p.settingsNow(), p.useReference()); pump (400);
         for (int i = 0; i < 600 && p.session.busy(); ++i) pump (50);
+        {   // a line set by hand, and the last section given the first one's balance
+            const auto pl = p.session.view().plan; std::vector<long> st; for (size_t i = 1; i < pl.sections.size(); ++i) st.push_back (pl.sections[i].start);
+            st.push_back ((long) (0.8 * song->n)); std::vector<dc::Settings::Copy> cp (st.size() + 1);
+            if (! pl.sections.empty()) { cp.back().set = true; cp.back().gainDb = pl.sections[0].gainDb; cp.back().levelDb = pl.sections[0].levelDb; }
+            p.session.setSections (st, cp); pump (400); for (int i = 0; i < 600 && p.session.busy(); ++i) pump (50); }
         // play to 38% of the song so the playhead sits in it
         juce::MidiBuffer m; const long upto = (long) (0.38 * song->n);
         for (long i = 0; i < upto; i += 4096)

@@ -631,8 +631,9 @@ void Runner::start (std::shared_ptr<const Model> m, double sampleRate, int maxBl
     model = std::move (m); sr = sampleRate;
     if (model == nullptr || ! model->loaded()) return;
     st.prepare (*model, sr, kBlock, kAhead);
-    // the stream's own delay, plus time for the work: a block may take up to its own length to work out (and 5 ms to notice it)
-    lat = st.latency() + (long) kBlock * st.hopSize() + maxBlock + (long) (0.005 * sr);
+    // the stream's own delay, plus time for the work: a block may take up to one and a half of its own length to work
+    // out (a busy computer can hold the work back now and then), and 5 ms to notice it
+    lat = st.latency() + (long) (kBlock * 3 / 2) * st.hopSize() + maxBlock + (long) (0.005 * sr);
     ringN = 1; while (ringN < lat * 2 + 8 * maxBlock + 65536) ringN *= 2;
     inRing.assign ((size_t) ringN * 2, 0.0f); outRing.assign ((size_t) ringN * 8, 0.0f);
     written = 0; produced = 0; validFrom = 0; readPos = 0; consumed = 0; busy = 0; missed = 0;

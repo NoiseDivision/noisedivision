@@ -371,7 +371,7 @@ std::vector<float> Session::songSpectrum (int k, int order) const
 
 void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c, const std::array<float*, 2 * kStems>& stemOut)
 {
-    // the song as it came in, for the LUFS match (LIVE puts the delayed song here instead, to match the same moments)
+    // the song as it came in, for the peak guard (LIVE puts the delayed song here instead, to match the same moments)
     const int n = buffer.getNumSamples();
     const bool canMatch = channels >= 2 && n > 0 && n <= (int) matchRef[0].size();
     if (canMatch) for (int ch = 0; ch < 2; ++ch) std::copy (buffer.getReadPointer (ch), buffer.getReadPointer (ch) + n, matchRef[ch].begin());
@@ -381,7 +381,7 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
         const bool live = liveWanted.load();
         const bool apply = ! c.delta && c.deltaStem < 0 && (live || ! solo);      // (only the change, or a solo: not matched)
         const bool working = synced.load() || (live && liveRan);                 // (passing the song through: nothing to match)
-        loud.process (matchRef[0].data(), matchRef[1].data(), buffer.getWritePointer (0), buffer.getWritePointer (1), n, c.lufsMatch && working, apply, matchG.data());
+        loud.process (matchRef[0].data(), matchRef[1].data(), buffer.getWritePointer (0), buffer.getWritePointer (1), n, c.peakGuard && working, apply, matchG.data());
         if (apply) for (auto* so : stemOut) if (so != nullptr) for (int i = 0; i < n; ++i) so[i] *= matchG[(size_t) i];   // the stem outputs alike, so they still add up
         matchGain.store ((float) loud.gainDb()); }
 }
@@ -519,10 +519,10 @@ void Session::stopCapture() { if (capArmed.load()) { capArmed.store (false); cap
 void Session::loadSong (const juce::File& f) { cancel.store (false); { const juce::ScopedLock l (reqLock); wantSong = f; } notify(); }
 void Session::loadReference (const juce::File& f) { cancel.store (false); { const juce::ScopedLock l (reqLock); wantRef = f; } notify(); }
 void Session::clearReference() { { const juce::ScopedLock l (reqLock); wantClearRef = true; } notify(); }
-void Session::adoptSong (std::shared_ptr<Song> s, long long start, const juce::String& name)
+void Session::adoptSong (std::shared_ptr<Song> s, long long start, const juce::String& name, bool save)
 {
     { const juce::SpinLock::ScopedLockType l (songLock); songStart = start; }
-    finishSong (s, name, false);
+    finishSong (s, name, save);
 }
 void Session::adoptReference (const Balance& b, const std::array<std::array<double, kEqBands>, kStems>& eq, const juce::String& name)
 {
@@ -592,12 +592,20 @@ void Session::run()
         }
         bool find = false;
         juce::File fSong, fRef, fLive; bool clearRef = false, restore = false, exp = false, doPlan = false; juce::String rid;
+        // one request at a time, the rest left waiting for the next round (taking them all at once lost any that came with
+        // another: opening a project, its stems waited behind the first look for the models and were dropped)
+        bool more = false;
         {   const juce::ScopedLock l (reqLock);
             if (wantFind) { wantFind = false; find = true; }
-            fLive = wantLiveModel; wantLiveModel = juce::File();
-            fSong = wantSong; wantSong = juce::File(); fRef = wantRef; wantRef = juce::File(); clearRef = wantClearRef; wantClearRef = false;
-            restore = wantRestore; wantRestore = false; rid = restoreId; exp = wantExport; wantExport = false;
+            else if (wantLiveModel != juce::File()) { fLive = wantLiveModel; wantLiveModel = juce::File(); }
+            else if (wantRestore) { restore = true; wantRestore = false; rid = restoreId; }
+            else if (wantSong != juce::File()) { fSong = wantSong; wantSong = juce::File(); }
+            else if (wantRef != juce::File()) { fRef = wantRef; wantRef = juce::File(); }
+            else if (wantClearRef) { clearRef = true; wantClearRef = false; }
+            else if (wantExport) { exp = true; wantExport = false; }
+            more = wantFind || wantLiveModel != juce::File() || wantRestore || wantSong != juce::File() || wantRef != juce::File() || wantClearRef || wantExport;
             doPlan = planDirty && juce::Time::getMillisecondCounter() - planAt > 120; }
+        if (more) notify();                                          // (straight on to the next one)
         if (find) { { const juce::ScopedLock l (viewLock); shown.lookingForModels = true; } useFound (findModels()); notify(); continue; }
         if (fLive != juce::File())
         {
@@ -725,7 +733,8 @@ void Session::finishSong (std::shared_ptr<Song> s, const juce::String& name, boo
     setStatus (Stage::separating, "Measuring the stems", 0.99f);
     if (s->bpm <= 0) s->bpm = estimateBpm (s->mix.data(), s->n, s->sr);   // (first: the sections are counted in bars)
     auto a = std::make_shared<Analysis>(); a->run (*s);
-    if (save) { cacheId = juce::Uuid().toString(); writeCache (*s, cacheId); }
+    if (save) { cacheId = juce::Uuid().toString(); writeCache (*s, cacheId);
+                const juce::ScopedLock l (reqLock); byHand = false; userStarts.clear(); userCopies.clear(); }   // a new song: its own sections
     std::shared_ptr<Song> oldSong; std::shared_ptr<Analysis> oldAn;
     {   const juce::SpinLock::ScopedLockType l (songLock);
         oldSong = song; oldAn = analysis; song = s; analysis = a; plan = Plan(); plan.after = a->now; livePlan = plan; planFresh.store (true); expectNext = -1; }
@@ -742,7 +751,8 @@ void Session::finishSong (std::shared_ptr<Song> s, const juce::String& name, boo
 void Session::replan()
 {
     Settings st; bool ref = false; Balance target; std::array<std::array<double, kEqBands>, kStems> eq {};
-    {   const juce::ScopedLock l (reqLock); planDirty = false; st = settings; ref = useRef && hasRef; target = refBalance; eq = refEq; }
+    {   const juce::ScopedLock l (reqLock); planDirty = false; st = settings; ref = useRef && hasRef; target = refBalance; eq = refEq;
+        if (byHand) { st.userStarts = userStarts; st.copies = userCopies; if (userStarts.empty()) st.userStarts = { LONG_MAX }; } }   // (by hand with no lines: one section)
     if (! song || ! analysis) return;
     { const juce::ScopedLock l (viewLock); shown.planning = true; }
     if (st.style >= 0) { target = styleTarget (analysis->now, st.style); ref = false; }   // STYLE: into the style's ranges
@@ -827,6 +837,18 @@ void Session::align()
     { const juce::SpinLock::ScopedLockType l (songLock); songStart = alignStartPos - fine; expectNext = -1; }
     alignWanted.store (false); avoidStart = LLONG_MIN; alignLen.store ((long) (kAlignSeconds * rate));
     setStatus (Stage::ready, "Lined up with the track.", 1);
+}
+
+void Session::setSections (const std::vector<long>& starts, const std::vector<Settings::Copy>& copies)
+{
+    {   const juce::ScopedLock l (reqLock); byHand = true; userStarts = starts; std::sort (userStarts.begin(), userStarts.end());
+        userCopies = copies; userCopies.resize (userStarts.size() + 1); planDirty = true; planAt = 0; }
+    notify();
+}
+void Session::autoSections()
+{
+    { const juce::ScopedLock l (reqLock); byHand = false; userStarts.clear(); userCopies.clear(); planDirty = true; planAt = 0; }
+    notify();
 }
 
 // listening for the song from scratch: the audio thread empties the ring itself at its next block (the old way, the
@@ -936,6 +958,10 @@ juce::ValueTree Session::saveState() const
     juce::String r; for (int k = 0; k < kStems; ++k) r << juce::String (refBalance.rel[k], 4) << " ";
     for (int k = 0; k < kStems; ++k) for (int b = 0; b < kEqBands; ++b) r << juce::String (refEq[(size_t) k][(size_t) b], 3) << " ";
     t.setProperty ("ref", r.trim(), nullptr);
+    if (byHand)
+    {   juce::String a; for (long f : userStarts) a << juce::String ((juce::int64) f) << " ";
+        juce::String c; for (const auto& cp : userCopies) { c << (cp.set ? 1 : 0); for (double g : cp.gainDb) c << " " << juce::String (g, 4); c << " " << juce::String (cp.levelDb, 4) << ";"; }
+        t.setProperty ("secs", a.trim(), nullptr); t.setProperty ("secCopies", c, nullptr); t.setProperty ("byHand", true, nullptr); }
     return t;
 }
 void Session::restoreState (const juce::ValueTree& t)
@@ -952,6 +978,13 @@ void Session::restoreState (const juce::ValueTree& t)
         {   int i = 0; for (int k = 0; k < kStems; ++k) refBalance.rel[k] = v[i++].getDoubleValue();
             for (int k = 0; k < kStems; ++k) for (int b = 0; b < kEqBands; ++b) refEq[(size_t) k][(size_t) b] = v[i++].getDoubleValue(); }
         else hasRef = false;
+        byHand = (bool) t["byHand"]; userStarts.clear(); userCopies.clear();
+        if (byHand)
+        {   juce::StringArray a; a.addTokens (t["secs"].toString(), " ", {}); for (auto& f : a) if (f.isNotEmpty()) userStarts.push_back ((long) f.getLargeIntValue());
+            juce::StringArray cs; cs.addTokens (t["secCopies"].toString(), ";", {});
+            for (auto& c : cs) { juce::StringArray v; v.addTokens (c.trim(), " ", {}); if (v.size() < kStems + 2) continue;
+                Settings::Copy cp; cp.set = v[0].getIntValue() != 0; for (int k = 0; k < kStems; ++k) cp.gainDb[(size_t) k] = v[1 + k].getDoubleValue(); cp.levelDb = v[1 + kStems].getDoubleValue(); userCopies.push_back (cp); }
+            userCopies.resize (userStarts.size() + 1); }
         if (id.isNotEmpty()) { wantRestore = true; restoreId = id; } }
     { const juce::ScopedLock l (viewLock); shown.hasRef = hasRef; shown.refName = refName; }
     notify();

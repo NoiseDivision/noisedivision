@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include <climits>
 #include <BinaryData.h>
 #include <juce_dsp/juce_dsp.h>
 
@@ -64,6 +65,9 @@ R UI::rLiveModel() const { return { 18, 66, 614, 96 }; }
 R UI::rResync() const    { return { 270, 71, 72, 20 }; }
 R UI::rLiveChange() const { return { 676, 340, 198, 26 }; }
 R UI::rLivePlot() const  { return { 30, 92, 590, 226 }; }
+R UI::rWave() const      { return { 30, 96, 590, 56 }; }
+R UI::rAddLine() const   { return { 350, 71, 56, 20 }; }
+R UI::rAutoLines() const { return { 412, 71, 48, 20 }; }
 static const int kFocusOrder[dc::kStems] = { 3, 1, 0, 2 };         // as listed: vocals, bass, drums, other
 R UI::rFocus (int k) const { int i = 0; while (kFocusOrder[i] != k) ++i; return { 30, 398.0f + i * 36.0f, 220, 30 }; }
 R UI::rFader() const     { return { 290, 404, 28, 110 }; }
@@ -445,17 +449,17 @@ void UI::drawLive (juce::Graphics& g)
             g.setColour (pal.muted); g.fillRect (R (mid - 0.5f, bar.getY() - 2, 1, bar.getHeight() + 4));
             text (g, fonts.mono (10.5f), dB (tot), R (554, y, 62, 15), std::abs (tot) < 0.05 ? pal.muted : pal.text, juce::Justification::centredRight); } }
 
-    // the right panel: the LUFS match, and LIVE itself
+    // the right panel: the peak guard, and LIVE itself
     g.setColour (pal.line); g.fillRect (R (650, 53, 1, (float) kH - 53));
-    {   const R mc (666, 64, 218, 132); const bool on = proc.param ("lufs") > 0.5f;
+    {   const R mc (666, 64, 218, 132); const bool on = proc.param ("guard") > 0.5f;
         g.setColour (pal.panel); g.fillRoundedRectangle (mc, 8);
-        text (g, fonts.monoBold (12), "LUFS MATCH", R (676, 76, 140, 20), pal.text, juce::Justification::centredLeft, 0.08f);
+        text (g, fonts.monoBold (12), "PEAK GUARD", R (676, 76, 140, 20), pal.text, juce::Justification::centredLeft, 0.08f);
         toggleSwitch (g, rLufs(), on, pal);
         g.setFont (fonts.mono (10.5f)); g.setColour (pal.muted);
-        g.drawFittedText ("What comes out stays as loud as what comes in (the last 3 s), so a lift doesn't push it into the red.",
+        g.drawFittedText ("When a lift would push the peaks above the song's own (or into the red), it turns the output down. It never turns it up.",
                           juce::Rectangle<int> (676, 102, 198, 56), juce::Justification::topLeft, 4, 1.0f);
         text (g, fonts.mono (10.5f), "NOW", R (676, 168, 60, 16), pal.muted);
-        text (g, fonts.mono (10.5f), on ? dB (proc.session.matchDb()) : juce::String ("off"), R (736, 168, 138, 16), on ? pal.text : pal.muted, juce::Justification::centredRight); }
+        text (g, fonts.mono (10.5f), ! on ? juce::String ("off") : proc.session.matchDb() < -0.05f ? dB (proc.session.matchDb()) : juce::String ("not needed"), R (736, 168, 138, 16), on ? pal.text : pal.muted, juce::Justification::centredRight); }
     const R lc (666, 208, 218, 168);
     g.setColour (pal.panel); g.fillRoundedRectangle (lc, 8);
     text (g, fonts.monoBold (12), "LIVE", R (676, 220, 140, 20), pal.text, juce::Justification::centredLeft, 0.08f);
@@ -495,7 +499,9 @@ void UI::drawMain (juce::Graphics& g)
                   R (ov.getRight() - 452, ov.getY() + 8, 440, 16), pal.rose, juce::Justification::centredRight, 0.0f);
         else if (off) text (g, fonts.monoBold (11), "DAW AT " + bpmText (view.hostBpm) + " BPM: SET IT TO " + bpmText (view.songBpm) + " OR TURN CLIP STRETCH OFF",
                        R (ov.getRight() - 372, ov.getY() + 8, 360, 16), pal.rose, juce::Justification::centredRight, 0.02f);
-        else text (g, fonts.mono (11), view.songName.toUpperCase(), R (ov.getRight() - 252, ov.getY() + 8, 240, 16), pal.muted, juce::Justification::centredRight, 0.04f);
+        else text (g, fonts.mono (11), view.songName.toUpperCase(), R (ov.getRight() - 148, ov.getY() + 8, 136, 16), pal.muted, juce::Justification::centredRight, 0.04f);
+        button (g, rAddLine(), "+ LINE", false);                     // a section line at the playhead
+        if (proc.session.sectionsByHand()) button (g, rAutoLines(), "AUTO", false);
         button (g, rResync(), "RESYNC", false);                    // where the song plays: found again
     }
     const R wave (ov.getX() + 12, ov.getY() + 30, ov.getWidth() - 24, 56);
@@ -508,10 +514,19 @@ void UI::drawMain (juce::Graphics& g)
             const float h = juce::jmax (2.0f, v * wave.getHeight());
             g.setColour ((float) i / bars < ph ? pal.rose : pal.edge);
             g.fillRoundedRectangle (wave.getX() + i * bw + 0.5f, wave.getCentreY() - h / 2, juce::jmax (1.0f, bw - 1.5f), h, 1); } }
-    if (! live && view.plan.sections.size() > 1 && view.songSeconds > 0 && view.songRate > 0)     // where each section starts
-        for (size_t i = 1; i < view.plan.sections.size(); ++i)
-        {   const float x = wave.getX() + wave.getWidth() * (float) (view.plan.sections[i].start / view.songRate / view.songSeconds);
-            g.setColour (pal.gold.withAlpha (0.8f)); g.fillRect (R (x - 0.5f, wave.getY() - 6, 1.5f, wave.getHeight() + 12)); }
+    if (! live && proc.param ("sections") > 0.5f && view.songSeconds > 0 && view.songRate > 0)     // where each section starts: drag, double-click, ctrl + drag
+    {   const auto starts = secStarts();
+        auto edge = [&] (int i) { return i == 0 ? wave.getX() : i > (int) starts.size() ? wave.getRight() : secX (starts[(size_t) i - 1]); };
+        if (copyFrom >= 0)                                             // ctrl + drag: this section's balance onto another
+        {   g.setColour (pal.rose.withAlpha (0.10f)); g.fillRect (R (edge (copyFrom), wave.getY() - 6, edge (copyFrom + 1) - edge (copyFrom), wave.getHeight() + 12));
+            if (copyTo >= 0 && copyTo != copyFrom) { g.setColour (pal.gold.withAlpha (0.22f)); g.fillRect (R (edge (copyTo), wave.getY() - 6, edge (copyTo + 1) - edge (copyTo), wave.getHeight() + 12)); } }
+        for (size_t i = 0; i < view.plan.sections.size() && i <= starts.size(); ++i)    // a section given another's balance: a small mark
+            if (view.plan.sections[i].copied) { g.setColour (pal.gold); g.fillRoundedRectangle (R (edge ((int) i) + 3, wave.getY() - 6, 10, 4), 1.5f); }
+        for (size_t i = 0; i < starts.size(); ++i)
+        {   const float x = secDrag == (int) i + 1 ? secX (secDragFrame) : secX (starts[i]);
+            const bool hot = secDrag == (int) i + 1 || secLineAt (hover) == (int) i + 1;
+            g.setColour (pal.gold.withAlpha (hot ? 1.0f : 0.8f)); g.fillRect (R (x - (hot ? 1.0f : 0.5f), wave.getY() - 6, hot ? 2.5f : 1.5f, wave.getHeight() + 12));
+            juce::Path tri; tri.addTriangle (x - 4, wave.getY() - 8, x + 4, wave.getY() - 8, x, wave.getY() - 3); g.fillPath (tri); } }
     if (! live) { g.setColour (pal.text); g.fillRect (R (wave.getX() + ph * wave.getWidth() - 1, wave.getY() - 2, 2, wave.getHeight() + 4)); }
 
     // column heads
@@ -644,8 +659,8 @@ void UI::drawMain (juce::Graphics& g)
         line (510, "LOAD", juce::String (juce::roundToInt (view.liveLoad * 100)) + "% of real time", pal.text);
         line (530, "PASSED THROUGH", view.liveMisses == 0 ? juce::String ("never") : juce::String (view.liveMisses) + " blocks", view.liveMisses == 0 ? pal.ok : pal.rose);
         return; }
-    {   const bool on = proc.param ("lufs") > 0.5f;                // the song kept as loud as it came in (the plan's own level, and the
-        line (470, "LUFS MATCH", on ? "on " + kDot + " " + dB (pl.levelDb + proc.session.matchDb()) : juce::String ("off"), on ? pal.text : pal.muted); }   // match after it)
+    {   const bool on = proc.param ("guard") > 0.5f;               // the output turned down if the peaks would go above the song's own
+        line (470, "PEAK GUARD", on ? "on " + kDot + " " + (proc.session.matchDb() < -0.05f ? dB (proc.session.matchDb()) : juce::String ("not needed")) : juce::String ("off"), on ? pal.text : pal.muted); }
     line (490, "ROOM / BOOST", juce::String (pl.roomTotal, 1) + " / " + juce::String (pl.boostTotal, 1) + " dB", pal.gold);
     line (510, "CUT", juce::String (pl.cutTotal, 1) + " dB", pal.text);
     const float lv = proc.session.syncLevelDb();
@@ -962,6 +977,56 @@ void UI::styleMenu()
                      [this] (int r) { if (r > 0) proc.setParam ("style", (float) (r - 1)); });
 }
 
+// ---------------------------------------------------------------- BY SECTION by hand
+std::vector<long> UI::secStarts() const
+{
+    if (! secPending.empty() && juce::Time::getMillisecondCounterHiRes() * 0.001 - secPendingAt < 2.0)   // just changed: as asked, until the plan catches up
+    {   if (secPending.size() == 1 && secPending[0] == LONG_MAX) return {};
+        return secPending; }
+    std::vector<long> v; for (size_t i = 1; i < view.plan.sections.size(); ++i) v.push_back (view.plan.sections[i].start); return v;
+}
+float UI::secX (long frame) const { const double len = view.songSeconds * view.songRate; return rWave().getX() + rWave().getWidth() * (float) juce::jlimit (0.0, 1.0, len > 0 ? frame / len : 0.0); }
+long UI::secFrame (float x) const { return (long) std::llround (juce::jlimit (0.0f, 1.0f, (x - rWave().getX()) / rWave().getWidth()) * view.songSeconds * view.songRate); }
+int UI::secLineAt (juce::Point<float> p) const
+{
+    if (page != Page::main || liveMode() || ! hasSong() || proc.param ("sections") < 0.5f || ! rWave().expanded (4, 10).contains (p)) return -1;
+    const auto st = secStarts(); int best = -1; float bd = 6;
+    for (size_t i = 0; i < st.size(); ++i) { const float d = std::abs (secX (st[i]) - p.x); if (d < bd) { bd = d; best = (int) i + 1; } }
+    return best;
+}
+int UI::secAt (float x) const { const long f = secFrame (x); const auto st = secStarts(); int i = 0; while (i < (int) st.size() && st[(size_t) i] <= f) ++i; return i; }
+void UI::secCommit (const std::vector<long>& starts, const std::vector<dc::Settings::Copy>& copies)
+{
+    secPending = starts.empty() ? std::vector<long> { LONG_MAX } : starts; secPendingAt = juce::Time::getMillisecondCounterHiRes() * 0.001;
+    proc.session.setSections (starts, copies);
+    if (proc.param ("sections") < 0.5f) proc.setParam ("sections", 1);
+    repaint();
+}
+void UI::secAdd (long frame)
+{
+    auto st = secStarts(); auto cp = proc.session.sectionCopies(); cp.resize (st.size() + 1);
+    const long gap = (long) view.songRate;                             // not within a second of another line or the ends
+    if (frame < gap || frame > (long) (view.songSeconds * view.songRate) - gap) return;
+    for (long f : st) if (std::abs (f - frame) < gap) return;
+    size_t at = 0; while (at < st.size() && st[at] < frame) ++at;
+    st.insert (st.begin() + (long) at, frame); cp.insert (cp.begin() + (long) at + 1, cp[at]);   // (both halves keep a copy the section had)
+    secCommit (st, cp);
+}
+void UI::secRemove (int line)
+{
+    auto st = secStarts(); auto cp = proc.session.sectionCopies(); cp.resize (st.size() + 1);
+    if (line < 1 || line > (int) st.size()) return;
+    st.erase (st.begin() + line - 1); cp.erase (cp.begin() + line);    // the section after it joins the one before
+    secCommit (st, cp);
+}
+
+void UI::mouseMove (const juce::MouseEvent& e)
+{
+    hover = e.position; if (page == Page::eq) eqHover = eqHit (e.position);
+    setMouseCursor (secLineAt (e.position) > 0 ? juce::MouseCursor::LeftRightResizeCursor : juce::MouseCursor::NormalCursor);
+    if (rWave().expanded (4, 10).contains (e.position)) repaint();
+}
+
 void UI::mouseDown (const juce::MouseEvent& e)
 {
     const auto p = e.position; down = p; dragId = {}; dragStem = -1;
@@ -1009,10 +1074,18 @@ void UI::mouseDown (const juce::MouseEvent& e)
                 if (auto* q = proc.apvts.getParameter (dragId)) q->beginChangeGesture(); return; }
             if (rFocusBtn (0).contains (p)) { proc.setParam ("fdelta", proc.param ("fdelta") > 0.5f ? 0.0f : 1.0f); return; }
             if (rFocusBtn (1).contains (p)) { page = Page::eq; eqFor = fk; return; }
-            if (R (666, 64, 218, 132).contains (p)) { proc.setParam ("lufs", proc.param ("lufs") > 0.5f ? 0.0f : 1.0f); return; }
+            if (R (666, 64, 218, 132).contains (p)) { proc.setParam ("guard", proc.param ("guard") > 0.5f ? 0.0f : 1.0f); return; }
             if (p.y > 52) return; } }
     if (rSongBtn().contains (p)) { songMenu(); return; }
     if (page == Page::main && hasSong() && ! liveMode() && rResync().contains (p)) { proc.session.resync(); return; }
+    if (page == Page::main && hasSong() && ! liveMode() && view.stage != dc::Stage::separating)
+    {   if (rAddLine().contains (p)) { secAdd ((long) std::llround (playhead * view.songRate)); return; }
+        if (rAutoLines().contains (p) && proc.session.sectionsByHand()) { secPending.clear(); proc.session.autoSections(); return; }
+        if (rWave().expanded (4, 10).contains (p))
+        {   if ((e.mods.isCtrlDown() || e.mods.isCommandDown()) && proc.param ("sections") > 0.5f) { copyFrom = secAt (p.x); copyTo = copyFrom; repaint(); return; }
+            const int ln = secLineAt (p);
+            if (ln > 0) { secDrag = ln; secDragFrame = secStarts()[(size_t) ln - 1]; return; }
+            return; } }
     if (rA().contains (p)) { proc.setParam ("compare", 0); return; }
     if (rB().contains (p)) { proc.setParam ("compare", 1); return; }
     if (rDelta().contains (p)) { proc.setParam ("delta", proc.param ("delta") > 0.5f ? 0.0f : 1.0f); return; }
@@ -1044,7 +1117,7 @@ void UI::mouseDown (const juce::MouseEvent& e)
         if (rRefName().contains (p)) styleMenu();
         return; }
     if (rRefName().contains (p) && proc.useReference()) { chooseFile ("Load a reference song", "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg", [this] (const juce::File& f) { proc.session.loadReference (f); }); return; }
-    if (R (666, 468, 218, 20).contains (p)) { proc.setParam ("lufs", proc.param ("lufs") > 0.5f ? 0.0f : 1.0f); return; }
+    if (R (666, 468, 218, 20).contains (p)) { proc.setParam ("guard", proc.param ("guard") > 0.5f ? 0.0f : 1.0f); return; }
     if (rRoomToggle().expanded (40, 6).contains (p)) { proc.setParam ("room", proc.param ("room") > 0.5f ? 0.0f : 1.0f); return; }
     if (rEqToggle().expanded (40, 6).contains (p)) { proc.setParam ("eq", proc.param ("eq") > 0.5f ? 0.0f : 1.0f); return; }
     if (rSectionToggle().expanded (40, 6).contains (p)) { proc.setParam ("sections", proc.param ("sections") > 0.5f ? 0.0f : 1.0f); return; }
@@ -1054,6 +1127,11 @@ void UI::mouseDown (const juce::MouseEvent& e)
 
 void UI::mouseDrag (const juce::MouseEvent& e)
 {
+    if (secDrag > 0)                                                  // a section line: between its neighbours (a second from each)
+    {   const auto st = secStarts(); const long gap = (long) view.songRate;
+        const long lo = secDrag >= 2 ? st[(size_t) secDrag - 2] + gap : gap, hi = secDrag < (int) st.size() ? st[(size_t) secDrag] - gap : (long) (view.songSeconds * view.songRate) - gap;
+        secDragFrame = juce::jlimit (lo, juce::jmax (lo, hi), secFrame (e.position.x)); repaint(); return; }
+    if (copyFrom >= 0) { copyTo = rWave().expanded (4, 20).contains (e.position) ? secAt (e.position.x) : -1; repaint(); return; }
     if (page == Page::eq && eqDrag >= 0)
     {   const float fine = e.mods.isShiftDown() ? 0.2f : 1.0f; const auto d = e.position - down;
         const double hz = juce::jlimit (20.0, 20000.0, (double) eqGrab.x * std::pow (1000.0, (double) (d.x * fine / rEqPlot().getWidth())));
@@ -1076,6 +1154,17 @@ void UI::mouseDrag (const juce::MouseEvent& e)
 
 void UI::mouseUp (const juce::MouseEvent&)
 {
+    if (secDrag > 0)
+    {   auto st = secStarts(); auto cp = proc.session.sectionCopies(); cp.resize (st.size() + 1);
+        if (secDrag <= (int) st.size() && st[(size_t) secDrag - 1] != secDragFrame) { st[(size_t) secDrag - 1] = secDragFrame; secCommit (st, cp); }
+        secDrag = -1; return; }
+    if (copyFrom >= 0)
+    {   if (copyTo >= 0 && copyTo != copyFrom && copyFrom < (int) view.plan.sections.size())
+        {   const auto st = secStarts(); auto cp = proc.session.sectionCopies(); cp.resize (st.size() + 1);
+            if (copyTo < (int) cp.size())
+            {   const auto& src = view.plan.sections[(size_t) copyFrom];
+                dc::Settings::Copy c; c.set = true; c.gainDb = src.gainDb; c.levelDb = src.levelDb; cp[(size_t) copyTo] = c; secCommit (st, cp); } }
+        copyFrom = copyTo = -1; repaint(); return; }
     if (dragId.isNotEmpty()) if (auto* q = proc.apvts.getParameter (dragId)) q->endChangeGesture();
     if (eqDrag >= 0) for (const char* w : { "g", "f" }) if (auto* q = proc.apvts.getParameter (DecantProcessor::eqId (eqFor, w, eqDrag))) q->endChangeGesture();
     dragId = {}; dragStem = -1; eqDrag = -1;
@@ -1086,6 +1175,10 @@ void UI::mouseDoubleClick (const juce::MouseEvent& e)
     const auto p = e.position;
     if (page == Page::eq) { const int b = eqHit (p); if (b >= 0) proc.setParam (DecantProcessor::eqId (eqFor, "g", b), 0); return; }
     if (page != Page::main) return;
+    if (! liveMode() && hasSong() && rWave().expanded (4, 10).contains (p))   // a line: removed; anywhere else: a new one
+    {   const int ln = secLineAt (p);
+        if (ln > 0) secRemove (ln); else secAdd (secFrame (p.x));
+        return; }
     if (liveMode())
     {   if (rFader().expanded (14, 10).contains (p)) { proc.setParam (DecantProcessor::stemId ("gain", focus()), 0); return; }
         for (int k = 0; k < dc::kStems; ++k) if (rFocus (k).contains (p)) { proc.setParam (DecantProcessor::stemId ("gain", k), 0); return; }

@@ -49,7 +49,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout DecantProcessor::layout()
                                           juce::AudioParameterFloatAttributes().withLabel ("dB").withStringFromValueFunction (db))); }
     p.push_back (std::make_unique<C> (juce::ParameterID { "focus", 1 }, "Focus (Live)", juce::StringArray { "Drums", "Bass", "Other", "Vocals" }, 3));
     p.push_back (std::make_unique<B> (juce::ParameterID { "fdelta", 1 }, "Focus Delta (Live)", false));
-    p.push_back (std::make_unique<B> (juce::ParameterID { "lufs", 1 }, "LUFS Match", true));
+    p.push_back (std::make_unique<B> (juce::ParameterID { "guard", 1 }, "Peak Guard", true));
     return { p.begin(), p.end() };
 }
 
@@ -121,7 +121,7 @@ void DecantProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     c.eq = userEq();
     for (int k = 0; k < dc::kStems; ++k) c.liveGainDb[(size_t) k] = param (stemId ("gain", k));
     c.offline = isNonRealtime();
-    c.lufsMatch = param ("lufs") > 0.5f;
+    c.peakGuard = param ("guard") > 0.5f;
     if (param ("live") > 0.5f && param ("fdelta") > 0.5f) c.deltaStem = juce::jlimit (0, dc::kStems - 1, (int) std::lround (param ("focus")));
     // the stem outputs the host has switched on (each stem as processed, on its own channel pair)
     std::array<float*, 2 * dc::kStems> stemOut {};

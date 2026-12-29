@@ -25,7 +25,7 @@ struct Controls                                                    // what the a
     std::array<float, kStems> liveGainDb {};                       // LIVE: each stem's own gain, set by hand (heard at once)
     bool offline = false;                                          // the host renders faster than real time (a bounce)
     int deltaStem = -1;                                            // LIVE: only the change made to this stem
-    bool lufsMatch = true;                                         // what comes out kept as loud as what came in
+    bool peakGuard = true;                                         // turns the output down if the peaks would rise above the song's own
 };
 
 struct View                                                        // a copy for the editor
@@ -60,7 +60,7 @@ public:
     void prepare (double sampleRate, int maxBlock);
     // stemOut: where each stem goes on its own (L, R per stem; nullptr: not wanted), already cleared by the caller
     void process (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c, const std::array<float*, 2 * kStems>& stemOut = {});
-    float matchDb() const { return matchGain.load(); }              // what the LUFS match is doing now
+    float matchDb() const { return matchGain.load(); }              // what the peak guard is doing now (0 or below)
     int liveStems() const { return liveSource.load(); }            // LIVE: 1 the decanted song's own stems are playing, 0 the live model's
     float playheadSeconds() const { return playhead.load(); }
     bool inSync() const { return synced.load(); }
@@ -83,7 +83,7 @@ public:
     void settingsChanged (const Settings& s, bool useReference);  // re-plan in the background
     View view() const;
     // for tests and pictures: use stems that are already separated (no model needed), or a reference's numbers
-    void adoptSong (std::shared_ptr<Song> s, long long start, const juce::String& name);
+    void adoptSong (std::shared_ptr<Song> s, long long start, const juce::String& name, bool save = false);
     void adoptReference (const Balance& b, const std::array<std::array<double, kEqBands>, kStems>& eq, const juce::String& name);
     bool busy() const;
 
@@ -93,6 +93,11 @@ public:
 
     // ---- LIVE: separated and balanced as it plays, with a lighter model and a fixed delay (message thread)
     void resync();                                                  // find where the song plays again (message thread)
+    // BY SECTION by hand (message thread): the lines (song frames after 0) and the copies, one per section; auto: DECANT's own again
+    void setSections (const std::vector<long>& starts, const std::vector<Settings::Copy>& copies);
+    void autoSections();
+    bool sectionsByHand() const { const juce::ScopedLock l (const_cast<juce::CriticalSection&> (reqLock)); return byHand; }
+    std::vector<Settings::Copy> sectionCopies() const { const juce::ScopedLock l (const_cast<juce::CriticalSection&> (reqLock)); return userCopies; }
     long long lineUp() const { const juce::SpinLock::ScopedLockType l (const_cast<juce::SpinLock&> (songLock)); return songStart; }   // where the song's start sits on the timeline
     void setLive (bool on);
     long liveLatency() const { return liveLat.load(); }             // samples (0: LIVE is off or has no model)
@@ -127,8 +132,9 @@ private:
     void replan();
     void align();
     void processInner (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c, const std::array<float*, 2 * kStems>& stemOut);
-    LoudMatch loud; bool liveRan = false; std::vector<float> matchRef[2], matchG; std::atomic<float> matchGain { 0.0f }; std::atomic<int> liveSource { 0 };
+    PeakGuard loud; bool liveRan = false; std::vector<float> matchRef[2], matchG; std::atomic<float> matchGain { 0.0f }; std::atomic<int> liveSource { 0 };
     void restartAlign();
+    bool byHand = false; std::vector<long> userStarts; std::vector<Settings::Copy> userCopies;   // (under reqLock)
     bool writeCache (const Song& s, const juce::String& id);
     bool readCache (const juce::String& id, Song& s);
     void doExport();

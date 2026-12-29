@@ -76,7 +76,7 @@ int main()
         check (maxDiff (out, std::vector<float> (song->mix.begin(), song->mix.begin() + (long) (4 * sr))) == 0.0, "no song: every sample untouched");
     }
     DecantProcessor p; Head head; p.setPlayHead (&head); p.prepareToPlay (sr, 512);
-    p.setParam ("lufs", 0);                                         // (the exact checks first; the LUFS match has its own below)
+    p.setParam ("guard", 0);                                         // (the exact checks first; the peak guard has its own below)
     p.session.adoptSong (song, 1000, "Test song"); pump (200);
     {   // nothing asked: the output is the song exactly
         p.setParam ("amount", 0); for (int k = 0; k < 4; ++k) p.setParam (DecantProcessor::stemId ("trim", k), 0); settle (p);
@@ -152,6 +152,25 @@ int main()
         const auto before = play (p, head, song->mix, 0, (long) sr, 512, 0);
         check (maxDiff (before, std::vector<float> (song->mix.begin(), song->mix.begin() + (long) (2 * sr)), 4096) < 1e-6, "lined up wrong (1000 samples off): steps aside within a block or two");
     }
+    {   // a project saved with a decanted song and opened again: the stems come back (state set before and after the host prepares)
+        DecantProcessor a; Head ha; a.setPlayHead (&ha); a.prepareToPlay (sr, 512);
+        a.session.adoptSong (song, 1000, "Saved song", true); pump (300);
+        juce::MemoryBlock mb; a.getStateInformation (mb);
+        for (int order = 0; order < 2; ++order)
+        {   DecantProcessor b; Head hb; b.setPlayHead (&hb);
+            if (order == 0) { b.setStateInformation (mb.getData(), (int) mb.getSize()); b.prepareToPlay (sr, 512); }
+            else { b.prepareToPlay (sr, 512); b.setStateInformation (mb.getData(), (int) mb.getSize()); }
+            for (int i = 0; i < 100 && ! b.session.view().hasSong; ++i) pump (100);
+            const auto v = b.session.view();
+            check (v.hasSong && v.songName == "Saved song" && b.session.lineUp() == 1000, order == 0 ? "project reopened (state, then prepare): the decanted stems come back, lined up" : "project reopened (prepare, then state): the decanted stems come back, lined up",
+                   v.hasSong ? 1.0 : 0.0, (double) b.session.lineUp()); }
+        if (std::getenv ("DECANT_DEBUG_STATE"))
+        {   juce::String xml; if (auto x = juce::AudioProcessor::getXmlFromBinary (mb.getData(), (int) mb.getSize())) xml = x->toString();
+            std::printf ("     saved state: %s\n", xml.fromFirstOccurrenceOf ("<SESSION", true, false).replace ("\n", " ").toRawUTF8());
+            DecantProcessor b; b.setStateInformation (mb.getData(), (int) mb.getSize()); b.prepareToPlay (sr, 512); pump (3000);
+            std::printf ("     status: %s / stage %d\n", b.session.view().status.toRawUTF8(), (int) b.session.view().stage);
+            std::exit (0); }
+    }
     {   // saved and opened again: the settings come back
         juce::MemoryBlock mb; p.getStateInformation (mb);
         DecantProcessor q; q.setStateInformation (mb.getData(), (int) mb.getSize());
@@ -183,7 +202,7 @@ int main()
         const long half = (long) (20 * sr);
         for (long i = 2 * half; i < 2 * S->n; ++i) { S->mix[(size_t) i] = Bq->mix[(size_t) i]; for (int k = 0; k < 4; ++k) S->stem[(size_t) k][(size_t) i] = Bq->stem[(size_t) k][(size_t) i]; }
         dc::Analysis ra; ra.run (*A);
-        DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.setParam ("lufs", 0);
+        DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.setParam ("guard", 0);
         q.session.adoptSong (S, 0, "Two halves"); pump (200);
         q.session.adoptReference (ra.now, dc::tonalBalance (ra), "First half");
         q.setParam ("target", 0); q.setParam ("amount", 100); q.setParam ("range", 12); q.setParam ("room", 0); q.setParam ("eq", 0); q.setParam ("sections", 1);
@@ -204,29 +223,37 @@ int main()
         double typ2 = 0; for (long i = (long) (26 * sr); i < (long) (30 * sr); ++i) { const double d0 = out[(size_t) (2 * i)] - S->mix[(size_t) (2 * i)], d1 = out[(size_t) (2 * i + 2)] - S->mix[(size_t) (2 * i + 2)]; typ2 = std::max (typ2, std::abs (d1 - d0)); }
         typ = std::max (typ, typ2);                                    // (the busier of the two sections either side)
         check (jump < 2.0 * typ + 1e-3, "BY SECTION: no click where the sections meet (the change moves no faster than elsewhere)", jump, typ);
+        {   // by hand: lines where the user puts them (to the sample), and one section given another's balance
+            const long l1 = (long) (12.345 * sr), l2 = (long) (27.5 * sr);
+            std::vector<dc::Settings::Copy> cp (3); cp[2].set = true; cp[2].gainDb = secs.front().gainDb; cp[2].levelDb = secs.front().levelDb;
+            q.session.setSections ({ l2, l1 }, cp); settle (q);
+            const auto& hs = q.session.view().plan.sections;
+            check (hs.size() == 3 && hs[1].start == l1 && hs[2].start == l2, "BY SECTION by hand: the sections start exactly at the lines put there (s)", hs.size() > 1 ? hs[1].start / sr : 0.0, hs.size() > 2 ? hs[2].start / sr : 0.0);
+            check (hs.size() == 3 && hs[2].copied && std::abs (hs[2].gainDb[3] - secs.front().gainDb[3]) < 1e-9 && ! hs[1].copied, "BY SECTION by hand: ctrl + drag copies a section's balance onto another", hs.size() == 3 ? hs[2].gainDb[3] : 0.0);
+            juce::MemoryBlock mb; q.getStateInformation (mb); DecantProcessor r; r.setStateInformation (mb.getData(), (int) mb.getSize()); pump (300);
+            check (r.session.sectionsByHand() && r.session.sectionCopies().size() == 3 && r.session.sectionCopies()[2].set, "BY SECTION by hand: the lines and copies are saved with the project");
+            q.session.autoSections(); settle (q);
+            check (! q.session.sectionsByHand() && q.session.view().plan.sections.size() == secs.size(), "BY SECTION: AUTO puts DECANT's own lines back", (double) q.session.view().plan.sections.size()); }
         q.setParam ("sections", 0); settle (q);
         check (q.session.view().plan.sections.empty(), "BY SECTION off: one balance for the song");
     }
-    {   // LUFS MATCH in ACCURATE: a big EQ lift on the drums (DECANT doesn't measure the user's EQ into its plan) stays as loud as the song
-        DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.setParam ("lufs", 0);
+    {   // PEAK GUARD in ACCURATE: a big EQ lift on the drums stays under the song's peaks; turned down, never up
+        DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512);
         q.session.adoptSong (song, 0, "Test song"); pump (200);
         q.setParam ("amount", 0); for (int k = 0; k < 4; ++k) q.setParam (DecantProcessor::stemId ("trim", k), 0);
         q.setParam (DecantProcessor::eqId (0, "g", 0), 12); settle (q);
-        auto lufs = [&] (const std::vector<float>& o, long from, long to)
-        {   dc::KFilter a1 (sr), a2 (sr); double e3 = 0; for (long i = from; i < to; ++i) { const double l = a1.run (o[(size_t) (2 * i)]), r = a2.run (o[(size_t) (2 * i + 1)]); e3 += l * l + r * r; }
-            return -0.691 + 10 * std::log10 (e3 / (double) (to - from) + 1e-20); };
-        q.setParam ("lufs", 0); const auto o0 = play (q, hq, song->mix, 0, n, 512, 0);
-        q.setParam ("lufs", 1); const auto o1 = play (q, hq, song->mix, 0, n, 512, 0);
-        const double lin = lufs (song->mix, n / 2, n), l0 = lufs (o0, n / 2, n), l1 = lufs (o1, n / 2, n);
-        check (l0 - lin > 1.0 && std::abs (l1 - lin) < 0.5, "LUFS MATCH: a +12 dB low shelf on the drums no louder than the song (LU: off, on)", l0 - lin, l1 - lin);
-        const auto ob = play (q, hq, song->mix, 0, (long) (6 * sr), 512, 0); (void) ob;
-        q.setParam ("compare", 1); const auto oc = play (q, hq, song->mix, 0, (long) (8 * sr), 512, 0); q.setParam ("compare", 0);
-        check (maxDiff (oc, std::vector<float> (song->mix.begin(), song->mix.begin() + (long) (16 * sr)), (size_t) (2 * 5 * sr)) < 1e-3, "LUFS MATCH: B (the song as it came in) settles back to the song itself", maxDiff (oc, std::vector<float> (song->mix.begin(), song->mix.begin() + (long) (16 * sr)), (size_t) (2 * 5 * sr)));
+        auto peak = [&] (const std::vector<float>& o, long from, long to) { float pk = 0; for (long i = from; i < to; ++i) for (int c = 0; c < 2; ++c) pk = std::max (pk, std::abs (o[(size_t) (2 * i + c)])); return pk; };
+        q.setParam ("guard", 0); const auto o0 = play (q, hq, song->mix, 0, n, 512, 0);
+        q.setParam ("guard", 1); const auto o1 = play (q, hq, song->mix, 0, n, 512, 0);
+        const float pin = peak (song->mix, n / 4, n), p0 = peak (o0, n / 4, n), p1 = peak (o1, n / 4, n);
+        check (p0 > 1.05f * pin && p1 <= 1.01f * pin, "PEAK GUARD: a +12 dB low shelf on the drums no higher than the song's peaks (dB over them: off, on)", 20 * std::log10 (p0 / pin), 20 * std::log10 (p1 / pin));
+        q.setParam (DecantProcessor::eqId (0, "g", 0), -12); settle (q); play (q, hq, song->mix, 0, n, 512, 0);
+        check (q.session.matchDb() <= 1e-4f, "PEAK GUARD: never turns up (a cut leaves it at 0 dB or below)", q.session.matchDb());
     }
     {   // STEM EQ: the user's own EQ on one stem changes that stem only; off, the song is as it was
         dc::UserEq e; e.band[2] = { 1000, 6, 1.0 };
         check (std::abs (dc::userResponseDb (e, 1000) - 6) < 0.05 && std::abs (dc::userResponseDb (e, 60)) < 0.1, "STEM EQ: a +6 dB bell is +6 dB at its centre, flat far away", dc::userResponseDb (e, 1000), dc::userResponseDb (e, 60));
-        DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.setParam ("lufs", 0);
+        DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.setParam ("guard", 0);
         q.session.adoptSong (song, 0, "Test song"); pump (200);
         q.setParam ("target", 1); q.setParam ("amount", 0); q.setParam ("room", 0); q.setParam ("eq", 0); settle (q);
         const auto plain = play (q, hq, song->mix, 0, n, 512, 0);
@@ -319,7 +346,7 @@ int main()
             if (x.size() < (size_t) (2 * 24 * sr)) x = song->mix; else x.resize ((size_t) (2 * 24 * sr));
             const long N = (long) x.size() / 2;
             DecantProcessor q; Head hq; q.setPlayHead (&hq);
-            q.setParam ("live", 1); q.setParam ("target", 1); q.setParam ("amount", 100); q.setParam ("lufs", 0);
+            q.setParam ("live", 1); q.setParam ("target", 1); q.setParam ("amount", 100); q.setParam ("guard", 0);
             for (int k = 0; k < 4; ++k) { q.setParam (DecantProcessor::stemId ("trim", k), 0); q.setParam (DecantProcessor::stemId ("gain", k), 0); }
             q.session.settingsChanged (q.settingsNow(), q.useReference());
             q.session.adoptLiveModel (m);
@@ -383,14 +410,20 @@ int main()
                 {   const double want = (std::pow (10.0, 6.0 / 20) - 1) * whole[(size_t) ((i - L) * 8 + 6 + c)]; ew += want * want; ed += (o[(size_t) (2 * i + c)] - want) * (o[(size_t) (2 * i + c)] - want); }
                 check (10 * std::log10 ((ew + 1e-30) / (ed + 1e-30)) > 8, "LIVE DELTA on the focus: only what +6 dB on the vocals adds (match dB)", 10 * std::log10 ((ew + 1e-30) / (ed + 1e-30)));
                 q.setParam ("fdelta", 0); }
-            {   // LUFS MATCH: the vocals 6 dB up, the output as loud as the input (and without it, louder)
-                auto lufs = [&] (const std::vector<float>& o, long from, long to, long shift)
-                {   dc::KFilter a1 (sr), a2 (sr); double e3 = 0; for (long i = from; i < to; ++i) { const double l = a1.run (o[(size_t) (2 * (i - shift))]), r = a2.run (o[(size_t) (2 * (i - shift) + 1)]); e3 += l * l + r * r; }
-                    return -0.691 + 10 * std::log10 (e3 / (double) (to - from) + 1e-20); };
-                q.setParam ("lufs", 0); const auto o0 = again (N);
-                q.setParam ("lufs", 1); const auto o1 = again (N);
-                const long from = N / 2, to = N; const double lin = lufs (x, from - L, to - L, 0), l0 = lufs (o0, from, to, 0), l1 = lufs (o1, from, to, 0);
-                check (l0 - lin > 1.0 && std::abs (l1 - lin) < 0.5, "LIVE LUFS MATCH: +6 dB on the vocals no louder than the input (LU: off, on)", l0 - lin, l1 - lin);
+            {   // PEAK GUARD: the vocals 6 dB up stay under the song's own peaks; a cut is left as it is (never turned up)
+                auto peak = [&] (const std::vector<float>& o, long from, long to, long shift) { float pk = 0; for (long i = from; i < to; ++i) for (int c = 0; c < 2; ++c) pk = std::max (pk, std::abs (o[(size_t) (2 * (i - shift) + c)])); return pk; };
+                q.setParam ("guard", 0); const auto o0 = again (N);
+                q.setParam ("guard", 1); const auto o1 = again (N);
+                const long from = N / 2, to = N; const float pin = peak (x, from - L, to - L, 0), p0 = peak (o0, from, to, 0), p1 = peak (o1, from, to, 0);
+                check (p0 > 1.05f * pin && p1 <= 1.01f * pin, "LIVE PEAK GUARD: +6 dB on the vocals no higher than the song's peaks (dB over them: off, on)", 20 * std::log10 (p0 / pin), 20 * std::log10 (p1 / pin));
+                {   // DELTA held, then let go: the guard holds its level while only the change plays, so nothing jumps up after
+                    const float before = q.session.matchDb();
+                    q.setParam ("delta", 1); again ((long) (3 * sr)); const float during = q.session.matchDb(); q.setParam ("delta", 0); again (512);
+                    check (before < -0.1f && std::abs (during - before) < 1e-4f && q.session.matchDb() <= before + 0.01f,
+                           "LIVE PEAK GUARD: held while DELTA plays, so letting go doesn't jump up (dB before, during)", before, during); }
+                {   // a cut: the guard never goes above 0 dB
+                    q.setParam (DecantProcessor::stemId ("gain", 3), -6); again (N);
+                    check (q.session.matchDb() <= 1e-4f, "LIVE PEAK GUARD: never turns up (a cut leaves it at 0 dB or below)", q.session.matchDb()); }
                 q.setParam (DecantProcessor::stemId ("gain", 3), 0); }
             {   // a bounce: the host renders as fast as it can; DECANT waits for its work instead of passing the song through
                 q.setNonRealtime (true); const long m0 = q.session.view().liveMisses; const auto tb = std::chrono::steady_clock::now();
@@ -406,7 +439,7 @@ int main()
                 for (int k = 0; k < 4; ++k) { S->stem[(size_t) k].resize ((size_t) (2 * N)); for (long i = 0; i < N; ++i) for (int c = 0; c < 2; ++c) S->stem[(size_t) k][(size_t) (2 * i + c)] = whole[(size_t) (i * 8 + 2 * k + c)]; }
                 const long long T0 = (long long) (100 * sr);
                 q.session.adoptSong (S, T0, "Decanted"); pump (300);
-                q.setParam ("lufs", 0); q.setParam (DecantProcessor::stemId ("gain", 3), 6); q.setParam ("focus", 3);
+                q.setParam ("guard", 0); q.setParam (DecantProcessor::stemId ("gain", 3), 6); q.setParam ("focus", 3);
                 std::vector<float> o ((size_t) (2 * N)); const auto t2 = std::chrono::steady_clock::now();
                 for (long i = 0; i < N; i += 512)
                 {   const int b = (int) std::min (512L, N - i); juce::AudioBuffer<float> buf (2, b);
@@ -441,7 +474,7 @@ int main()
             return S; };
         const long long T = (long long) (5 * sr);                    // the song really starts 5 s into the timeline
         {   auto S = loopSong (2.0, 10.0);
-            DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.setParam ("lufs", 0); q.session.adoptSong (S, 0, "Loops"); pump (300);
+            DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.setParam ("guard", 0); q.session.adoptSong (S, 0, "Loops"); pump (300);
             q.session.resync(); check (q.session.lineUp() == LLONG_MIN, "RESYNC: forgets where the song was");
             play (q, hq, S->mix, (long) (16 * sr), (long) (10 * sr), 512, T + (long long) (16 * sr)); pump (300);
             for (int i = 0; i < 50 && q.session.lineUp() == LLONG_MIN; ++i) pump (100);
@@ -449,7 +482,7 @@ int main()
             check (q.session.lineUp() == T, "RESYNC in a part that repeats: listens on into the next part and finds the right place (s off)", (double) (q.session.lineUp() - T) / sr);
         }
         {   auto S = loopSong (2.0, 0.0);                             // nothing but the loop: any repeat matches
-            DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.setParam ("lufs", 0); q.session.adoptSong (S, T, "Only loops"); pump (300);
+            DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.setParam ("guard", 0); q.session.adoptSong (S, T, "Only loops"); pump (300);
             q.session.resync();
             play (q, hq, S->mix, (long) (2 * sr), (long) (17 * sr), 512, T + (long long) (2 * sr)); pump (300);
             for (int i = 0; i < 50 && q.session.lineUp() == LLONG_MIN; ++i) pump (100);
@@ -458,7 +491,7 @@ int main()
         }
         {   // something else plays first (no match): it keeps listening and lines up when the song comes
             auto S = loopSong (2.0, 10.0);
-            DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.setParam ("lufs", 0); q.session.adoptSong (S, 0, "Loops"); pump (300);
+            DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.setParam ("guard", 0); q.session.adoptSong (S, 0, "Loops"); pump (300);
             q.session.resync();
             std::vector<float> other ((size_t) (2 * 8 * sr)); juce::Random rnd (99); for (auto& v2 : other) v2 = 0.2f * (rnd.nextFloat() - 0.5f);
             for (int rep = 0; rep < 2; ++rep)                         // twice, each time while the worker looks at the last try

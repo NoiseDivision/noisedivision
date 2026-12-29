@@ -33,7 +33,7 @@ public:
     void mouseUp (const juce::MouseEvent&) override;
     void mouseDoubleClick (const juce::MouseEvent&) override;
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
-    void mouseMove (const juce::MouseEvent& e) override { hover = e.position; if (page == Page::eq) eqHover = eqHit (e.position); }
+    void mouseMove (const juce::MouseEvent& e) override;
     void pullNow() { timerCallback(); }
     enum class Page { main, room, exporter, eq };
     void showPage (Page p, int roomStem = 3) { page = p; roomFor = roomStem; eqFor = roomStem; repaint(); }
@@ -51,7 +51,13 @@ private:
     R rPick (int k) const, rLookAgain() const, rOpenModels() const;
     R rEqBtn (int k) const, rEqPlot() const, rEqTile (int b) const, rEqOn() const, rEqReset() const;
     R rModeAcc() const, rModeLive() const, rLiveModel() const, rLiveChange() const, rResync() const;
-    R rLivePlot() const, rFocus (int k) const, rFader() const, rFocusBtn (int b) const, rLufs() const;   // LIVE: the spectrum, the focus rows, the gain fader, solo / mute / EQ
+    R rLivePlot() const, rFocus (int k) const, rFader() const, rFocusBtn (int b) const, rLufs() const;
+    R rWave() const, rAddLine() const, rAutoLines() const;
+    // BY SECTION by hand: the lines (song frames after 0) as shown, where x falls, which line is near, which section holds x
+    std::vector<long> secStarts() const; float secX (long frame) const; long secFrame (float x) const; int secLineAt (juce::Point<float>) const; int secAt (float x) const;
+    void secCommit (const std::vector<long>& starts, const std::vector<dc::Settings::Copy>& copies);
+    void secAdd (long frame); void secRemove (int line);
+    int secDrag = -1, copyFrom = -1, copyTo = -1; long secDragFrame = 0; std::vector<long> secPending; double secPendingAt = 0;   // LIVE: the spectrum, the focus rows, the gain fader, solo / mute / EQ
     R rExVersion (int v) const, rExRow (int k) const, rExGo() const, rExClose() const;
 
     void drawHeader (juce::Graphics&);
