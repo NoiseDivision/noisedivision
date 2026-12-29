@@ -25,7 +25,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout WaverProcessor::layout()
         l.add (std::make_unique<Choice> (juce::ParameterID { pre + "flStyle", 1 }, name + "Flanger style", juce::StringArray { "Tape", "Jet", "Through-zero", "Clean", "Classic" }, 4));
         l.add (std::make_unique<Choice> (juce::ParameterID { pre + "phStyle", 1 }, name + "Phaser style", juce::StringArray { "Vintage", "Smooth", "Deep", "Spiral", "Classic" }, 4));
         // the LFO
-        l.add (std::make_unique<Bool> (juce::ParameterID { pre + "sync", 1 }, name + "Rate follows the song", true));
+        l.add (std::make_unique<Bool> (juce::ParameterID { pre + "sync", 1 }, name + "Rate BPM sync", true));
         { juce::StringArray d; for (int i = 0; i < waver::kDivs; ++i) d.add (waver::divName (i)); l.add (std::make_unique<Choice> (juce::ParameterID { pre + "div", 1 }, name + "Rate (song)", d, 3)); }
         add (pre + "rateHz", name + "Rate (Hz)", range (0.02f, 20.0f, 0.001f, 1.0f), 0.5f, unit ("Hz", 2));
         l.add (std::make_unique<Choice> (juce::ParameterID { pre + "lfoShape", 1 }, name + "LFO shape", juce::StringArray { "Sine", "Triangle", "Random", "Smooth random" }, 1));

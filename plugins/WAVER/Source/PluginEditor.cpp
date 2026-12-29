@@ -181,7 +181,7 @@ void WaverUI::layout()
     {
         struct K { const char* id; const char* label; const char* tip; };
         std::vector<std::vector<K>> groups;
-        const char* rateTip = "RATE: the speed of the movement, in note values locked to the song (the same on every playback), or in Hz. Click SONG / HZ to switch.";
+        const char* rateTip = "RATE: the speed of the movement. In Hz, or with BPM on (under the knob) in note values locked to the song's tempo, the same on every playback.";
         if (t == waver::HyperDim)
             groups = { { { "rate", "RATE", rateTip }, { "depth", "DETUNE", "DETUNE: how far the HYPER voices drift apart." }, { "hyperMix", "MIX", "HYPER's mix." } },
                        { { "size", "SIZE", "SIZE: how big the DIMENSION's space is." }, { "dimMix", "MIX", "DIMENSION's mix." } } };
@@ -191,7 +191,7 @@ void WaverUI::layout()
                                             : t == waver::TremPan ? "WIDTH: how far the sound moves between the sides (AUTO-PAN), or how far apart the sides move (TREMOLO)."
                                                                   : "WIDTH: how far apart the voices are panned." },
                          { "mix", "MIX", "MIX: how much of the effect. 0 gives the input back exactly." } } };
-        float x = kKnobs.getX(); const float gap = 12.0f, kg = 10.0f;
+        float x = kKnobs.getX(); const float gap = 12.0f, kg = 10.0f; R rateR;
         int total = 0; for (auto& g : groups) total += (int) g.size();
         const float avail = kKnobs.getWidth() - gap * (float) (groups.size() - 1);
         for (auto& g : groups)
@@ -200,13 +200,15 @@ void WaverUI::layout()
             for (size_t k = 0; k < g.size(); ++k)
             {
                 Ctl c { g[k].id, g[k].label, R (x + (float) k * (kw + kg), kKnobs.getY() + 24, kw, 150), true, nullptr, nullptr, g[k].tip };
+                if (juce::String (g[k].id) == "rate") rateR = c.r;
                 c.id = c.id == "rate" ? rateId() : pid (c.id);
                 add (c);
             }
             x += gw + gap;
         }
-        // SONG / HZ on the RATE knob
-        add ({ "", "SYNC", R (kKnobs.getX() + 8, kKnobs.getY() + 30, 50, 20), false, nullptr, toggle ("sync"), "SONG: RATE in note values, locked to the song. HZ: free, in Hz." });
+        // BPM under the RATE knob: on, RATE is in note values locked to the song; off, in Hz
+        add ({ "", "SYNC", R (rateR.getCentreX() - 30, rateR.getBottom() + 6, 60, 24), false, nullptr, toggle ("sync"),
+               "BPM: on, RATE is in note values locked to the song's tempo (1/4, 1/8 ...). Off, RATE is free, in Hz." });
     }
 
     // the guards
@@ -628,9 +630,11 @@ void WaverUI::paint (juce::Graphics& g)
     }
     for (auto& c : ctls) if (c.knob) drawKnob (g, c);
     for (auto& c : ctls) if (c.label == "SYNC")
-    {
-        const bool song = s.sync; g.setFont (fonts.semi (10.5f).withExtraKerningFactor (0.1f));
-        g.setColour (song ? kMint : kMuted); g.drawText (song ? "SONG" : "HZ", c.r, juce::Justification::centredLeft);
+    {   // the BPM switch: lit when RATE follows the song
+        const bool on = s.sync, hot = c.r.contains (mp);
+        if (on) { g.setColour (kMint); g.fillRoundedRectangle (c.r, 6); g.setColour (kGround); }
+        else { g.setColour (hot ? kMuted : kEdge2); g.drawRoundedRectangle (c.r.reduced (0.5f), 6, 1); g.setColour (kSoft); }
+        g.setFont (fonts.semi (11.5f).withExtraKerningFactor (0.1f)); g.drawText ("BPM", c.r, juce::Justification::centred);
     }
     // the guards
     card (g, kGuards);
