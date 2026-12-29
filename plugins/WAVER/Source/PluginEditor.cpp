@@ -101,17 +101,17 @@ static void fft (std::vector<std::complex<float>>& a)
 }
 void WaverUI::updateSpectrum()
 {
-    constexpr int N = 4096; const int pts = 352;                  // (one value per 2 pixels from 150 Hz to 20 kHz in the view)
+    constexpr int N = 8192; const int pts = (int) ((kView.getWidth() - 16) / 2);   // (one value per 2 pixels from 20 Hz to 20 kHz across the view)
     const double sr = juce::jmax (8000.0, proc.sampleRate());
     std::vector<float> l (N), r (N); proc.scopeCopy (l.data(), r.data(), N);
     std::vector<std::complex<float>> a (N), b (N); float wsum = 0;
     for (int i = 0; i < N; ++i) { const float w = 0.5f - 0.5f * std::cos (2 * juce::MathConstants<float>::pi * i / (N - 1)); wsum += w; a[(size_t) i] = l[(size_t) i] * w; b[(size_t) i] = r[(size_t) i] * w; }
     fft (a); fft (b);
     if ((int) specL.size() != pts) { specL.assign ((size_t) pts, -120.0f); specR.assign ((size_t) pts, -120.0f); }
-    const double dec = 702.0 / std::log10 (20000.0 / 150.0);
+    const double dec = (kView.getWidth() - 16) / 3.0;              // pixels per decade (20 Hz .. 20 kHz)
     auto level = [&] (const std::vector<std::complex<float>>& x, int k)
     {
-        const double f0 = 150.0 * std::pow (10.0, (2.0 * k - 1) / dec), f1 = 150.0 * std::pow (10.0, (2.0 * k + 1) / dec);
+        const double f0 = 20.0 * std::pow (10.0, (2.0 * k - 1) / dec), f1 = 20.0 * std::pow (10.0, (2.0 * k + 1) / dec);
         const int b0 = juce::jlimit (1, N / 2 - 1, (int) std::floor (f0 * N / sr)), b1 = juce::jlimit (b0, N / 2 - 1, (int) std::ceil (f1 * N / sr));
         float best = 0; for (int i = b0; i <= b1; ++i) best = juce::jmax (best, std::abs (x[(size_t) i]));
         return 20.0f * std::log10 (juce::jmax (1e-7f, 2.0f * best / wsum));
@@ -437,17 +437,17 @@ void WaverUI::drawView (juce::Graphics& g, R r) const
     const auto all = proc.settings(); const auto s = proc.fx (slot()); const auto& m = proc.engine.meters; const auto& um = proc.engine.units[(size_t) slot()].meters;
     card (g, r);
     juce::Graphics::ScopedSaveState ss (g); g.reduceClipRegion (r.reduced (1).toNearestInt());
-    const float X0 = r.getX() + 118, X1 = r.getRight();
-    const double dec = (X1 - X0) / std::log10 (20000.0 / 150.0);
-    auto fOf = [&] (float x) { return 150.0 * std::pow (10.0, (x - X0) / dec); };
-    auto xOf = [&] (double f) { return (float) (X0 + std::log10 (f / 150.0) * dec); };
+    const float X0 = r.getX() + 8, X1 = r.getRight() - 8;          // 20 Hz .. 20 kHz across the whole view
+    const double dec = (X1 - X0) / 3.0;
+    auto fOf = [&] (float x) { return 20.0 * std::pow (10.0, (x - X0) / dec); };
+    auto xOf = [&] (double f) { return (float) (X0 + std::log10 (f / 20.0) * dec); };
     const bool trem = s.type == waver::TremPan;
     // the grid
     g.setColour (kLine);
     for (int i = 1; i < 4; ++i) g.drawHorizontalLine ((int) (r.getY() + r.getHeight() * (float) i / 4), r.getX(), r.getRight());
-    if (! trem) for (double f : { 500.0, 2000.0, 10000.0 }) g.drawVerticalLine ((int) xOf (f), r.getY(), r.getBottom());
+    if (! trem) for (double f : { 100.0, 1000.0, 10000.0 }) g.drawVerticalLine ((int) xOf (f), r.getY(), r.getBottom());
     g.setFont (fonts.mono (11.0f)); g.setColour (kDim);
-    if (! trem) { for (auto [f, t] : { std::pair<double, const char*> { 150, "150" }, { 500, "500" }, { 2000, "2k" }, { 10000, "10k Hz" } }) g.drawText (t, R (xOf (f) - 14, r.getBottom() - 20, 60, 16), juce::Justification::centredLeft); }
+    if (! trem) { for (auto [f, t] : { std::pair<double, const char*> { 50, "50" }, { 100, "100" }, { 300, "300" }, { 1000, "1k" }, { 3000, "3k" }, { 10000, "10k Hz" } }) g.drawText (t, R (xOf (f) + 4, r.getBottom() - 20, 60, 16), juce::Justification::centredLeft); }
     else for (int b = 0; b < 4; ++b) g.drawText (b == 0 ? "BEAT 1" : juce::String (b + 1), R (r.getX() + 8 + r.getWidth() * (float) b / 4, r.getBottom() - 20, 60, 16), juce::Justification::centredLeft);
     // LOW GUARD's band
     if (! trem && all.lowGuard)
@@ -488,8 +488,10 @@ void WaverUI::drawView (juce::Graphics& g, R r) const
     auto yDb = [&] (double db) { return (float) juce::jlimit ((double) top, (double) bot, top - db * 6.0); };
     auto curve = [&] (std::function<double (double)> magDb, juce::Colour col, float w)
     {
-        juce::Path p; p.startNewSubPath (r.getX(), top); p.lineTo (X0, top);
-        for (float x = X0; x <= X1; x += 2) p.lineTo (x, yDb (magDb (fOf (x))));
+        const double guardHz = all.lowGuard ? all.lowHz : 0.0;          // under LOW GUARD the lows pass dry
+        juce::Path p; p.startNewSubPath (r.getX(), yDb (guardHz > 20 ? 0.0 : magDb (20.0)));
+        for (float x = X0; x <= X1; x += 2) { const double f = fOf (x); p.lineTo (x, yDb (f < guardHz ? 0.0 : magDb (f))); }
+        p.lineTo (r.getRight(), yDb (magDb (20000.0)));
         g.setColour (col); g.strokePath (p, juce::PathStrokeType (w));
     };
     const double ph = um.phase.load(), sr = proc.engine.sampleRate();

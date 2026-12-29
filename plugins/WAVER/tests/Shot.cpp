@@ -25,6 +25,8 @@ int main (int argc, char** argv)
         std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); ed->setSize (1200, s.drawer ? 966 : 780); pump (50);
         h.ppq = 132.6; auto L = saws (48000, 3), R = L; run (p, h, L, R); pump (200);
         save (*ed, out.getChildFile (s.file));
+        if (juce::String (s.file) == "phaser.png")                     // the same with LOW GUARD on and off: the view follows it
+            for (int on : { 1, 0 }) { p.setParam ("lowGuard", (float) on); run (p, h, L, R); pump (200); save (*ed, out.getChildFile (on ? "phaser-guard-on.png" : "phaser-guard-off.png")); }
     }
     return 0;
 }
