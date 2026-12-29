@@ -206,8 +206,8 @@ void WaverUI::layout()
             }
             x += gw + gap;
         }
-        // BPM under the RATE knob: on, RATE is in note values locked to the song; off, in Hz
-        add ({ "", "SYNC", R (rateR.getCentreX() - 30, rateR.getBottom() + 6, 60, 24), false, nullptr, toggle ("sync"),
+        // BPM in the RATE knob's top-left corner: on, RATE is in note values locked to the song; off, in Hz
+        add ({ "", "SYNC", R (rateR.getX() + 8, rateR.getY() + 8, 42, 20), false, nullptr, toggle ("sync"),
                "BPM: on, RATE is in note values locked to the song's tempo (1/4, 1/8 ...). Off, RATE is free, in Hz." });
     }
 
@@ -632,9 +632,9 @@ void WaverUI::paint (juce::Graphics& g)
     for (auto& c : ctls) if (c.label == "SYNC")
     {   // the BPM switch: lit when RATE follows the song
         const bool on = s.sync, hot = c.r.contains (mp);
-        if (on) { g.setColour (kMint); g.fillRoundedRectangle (c.r, 6); g.setColour (kGround); }
-        else { g.setColour (hot ? kMuted : kEdge2); g.drawRoundedRectangle (c.r.reduced (0.5f), 6, 1); g.setColour (kSoft); }
-        g.setFont (fonts.semi (11.5f).withExtraKerningFactor (0.1f)); g.drawText ("BPM", c.r, juce::Justification::centred);
+        if (on) { g.setColour (kMint); g.fillRoundedRectangle (c.r, 5); g.setColour (kGround); }
+        else { g.setColour (hot ? kMuted : kEdge2); g.drawRoundedRectangle (c.r.reduced (0.5f), 5, 1); g.setColour (kSoft); }
+        g.setFont (fonts.semi (10.0f).withExtraKerningFactor (0.08f)); g.drawText ("BPM", c.r, juce::Justification::centred);
     }
     // the guards
     card (g, kGuards);
