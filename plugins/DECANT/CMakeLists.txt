@@ -100,6 +100,11 @@ target_compile_definitions(DECANT PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE
 target_link_libraries(DECANT PRIVATE DecantAssets DecantSeparator juce::juce_audio_utils juce::juce_dsp
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
 
+# The models: files put in Models/ are copied, at every build, to the folder DECANT reads from (see Models/README.txt)
+add_custom_target(DecantModels ALL COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_CURRENT_SOURCE_DIR}/Models -P ${CMAKE_CURRENT_SOURCE_DIR}/Models/copy-models.cmake
+                  COMMENT "DECANT: the model files" VERBATIM)
+add_dependencies(DECANT DecantModels)
+
 # Local checks: cmake -DDECANT_TESTS=ON builds PluginTest (the plugin as a host sees it) and Shot (pictures of the window).
 # The engine's own test needs no JUCE: g++ -O2 -std=c++17 -I Source tests/EngineTest.cpp
 option(DECANT_TESTS "Build the plugin tests" OFF)

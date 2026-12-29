@@ -10,6 +10,7 @@ namespace
 {
 constexpr double kMaxSongSeconds = 12 * 60;
 constexpr double kAlignSeconds = 4;
+constexpr int kAlignMax = 4;                                     // a song that repeats: listened to for up to 4 x as long
 
 std::vector<float> squeeze (const std::vector<float>& v, int points)
 {
@@ -163,7 +164,7 @@ void Session::prepare (double sampleRate, int maxBlock)
     rate = sampleRate; maxBlockSize = juce::jmax (1, maxBlock);
     renderer.prepare (rate); userEq.prepare (rate);
     { const juce::SpinLock::ScopedLockType l (songLock); if (analysis) renderer.setPlan (livePlan, analysis.get()); }
-    alignRing.assign ((size_t) (kAlignSeconds * rate), 0.0f); alignFill.store (0);
+    alignRing.assign ((size_t) (kAlignMax * kAlignSeconds * rate), 0.0f); alignLen.store ((long) (kAlignSeconds * rate)); alignFill.store (0);
     expectNext = -1; badBlocks = 0; fade = 0;
     const juce::SpinLock::ScopedLockType l (liveLock); prepared = true; startLive();
 }
@@ -333,10 +334,13 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
         long f = alignFill.load();
         if (f > 0 && t != alignStartPos + f) f = 0;
         if (f == 0) alignStartPos = t;
-        const long room = (long) alignRing.size() - f, m = juce::jmin ((long) n, room);
+        // it keeps listening past the window (up to the ring's end) while the window is looked at, so a longer look needs no wait
+        const long len = juce::jmin (alignLen.load(), (long) alignRing.size()), cap = (long) alignRing.size();
+        const long room = cap - f, m = juce::jmax (0L, juce::jmin ((long) n, room));
         for (long i = 0; i < m; ++i) alignRing[(size_t) (f + i)] = 0.5f * (L[i] + R[i]);
         alignFill.store (f + m);
-        if (f + m >= (long) alignRing.size()) { alignWanted.store (false); alignReady.store (true); notify(); }
+        if (f < len && f + m >= len) { alignReady.store (true); notify(); }
+        if (f + m >= cap) alignWanted.store (false);
     }
 
     if (liveWanted.load() && processLive (L, R, n, c, stemOut)) { synced.store (false); return; }
@@ -663,7 +667,8 @@ void Session::align()
 {
     std::shared_ptr<Song> s; { const juce::SpinLock::ScopedLockType l (songLock); s = song; }
     if (! s) return;
-    const int D = 8; const long M = (long) alignRing.size() / D, N = s->n / D;
+    const long used = juce::jmin (alignLen.load(), (long) alignRing.size());
+    const int D = 8; const long M = used / D, N = s->n / D;
     std::vector<float> tpl ((size_t) M), sig ((size_t) N);
     for (long i = 0; i < M; ++i) { double v = 0; for (int d = 0; d < D; ++d) v += alignRing[(size_t) (i * D + d)]; tpl[(size_t) i] = (float) (v / D); }
     for (long i = 0; i < N; ++i) { double v = 0; for (int d = 0; d < D; ++d) v += 0.5 * (s->mix[(size_t) (2 * (i * D + d))] + s->mix[(size_t) (2 * (i * D + d) + 1)]); sig[(size_t) i] = (float) (v / D); }
@@ -675,6 +680,7 @@ void Session::align()
     for (long i = 0; i < M; ++i) tmp[(size_t) i] = tpl[(size_t) i];
     fft.perform (tmp.data(), T.data(), false);
     double best = -1; long bestLag = 0;
+    std::vector<std::pair<double, long>> peaks;                    // every lag's score, for the runner-up
     std::vector<double> csum ((size_t) N + 1, 0.0); for (long i = 0; i < N; ++i) csum[(size_t) i + 1] = csum[(size_t) i] + (double) sig[(size_t) i] * sig[(size_t) i];
     for (long a = 0; a + M <= N; a += step)
     {
@@ -686,6 +692,7 @@ void Session::align()
         for (long lag = 0; lag < step && a + lag + M <= N; ++lag)
         {   const double c = Y[(size_t) lag].real(), e = csum[(size_t) (a + lag + M)] - csum[(size_t) (a + lag)];
             const double r = c / std::sqrt (tplE * (e + 1e-12));
+            if (r > 0.5) peaks.push_back ({ r, a + lag });
             if (r > best) { best = r; bestLag = a + lag; } }
     }
     if (best < 0.6)
@@ -694,14 +701,40 @@ void Session::align()
             ? " The DAW is at " + juce::String (hb, 1) + " BPM and the song at " + juce::String (sb, 1) + ": if the DAW stretches the clip, set it to " + juce::String (sb, 1) + " or turn stretching off."
             : juce::String (" Play a part where the song is on this track.");
         setStatus (Stage::ready, "Couldn't find where this song plays here." + why, 1); alignFill.store (0); alignWanted.store (true); return; }
+    // the song repeats here (another place, over a second away, matches about as well): listen longer before choosing;
+    // after RESYNC, of places that match about as well, the one it chose before is left out
+    {
+        const long apart = (long) (s->sr / D);
+        const long avoid = avoidStart != LLONG_MIN ? (alignStartPos - avoidStart) / D : LLONG_MIN;   // the last answer, as a lag
+        double second = -1; for (auto& [r, lag] : peaks) if (std::abs (lag - bestLag) > apart) second = juce::jmax (second, r);
+        if (second > best - 0.015 && used < (long) alignRing.size())
+        {   const long more = juce::jmin ((long) alignRing.size(), used * 2); alignLen.store (more);
+            if (alignFill.load() >= more) alignReady.store (true);        // (already heard: look again at once)
+            setStatus (Stage::ready, "Lining up: the song repeats here, so listening a little longer.", 1); notify(); return; }
+        if (avoid != LLONG_MIN && std::abs (bestLag - avoid) <= apart)
+        {   double alt = -1; long altLag = bestLag;
+            for (auto& [r, lag] : peaks) if (std::abs (lag - avoid) > apart && r > alt) { alt = r; altLag = lag; }
+            if (alt > best - 0.05) { best = alt; bestLag = altLag; } }
+    }
     // to the sample, around the coarse answer
-    const long len = (long) alignRing.size(); long fine = bestLag * D; double bestC = -1e30;
+    const long len = used; long fine = bestLag * D; double bestC = -1e30;
     for (long lag = bestLag * D - 2 * D; lag <= bestLag * D + 2 * D; ++lag)
     {   if (lag < 0 || lag + len > s->n) continue; double c = 0;
         for (long i = 0; i < len; i += 2) c += (double) alignRing[(size_t) i] * 0.5 * (s->mix[(size_t) (2 * (lag + i))] + s->mix[(size_t) (2 * (lag + i) + 1)]);
         if (c > bestC) { bestC = c; fine = lag; } }
     { const juce::SpinLock::ScopedLockType l (songLock); songStart = alignStartPos - fine; expectNext = -1; }
+    alignWanted.store (false); avoidStart = LLONG_MIN; alignLen.store ((long) (kAlignSeconds * rate));
     setStatus (Stage::ready, "Lined up with the track.", 1);
+}
+
+// RESYNC: forget where the song was found and find it again from what plays next (somewhere else if the music repeats)
+void Session::resync()
+{
+    {   const juce::SpinLock::ScopedLockType l (songLock);
+        if (song == nullptr) return;
+        avoidStart = songStart; songStart = LLONG_MIN; expectNext = -1; }
+    alignLen.store ((long) (kAlignSeconds * rate)); alignFill.store (0); alignWanted.store (true);
+    setStatus (Stage::ready, "Lining up again: play the song on this track.", 1);
 }
 
 // ---------------------------------------------------------------- the stems saved with the project

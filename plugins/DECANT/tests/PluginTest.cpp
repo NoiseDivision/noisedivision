@@ -1,6 +1,7 @@
 // DECANT as a host sees it, with ready-made stems (no model needed). Prints one line per check; "ALL OK" at the end.
 #include "PluginEditor.h"
 #include <cstdio>
+#include <climits>
 #include <chrono>
 #include <thread>
 
@@ -307,6 +308,32 @@ int main()
                          v.liveNow.rel[0], v.liveNow.rel[1], v.liveNow.rel[2], v.liveNow.rel[3], 100.0 * v.liveLoad);
             q.setParam ("live", 0); pump (200);
             check (q.getLatencySamples() == 0, "LIVE off: no delay any more", (double) q.getLatencySamples());
+        }
+    }
+    {   // RESYNC, and songs that repeat: a 2 s loop over and over, then a part of its own
+        auto loopSong = [&] (double loopSec, double uniqueSec)
+        {   auto S = std::make_shared<dc::Song>(); S->sr = sr; const long loop = (long) (loopSec * sr), n2 = (long) ((20 + uniqueSec) * sr); S->n = n2;
+            S->mix.assign ((size_t) (2 * n2), 0.0f); for (auto& v : S->stem) v.assign ((size_t) (2 * n2), 0.0f);
+            juce::Random rnd (7); std::vector<float> l ((size_t) loop); for (auto& v : l) v = 0.3f * (rnd.nextFloat() - 0.5f);
+            for (long i = 0; i < n2; ++i) { const float v = i < (long) (20 * sr) ? l[(size_t) (i % loop)] : 0.3f * (rnd.nextFloat() - 0.5f);
+                S->mix[(size_t) (2 * i)] = S->mix[(size_t) (2 * i + 1)] = v; S->stem[2][(size_t) (2 * i)] = S->stem[2][(size_t) (2 * i + 1)] = v; }
+            return S; };
+        const long long T = (long long) (5 * sr);                    // the song really starts 5 s into the timeline
+        {   auto S = loopSong (2.0, 10.0);
+            DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.session.adoptSong (S, 0, "Loops"); pump (300);
+            q.session.resync(); check (q.session.lineUp() == LLONG_MIN, "RESYNC: forgets where the song was");
+            play (q, hq, S->mix, (long) (16 * sr), (long) (10 * sr), 512, T + (long long) (16 * sr)); pump (300);
+            for (int i = 0; i < 50 && q.session.lineUp() == LLONG_MIN; ++i) pump (100);
+            std::printf ("     status: %s\n", q.session.view().status.toRawUTF8());
+            check (q.session.lineUp() == T, "RESYNC in a part that repeats: listens on into the next part and finds the right place (s off)", (double) (q.session.lineUp() - T) / sr);
+        }
+        {   auto S = loopSong (2.0, 0.0);                             // nothing but the loop: any repeat matches
+            DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.session.adoptSong (S, T, "Only loops"); pump (300);
+            q.session.resync();
+            play (q, hq, S->mix, (long) (2 * sr), (long) (17 * sr), 512, T + (long long) (2 * sr)); pump (300);
+            for (int i = 0; i < 50 && q.session.lineUp() == LLONG_MIN; ++i) pump (100);
+            const long long got = q.session.lineUp(); const double off = (double) (got - T) / sr;
+            check (got != LLONG_MIN && got != T && std::abs (off - 2.0 * std::round (off / 2.0)) < 1e-3, "RESYNC where every repeat matches: picks another repeat than before (s from the last place)", off);
         }
     }
     {   // the editor opens, draws and closes

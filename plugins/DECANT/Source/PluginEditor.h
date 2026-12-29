@@ -50,7 +50,7 @@ private:
     R rRoomTab (int k) const, rBack() const;
     R rPick (int k) const, rLookAgain() const, rOpenModels() const;
     R rEqBtn (int k) const, rEqPlot() const, rEqTile (int b) const, rEqOn() const, rEqReset() const;
-    R rModeAcc() const, rModeLive() const, rLiveModel() const, rLiveChange() const;
+    R rModeAcc() const, rModeLive() const, rLiveModel() const, rLiveChange() const, rResync() const;
     R rExVersion (int v) const, rExRow (int k) const, rExGo() const, rExClose() const;
 
     void drawHeader (juce::Graphics&);
@@ -83,6 +83,7 @@ private:
     static constexpr int kSpecPts = 240;   // (powerToPoints above uses the same number)
     void updateSpectrum();
     std::array<float, kSpecPts> specLive {}, specSong {}; bool specLiveOn = false, specSongOk = false;
+    int modelTick = 0, modelFiles = -1;
     long long specLastW = -1; double specLastNew = 0; int specSongFor = -1; double specSongLen = -1;
     std::array<bool, dc::kStems + 1> exWhich { true, true, true, true, false }; bool exRebalanced = true;
     juce::Point<float> hover { -1, -1 };

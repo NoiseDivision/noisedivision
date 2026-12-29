@@ -61,6 +61,7 @@ R UI::rEqOn() const      { return { 18, 452, 207, 36 }; }
 R UI::rEqReset() const   { return { 237, 452, 110, 36 }; }
 R UI::rModeLive() const  { return { 340, 12, 52, 28 }; }
 R UI::rLiveModel() const { return { 18, 66, 614, 96 }; }
+R UI::rResync() const    { return { 270, 71, 72, 20 }; }
 R UI::rLiveChange() const { return { 676, 400, 198, 26 }; }
 R UI::rExVersion (int v) const { return { 210 + v * 240.0f, 148, 240, 32 }; }
 R UI::rExRow (int k) const { return { 210, 194 + k * 38.0f, 480, 32 }; }
@@ -82,6 +83,11 @@ void UI::timerCallback()
     if (! fixedView) { view = proc.session.view(); adaptLive(); }
     playhead = proc.session.playheadSeconds(); synced = proc.session.inSync();
     proc.session.watchStem (page == Page::eq ? eqFor : -1);
+    if (! fixedView && ++modelTick >= 60)                         // every 2 s: new files in the Models folder are picked up by themselves
+    {   modelTick = 0;
+        const int n = dc::Session::modelsFolder().getNumberOfChildFiles (juce::File::findFiles, "*.bin;*.pth");
+        if (n != modelFiles && modelFiles >= 0 && ! view.lookingForModels) proc.session.lookForModels();
+        modelFiles = n; }
     if (page == Page::eq) updateSpectrum();
     repaint();
 }
@@ -297,7 +303,7 @@ void UI::drawLiveOverview (juce::Graphics& g, R ov)
         text (g, fonts.monoBold (12), view.liveLoading ? juce::String ("LOADING THE LIVE MODEL") : juce::String ("LIVE NEEDS ITS MODEL"), R (ov.getX() + 14, ov.getY() + 12, 400, 18), pal.text, juce::Justification::centredLeft, 0.1f);
         g.setFont (fonts.mono (10.5f)); g.setColour (view.liveModelDetail.isNotEmpty() ? pal.rose : pal.muted);
         g.drawFittedText (view.liveModelDetail.isNotEmpty() ? view.liveModelDetail
-                          : juce::String ("Its four files (drums, bass, other, vocals .pth) weren't found. Put them in DECANT's Models folder (or Downloads): DECANT finds them by itself. Click to look again. LIVE is lighter than ACCURATE: rougher stems, nothing to capture or load first."),
+                          : juce::String ("Its four files (drums, bass, other, vocals .pth) aren't in DECANT's Models folder. Click here to open it and put them in: DECANT sees them as soon as they're there. LIVE is lighter than ACCURATE: rougher stems, nothing to capture or load first."),
                           R (ov.getX() + 14, ov.getY() + 38, ov.getWidth() - 28, 50).toNearestInt(), juce::Justification::topLeft, 3, 1.0f);
         return; }
     text (g, fonts.mono (11), juce::String ("LIVE ") + kDot + " BALANCING WHAT PLAYS", R (ov.getX() + 12, ov.getY() + 8, 300, 16), pal.muted, juce::Justification::centredLeft, 0.08f);
@@ -328,7 +334,8 @@ void UI::drawMain (juce::Graphics& g)
         const bool off = ! synced && view.songBpm > 0 && view.hostBpm > 0 && std::abs (view.hostBpm / view.songBpm - 1.0) > 0.002;   // (in sync, the tempo does not matter)
         if (off) text (g, fonts.monoBold (11), "DAW AT " + bpmText (view.hostBpm) + " BPM: SET IT TO " + bpmText (view.songBpm) + " OR TURN CLIP STRETCH OFF",
                        R (ov.getRight() - 372, ov.getY() + 8, 360, 16), pal.rose, juce::Justification::centredRight, 0.02f);
-        else text (g, fonts.mono (11), view.songName.toUpperCase(), R (ov.getRight() - 352, ov.getY() + 8, 340, 16), pal.muted, juce::Justification::centredRight, 0.04f);
+        else text (g, fonts.mono (11), view.songName.toUpperCase(), R (ov.getRight() - 252, ov.getY() + 8, 240, 16), pal.muted, juce::Justification::centredRight, 0.04f);
+        button (g, rResync(), "RESYNC", false);                    // where the song plays: found again
     }
     const R wave (ov.getX() + 12, ov.getY() + 30, ov.getWidth() - 24, 56);
     const float ph = view.songSeconds > 0 ? (float) (playhead / view.songSeconds) : 0;
@@ -508,8 +515,8 @@ void UI::drawFirstRun (juce::Graphics& g)
             text (g, fonts.mono (10.5f), nm[k], b, on ? pal.glass : have[k] ? pal.text : pal.dim, juce::Justification::centred, 0.04f); }
         juce::String body;
         if (none) body = view.lookingForModels ? juce::String ("Looking in Downloads, Desktop, Documents, Music and DECANT's Models folder.")
-                                               : juce::String ("Not found. Put the model files in DECANT's Models folder (or leave them in Downloads), then LOOK AGAIN.");
-        else body = (view.haveModel ? view.modelDetail : view.modelDetail) + (! view.haveFine ? juce::String (" (FINE-TUNED: its four files weren't found.)") : juce::String());
+                                               : juce::String ("Not found. Put the model files in DECANT's Models folder: OPEN FOLDER. DECANT sees them as soon as they're there.");
+        else body = view.modelDetail + (! view.haveFine ? juce::String (" FINE-TUNED: put its four files in the Models folder (OPEN FOLDER).") : juce::String());
         g.setFont (fonts.mono (10.5f)); g.setColour (none ? pal.rose : pal.muted);
         g.drawFittedText (body, juce::Rectangle<int> ((int) r.getX() + 14, 344, (int) r.getWidth() - 28, 40), juce::Justification::topLeft, 3, 1.0f);
         text (g, fonts.mono (10.5f), "LIVE", R (r.getX() + 14, 390, 60, 16), pal.muted);
@@ -746,6 +753,7 @@ void UI::songMenu()
     m.addSeparator();
     m.addItem (7, "Model: 4-SOURCE", view.haveFour, view.haveModel && view.modelPick == 0);
     m.addItem (8, "Model: FINE-TUNED (best, slower)", view.haveFine, view.haveModel && view.modelPick == 2);
+    m.addItem (12, "Resync (find where the song plays again)", view.hasSong);
     m.addItem (9, "Look for the models again");
     m.addItem (5, "Choose a model file yourself...");
     m.addItem (6, "Stop", view.stage == dc::Stage::separating || proc.session.capturing());
@@ -758,7 +766,8 @@ void UI::songMenu()
         if (r == 6) { proc.session.stopCapture(); proc.session.cancelWork(); }
         if (r == 7) proc.session.pickModel (0);
         if (r == 8) proc.session.pickModel (2);
-        if (r == 9) proc.session.lookForModels(); });
+        if (r == 9) proc.session.lookForModels();
+        if (r == 12) proc.session.resync(); });
 }
 
 void UI::styleMenu()
@@ -804,10 +813,13 @@ void UI::mouseDown (const juce::MouseEvent& e)
     if (rModeAcc().contains (p)) { proc.setParam ("live", 0); return; }
     if (rModeLive().contains (p)) { proc.setParam ("live", 1); page = Page::main; return; }
     if (liveMode())
-    {   if (rLiveModel().contains (p) && ! view.haveLiveModel) { proc.session.lookForModels(); return; }
+    {   if (rLiveModel().contains (p) && ! view.haveLiveModel)
+        {   if (view.haveLiveFiles) proc.session.setLiveModel (dc::Session::liveModelFile()); else dc::Session::modelsFolder().startAsProcess();
+            return; }
         if (rLiveChange().contains (p)) { chooseLiveModel(); return; }
         if (rSongBtn().contains (p) || rRoomBtn().contains (p) || rExportBtn().contains (p)) return; }
     if (rSongBtn().contains (p)) { songMenu(); return; }
+    if (page == Page::main && hasSong() && ! liveMode() && rResync().contains (p)) { proc.session.resync(); return; }
     if (rA().contains (p)) { proc.setParam ("compare", 0); return; }
     if (rB().contains (p)) { proc.setParam ("compare", 1); return; }
     if (rDelta().contains (p)) { proc.setParam ("delta", proc.param ("delta") > 0.5f ? 0.0f : 1.0f); return; }
@@ -819,7 +831,9 @@ void UI::mouseDown (const juce::MouseEvent& e)
     if (! main)
     {   if (rCapture().contains (p)) proc.session.armCapture();
         if (rLoad().contains (p)) chooseFile ("Load the song", "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg", [this] (const juce::File& f) { proc.session.loadSong (f); });
-        for (int k = 0; k < 2; ++k) if (rPick (k).contains (p)) { proc.session.pickModel (k == 0 ? 0 : 2); return; }
+        for (int k = 0; k < 2; ++k) if (rPick (k).contains (p))
+        {   if (k == 0 ? view.haveFour : view.haveFine) proc.session.pickModel (k == 0 ? 0 : 2); else dc::Session::modelsFolder().startAsProcess();   // missing: where to put it
+            return; }
         if (rLookAgain().contains (p)) { proc.session.lookForModels(); return; }
         if (rOpenModels().contains (p)) { dc::Session::modelsFolder().startAsProcess(); return; }
         if (rStop().contains (p)) { proc.session.stopCapture(); proc.session.cancelWork(); }

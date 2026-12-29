@@ -8,6 +8,7 @@
 #include "Separator.h"
 #include "Live.h"
 #include <deque>
+#include <climits>
 #include <atomic>
 #include <memory>
 
@@ -83,6 +84,8 @@ public:
     void restoreState (const juce::ValueTree& t);
 
     // ---- LIVE: separated and balanced as it plays, with a lighter model and a fixed delay (message thread)
+    void resync();                                                  // find where the song plays again (message thread)
+    long long lineUp() const { const juce::SpinLock::ScopedLockType l (const_cast<juce::SpinLock&> (songLock)); return songStart; }   // where the song's start sits on the timeline
     void setLive (bool on);
     long liveLatency() const { return liveLat.load(); }             // samples (0: LIVE is off or has no model)
     void setLiveModel (const juce::File& anyOfTheFour);
@@ -139,7 +142,7 @@ private:
     juce::SpinLock capLock; std::vector<float> capBuf; std::atomic<long> capFrames { 0 }; std::atomic<bool> capArmed { false }, capRunning { false }, capDone { false };
     long long capStart = -1, capNext = -1;
     // alignment of a loaded song: the last seconds of input with their host position
-    std::vector<float> alignRing; std::atomic<long> alignFill { 0 }; long long alignStartPos = 0; std::atomic<bool> alignWanted { false }, alignReady { false };
+    std::vector<float> alignRing; std::atomic<long> alignFill { 0 }, alignLen { 0 }; long long avoidStart = LLONG_MIN; long long alignStartPos = 0; std::atomic<bool> alignWanted { false }, alignReady { false };
 
     // background work requests
     std::atomic<bool> cancel { false };
