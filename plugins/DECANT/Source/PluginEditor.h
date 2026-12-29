@@ -51,7 +51,7 @@ private:
     R rPick (int k) const, rLookAgain() const, rOpenModels() const;
     R rEqBtn (int k) const, rEqPlot() const, rEqTile (int b) const, rEqOn() const, rEqReset() const;
     R rModeAcc() const, rModeLive() const, rLiveModel() const, rLiveChange() const, rResync() const;
-    R rLivePlot() const, rFocus (int k) const, rFader() const, rFocusBtn (int b) const;   // LIVE: the spectrum, the focus rows, the gain fader, solo / mute / EQ
+    R rLivePlot() const, rFocus (int k) const, rFader() const, rFocusBtn (int b) const, rLufs() const;   // LIVE: the spectrum, the focus rows, the gain fader, solo / mute / EQ
     R rExVersion (int v) const, rExRow (int k) const, rExGo() const, rExClose() const;
 
     void drawHeader (juce::Graphics&);
@@ -60,7 +60,7 @@ private:
     void drawRoom (juce::Graphics&);
     void drawExport (juce::Graphics&);
     void drawEq (juce::Graphics&);
-    static void powerToPoints (const float* power, int bins, double binHz, std::array<float, 240>& out);
+    static void powerToPoints (const float* power, int bins, double binHz, std::array<float, 480>& out);
     juce::Point<float> eqNode (int b) const;                       // where band b's point sits on the plot
     int eqHit (juce::Point<float>) const;
     float eqX (double hz) const; double eqHz (float x) const; float eqY (double db) const; double eqDb (float y) const;
@@ -84,10 +84,12 @@ private:
     dc::View view; bool fixedView = false;
     Page page = Page::main; int roomFor = 3, eqFor = 3, eqDrag = -1, eqHover = -1; juce::Point<float> eqGrab;
     // the EQ page's spectrum: the stem as it plays, or (stopped) its average over the song
-    static constexpr int kSpecPts = 240;   // (powerToPoints above uses the same number)
+    static constexpr int kSpecPts = 480;   // (powerToPoints above uses the same number)
     void updateSpectrum();
     std::array<float, kSpecPts> specLive {}, specSong {}; bool specLiveOn = false, specSongOk = false;
     std::array<float, kSpecPts> specIn {}, specFocus {}; bool specInOn = false; long long specLiveW = -1; int specFocusFor = -1;   // LIVE: the song as it comes in, the focus
+    std::vector<float> avgIn, avgFocus, avgEq;                    // power per bin, averaged over time (about 0.3 s)
+    static void average (std::vector<float>& avg, const std::vector<float>& fresh, bool start);
     int modelTick = 0, modelFiles = -1;
     mutable double sepStarted = 0; mutable float sepLastP = 0;   // decanting: when it began, for the time left
     long long specLastW = -1; double specLastNew = 0; int specSongFor = -1; double specSongLen = -1;

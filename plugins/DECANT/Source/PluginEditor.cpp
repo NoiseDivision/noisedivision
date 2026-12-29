@@ -62,12 +62,13 @@ R UI::rEqReset() const   { return { 237, 452, 110, 36 }; }
 R UI::rModeLive() const  { return { 340, 12, 52, 28 }; }
 R UI::rLiveModel() const { return { 18, 66, 614, 96 }; }
 R UI::rResync() const    { return { 270, 71, 72, 20 }; }
-R UI::rLiveChange() const { return { 676, 400, 198, 26 }; }
+R UI::rLiveChange() const { return { 676, 340, 198, 26 }; }
 R UI::rLivePlot() const  { return { 30, 92, 590, 226 }; }
 static const int kFocusOrder[dc::kStems] = { 3, 1, 0, 2 };         // as listed: vocals, bass, drums, other
 R UI::rFocus (int k) const { int i = 0; while (kFocusOrder[i] != k) ++i; return { 30, 398.0f + i * 36.0f, 220, 30 }; }
 R UI::rFader() const     { return { 290, 404, 28, 110 }; }
-R UI::rFocusBtn (int b) const { return { 384.0f + b * 78.0f, 398, b == 2 ? 88.0f : 70.0f, 28 }; }
+R UI::rFocusBtn (int b) const { return { 384.0f + b * 122.0f, 398, 114, 28 }; }
+R UI::rLufs() const     { return { 840, 76, 36, 20 }; }
 R UI::rExVersion (int v) const { return { 210 + v * 240.0f, 148, 240, 32 }; }
 R UI::rExRow (int k) const { return { 210, 194 + k * 38.0f, 480, 32 }; }
 R UI::rExGo() const      { return { 540, 452, 150, 36 }; }
@@ -98,34 +99,50 @@ void UI::timerCallback()
     repaint();
 }
 
-// power per FFT bin -> dB at the plot's points (20 Hz .. 20 kHz, log), each an average over a sixth of an octave,
-// tilted 3 dB an octave around 1 kHz so a balanced mix reads about level
+// power per FFT bin -> dB at the plot's points (20 Hz .. 20 kHz, log), each an average over a twelfth of an octave around
+// it (the bins between read off a straight line, so the low end, a few bins an octave, comes out smooth too), tilted
+// 3 dB an octave around 1 kHz so a balanced mix reads about level
 void UI::powerToPoints (const float* power, int bins, double binHz, std::array<float, kSpecPts>& out)
 {
+    auto at = [&] (double hz) { const double q = juce::jlimit (1.0, (double) (bins - 1), hz / binHz); const int a = juce::jmin (bins - 2, (int) q); const double f = q - a;
+                                return (double) power[a] + f * ((double) power[a + 1] - power[a]); };
     for (int i = 0; i < kSpecPts; ++i)
-    {   const double hz = 20.0 * std::pow (1000.0, i / (double) (kSpecPts - 1));
-        const int a = juce::jlimit (1, bins - 1, (int) std::floor (hz * std::pow (2.0, -1.0 / 12) / binHz)), b = juce::jlimit (a, bins - 1, (int) std::ceil (hz * std::pow (2.0, 1.0 / 12) / binHz));
-        double e = 0; for (int j = a; j <= b; ++j) e += power[j]; e /= (b - a + 1);
-        out[(size_t) i] = (float) (10 * std::log10 (e + 1e-30) + 3.0 * std::log2 (hz / 1000.0)); }
+    {   const double hz = 20.0 * std::pow (1000.0, i / (double) (kSpecPts - 1)), lo = hz * std::pow (2.0, -1.0 / 24), hi = hz * std::pow (2.0, 1.0 / 24);
+        const int M = juce::jlimit (3, 64, (int) std::ceil (2 * (hi - lo) / binHz));
+        double e = 0, wsum = 0;
+        for (int j = 0; j < M; ++j) { const double t = (j + 0.5) / M, w = 1.0 - std::abs (2 * t - 1); e += w * at (lo * std::pow (hi / lo, t)); wsum += w; }
+        out[(size_t) i] = (float) (10 * std::log10 (e / wsum + 1e-30) + 3.0 * std::log2 (hz / 1000.0)); }
+}
+
+// the power at each bin, averaged over time like a meter (about 0.3 s at 30 pictures a second)
+void UI::average (std::vector<float>& avg, const std::vector<float>& fresh, bool start)
+{
+    if (start || avg.size() != fresh.size()) { avg = fresh; return; }
+    for (size_t b = 0; b < avg.size(); ++b) avg[b] += 0.12f * (fresh[b] - avg[b]);
+}
+
+// one picture's spectrum: the last N samples of a ring, windowed, power per bin (a full-scale sine reads 0 dB)
+static void spectrumOf (const std::vector<float>& x, std::vector<float>& power)
+{
+    const int N = (int) x.size(); int order = 0; while ((1 << order) < N) ++order;
+    static thread_local std::vector<float> buf, win;
+    if ((int) win.size() != N) { win.resize ((size_t) N); for (int i = 0; i < N; ++i) win[(size_t) i] = 0.5f - 0.5f * std::cos (2.0f * juce::MathConstants<float>::pi * (float) i / (float) N); }
+    buf.assign ((size_t) (2 * N), 0.0f); for (int i = 0; i < N; ++i) buf[(size_t) i] = x[(size_t) i] * win[(size_t) i];
+    juce::dsp::FFT fft (order); fft.performFrequencyOnlyForwardTransform (buf.data(), true);
+    const float norm = 4.0f / (float) N; power.resize ((size_t) (N / 2 + 1));
+    for (int b = 0; b <= N / 2; ++b) power[(size_t) b] = (buf[(size_t) b] * norm) * (buf[(size_t) b] * norm);
 }
 
 void UI::updateSpectrum()
 {
     const double now = juce::Time::getMillisecondCounterHiRes() * 0.001;
-    constexpr int order = 12, N = 1 << order;
-    static thread_local std::vector<float> buf ((size_t) (2 * N)), win;
-    if (win.empty()) { win.resize ((size_t) N); for (int i = 0; i < N; ++i) win[(size_t) i] = 0.5f - 0.5f * std::cos (2.0f * juce::MathConstants<float>::pi * (float) i / (float) N); }
-    const long long w = proc.session.readScope (buf.data(), N);
+    constexpr int order = 14, N = 1 << order;
+    static thread_local std::vector<float> x ((size_t) N), pw;
+    const long long w = proc.session.readScope (x.data(), N);
     if (w != specLastW && w >= N)
     {   specLastW = w; specLastNew = now;
-        for (int i = 0; i < N; ++i) buf[(size_t) i] *= win[(size_t) i];
-        std::fill (buf.begin() + N, buf.end(), 0.0f);
-        juce::dsp::FFT fft (order); fft.performFrequencyOnlyForwardTransform (buf.data(), true);
-        const float norm = 4.0f / (float) N;                         // a full-scale sine reads 0 dB
-        for (int b = 0; b <= N / 2; ++b) buf[(size_t) b] = (buf[(size_t) b] * norm) * (buf[(size_t) b] * norm);
-        std::array<float, kSpecPts> fresh; powerToPoints (buf.data(), N / 2 + 1, proc.session.sampleRate() / N, fresh);
-        for (int i = 0; i < kSpecPts; ++i)                           // up quickly, down slowly
-        {   float& v = specLive[(size_t) i]; v = ! specLiveOn ? fresh[(size_t) i] : fresh[(size_t) i] > v ? v + 0.6f * (fresh[(size_t) i] - v) : v + 0.15f * (fresh[(size_t) i] - v); }
+        spectrumOf (x, pw); average (avgEq, pw, ! specLiveOn);
+        powerToPoints (avgEq.data(), (int) avgEq.size(), proc.session.sampleRate() / N, specLive);
         specLiveOn = true; }
     if (now - specLastNew > 0.4) specLiveOn = false;               // stopped: the song's own, if there is one
     if (! specLiveOn && (specSongFor != eqFor || specSongLen != view.songSeconds) && ! liveMode())
@@ -324,27 +341,19 @@ void UI::drawLiveOverview (juce::Graphics& g, R ov)
               R (ov.getX() + 12, ov.getY() + 70, ov.getWidth() - 24, 16), pal.rose, juce::Justification::centredLeft, 0.02f);
 }
 
-// LIVE: the song as it comes in (grey) and the focus as it goes out (its colour, after its gain and EQ), the same moments
+// LIVE: the song as it comes in (grey) and the focus as it goes out (its colour, after its fader and EQ), the same moments
 void UI::updateLiveSpectrum()
 {
-    constexpr int order = 12, N = 1 << order;
-    static thread_local std::vector<float> a ((size_t) (2 * N)), b ((size_t) (2 * N)), win;
-    if (win.empty()) { win.resize ((size_t) N); for (int i = 0; i < N; ++i) win[(size_t) i] = 0.5f - 0.5f * std::cos (2.0f * juce::MathConstants<float>::pi * (float) i / (float) N); }
-    if (specFocusFor != focus()) { specFocusFor = focus(); specInOn = false; specLiveW = proc.session.readScope (a.data(), 1) + N; return; }   // a new focus: from its own sound only
+    constexpr int order = 14, N = 1 << order;
+    static thread_local std::vector<float> a ((size_t) N), b ((size_t) N), pa, pb;
+    if (specFocusFor != focus()) { specFocusFor = focus(); avgFocus.clear(); }   // a new focus: from its own sound only
     const long long w = proc.session.readScope (a.data(), N); proc.session.readScopeIn (b.data(), N);
-    if (w == specLiveW || w < specLiveW || w < N) return;
+    if (w == specLiveW || w < N) return;
     specLiveW = w;
-    juce::dsp::FFT fft (order); const float norm = 4.0f / (float) N;
-    for (auto* v : { &a, &b })
-    {   for (int i = 0; i < N; ++i) (*v)[(size_t) i] *= win[(size_t) i];
-        std::fill (v->begin() + N, v->end(), 0.0f);
-        fft.performFrequencyOnlyForwardTransform (v->data(), true);
-        for (int k = 0; k <= N / 2; ++k) (*v)[(size_t) k] = ((*v)[(size_t) k] * norm) * ((*v)[(size_t) k] * norm); }
-    std::array<float, kSpecPts> fa, fb;
-    powerToPoints (a.data(), N / 2 + 1, proc.session.sampleRate() / N, fa); powerToPoints (b.data(), N / 2 + 1, proc.session.sampleRate() / N, fb);
-    for (int i = 0; i < kSpecPts; ++i)                               // up quickly, down slowly
-    {   auto ease = [this] (float& v, float f) { v = ! specInOn ? f : f > v ? v + 0.6f * (f - v) : v + 0.15f * (f - v); };
-        ease (specFocus[(size_t) i], fa[(size_t) i]); ease (specIn[(size_t) i], fb[(size_t) i]); }
+    spectrumOf (a, pa); spectrumOf (b, pb);
+    average (avgFocus, pa, avgFocus.empty()); average (avgIn, pb, avgIn.empty());
+    powerToPoints (avgFocus.data(), (int) avgFocus.size(), proc.session.sampleRate() / N, specFocus);
+    powerToPoints (avgIn.data(), (int) avgIn.size(), proc.session.sampleRate() / N, specIn);
     specInOn = true;
 }
 
@@ -410,61 +419,53 @@ void UI::drawLive (juce::Graphics& g)
         g.setColour (dragId.startsWith ("gain") ? pal.text : pal.stem[fk]); g.drawRoundedRectangle (th.reduced (0.5f), 4, 1.5f);
         g.fillRect (R (cx - 7, yv - 0.75f, 14, 1.5f));
         text (g, fonts.monoBold (12), dB (gv), R (cx - 44, 520, 88, 18), std::abs (gv) < 0.05f ? pal.muted : pal.text, juce::Justification::centred); }
-    {   // the focus stem: solo, mute, its EQ
-        const bool so = proc.param (DecantProcessor::stemId ("solo", fk)) > 0.5f, mu = proc.param (DecantProcessor::stemId ("mute", fk)) > 0.5f, eqOn = ! proc.userEq()[(size_t) fk].flat();
-        const juce::String names[3] = { "SOLO", "MUTE", "STEM EQ" }; const bool ons[3] = { so, mu, eqOn };
-        const juce::Colour cols[3] = { pal.gold, pal.rose, pal.stem[fk] };
-        for (int b = 0; b < 3; ++b)
+    {   // the focus: only what its fader changes (DELTA), and its own EQ
+        const bool dOn = proc.param ("fdelta") > 0.5f, eqOn = ! proc.userEq()[(size_t) fk].flat();
+        const juce::String names[2] = { "DELTA", "STEM EQ" }; const bool ons[2] = { dOn, eqOn };
+        for (int b = 0; b < 2; ++b)
         {   const R r = rFocusBtn (b);
-            g.setColour (ons[b] ? cols[b] : pal.glass); g.fillRoundedRectangle (r, 6);
+            g.setColour (ons[b] ? pal.stem[fk] : pal.glass); g.fillRoundedRectangle (r, 6);
             g.setColour (ons[b] ? juce::Colours::transparentBlack : pal.edge); g.drawRoundedRectangle (r.reduced (0.5f), 6, 1);
             text (g, fonts.mono (10.5f), names[b], r, ons[b] ? pal.glass : pal.text, juce::Justification::centred, 0.06f); }
-        // every stem's change now: its fader plus the move toward the target
-        text (g, fonts.mono (10.5f), "CHANGE NOW", R (384, 440, 120, 16), pal.muted, juce::Justification::centredLeft, 0.08f);
-        text (g, fonts.mono (10), "FADER + TARGET", R (504, 440, 112, 16), pal.dim, juce::Justification::centredRight, 0.04f);
+        g.setFont (fonts.mono (10)); g.setColour (pal.muted);
+        g.drawFittedText (dOn ? "Hearing only what the " + juce::String (kLower[fk]) + " fader adds or takes away." : juce::String ("DELTA: hear only what this fader adds or takes away."),
+                          juce::Rectangle<int> (384, 430, 236, 26), juce::Justification::topLeft, 2, 1.0f);
+        // every fader at a glance
+        text (g, fonts.mono (10.5f), "FADERS", R (384, 458, 120, 14), pal.muted, juce::Justification::centredLeft, 0.08f);
         for (int i = 0; i < dc::kStems; ++i)
-        {   const int k = kFocusOrder[i]; const float y = 462 + i * 20.0f;
-            const double tot = proc.param (DecantProcessor::stemId ("gain", k)) + view.liveGainDb[(size_t) k];
-            text (g, fonts.mono (10.5f), dc::kNames[k], R (384, y, 70, 16), pal.stem[k], juce::Justification::centredLeft, 0.04f);
-            const R bar (458, y + 6, 92, 4); g.setColour (pal.line); g.fillRoundedRectangle (bar, 2);
+        {   const int k = kFocusOrder[i]; const float y = 474 + i * 17.0f;
+            const double tot = proc.param (DecantProcessor::stemId ("gain", k));
+            text (g, fonts.mono (10.5f), dc::kNames[k], R (384, y, 70, 15), pal.stem[k], juce::Justification::centredLeft, 0.04f);
+            const R bar (458, y + 5.5f, 92, 4); g.setColour (pal.line); g.fillRoundedRectangle (bar, 2);
             const float mid = bar.getCentreX(), x = mid + bar.getWidth() / 2 * (float) juce::jlimit (-1.0, 1.0, tot / 12.0);
             g.setColour (pal.stem[k]); g.fillRect (R (juce::jmin (mid, x), bar.getY(), std::abs (x - mid), bar.getHeight()));
             g.setColour (pal.muted); g.fillRect (R (mid - 0.5f, bar.getY() - 2, 1, bar.getHeight() + 4));
-            text (g, fonts.mono (10.5f), dB (tot), R (554, y, 62, 16), std::abs (tot) < 0.05 ? pal.muted : pal.text, juce::Justification::centredRight); } }
+            text (g, fonts.mono (10.5f), dB (tot), R (554, y, 62, 15), std::abs (tot) < 0.05 ? pal.muted : pal.text, juce::Justification::centredRight); } }
 
-    // the right panel: the target the AMOUNT knob moves toward, and LIVE itself
+    // the right panel: the LUFS match, and LIVE itself
     g.setColour (pal.line); g.fillRect (R (650, 53, 1, (float) kH - 53));
-    text (g, fonts.mono (10.5f), "TARGET", R (666, 64, 120, 16), pal.muted, juce::Justification::centredLeft, 0.08f);
-    const int mode = proc.targetMode();
-    const int styleIx = juce::jlimit (0, dc::kNumStyles - 1, (int) std::lround (proc.param ("style")));
-    g.setColour (pal.edge); g.drawRoundedRectangle (R (666, 84, 218, 30).reduced (0.5f), 6, 1);
-    g.setColour (pal.line); g.fillRoundedRectangle (mode == 0 ? rRef() : mode == 2 ? rStyle() : rMan(), 6);
-    text (g, fonts.mono (10.5f), "REFERENCE", rRef(), mode == 0 ? pal.text : pal.muted, juce::Justification::centred, 0.02f);
-    text (g, fonts.mono (10.5f), "STYLE", rStyle(), mode == 2 ? pal.text : pal.muted, juce::Justification::centred, 0.02f);
-    text (g, fonts.mono (10.5f), "OFF", rMan(), mode == 1 ? pal.text : pal.muted, juce::Justification::centred, 0.02f);
-    g.setColour (pal.panel); g.fillRoundedRectangle (rRefName(), 6);
-    juce::String rn; juce::Colour rc = pal.text;
-    if (mode == 0) { rn = view.hasRef ? view.refName + " " + kDot + " matched" : juce::String ("LOAD A REFERENCE SONG"); if (! view.hasRef) rc = pal.rose; }
-    else if (mode == 2) rn = juce::String (dc::kStyles[styleIx].name).toUpperCase() + juce::String::fromUTF8 (" \xe2\x96\xbe ") + kDot + " " + juce::String (dc::kStyles[styleIx].songs) + (dc::kStyles[styleIx].songs == 1 ? " song" : " songs");
-    else { rn = "the faders only"; rc = pal.muted; }
-    text (g, fonts.mono (10.5f), rn, rRefName().reduced (9, 0), rc);
-    knob (g, 0); knob (g, 1);
-    if (mode == 1) { g.setColour (pal.glass.withAlpha (0.6f)); g.fillRect (R (666, 158, 218, 96)); }
-    const R lc (666, 262, 218, 174);
+    {   const R mc (666, 64, 218, 132); const bool on = proc.param ("lufs") > 0.5f;
+        g.setColour (pal.panel); g.fillRoundedRectangle (mc, 8);
+        text (g, fonts.monoBold (12), "LUFS MATCH", R (676, 76, 140, 20), pal.text, juce::Justification::centredLeft, 0.08f);
+        toggleSwitch (g, rLufs(), on, pal);
+        g.setFont (fonts.mono (10.5f)); g.setColour (pal.muted);
+        g.drawFittedText ("What comes out stays as loud as what comes in (the last 3 s), so a lift doesn't push it into the red.",
+                          juce::Rectangle<int> (676, 102, 198, 56), juce::Justification::topLeft, 4, 1.0f);
+        text (g, fonts.mono (10.5f), "NOW", R (676, 168, 60, 16), pal.muted);
+        text (g, fonts.mono (10.5f), on ? dB (proc.session.matchDb()) : juce::String ("off"), R (736, 168, 138, 16), on ? pal.text : pal.muted, juce::Justification::centredRight); }
+    const R lc (666, 208, 218, 168);
     g.setColour (pal.panel); g.fillRoundedRectangle (lc, 8);
-    text (g, fonts.monoBold (12), "LIVE", R (676, 274, 140, 20), pal.text, juce::Justification::centredLeft, 0.08f);
+    text (g, fonts.monoBold (12), "LIVE", R (676, 220, 140, 20), pal.text, juce::Justification::centredLeft, 0.08f);
     g.setFont (fonts.mono (10.5f)); g.setColour (pal.muted);
-    g.drawFittedText ("Pick a focus and move its fader: heard at once. AMOUNT moves the balance toward the target, from the last 20 s of sound.",
-                      juce::Rectangle<int> (676, 298, 198, 60), juce::Justification::topLeft, 5, 1.0f);
-    text (g, fonts.mono (10.5f), "MODEL", R (676, 362, 60, 16), pal.muted);
+    g.drawFittedText ("Pick a focus and move its fader: heard at once. Double-click a fader: 0 dB. Shift: finer. Target balance, make room and sections: ACCURATE.",
+                      juce::Rectangle<int> (676, 244, 198, 70), juce::Justification::topLeft, 5, 1.0f);
+    text (g, fonts.mono (10.5f), "MODEL", R (676, 314, 60, 16), pal.muted);
     text (g, fonts.mono (10.5f), view.haveLiveModel ? juce::String ("4 files ") + kDot + " ready" : view.liveLoading ? juce::String ("loading") : juce::String ("not chosen"),
-          R (736, 362, 138, 16), view.haveLiveModel ? pal.text : pal.rose, juce::Justification::centredRight);
+          R (736, 314, 138, 16), view.haveLiveModel ? pal.text : pal.rose, juce::Justification::centredRight);
     button (g, rLiveChange(), view.haveLiveModel ? "CHANGE MODEL" : "CHOOSE MODEL", ! view.haveLiveModel, ! view.haveLiveModel);
     auto line = [&] (float y, const juce::String& a, const juce::String& b, juce::Colour c)
     { text (g, fonts.mono (10.5f), a, R (666, y, 110, 16), pal.muted); text (g, fonts.mono (10.5f), b, R (770, y, 114, 16), c, juce::Justification::centredRight); };
-    double up = 0, dn = 0; for (int k = 0; k < dc::kStems; ++k) { const double v = view.liveGainDb[(size_t) k]; if (v > 0) up += v; else dn -= v; }
-    line (470, "DELAY", view.liveDelay > 0 ? juce::String (view.liveDelay, 2) + " s" : juce::String ("-"), pal.text);
-    line (490, "TARGET MOVE", mode == 1 ? juce::String ("off") : ! view.liveSettled ? juce::String ("listening") : "+" + juce::String (up, 1) + " / -" + juce::String (dn, 1) + " dB", pal.gold);
+    line (490, "DELAY", view.liveDelay > 0 ? juce::String (view.liveDelay, 2) + " s" : juce::String ("-"), pal.text);
     line (510, "LOAD", juce::String (juce::roundToInt (view.liveLoad * 100)) + "% of real time", pal.text);
     line (530, "PASSED THROUGH", view.liveMisses == 0 ? juce::String ("never") : juce::String (view.liveMisses) + " blocks", view.liveMisses == 0 ? pal.ok : pal.rose);
 }
@@ -639,7 +640,8 @@ void UI::drawMain (juce::Graphics& g)
         line (510, "LOAD", juce::String (juce::roundToInt (view.liveLoad * 100)) + "% of real time", pal.text);
         line (530, "PASSED THROUGH", view.liveMisses == 0 ? juce::String ("never") : juce::String (view.liveMisses) + " blocks", view.liveMisses == 0 ? pal.ok : pal.rose);
         return; }
-    line (470, "LEVEL MATCH", dB (pl.levelDb), pal.text);
+    {   const bool on = proc.param ("lufs") > 0.5f;                // the song kept as loud as it came in (the plan's own level, and the
+        line (470, "LUFS MATCH", on ? "on " + kDot + " " + dB (pl.levelDb + proc.session.matchDb()) : juce::String ("off"), on ? pal.text : pal.muted); }   // match after it)
     line (490, "ROOM / BOOST", juce::String (pl.roomTotal, 1) + " / " + juce::String (pl.boostTotal, 1) + " dB", pal.gold);
     line (510, "CUT", juce::String (pl.cutTotal, 1) + " dB", pal.text);
     const float lv = proc.session.syncLevelDb();
@@ -1000,10 +1002,10 @@ void UI::mouseDown (const juce::MouseEvent& e)
             if (rFader().expanded (14, 10).contains (p))
             {   dragId = DecantProcessor::stemId ("gain", fk); dragStart = proc.param (dragId);
                 if (auto* q = proc.apvts.getParameter (dragId)) q->beginChangeGesture(); return; }
-            if (rFocusBtn (0).contains (p)) { const auto id = DecantProcessor::stemId ("solo", fk); proc.setParam (id, proc.param (id) > 0.5f ? 0.0f : 1.0f); return; }
-            if (rFocusBtn (1).contains (p)) { const auto id = DecantProcessor::stemId ("mute", fk); proc.setParam (id, proc.param (id) > 0.5f ? 0.0f : 1.0f); return; }
-            if (rFocusBtn (2).contains (p)) { page = Page::eq; eqFor = fk; return; }
-            if (p.x < 640 && ! rDelta().contains (p) && ! rA().contains (p) && ! rB().contains (p) && p.y > 52) return; } }
+            if (rFocusBtn (0).contains (p)) { proc.setParam ("fdelta", proc.param ("fdelta") > 0.5f ? 0.0f : 1.0f); return; }
+            if (rFocusBtn (1).contains (p)) { page = Page::eq; eqFor = fk; return; }
+            if (R (666, 64, 218, 132).contains (p)) { proc.setParam ("lufs", proc.param ("lufs") > 0.5f ? 0.0f : 1.0f); return; }
+            if (p.y > 52) return; } }
     if (rSongBtn().contains (p)) { songMenu(); return; }
     if (page == Page::main && hasSong() && ! liveMode() && rResync().contains (p)) { proc.session.resync(); return; }
     if (rA().contains (p)) { proc.setParam ("compare", 0); return; }
@@ -1037,7 +1039,7 @@ void UI::mouseDown (const juce::MouseEvent& e)
         if (rRefName().contains (p)) styleMenu();
         return; }
     if (rRefName().contains (p) && proc.useReference()) { chooseFile ("Load a reference song", "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg", [this] (const juce::File& f) { proc.session.loadReference (f); }); return; }
-    if (liveMode() && R (666, 262, 218, 174).contains (p)) return;
+    if (R (666, 468, 218, 20).contains (p)) { proc.setParam ("lufs", proc.param ("lufs") > 0.5f ? 0.0f : 1.0f); return; }
     if (rRoomToggle().expanded (40, 6).contains (p)) { proc.setParam ("room", proc.param ("room") > 0.5f ? 0.0f : 1.0f); return; }
     if (rEqToggle().expanded (40, 6).contains (p)) { proc.setParam ("eq", proc.param ("eq") > 0.5f ? 0.0f : 1.0f); return; }
     if (rSectionToggle().expanded (40, 6).contains (p)) { proc.setParam ("sections", proc.param ("sections") > 0.5f ? 0.0f : 1.0f); return; }
@@ -1082,8 +1084,6 @@ void UI::mouseDoubleClick (const juce::MouseEvent& e)
     if (liveMode())
     {   if (rFader().expanded (14, 10).contains (p)) { proc.setParam (DecantProcessor::stemId ("gain", focus()), 0); return; }
         for (int k = 0; k < dc::kStems; ++k) if (rFocus (k).contains (p)) { proc.setParam (DecantProcessor::stemId ("gain", k), 0); return; }
-        if (rKnob (0).contains (p)) proc.setParam ("amount", 70);
-        if (rKnob (1).contains (p)) proc.setParam ("range", 6);
         return; }
     for (int k = 0; k < dc::kStems; ++k) if (rStemBar (k).expanded (0, 10).contains (p)) { proc.setParam (DecantProcessor::stemId ("trim", k), 0); return; }
     if (rKnob (0).contains (p)) proc.setParam ("amount", 70);
@@ -1099,10 +1099,11 @@ void UI::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetail
         if (b == 0 || b == dc::kUserBands - 1)                       // the shelves have no width: the wheel moves their gain
         {   const auto gid = DecantProcessor::eqId (eqFor, "g", b); proc.setParam (gid, juce::jlimit (-12.0f, 12.0f, proc.param (gid) + (w.deltaY > 0 ? 0.5f : -0.5f))); return; }
         const auto qid = DecantProcessor::eqId (eqFor, "q", b); proc.setParam (qid, juce::jlimit (0.3f, 6.0f, proc.param (qid) * (w.deltaY > 0 ? 1.12f : 1 / 1.12f))); return; }
-    for (int k = 0; k < 2; ++k) if (rKnob (k).contains (p)) id = k == 0 ? "amount" : "range";
     if (liveMode() && page == Page::main)
     {   if (rFader().expanded (14, 10).contains (p))
-        {   const auto gid = DecantProcessor::stemId ("gain", focus()); proc.setParam (gid, juce::jlimit (-12.0f, 12.0f, proc.param (gid) + (w.deltaY > 0 ? 0.5f : -0.5f))); return; } }
+        {   const auto gid = DecantProcessor::stemId ("gain", focus()); proc.setParam (gid, juce::jlimit (-12.0f, 12.0f, proc.param (gid) + (w.deltaY > 0 ? 0.5f : -0.5f))); }
+        return; }
+    for (int k = 0; k < 2; ++k) if (rKnob (k).contains (p)) id = k == 0 ? "amount" : "range";
     else for (int k = 0; k < dc::kStems; ++k) if (rStemBar (k).expanded (0, 10).contains (p)) id = DecantProcessor::stemId ("trim", k);
     if (rRoomLimit().expanded (0, 8).contains (p)) id = "roomLimit";
     if (id.isEmpty()) return;

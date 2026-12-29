@@ -24,6 +24,8 @@ struct Controls                                                    // what the a
     std::array<UserEq, kStems> eq {};                              // the user's own EQ per stem
     std::array<float, kStems> liveGainDb {};                       // LIVE: each stem's own gain, set by hand (heard at once)
     bool offline = false;                                          // the host renders faster than real time (a bounce)
+    int deltaStem = -1;                                            // LIVE: only the change made to this stem
+    bool lufsMatch = true;                                         // what comes out kept as loud as what came in
 };
 
 struct View                                                        // a copy for the editor
@@ -58,6 +60,7 @@ public:
     void prepare (double sampleRate, int maxBlock);
     // stemOut: where each stem goes on its own (L, R per stem; nullptr: not wanted), already cleared by the caller
     void process (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c, const std::array<float*, 2 * kStems>& stemOut = {});
+    float matchDb() const { return matchGain.load(); }              // what the LUFS match is doing now
     float playheadSeconds() const { return playhead.load(); }
     bool inSync() const { return synced.load(); }
     int syncTrouble() const { return syncProblem.load(); }         // lined up but stepping aside: 1 the level is far off, 2 it plays differently
@@ -122,6 +125,8 @@ private:
     void finishSong (std::shared_ptr<Song> song, const juce::String& name, bool save);
     void replan();
     void align();
+    void processInner (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c, const std::array<float*, 2 * kStems>& stemOut);
+    LoudMatch loud; bool liveRan = false; std::vector<float> matchRef[2], matchG; std::atomic<float> matchGain { 0.0f };
     void restartAlign();
     bool writeCache (const Song& s, const juce::String& id);
     bool readCache (const juce::String& id, Song& s);

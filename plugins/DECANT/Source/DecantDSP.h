@@ -192,28 +192,77 @@ struct Measure
     }
 };
 
+// ---------------------------------------------------------------- LUFS match
+// Keeps what comes out as loud as what came in: both K-weighted (as LUFS is) over the last 3 s, and the output turned
+// by the difference, gliding over about half a second. Silence (under -70 LUFS) leaves the gain where it was.
+struct LoudMatch
+{
+    void prepare (double rate)
+    {   sr = rate; kf.assign (4, KFilter (rate)); blk = std::max (1, (int) std::lround (0.1 * rate));
+        tc = 1.0 - std::exp (-1.0 / (0.5 * rate)); fast = 1.0 - std::exp (-1.0 / (0.02 * rate)); reset(); }
+    void reset() { inE.assign (30, 0.0); outE.assign (30, 0.0); at = 0; fill = 0; accIn = accOut = 0; g = gTo = 1; }
+    // ref: the song as it came in, at the same moments as L / R (which are turned in place when `apply`)
+    void process (const float* refL, const float* refR, float* L, float* R, int n, bool on, bool apply, float* gains = nullptr)
+    {
+        if (kf.empty()) return;
+        for (int i = 0; i < n; ++i)
+        {
+            const double a = kf[0].run (refL[i]), b = kf[1].run (refR[i]), c = kf[2].run (L[i]), d = kf[3].run (R[i]);
+            accIn += a * a + b * b; accOut += c * c + d * d;
+            if (++fill == blk)
+            {   inE[(size_t) at] = accIn; outE[(size_t) at] = accOut; at = (at + 1) % (int) inE.size(); accIn = accOut = 0; fill = 0;
+                double si = 0, so = 0; for (size_t j = 0; j < inE.size(); ++j) { si += inE[j]; so += outE[j]; }
+                const double gate = std::pow (10.0, (-70.0 + 0.691) / 10.0) * 2.0 * blk * (double) inE.size();
+                if (si > gate && so > gate) gTo = std::clamp (std::sqrt (si / so), 0.25, 4.0); }
+            if (on) g += tc * (gTo - g);
+            else { g += fast * (1.0 - g); gTo = 1; std::fill (inE.begin(), inE.end(), 0.0); std::fill (outE.begin(), outE.end(), 0.0); }   // off or passing through: back to 0 dB in 20 ms, and start afresh
+            if (apply) { L[i] = (float) (L[i] * g); R[i] = (float) (R[i] * g); }
+            if (gains != nullptr) gains[i] = (float) g;
+        }
+    }
+    double gainDb() const { return 20 * std::log10 (g); }
+private:
+    double sr = 44100, tc = 0, fast = 0, accIn = 0, accOut = 0, g = 1, gTo = 1; int blk = 4410, fill = 0, at = 0;
+    std::vector<KFilter> kf; std::vector<double> inE, outE;
+};
+
 // ---------------------------------------------------------------- sections
-// Where the song changes character: the stems' balance over the 8 s before each moment against the 8 s after it
-// (each stem's share of the song, LU, summed over the four stems). Peaks of that change at least 8 s apart and big
-// enough (6 LU over the four) start a new section. Returns the first 400 ms block of each section (always 0 first).
-inline std::vector<int> findSections (const Measure& m)
+// The song's arrangement: intro, verse, chorus, breakdown, drop... not every fill. Where the stems' balance over the 8 s
+// before a moment differs from the 8 s after it (each stem's share of the song, LU, summed over the four), the strongest
+// changes start sections: each at least 16 bars from the next (12 to 20 s; 16 s if the tempo is unknown) and over
+// 6 LU. Then neighbours that sound alike (under 5 LU apart) are joined, and the closest ones until there is about one
+// section per 40 s. Returns the first 400 ms block of each section (always 0 first).
+inline std::vector<int> findSections (const Measure& m, double bpm = 0)
 {
     std::vector<int> starts { 0 };
     const int F = m.frames, W = 20;                                  // 20 blocks = 8 s
     if (F < 3 * W) return starts;
+    const double blockSec = (double) m.block / m.sr;
+    const double gapSec = bpm > 0 ? std::clamp (16 * 4 * 60.0 / bpm, 12.0, 20.0) : 16.0;
+    const int gap = std::max (W, (int) std::lround (gapSec / blockSec));
     std::vector<std::array<double, 5>> c ((size_t) F + 1);           // running sums of the song's and each stem's energy
     for (int i = 0; i < F; ++i) for (int k = 0; k < 5; ++k) c[(size_t) i + 1][(size_t) k] = c[(size_t) i][(size_t) k] + m.gram[(size_t) i][(size_t) (k * 6)];
     auto shareOf = [&] (int a, int b, int k) { const double mix = c[(size_t) b][0] - c[(size_t) a][0], st = c[(size_t) b][(size_t) k + 1] - c[(size_t) a][(size_t) k + 1];
                                                return std::max (-30.0, 10 * std::log10 ((st + 1e-20) / (mix + 1e-20))); };
+    auto apart = [&] (int a0, int a1, int b0, int b1) { double d = 0; for (int k = 0; k < kStems; ++k) d += std::abs (shareOf (a0, a1, k) - shareOf (b0, b1, k)); return d; };
     std::vector<double> nov ((size_t) F, 0.0);
-    for (int i = W; i + W <= F; ++i) for (int k = 0; k < kStems; ++k) nov[(size_t) i] += std::abs (shareOf (i - W, i, k) - shareOf (i, i + W, k));
-    // the strongest changes first, each at least 8 s from the ones already taken and from the ends
+    for (int i = W; i + W <= F; ++i) nov[(size_t) i] = apart (i - W, i, i, i + W);
+    // the strongest changes first, each at least `gap` from the ones already taken and from the ends
     std::vector<int> order; for (int i = W; i + W <= F; ++i) if (nov[(size_t) i] >= 6.0) order.push_back (i);
     std::sort (order.begin(), order.end(), [&] (int a, int b) { return nov[(size_t) a] > nov[(size_t) b]; });
     for (int i : order)
-    {   bool clear = true; for (int t : starts) if (std::abs (t - i) < W) clear = false;
+    {   bool clear = F - i >= gap / 2 && i >= gap / 2; for (int t : starts) if (std::abs (t - i) < gap) clear = false;
         if (clear) starts.push_back (i); }
     std::sort (starts.begin(), starts.end());
+    // join neighbours that sound alike, then the closest pairs until there are about as many sections as 40 s stretches
+    const int most = std::max (2, (int) std::lround (F * blockSec / 40.0));
+    while (starts.size() > 1)
+    {   double best = 1e30; size_t at = 0;
+        for (size_t j = 1; j < starts.size(); ++j)
+        {   const int a0 = starts[j - 1], a1 = starts[j], b1 = j + 1 < starts.size() ? starts[j + 1] : F;
+            const double d = apart (a0, a1, a1, b1); if (d < best) { best = d; at = j; } }
+        if (best >= 5.0 && (int) starts.size() <= most) break;
+        starts.erase (starts.begin() + (long) at); }
     return starts;
 }
 // The loudness record of blocks [a, b) only
@@ -298,7 +347,7 @@ struct Analysis
     {
         m.run (s.mix.data(), { s.stem[0].data(), s.stem[1].data(), s.stem[2].data(), s.stem[3].data() }, s.n, s.sr);
         now = balanceOf (m);
-        sections = findSections (m);
+        sections = findSections (m, s.bpm);
         const long hops = s.n / kHop + 1;
         for (int k = 0; k < kStems; ++k)
         {
@@ -357,7 +406,7 @@ struct Settings
     std::array<double, kStems> trimDb {};                          // the user's own nudges on top of the target
     int style = -1;                                                // >= 0: aim at that style's ranges (kStyles)
     bool targetIsSong = false;                                     // MANUAL: the target is the song's own balance (each section's, by section)
-    bool bySection = true; double sectionLimitDb = 3;              // each section its own balance, within this of the song's gains
+    bool bySection = false; double sectionLimitDb = 3;             // each section its own balance, within this of the song's gains
 };
 
 struct Plan

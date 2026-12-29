@@ -76,6 +76,7 @@ int main()
         check (maxDiff (out, std::vector<float> (song->mix.begin(), song->mix.begin() + (long) (4 * sr))) == 0.0, "no song: every sample untouched");
     }
     DecantProcessor p; Head head; p.setPlayHead (&head); p.prepareToPlay (sr, 512);
+    p.setParam ("lufs", 0);                                         // (the exact checks first; the LUFS match has its own below)
     p.session.adoptSong (song, 1000, "Test song"); pump (200);
     {   // nothing asked: the output is the song exactly
         p.setParam ("amount", 0); for (int k = 0; k < 4; ++k) p.setParam (DecantProcessor::stemId ("trim", k), 0); settle (p);
@@ -182,7 +183,7 @@ int main()
         const long half = (long) (20 * sr);
         for (long i = 2 * half; i < 2 * S->n; ++i) { S->mix[(size_t) i] = Bq->mix[(size_t) i]; for (int k = 0; k < 4; ++k) S->stem[(size_t) k][(size_t) i] = Bq->stem[(size_t) k][(size_t) i]; }
         dc::Analysis ra; ra.run (*A);
-        DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512);
+        DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.setParam ("lufs", 0);
         q.session.adoptSong (S, 0, "Two halves"); pump (200);
         q.session.adoptReference (ra.now, dc::tonalBalance (ra), "First half");
         q.setParam ("target", 0); q.setParam ("amount", 100); q.setParam ("range", 12); q.setParam ("room", 0); q.setParam ("eq", 0); q.setParam ("sections", 1);
@@ -200,14 +201,32 @@ int main()
         check ((g2[3] - g2[0]) - (g1[3] - g1[0]) > 2.0, "BY SECTION: heard in the output, the vocals come up more in the second half", g1[3] - g1[0], g2[3] - g2[0]);
         double jump = 0; for (long i = (long) (18 * sr); i < (long) (22 * sr); ++i) { const double d0 = out[(size_t) (2 * i)] - S->mix[(size_t) (2 * i)], d1 = out[(size_t) (2 * i + 2)] - S->mix[(size_t) (2 * i + 2)]; jump = std::max (jump, std::abs (d1 - d0)); }
         double typ = 0; for (long i = (long) (10 * sr); i < (long) (14 * sr); ++i) { const double d0 = out[(size_t) (2 * i)] - S->mix[(size_t) (2 * i)], d1 = out[(size_t) (2 * i + 2)] - S->mix[(size_t) (2 * i + 2)]; typ = std::max (typ, std::abs (d1 - d0)); }
+        double typ2 = 0; for (long i = (long) (26 * sr); i < (long) (30 * sr); ++i) { const double d0 = out[(size_t) (2 * i)] - S->mix[(size_t) (2 * i)], d1 = out[(size_t) (2 * i + 2)] - S->mix[(size_t) (2 * i + 2)]; typ2 = std::max (typ2, std::abs (d1 - d0)); }
+        typ = std::max (typ, typ2);                                    // (the busier of the two sections either side)
         check (jump < 2.0 * typ + 1e-3, "BY SECTION: no click where the sections meet (the change moves no faster than elsewhere)", jump, typ);
         q.setParam ("sections", 0); settle (q);
         check (q.session.view().plan.sections.empty(), "BY SECTION off: one balance for the song");
     }
+    {   // LUFS MATCH in ACCURATE: a big EQ lift on the drums (DECANT doesn't measure the user's EQ into its plan) stays as loud as the song
+        DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.setParam ("lufs", 0);
+        q.session.adoptSong (song, 0, "Test song"); pump (200);
+        q.setParam ("amount", 0); for (int k = 0; k < 4; ++k) q.setParam (DecantProcessor::stemId ("trim", k), 0);
+        q.setParam (DecantProcessor::eqId (0, "g", 0), 12); settle (q);
+        auto lufs = [&] (const std::vector<float>& o, long from, long to)
+        {   dc::KFilter a1 (sr), a2 (sr); double e3 = 0; for (long i = from; i < to; ++i) { const double l = a1.run (o[(size_t) (2 * i)]), r = a2.run (o[(size_t) (2 * i + 1)]); e3 += l * l + r * r; }
+            return -0.691 + 10 * std::log10 (e3 / (double) (to - from) + 1e-20); };
+        q.setParam ("lufs", 0); const auto o0 = play (q, hq, song->mix, 0, n, 512, 0);
+        q.setParam ("lufs", 1); const auto o1 = play (q, hq, song->mix, 0, n, 512, 0);
+        const double lin = lufs (song->mix, n / 2, n), l0 = lufs (o0, n / 2, n), l1 = lufs (o1, n / 2, n);
+        check (l0 - lin > 1.0 && std::abs (l1 - lin) < 0.5, "LUFS MATCH: a +12 dB low shelf on the drums no louder than the song (LU: off, on)", l0 - lin, l1 - lin);
+        const auto ob = play (q, hq, song->mix, 0, (long) (6 * sr), 512, 0); (void) ob;
+        q.setParam ("compare", 1); const auto oc = play (q, hq, song->mix, 0, (long) (8 * sr), 512, 0); q.setParam ("compare", 0);
+        check (maxDiff (oc, std::vector<float> (song->mix.begin(), song->mix.begin() + (long) (16 * sr)), (size_t) (2 * 5 * sr)) < 1e-3, "LUFS MATCH: B (the song as it came in) settles back to the song itself", maxDiff (oc, std::vector<float> (song->mix.begin(), song->mix.begin() + (long) (16 * sr)), (size_t) (2 * 5 * sr)));
+    }
     {   // STEM EQ: the user's own EQ on one stem changes that stem only; off, the song is as it was
         dc::UserEq e; e.band[2] = { 1000, 6, 1.0 };
         check (std::abs (dc::userResponseDb (e, 1000) - 6) < 0.05 && std::abs (dc::userResponseDb (e, 60)) < 0.1, "STEM EQ: a +6 dB bell is +6 dB at its centre, flat far away", dc::userResponseDb (e, 1000), dc::userResponseDb (e, 60));
-        DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512);
+        DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.setParam ("lufs", 0);
         q.session.adoptSong (song, 0, "Test song"); pump (200);
         q.setParam ("target", 1); q.setParam ("amount", 0); q.setParam ("room", 0); q.setParam ("eq", 0); settle (q);
         const auto plain = play (q, hq, song->mix, 0, n, 512, 0);
@@ -300,7 +319,7 @@ int main()
             if (x.size() < (size_t) (2 * 24 * sr)) x = song->mix; else x.resize ((size_t) (2 * 24 * sr));
             const long N = (long) x.size() / 2;
             DecantProcessor q; Head hq; q.setPlayHead (&hq);
-            q.setParam ("live", 1); q.setParam ("target", 1); q.setParam ("amount", 100);
+            q.setParam ("live", 1); q.setParam ("target", 1); q.setParam ("amount", 100); q.setParam ("lufs", 0);
             for (int k = 0; k < 4; ++k) { q.setParam (DecantProcessor::stemId ("trim", k), 0); q.setParam (DecantProcessor::stemId ("gain", k), 0); }
             q.session.settingsChanged (q.settingsNow(), q.useReference());
             q.session.adoptLiveModel (m);
@@ -340,15 +359,39 @@ int main()
             check (v.liveMisses == 0, "LIVE: kept up with the music (never passed through)", (double) v.liveMisses, v.liveLoad);
             std::printf ("     LIVE balance heard (LU against the song): drums %.1f, bass %.1f, other %.1f, vocals %.1f; work %.0f%% of real time\n",
                          v.liveNow.rel[0], v.liveNow.rel[1], v.liveNow.rel[2], v.liveNow.rel[3], 100.0 * v.liveLoad);
-            {   // AMOUNT toward a style: the target part moves on its own (slowly), the faders stay where they are
-                q.setParam ("target", 2); q.session.settingsChanged (q.settingsNow(), q.useReference());
-                for (long i = 0; i < N; i += 512)
-                {   const int b = (int) std::min (512L, N - i); juce::AudioBuffer<float> buf (2, b);
+            // plays x again from the start (real time), with the timeline going on; returns what came out
+            long long tl = N; const auto t1 = std::chrono::steady_clock::now();
+            auto again = [&] (long len)
+            {   std::vector<float> o ((size_t) (2 * len));
+                for (long i = 0; i < len; i += 512)
+                {   const int b = (int) std::min (512L, len - i); juce::AudioBuffer<float> buf (2, b);
                     for (int j = 0; j < b; ++j) { buf.setSample (0, j, x[(size_t) (2 * (i + j))]); buf.setSample (1, j, x[(size_t) (2 * (i + j) + 1)]); }
-                    hq.pos = N + i; q.processBlock (buf, mid);
-                    std::this_thread::sleep_until (t0 + std::chrono::duration<double> ((N + i + b) / sr)); }
-                const auto v2 = q.session.view(); double moved = 0; for (double g2 : v2.liveGainDb) moved += std::abs (g2);
-                check (moved > 0.3 && std::abs (q.param (DecantProcessor::stemId ("gain", 3)) - 3.0f) < 1e-4f, "LIVE: AMOUNT toward a style moves the stems by itself; the fader stays (dB moved in all)", moved); }
+                    hq.pos = tl + i; q.processBlock (buf, mid);
+                    for (int j = 0; j < b; ++j) { o[(size_t) (2 * (i + j))] = buf.getSample (0, j); o[(size_t) (2 * (i + j) + 1)] = buf.getSample (1, j); }
+                    std::this_thread::sleep_until (t1 + std::chrono::duration<double> ((tl - N + i + b) / sr)); }
+                tl += len; return o; };
+            {   // no target in LIVE: STYLE (or a reference) changes nothing there
+                q.setParam ("target", 2); q.setParam (DecantProcessor::stemId ("gain", 3), 0); q.session.settingsChanged (q.settingsNow(), q.useReference());
+                const auto o = again (N); double e2 = 0, d2 = 0;
+                for (long i = L + (long) sr; i < N; ++i) for (int c = 0; c < 2; ++c) { const double a2 = o[(size_t) (2 * i + c)], r = x[(size_t) (2 * (i - L) + c)]; e2 += r * r; d2 += (a2 - r) * (a2 - r); }
+                check (10 * std::log10 ((d2 + 1e-30) / (e2 + 1e-30)) < -90, "LIVE: no target balance (STYLE picked, faders at 0: the song as it was, dB)", 10 * std::log10 ((d2 + 1e-30) / (e2 + 1e-30)));
+                q.setParam ("target", 1); }
+            {   // DELTA on the focus: only what the vocals' fader adds
+                q.setParam (DecantProcessor::stemId ("gain", 3), 6); q.setParam ("focus", 3); q.setParam ("fdelta", 1);
+                const auto o = again ((long) (8 * sr)); double ew = 0, ed = 0;
+                for (long i = L + (long) sr; i < (long) (8 * sr); ++i) for (int c = 0; c < 2; ++c)
+                {   const double want = (std::pow (10.0, 6.0 / 20) - 1) * whole[(size_t) ((i - L) * 8 + 6 + c)]; ew += want * want; ed += (o[(size_t) (2 * i + c)] - want) * (o[(size_t) (2 * i + c)] - want); }
+                check (10 * std::log10 ((ew + 1e-30) / (ed + 1e-30)) > 8, "LIVE DELTA on the focus: only what +6 dB on the vocals adds (match dB)", 10 * std::log10 ((ew + 1e-30) / (ed + 1e-30)));
+                q.setParam ("fdelta", 0); }
+            {   // LUFS MATCH: the vocals 6 dB up, the output as loud as the input (and without it, louder)
+                auto lufs = [&] (const std::vector<float>& o, long from, long to, long shift)
+                {   dc::KFilter a1 (sr), a2 (sr); double e3 = 0; for (long i = from; i < to; ++i) { const double l = a1.run (o[(size_t) (2 * (i - shift))]), r = a2.run (o[(size_t) (2 * (i - shift) + 1)]); e3 += l * l + r * r; }
+                    return -0.691 + 10 * std::log10 (e3 / (double) (to - from) + 1e-20); };
+                q.setParam ("lufs", 0); const auto o0 = again (N);
+                q.setParam ("lufs", 1); const auto o1 = again (N);
+                const long from = N / 2, to = N; const double lin = lufs (x, from - L, to - L, 0), l0 = lufs (o0, from, to, 0), l1 = lufs (o1, from, to, 0);
+                check (l0 - lin > 1.0 && std::abs (l1 - lin) < 0.5, "LIVE LUFS MATCH: +6 dB on the vocals no louder than the input (LU: off, on)", l0 - lin, l1 - lin);
+                q.setParam (DecantProcessor::stemId ("gain", 3), 0); }
             {   // a bounce: the host renders as fast as it can; DECANT waits for its work instead of passing the song through
                 q.setNonRealtime (true); const long m0 = q.session.view().liveMisses; const auto tb = std::chrono::steady_clock::now();
                 for (long i = 0; i < N; i += 512)
@@ -372,7 +415,7 @@ int main()
             return S; };
         const long long T = (long long) (5 * sr);                    // the song really starts 5 s into the timeline
         {   auto S = loopSong (2.0, 10.0);
-            DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.session.adoptSong (S, 0, "Loops"); pump (300);
+            DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.setParam ("lufs", 0); q.session.adoptSong (S, 0, "Loops"); pump (300);
             q.session.resync(); check (q.session.lineUp() == LLONG_MIN, "RESYNC: forgets where the song was");
             play (q, hq, S->mix, (long) (16 * sr), (long) (10 * sr), 512, T + (long long) (16 * sr)); pump (300);
             for (int i = 0; i < 50 && q.session.lineUp() == LLONG_MIN; ++i) pump (100);
@@ -380,7 +423,7 @@ int main()
             check (q.session.lineUp() == T, "RESYNC in a part that repeats: listens on into the next part and finds the right place (s off)", (double) (q.session.lineUp() - T) / sr);
         }
         {   auto S = loopSong (2.0, 0.0);                             // nothing but the loop: any repeat matches
-            DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.session.adoptSong (S, T, "Only loops"); pump (300);
+            DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.setParam ("lufs", 0); q.session.adoptSong (S, T, "Only loops"); pump (300);
             q.session.resync();
             play (q, hq, S->mix, (long) (2 * sr), (long) (17 * sr), 512, T + (long long) (2 * sr)); pump (300);
             for (int i = 0; i < 50 && q.session.lineUp() == LLONG_MIN; ++i) pump (100);
@@ -389,7 +432,7 @@ int main()
         }
         {   // something else plays first (no match): it keeps listening and lines up when the song comes
             auto S = loopSong (2.0, 10.0);
-            DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.session.adoptSong (S, 0, "Loops"); pump (300);
+            DecantProcessor q; Head hq; q.setPlayHead (&hq); q.prepareToPlay (sr, 512); q.setParam ("lufs", 0); q.session.adoptSong (S, 0, "Loops"); pump (300);
             q.session.resync();
             std::vector<float> other ((size_t) (2 * 8 * sr)); juce::Random rnd (99); for (auto& v2 : other) v2 = 0.2f * (rnd.nextFloat() - 0.5f);
             for (int rep = 0; rep < 2; ++rep)                         // twice, each time while the worker looks at the last try

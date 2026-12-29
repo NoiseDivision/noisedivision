@@ -192,6 +192,7 @@ void Session::prepare (double sampleRate, int maxBlock)
     { const juce::SpinLock::ScopedLockType l (songLock); if (analysis) renderer.setPlan (livePlan, analysis.get()); }
     alignRing.assign ((size_t) (kAlignMax * kAlignSeconds * rate), 0.0f); alignLen.store ((long) (kAlignSeconds * rate)); alignFill.store (0);
     expectNext = -1; badBlocks = 0; fade = 0;
+    loud.prepare (rate); for (auto& v : matchRef) v.assign ((size_t) juce::jmax (maxBlockSize, 8192), 0.0f); matchG.assign (matchRef[0].size(), 1.0f);
     const juce::SpinLock::ScopedLockType l (liveLock); prepared = true; startLive();
 }
 
@@ -265,8 +266,7 @@ bool Session::processLive (float* L, float* R, int n, const Controls& c, const s
 {
     const juce::SpinLock::ScopedTryLockType ll (liveLock);
     if (! ll.isLocked() || ! runner.running()) return false;
-    bool anySolo = false; for (bool b : c.solo) anySolo |= b;
-    const double glide = 1.0 - std::exp (-1.0 / (0.5 * rate));      // the gains toward the target move over about half a second,
+    const bool anySolo = false;                                     // (LIVE has no solo or mute: the stems leak too much for them)
     const double quick = 1.0 - std::exp (-1.0 / (0.02 * rate));     // the faders' own at once (20 ms, so a move doesn't click)
     const int sk = scopeStem.load (std::memory_order_relaxed); const long long w0 = scopeW.load (std::memory_order_relaxed);
     for (int i0 = 0; i0 < n; i0 += 4096)
@@ -277,25 +277,26 @@ bool Session::processLive (float* L, float* R, int n, const Controls& c, const s
         std::array<std::vector<float>, kStems>& dry = liveDry;                            // the stems as separated (for the change)
         for (int k = 0; k < kStems; ++k) for (int ch = 0; ch < 2; ++ch) std::copy (st[(size_t) (2 * k + ch)], st[(size_t) (2 * k + ch)] + m, dry[(size_t) k].begin() + ch * 4096);
         if (ok && ! c.compare) for (int k = 0; k < kStems; ++k) { userEq.set (k, c.eq[(size_t) k]); userEq.process (k, st[(size_t) (2 * k)], st[(size_t) (2 * k + 1)], m, 1); }
-        double gTo[kStems], mTo[kStems];
-        for (int k = 0; k < kStems; ++k) { gTo[k] = dbToGain (liveTargetDb[(size_t) k].load()); mTo[k] = dbToGain (juce::jlimit (-24.0f, 24.0f, c.liveGainDb[(size_t) k])); }
+        double mTo[kStems];                                          // the faders only (no target in LIVE: the stems aren't clean enough for it)
+        for (int k = 0; k < kStems; ++k) mTo[k] = dbToGain (juce::jlimit (-24.0f, 24.0f, c.liveGainDb[(size_t) k]));
         for (int i = 0; i < m; ++i)
         {
-            for (int k = 0; k < kStems; ++k) { liveG[(size_t) k] += glide * (gTo[k] - liveG[(size_t) k]); liveM[(size_t) k] += quick * (mTo[k] - liveM[(size_t) k]); }
+            for (int k = 0; k < kStems; ++k) liveM[(size_t) k] += quick * (mTo[k] - liveM[(size_t) k]);
             for (int ch = 0; ch < 2; ++ch)
             {
-                double in = 0, sum = 0, change = 0;
+                double in = 0, sum = 0, change = 0, focusChange = 0; (void) anySolo; (void) sum;
                 for (int k = 0; k < kStems; ++k) in += dry[(size_t) k][(size_t) (ch * 4096 + i)];   // the delayed song
+                if ((size_t) (i0 + i) < matchRef[ch].size()) matchRef[ch][(size_t) (i0 + i)] = (float) in;
                 for (int k = 0; k < kStems; ++k)
                 {   const double s = dry[(size_t) k][(size_t) (ch * 4096 + i)], e = st[(size_t) (2 * k + ch)][i];
-                    const double y = c.compare || ! ok ? s : liveG[(size_t) k] * liveM[(size_t) k] * e;     // (behind: the song passes as it was)
+                    const double y = c.compare || ! ok ? s : liveM[(size_t) k] * e;     // (behind: the song passes as it was)
                     if (k == sk) { float& r = scope[(size_t) ((w0 + i0 + i) & (kScope - 1))]; r = (ch == 0 ? 0.0f : r) + 0.5f * (float) y; }
-                    const bool heard = anySolo ? c.solo[(size_t) k] : ! c.mute[(size_t) k];
-                    if (float* so = stemOut[(size_t) (2 * k + ch)]) so[i0 + i] = heard ? (float) y : 0.0f;
-                    if (heard) sum += y;
-                    change += (heard ? y : 0.0) - s; }
-                double out = anySolo ? sum : in + change;
-                if (c.delta) out = anySolo ? sum : change;
+                    if (float* so = stemOut[(size_t) (2 * k + ch)]) so[i0 + i] = (float) y;
+                    sum += y; change += y - s;
+                    if (k == c.deltaStem) focusChange = y - s; }
+                double out = in + change;
+                if (c.delta) out = change;
+                if (c.deltaStem >= 0) out = focusChange;               // DELTA on the focus: only what its fader changes
                 (ch == 0 ? L : R)[i0 + i] = (float) out;
                 if (sk >= 0) { float& r = scopeIn[(size_t) ((w0 + i0 + i) & (kScope - 1))]; r = (ch == 0 ? 0.0f : r) + 0.5f * (float) in; }
             }
@@ -340,6 +341,23 @@ std::vector<float> Session::songSpectrum (int k, int order) const
 
 void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c, const std::array<float*, 2 * kStems>& stemOut)
 {
+    // the song as it came in, for the LUFS match (LIVE puts the delayed song here instead, to match the same moments)
+    const int n = buffer.getNumSamples();
+    const bool canMatch = channels >= 2 && n > 0 && n <= (int) matchRef[0].size();
+    if (canMatch) for (int ch = 0; ch < 2; ++ch) std::copy (buffer.getReadPointer (ch), buffer.getReadPointer (ch) + n, matchRef[ch].begin());
+    processInner (buffer, channels, head, c, stemOut);
+    if (canMatch)
+    {   bool solo = false; for (bool b : c.solo) solo |= b;
+        const bool live = liveWanted.load();
+        const bool apply = ! c.delta && c.deltaStem < 0 && (live || ! solo);      // (only the change, or a solo: not matched)
+        const bool working = synced.load() || (live && liveRan);                 // (passing the song through: nothing to match)
+        loud.process (matchRef[0].data(), matchRef[1].data(), buffer.getWritePointer (0), buffer.getWritePointer (1), n, c.lufsMatch && working, apply, matchG.data());
+        if (apply) for (auto* so : stemOut) if (so != nullptr) for (int i = 0; i < n; ++i) so[i] *= matchG[(size_t) i];   // the stem outputs alike, so they still add up
+        matchGain.store ((float) loud.gainDb()); }
+}
+
+void Session::processInner (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c, const std::array<float*, 2 * kStems>& stemOut)
+{
     const int n = buffer.getNumSamples();
     if (n <= 0 || channels < 2) { synced.store (false); return; }
     bool playing = true; long long t = ownClock; ownClock += n;
@@ -380,7 +398,8 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
         // (full: it just stops writing; only the worker ends the listening, so a restart it asks for can't be lost)
     }
 
-    if (liveWanted.load() && processLive (L, R, n, c, stemOut)) { synced.store (false); return; }
+    liveRan = liveWanted.load() && processLive (L, R, n, c, stemOut);
+    if (liveRan) { synced.store (false); return; }
 
     const juce::SpinLock::ScopedTryLockType sl (songLock);
     if (! sl.isLocked() || song == nullptr || analysis == nullptr || ! song->ready()) { synced.store (false); fade = 0; return; }
@@ -674,8 +693,8 @@ bool Session::separate (std::shared_ptr<Song>& s, const juce::String& what)
 void Session::finishSong (std::shared_ptr<Song> s, const juce::String& name, bool save)
 {
     setStatus (Stage::separating, "Measuring the stems", 0.99f);
+    if (s->bpm <= 0) s->bpm = estimateBpm (s->mix.data(), s->n, s->sr);   // (first: the sections are counted in bars)
     auto a = std::make_shared<Analysis>(); a->run (*s);
-    if (s->bpm <= 0) s->bpm = estimateBpm (s->mix.data(), s->n, s->sr);
     if (save) { cacheId = juce::Uuid().toString(); writeCache (*s, cacheId); }
     std::shared_ptr<Song> oldSong; std::shared_ptr<Analysis> oldAn;
     {   const juce::SpinLock::ScopedLockType l (songLock);
