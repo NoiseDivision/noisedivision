@@ -31,6 +31,8 @@ struct View                                                        // a copy for
     bool hasSong = false, hasRef = false, haveModel = false, planning = false;
     // the models DECANT found on this computer (it looks by itself: its Models folder, Downloads, Desktop, Documents, Music)
     bool haveFour = false, haveFine = false, haveLiveFiles = false, lookingForModels = false; int modelPick = 0;   // 0 4-source, 2 fine-tuned
+    // a model being downloaded into the Models folder (kind 0 4-source, 2 fine-tuned, 3 the light one for LIVE)
+    int downloading = -1; float downloadProgress = 0; double downloadMB = 0, downloadTotalMB = 0; juce::String downloadError;
     double songSeconds = 0, songRate = 0, songBpm = 0, hostBpm = 0;   // the song's own tempo, the DAW's (0: unknown)
     Balance now, target;
     Plan plan;
@@ -103,6 +105,12 @@ public:
     static Found findModels();                                      // looks through the usual places (a second or two at most)
     void lookForModels();                                           // in the background, then uses what it found
     void pickModel (int kind);                                      // 0: 4-SOURCE, 2: FINE-TUNED (if found)
+    // getting a model that isn't here: downloaded into the Models folder (0 4-source, 2 fine-tuned, 3 the light one), then used
+    struct Download { juce::String url, file, sha256Prefix; double mb; };
+    void downloadModel (int kind, std::vector<Download> files = {});   // (files: for tests, a list of your own: only downloaded, not used)
+    void cancelDownload();
+    static std::vector<Download> downloadsFor (int kind);           // where each kind's files come from
+    static double downloadSizeMB (int kind);
     static juce::File cacheFolder();
 
 private:
@@ -157,6 +165,8 @@ private:
     std::atomic<bool> liveWanted { false }; std::atomic<long> liveLat { 0 }; bool prepared = false;
     std::array<std::vector<float>, 2 * kStems> liveBuf; std::array<std::vector<float>, kStems> liveDry; std::array<double, kStems> liveG { 1, 1, 1, 1 };
     std::array<std::atomic<float>, kStems> liveTargetDb;
+    class Downloader;
+    std::unique_ptr<Downloader> downloader;
     juce::File wantLiveModel; bool wantFind = false; void useFound (const Found& f);
     Measure liveMeas; std::deque<std::array<double, 25>> liveWin; std::vector<float> liveMix; std::array<std::vector<float>, kStems> liveSt;
     Settings liveSettings; bool liveUseRef = false; Balance liveRef;
