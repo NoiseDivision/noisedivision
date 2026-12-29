@@ -5833,3 +5833,35 @@ JOBS = [
         ("vitals", "Meters as thin strips along your screen's edge, always in sight while you work.", "STRIPS", "../video/vitals/strips-poster.webp", 1600, 682, "sp-strip"),
     ]),
 ]
+
+# for search engines: each plugin page's title label (title: "NAME: Free <label> Plugin | Noise Division", at most 60
+# characters) and its description (120 to 158 characters, in sentences: Google and Bing show about that much)
+SEO = {
+ "tare": ("Gain & Stereo Utility", "Free gain and stereo utility plugin (VST3/AU) for Windows and macOS. One click sets the trim to a peak, VU or LUFS target. Width, bass mono, polarity."),
+ "recall": ("Character Delay", "Free character delay plugin (VST3/AU) for Windows and macOS: tape, analogue and early digital echoes that age with every repeat. Ping-pong, 61 presets."),
+ "spotlight": ("Vocal Chain", "Free one-knob vocal chain plugin (VST3/AU) for Windows and macOS: pitch correction, compression, de-esser, saturation, doubler, reverb and delay. 44 presets."),
+ "tarnish": ("Lo-Fi & Tape", "Free one-knob lo-fi and tape plugin (VST3/AU) for Windows and macOS: cassette, reel, vinyl, VHS, sampler and phone, with wow, flutter, noise and crush."),
+ "azimoth": ("Spatial Reverb", "Free spatial reverb plugin (VST3/AU) for Windows and macOS: every track in one shared room, on headphones, speakers up to 7.1.4 or stereo mic setups."),
+ "merge": ("Drum Layering", "Free drum layering instrument (VST3/AU) for Windows and macOS: merge up to 8 samples into one hit, phase-aligned, each band from the layer you pick."),
+ "brunt": ("Transient Shaper", "Free transient shaper plugin (VST3/AU) for Windows and macOS that you draw: set how loud each moment after the hit is, for the lows and the top. 26 presets."),
+ "hazmat": ("Drum Bus Enhancer", "Free drum bus plugin (VST3/AU) for Windows and macOS: punch, crisp and air per drum, a kit map that shapes each drum while it hits, glue and parallel drive."),
+ "flashover": ("Harmonic Exciter", "Free harmonic exciter plugin (VST3/AU) for Windows and macOS that makes leads and synths louder: evens out the harmonics, adds drive, then a soft ceiling."),
+ "shear": ("Multiband Distortion", "Free split distortion plugin (VST3/AU) for Windows and macOS: cut the sound into slices by frequency, texture, time or mid/side. 54 distortion types."),
+ "alloy": ("Analog-Digital EQ", "Free analog-digital EQ plugin (VST3/AU) for Windows and macOS: tube-style lows, smooth mids and air, iron and valve colour, linear-phase and dynamic bands."),
+ "quench": ("Compressor", "Free compressor plugin (VST3/AU) for Windows and macOS that sets itself: pick a job (level, punch, tame, up front, glue) and turn one knob. Full control too."),
+ "solid": ("Bus Compressor", "Free bus compressor plugin (VST3/AU) for Windows and macOS, modelled on the classic console bus compressor: auto release, sidechain HPF, mix, LUFS match."),
+ "bassyncer": ("Bass Layering", "Free bass layering plugin (VST3/AU) for Windows and macOS: each bass gets its own band that follows the note, phases aligned where they meet. Low-end focus."),
+ "chainr": ("Sidechain Ducking", "Free sidechain ducking plugin (VST3/AU) for Windows and macOS, zero latency: sync, MIDI or audio triggers, 20 shapes, fits itself to the kick."),
+ "alligater": ("LFO Tool & Gate", "Free LFO tool and rhythm gate plugin (VST3/AU) for Windows and macOS: draw gate, duck, filter, width and crush curves in time, on three bands. Zero latency."),
+ "waver": ("Chorus, Flanger & Phaser", "Free modulation plugin (VST3/AU) for Windows and macOS: chorus, dimension, flanger, phaser, tremolo and auto-pan, with low and mono guards. Zero latency."),
+ "tminus": ("Build-Up & Riser", "Free build-up and drop plugin (VST3/AU) for Windows and macOS: one fader climbs filter, beat rolls, riser, reverb and width into the drop. Zero latency."),
+ "sauce": ("Mix Balancer", "Free mix balancer plugin (VST3/AU) for Windows and macOS: give each track a role and the rest make room only where and while they clash. No sidechain routing."),
+ "spectrakill": ("Spectral Dynamics", "Free spectral compressor plugin (VST3/AU) for Windows and macOS: pushes down harsh peaks and resonances frequency by frequency, lifts quiet detail."),
+ "verdict": ("Resonance Suppressor", "Free resonance suppressor plugin (VST3/AU) for Windows and macOS: hears the whole song, finds the rings and cuts only where they ring. Zero latency."),
+ "peakslayer": ("Clipper", "Free clipper plugin (VST3/AU) for Windows and macOS: clean, drums, mask and slay modes, clip lines on the waveform, up to 16x oversampling, LUFS metering."),
+ "transplant": ("Match EQ", "Free match EQ plugin (VST3/AU) for Windows and macOS that matches each part of your track to the same part of a reference, drop to drop, in your key."),
+ "masterfuse": ("One-Knob Mastering", "Free one-knob mastering plugin (VST3/AU) for Windows and macOS: three-band compression, saturation, width, air EQ and a true-peak limiter on one knob."),
+ "snapline": ("Mastering Limiter", "Free mastering limiter plugin (VST3/AU) for Windows and macOS: clean loudness, six clipper modes, loudness meters, streaming previews, LUFS target learn."),
+ "stitch": ("True Peak Repair", "Free true peak repair plugin (VST3/AU) for Windows and macOS: every sample passes untouched except where an inter-sample peak would go over the ceiling."),
+ "vitals": ("Metering Suite", "Free metering plugin and app (VST3/AU) for Windows and macOS: LUFS, true peak, spectrum, spectrogram, stereo, key and tempo, in layouts you arrange."),
+}

@@ -16,7 +16,7 @@ import os
 import re
 import pathlib
 
-from content import (SITE, PLUGINS, INSTALL_WIN, INSTALL_MAC, REQUIREMENTS, DAW_RESCAN, TROUBLE_COMMON, for_plugin, JOBS, LEGACY, LEGACY_NOTE, LEGACY_TAG)
+from content import (SITE, PLUGINS, INSTALL_WIN, INSTALL_MAC, REQUIREMENTS, DAW_RESCAN, TROUBLE_COMMON, for_plugin, JOBS, LEGACY, LEGACY_NOTE, LEGACY_TAG, SEO)
 
 # before/after audio, written by tools/render/demos.py (pages build without it, just with no player)
 _demos_file = pathlib.Path(__file__).resolve().parent / "demos.json"
@@ -103,7 +103,6 @@ def head(R, *, title, desc, path, image, image_w=1200, image_h=630, ld=None, og_
 <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<meta name="theme-color" content="#111214">
 <link rel="preload" href="{R}assets/fonts/chakra-petch-bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{R}assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{R}assets/site.css?v={CSS_V}">
@@ -357,21 +356,18 @@ def build_home():
     R = ""
     n = len(PLUGINS)
     words = {6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten"}.get(n, str(n))
-    # how each plugin reads inside a sentence ("a ... , a ... and a ..."): some kind labels are tags, not nouns
-    prose = {"one-knob mastering": "one-knob mastering chain", "harmonic loudness for leads": "harmonic exciter for leads",
-             "sidechain ducking": "sidechain ducker", "match eq": "match EQ"}
-    kinds = [prose.get(p["kind"].lower(), p["kind"].lower()) for p in PLUGINS]
-    kinds_txt = ", ".join("a " + k for k in kinds[:-1]) + " and a " + kinds[-1]
     ld = {"@context": "https://schema.org", "@graph": [
         ORG,
-        {"@type": "WebSite", "@id": f"{URL}/#site", "name": "Noise Division", "url": f"{URL}/", "publisher": {"@id": f"{URL}/#org"}},
+        {"@type": "WebSite", "@id": f"{URL}/#site", "name": "Noise Division", "url": f"{URL}/", "publisher": {"@id": f"{URL}/#org"},
+         "description": f"{words} free VST3 and AU plugins for mixing and mastering, for Windows and macOS."},
         {"@type": "ItemList", "name": "Noise Division plugins", "itemListElement": [
             {"@type": "ListItem", "position": i + 1, "url": f"{URL}/plugins/{p['slug']}/", "name": p["name"]} for i, p in enumerate(PLUGINS)]},
     ]}
     by = {p["slug"]: p for p in PLUGINS}
     cards = "\n        ".join(card(R, p) for p in PLUGINS)
-    page = head(R, title="Noise Division | Free VST3 & AU Plugins for Windows and macOS",
-                desc=f"{words} free audio plugins for producers who push their mixes hard: {kinds_txt}. VST3, AU and standalone for Windows and macOS.",
+    page = head(R, title="Noise Division: Free VST3 & AU Plugins for Windows & Mac",
+                # short, in plain words: search engines show about 155 characters, and skip a description that reads like a list
+                desc=f"{words} free VST3 and AU plugins for mixing and mastering: compressors, EQ, distortion, delay, reverb, modulation and more. Windows and macOS, no account.",
                 path="", image="img/share.jpg", ld=ld)
     # the home page's scroll motion: mark <html> before anything draws (site.js takes it off again if it can't run)
     page = page.replace("</head>", '<script>document.documentElement.classList.add("m")</script>\n</head>', 1)
@@ -801,7 +797,7 @@ def build_plugin(p):
             {"@type": "ListItem", "position": 2, "name": "Plugins", "item": f"{URL}/#plugins"},
             {"@type": "ListItem", "position": 3, "name": p["name"], "item": f"{URL}/plugins/{s}/"}]},
     ]}
-    page = head(R, title=f"{p['name']}: Free {p['kind']} VST3 & AU Plugin | Noise Division", desc=p["meta"],
+    page = head(R, title=f"{p['name']}: Free {SEO[p['slug']][0]} Plugin | Noise Division", desc=SEO[p["slug"]][1],
                 path=f"plugins/{s}/", image=f"img/og/{s}.jpg", ld=ld, accent=p["accent"])
     page += header(R, s)
 
@@ -1077,7 +1073,7 @@ def build_contact():
     e = SITE["email"]
     ld = {"@context": "https://schema.org", "@type": "ContactPage", "url": f"{URL}/contact/", "name": "Contact Noise Division",
           "mainEntity": {"@id": f"{URL}/#org", "@type": "Organization", "name": "Noise Division", "email": e}}
-    page = head(R, title="Contact | Noise Division", desc=f"Get in touch with Noise Division: bug reports, ideas for new plugins, feedback and everything else. E-mail {e}.",
+    page = head(R, title="Contact Noise Division: Bugs, Ideas and Feedback", desc=f"Get in touch with Noise Division: bug reports, ideas for new plugins, feedback and everything else. E-mail {e}.",
                 path="contact/", image="img/share.jpg", ld=ld)
     page += header(R, "contact")
     page += f"""
@@ -1128,7 +1124,7 @@ def build_contact():
 
 def build_donate():
     R = "../"
-    page = head(R, title="Donate | Noise Division", desc="Noise Division plugins are free and stay free. Support new plugins and updates with a beer on Buy Me a Coffee or a PayPal donation.",
+    page = head(R, title="Donate to Noise Division: Keep the Plugins Free", desc="Noise Division plugins are free and stay free. Support new plugins and updates with a beer on Buy Me a Coffee or a PayPal donation.",
                 path="donate/", image="img/share.jpg", ld={"@context": "https://schema.org", "@type": "WebPage", "url": f"{URL}/donate/", "name": "Donate to Noise Division", "publisher": {"@id": f"{URL}/#org"}})
     page += header(R, "donate")
     page += f"""
@@ -1167,9 +1163,9 @@ def build_workflows():
     R = "../"; by_slug = {p["slug"]: p for p in PLUGINS}
     main = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "workflows_main.html"), encoding="utf-8").read()
     main = re.sub(r"\{accent:(\w+)\}", lambda m: by_slug[m.group(1)]["accent"], main).replace("{R}", R)
-    desc = ("Mastering workflows with the Noise Division suite: a single-file master, stem mastering, the no-master club mix and delivery, "
-            "built on the principles leading dance-music mastering engineers work by, and measured against them.")
-    page = head(R, title="Mastering workflows | Noise Division", desc=desc, path="workflows/", image="img/share.jpg",
+    desc = ("Mastering workflows with free plugins: a single-file master, stem mastering, a club mix without a master, and delivery, "
+            "step by step and measured.")
+    page = head(R, title="Mastering Workflows with Free Plugins | Noise Division", desc=desc, path="workflows/", image="img/share.jpg",
                 ld={"@context": "https://schema.org", "@type": "WebPage", "url": f"{URL}/workflows/", "name": "Mastering workflows", "publisher": {"@id": f"{URL}/#org"}})
     page += header(R, "workflows") + "\n" + main + "\n\n" + footer(R)
     write("workflows/index.html", page)
@@ -1229,7 +1225,7 @@ def build_legacy():
           <p class="dl-note" data-note="{s}">Last version {esc(p.get('version', '1.0.0'))} · from release {LEGACY_TAG}</p>
         </div>
       </article>"""
-    page = head(R, title="Legacy plugins | Noise Division", desc="Noise Division plugins that have been replaced or retired: their manuals and their last downloads.",
+    page = head(R, title="Legacy Plugins: Old Versions and Manuals | Noise Division", desc="Noise Division plugins that have been replaced or retired, with their manuals and last downloads for Windows and macOS. Still free, no longer updated.",
                 path="legacy/", image="img/share.jpg")
     page += header(R, "legacy")
     page += f"""
