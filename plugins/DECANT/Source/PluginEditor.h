@@ -35,6 +35,7 @@ public:
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
     void mouseMove (const juce::MouseEvent& e) override;
     void pullNow() { timerCallback(); }
+    void selectSection (int i) { selSec = i; selTrimLive = false; repaint(); }   // (for the pictures)
     enum class Page { main, room, exporter, eq };
     void showPage (Page p, int roomStem = 3) { page = p; roomFor = roomStem; eqFor = roomStem; repaint(); }
     void setView (const dc::View& v) { view = v; adaptLive(); fixedView = true; repaint(); }   // for the pictures
@@ -57,6 +58,10 @@ private:
     std::vector<long> secStarts() const; float secX (long frame) const; long secFrame (float x) const; int secLineAt (juce::Point<float>) const; int secAt (float x) const;
     void secCommit (const std::vector<long>& starts, const std::vector<dc::Settings::Copy>& copies);
     void secAdd (long frame); void secRemove (int line);
+    // a section picked by a click: the stem rows show it, and a bar dragged trims that section only
+    int selSec = -1; std::array<double, dc::kStems> selTrim {}; bool selTrimLive = false;
+    bool sectionShown (dc::Plan& pl, dc::Balance& now) const;
+    void selTrimCommit();
     int secDrag = -1, copyFrom = -1, copyTo = -1; long secDragFrame = 0; std::vector<long> secPending; double secPendingAt = 0;   // LIVE: the spectrum, the focus rows, the gain fader, solo / mute / EQ
     R rExVersion (int v) const, rExRow (int k) const, rExGo() const, rExClose() const;
 

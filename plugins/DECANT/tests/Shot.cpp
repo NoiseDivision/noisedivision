@@ -48,6 +48,7 @@ int main (int argc, char** argv)
             const auto pl = p.session.view().plan; std::vector<long> st; for (size_t i = 1; i < pl.sections.size(); ++i) st.push_back (pl.sections[i].start);
             st.push_back ((long) (0.8 * song->n)); std::vector<dc::Settings::Copy> cp (st.size() + 1);
             if (! pl.sections.empty()) { cp.back().set = true; cp.back().gainDb = pl.sections[0].gainDb; cp.back().levelDb = pl.sections[0].levelDb; }
+            if (cp.size() > 1) cp[1].trimDb[3] = 3.0;                // the second section's vocals trimmed on their own
             p.session.setSections (st, cp); pump (400); for (int i = 0; i < 600 && p.session.busy(); ++i) pump (50); }
         // play to 38% of the song so the playhead sits in it
         juce::MidiBuffer m; const long upto = (long) (0.38 * song->n);
@@ -57,7 +58,7 @@ int main (int argc, char** argv)
             head.pos = i; p.processBlock (buf, m); }
         std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); auto* de = dynamic_cast<DecantEditor*> (ed.get());
         de->ui().pullNow();
-        de->ui().showPage (dui::UI::Page::main); save (*ed, out.getChildFile ("decant-main.png"));
+        de->ui().showPage (dui::UI::Page::main); de->ui().selectSection (1); de->ui().pullNow(); save (*ed, out.getChildFile ("decant-main.png")); de->ui().selectSection (-1);
         de->ui().showPage (dui::UI::Page::room, 3); save (*ed, out.getChildFile ("decant-room.png"));
         de->ui().showPage (dui::UI::Page::exporter); save (*ed, out.getChildFile ("decant-export.png"));
         p.setParam ("target", 2); p.setParam ("style", 2); p.setParam ("trim3", 0); p.setParam ("trim1", 0);

@@ -413,7 +413,8 @@ struct Settings
     // the user's own section lines (song frames, after 0; empty: the ones DECANT found), and sections given another's
     // balance by hand (one per section, in order; `set` false: its own)
     std::vector<long> userStarts;
-    struct Copy { bool set = false; std::array<double, kStems> gainDb {}; double levelDb = 0; };
+    struct Copy { bool set = false; std::array<double, kStems> gainDb {}; double levelDb = 0;
+                  std::array<double, kStems> trimDb {}; };                   // (trimDb: the section's own trims, on top of the song's)
     std::vector<Copy> copies;
 };
 
@@ -429,7 +430,8 @@ struct Plan
     Balance target, after;
     std::array<double, kStems> trimUsed {};                        // the trims this plan was worked out with
     double roomTotal = 0, boostTotal = 0, cutTotal = 0;
-    struct Section { long start = 0; std::array<double, kStems> gainDb {}; double levelDb = 0; bool copied = false; };
+    struct Section { long start = 0; std::array<double, kStems> gainDb {}; double levelDb = 0; bool copied = false;
+                     Balance now, target; std::array<double, kStems> heardDb {}, trimUsed {}; };   // (as the song's: what it is, aims at, gets)
     std::vector<Section> sections;                                 // by section: from each start (song frames) on; empty: one balance
     bool any() const
     {   for (int s = 0; s < kStems; ++s) { if (std::abs (gainDb[(size_t) s]) > 1e-4 || roomDb[(size_t) s] > 1e-4) return true;
@@ -610,13 +612,17 @@ inline void addSections (Plan& p, const Analysis& an, const Measure& levels, con
         const Balance aim = st.style >= 0 ? styleTarget (now, st.style) : st.targetIsSong ? now : target;
         Balance want; for (int k = 0; k < kStems; ++k) want.rel[k] = now.rel[k] + st.amount * (aim.rel[k] - now.rel[k]) + st.trimDb[(size_t) k];
         const auto plain = solveGains (raw, want, st.rangeDb);
-        Plan::Section sec; sec.start = starts[i];
+        Plan::Section sec; sec.start = starts[i]; sec.now = now;
+        const std::array<double, kStems> own = i < st.copies.size() ? st.copies[i].trimDb : std::array<double, kStems> {};
         double g[kStems];
         for (int k = 0; k < kStems; ++k)
         {   const double d = now.rel[k] < -30.0 ? 0.0 : std::clamp (plain[(size_t) k] - first[(size_t) k], -st.sectionLimitDb, st.sectionLimitDb);
-            sec.gainDb[(size_t) k] = p.gainDb[(size_t) k] + d; g[k] = dbToGain (sec.gainDb[(size_t) k] + p.levelDb); }
+            sec.gainDb[(size_t) k] = p.gainDb[(size_t) k] + d + own[(size_t) k];   // the section's own trims straight on top (not held to the limit)
+            sec.target.rel[k] = want.rel[k] + own[(size_t) k]; sec.trimUsed[(size_t) k] = own[(size_t) k];
+            g[k] = dbToGain (sec.gainDb[(size_t) k] + p.levelDb); }
         sec.levelDb = p.levelDb + std::clamp (shaped.levels (gSong).mix - shaped.levels (g).mix, -st.sectionLimitDb, st.sectionLimitDb);
         if (i < st.copies.size() && st.copies[i].set) { sec.gainDb = st.copies[i].gainDb; sec.levelDb = st.copies[i].levelDb; sec.copied = true; }   // given another's by hand
+        for (int k = 0; k < kStems; ++k) sec.heardDb[(size_t) k] = sec.gainDb[(size_t) k] + p.roomGotDb[(size_t) k];
         p.sections.push_back (sec);
     }
 }

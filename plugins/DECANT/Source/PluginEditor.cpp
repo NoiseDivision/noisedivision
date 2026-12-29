@@ -520,6 +520,9 @@ void UI::drawMain (juce::Graphics& g)
         if (copyFrom >= 0)                                             // ctrl + drag: this section's balance onto another
         {   g.setColour (pal.rose.withAlpha (0.10f)); g.fillRect (R (edge (copyFrom), wave.getY() - 6, edge (copyFrom + 1) - edge (copyFrom), wave.getHeight() + 12));
             if (copyTo >= 0 && copyTo != copyFrom) { g.setColour (pal.gold.withAlpha (0.22f)); g.fillRect (R (edge (copyTo), wave.getY() - 6, edge (copyTo + 1) - edge (copyTo), wave.getHeight() + 12)); } }
+        if (selSec >= 0 && selSec <= (int) starts.size())               // the picked section
+        {   g.setColour (pal.gold.withAlpha (0.16f)); g.fillRect (R (edge (selSec), wave.getY() - 6, edge (selSec + 1) - edge (selSec), wave.getHeight() + 12));
+            g.setColour (pal.gold); g.fillRect (R (edge (selSec), wave.getBottom() + 6, edge (selSec + 1) - edge (selSec), 2)); }
         for (size_t i = 0; i < view.plan.sections.size() && i <= starts.size(); ++i)    // a section given another's balance: a small mark
             if (view.plan.sections[i].copied) { g.setColour (pal.gold); g.fillRoundedRectangle (R (edge ((int) i) + 3, wave.getY() - 6, 10, 4), 1.5f); }
         for (size_t i = 0; i < starts.size(); ++i)
@@ -540,8 +543,14 @@ void UI::drawMain (juce::Graphics& g)
     if (proc.targetMode() == 2) { g.setColour (pal.rose.withAlpha (0.18f)); g.fillRect (R (336, 173, 14, 10)); text (g, fonts.mono (10.5f), "STYLE RANGE", R (354, 170, 110, 16), pal.muted, juce::Justification::centredLeft, 0.08f); }
     text (g, fonts.mono (10.5f), "CHANGE", R (480, 170, 150, 16), pal.muted, juce::Justification::centredRight, 0.08f);
 
-    const auto& pl = view.plan;
+    dc::Plan pl; dc::Balance nowShown; const bool secOn = sectionShown (pl, nowShown);
     bool anyRoom = false; for (double d : pl.roomDb) anyRoom |= d > 0;
+    if (secOn)                                                         // which section the rows are showing
+    {   const auto st = secStarts(); const double r = view.songRate;
+        const double a = selSec == 0 ? 0.0 : st[(size_t) selSec - 1] / r, b = selSec < (int) st.size() ? st[(size_t) selSec] / r : view.songSeconds;
+        const R tag (330, 168, 300, 20); g.setColour (pal.gold); g.fillRoundedRectangle (tag, 4);
+        text (g, fonts.monoBold (10.5f), "SECTION " + juce::String (selSec + 1) + " " + kDot + " " + clock (a) + juce::String::fromUTF8 ("\xe2\x80\x93") + clock (b) + "   " + juce::String::fromUTF8 ("\xe2\x9c\x95"),
+              tag, pal.glass, juce::Justification::centred, 0.06f); }
     for (int k = 0; k < dc::kStems; ++k)
     {
         const R row = rStemRow (k), bar = rStemBar (k);
@@ -564,7 +573,7 @@ void UI::drawMain (juce::Graphics& g)
             {   const float x0 = barX (sty.lo[k], bar), x1 = barX (sty.hi[k], bar);
                 g.setColour (pal.rose.withAlpha (0.10f)); g.fillRect (R (x0, bar.getY() - 3, x1 - x0, bar.getHeight() + 6));
                 g.setColour (pal.rose.withAlpha (0.35f)); g.fillRect (R (x0, bar.getY() - 3, 1, bar.getHeight() + 6)); g.fillRect (R (x1 - 1, bar.getY() - 3, 1, bar.getHeight() + 6)); } }
-        const double now = view.now.rel[k], heard = pl.heardDb[(size_t) k], target = pl.target.rel[k];
+        const double now = nowShown.rel[k], heard = pl.heardDb[(size_t) k], target = pl.target.rel[k];
         const bool dips = anyRoom && pl.roomDb[(size_t) k] <= 0;
         const float xNow = barX (now, bar), xAfter = barX (now + heard, bar), xRoom = barX (now + pl.roomGotDb[(size_t) k], bar);
         g.setColour (pal.dim); g.drawRoundedRectangle (R (bar.getX(), bar.getY(), xNow - bar.getX(), bar.getHeight()).reduced (0.5f), 4, 1);
@@ -573,7 +582,7 @@ void UI::drawMain (juce::Graphics& g)
         g.setColour (pal.stem[k].withAlpha (dips ? 0.5f : 0.95f)); g.fillRoundedRectangle (R (bar.getX(), bar.getY() + 4, fillEnd - bar.getX(), bar.getHeight() - 8), 2);
         if (lift > 0.05f && pl.roomGotDb[(size_t) k] > 0.05) { g.setColour (pal.gold); g.fillRect (R (xRoom, bar.getY() + 4, juce::jmax (0.0f, xAfter - xRoom), bar.getHeight() - 8)); }
         // the target line follows the trim at once (the plan catches up behind it)
-        const double trimNow = proc.param (DecantProcessor::stemId ("trim", k));
+        const double trimNow = secOn ? (selTrimLive ? selTrim[(size_t) k] : pl.trimUsed[(size_t) k]) : proc.param (DecantProcessor::stemId ("trim", k));
         const float xT = barX (target - pl.trimUsed[(size_t) k] + trimNow, bar);
         g.setColour (pal.text); g.fillRect (R (xT - 1, bar.getY() - 4, 2, bar.getHeight() + 8));
         if (dragStem == k)
@@ -588,12 +597,13 @@ void UI::drawMain (juce::Graphics& g)
         else if (dips) why = "making room";
         else why = proc.targetMode() == 2 ? "in range" : "as it is";
         if (live && ! view.liveSettled) why = "listening";
-        const auto& trim = proc.param (DecantProcessor::stemId ("trim", k));
-        if (std::abs (trim) > 0.05f && why.length() < 14) why << " " << kDot << " trim " << dB (trim);
+        const double trim = trimNow;
+        if (std::abs (trim) > 0.05 && why.length() < 14) why << " " << kDot << " trim " << dB (trim);
         text (g, fonts.mono (15.5f), val, R (row.getRight() - 160, row.getY() + 10, 148, 22), std::abs (heard) < 0.05 ? pal.muted : pal.text, juce::Justification::centredRight);
         text (g, fonts.mono (10.5f), why, R (row.getRight() - 172, row.getY() + 34, 160, 16), pal.muted, juce::Justification::centredRight);
     }
-    text (g, fonts.mono (10.5f), view.status.isNotEmpty() && view.status != "Ready." ? view.status : juce::String ("Drag a bar to move that stem's target. Double-click to reset it."),
+    text (g, fonts.mono (10.5f), secOn ? juce::String ("Drag a bar to trim this section only. Double-click: back to 0. Click the section again (or the tag) for the whole song.")
+                                       : view.status.isNotEmpty() && view.status != "Ready." ? view.status : juce::String ("Drag a bar to move that stem's target. Double-click to reset it. Click a section to edit it alone."),
           R (20, 500, 610, 40), pal.muted, juce::Justification::centredLeft);
 
     // the right panel
@@ -1020,6 +1030,23 @@ void UI::secRemove (int line)
     secCommit (st, cp);
 }
 
+// the picked section in the stem rows: its own balance now, where it aims and what it gets (else the song's)
+bool UI::sectionShown (dc::Plan& pl, dc::Balance& now) const
+{
+    pl = view.plan; now = view.now;
+    if (selSec < 0 || liveMode() || proc.param ("sections") < 0.5f || selSec >= (int) view.plan.sections.size()) return false;
+    const auto& s = view.plan.sections[(size_t) selSec];
+    now = s.now; pl.target = s.target; pl.heardDb = s.heardDb; pl.gainDb = s.gainDb; pl.trimUsed = s.trimUsed;
+    return true;
+}
+void UI::selTrimCommit()
+{
+    auto st = secStarts(); auto cp = proc.session.sectionCopies(); cp.resize (st.size() + 1);
+    if (selSec < 0 || selSec >= (int) cp.size()) return;
+    cp[(size_t) selSec].trimDb = selTrim; cp[(size_t) selSec].set = false;   // (trimmed by hand: its own balance again, not a copy)
+    secCommit (st, cp);
+}
+
 void UI::mouseMove (const juce::MouseEvent& e)
 {
     hover = e.position; if (page == Page::eq) eqHover = eqHit (e.position);
@@ -1080,12 +1107,14 @@ void UI::mouseDown (const juce::MouseEvent& e)
     if (page == Page::main && hasSong() && ! liveMode() && rResync().contains (p)) { proc.session.resync(); return; }
     if (page == Page::main && hasSong() && ! liveMode() && view.stage != dc::Stage::separating)
     {   if (rAddLine().contains (p)) { secAdd ((long) std::llround (playhead * view.songRate)); return; }
-        if (rAutoLines().contains (p) && proc.session.sectionsByHand()) { secPending.clear(); proc.session.autoSections(); return; }
+        if (rAutoLines().contains (p) && proc.session.sectionsByHand()) { secPending.clear(); selSec = -1; selTrimLive = false; proc.session.autoSections(); return; }
         if (rWave().expanded (4, 10).contains (p))
         {   if ((e.mods.isCtrlDown() || e.mods.isCommandDown()) && proc.param ("sections") > 0.5f) { copyFrom = secAt (p.x); copyTo = copyFrom; repaint(); return; }
             const int ln = secLineAt (p);
             if (ln > 0) { secDrag = ln; secDragFrame = secStarts()[(size_t) ln - 1]; return; }
-            return; } }
+            if (proc.param ("sections") > 0.5f) { const int at = secAt (p.x); selSec = selSec == at ? -1 : at; selTrimLive = false; repaint(); }   // pick a section (again: the whole song)
+            return; }
+        if (selSec >= 0 && R (330, 168, 300, 20).contains (p)) { selSec = -1; selTrimLive = false; repaint(); return; } }
     if (rA().contains (p)) { proc.setParam ("compare", 0); return; }
     if (rB().contains (p)) { proc.setParam ("compare", 1); return; }
     if (rDelta().contains (p)) { proc.setParam ("delta", proc.param ("delta") > 0.5f ? 0.0f : 1.0f); return; }
@@ -1108,7 +1137,10 @@ void UI::mouseDown (const juce::MouseEvent& e)
     {   if (rSolo (k).contains (p)) { const auto id = DecantProcessor::stemId ("solo", k); proc.setParam (id, proc.param (id) > 0.5f ? 0.0f : 1.0f); return; }
         if (rMute (k).contains (p)) { const auto id = DecantProcessor::stemId ("mute", k); proc.setParam (id, proc.param (id) > 0.5f ? 0.0f : 1.0f); return; }
         if (rEqBtn (k).contains (p)) { page = Page::eq; eqFor = k; return; }
-        if (rStemBar (k).expanded (0, 10).contains (p)) { dragStem = k; dragId = DecantProcessor::stemId ("trim", k); dragStart = proc.param (dragId);
+        if (rStemBar (k).expanded (0, 10).contains (p))
+        {   dc::Plan pl; dc::Balance nw;
+            if (sectionShown (pl, nw)) { dragStem = k; dragId = "sectrim"; selTrim = pl.trimUsed; selTrimLive = true; dragStart = (float) selTrim[(size_t) k]; return; }
+            dragStem = k; dragId = DecantProcessor::stemId ("trim", k); dragStart = proc.param (dragId);
             if (auto* q = proc.apvts.getParameter (dragId)) q->beginChangeGesture(); return; } }
     if (rRef().contains (p)) { proc.setParam ("target", 0); if (! view.hasRef) chooseFile ("Load a reference song", "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg", [this] (const juce::File& f) { proc.session.loadReference (f); }); return; }
     if (rMan().contains (p)) { proc.setParam ("target", 1); return; }
@@ -1140,6 +1172,9 @@ void UI::mouseDrag (const juce::MouseEvent& e)
         proc.setParam (DecantProcessor::eqId (eqFor, "g", eqDrag), (float) db);
         return; }
     if (dragId.isEmpty()) return;
+    if (dragId == "sectrim" && dragStem >= 0)                       // the picked section's own trim
+    {   const float lu = (e.position.x - down.x) / rStemBar (dragStem).getWidth() * 36.0f * (e.mods.isShiftDown() ? 0.2f : 1.0f);
+        selTrim[(size_t) dragStem] = juce::jlimit (-6.0, 6.0, (double) (dragStart + lu)); selTrimCommit(); repaint(); return; }
     auto* q = proc.apvts.getParameter (dragId); if (q == nullptr) return;
     if (dragStem >= 0)
     {   const float lu = (e.position.x - down.x) / rStemBar (dragStem).getWidth() * 36.0f * (e.mods.isShiftDown() ? 0.2f : 1.0f);
@@ -1183,7 +1218,10 @@ void UI::mouseDoubleClick (const juce::MouseEvent& e)
     {   if (rFader().expanded (14, 10).contains (p)) { proc.setParam (DecantProcessor::stemId ("gain", focus()), 0); return; }
         for (int k = 0; k < dc::kStems; ++k) if (rFocus (k).contains (p)) { proc.setParam (DecantProcessor::stemId ("gain", k), 0); return; }
         return; }
-    for (int k = 0; k < dc::kStems; ++k) if (rStemBar (k).expanded (0, 10).contains (p)) { proc.setParam (DecantProcessor::stemId ("trim", k), 0); return; }
+    for (int k = 0; k < dc::kStems; ++k) if (rStemBar (k).expanded (0, 10).contains (p))
+    {   dc::Plan pl; dc::Balance nw;
+        if (sectionShown (pl, nw)) { selTrim = pl.trimUsed; selTrim[(size_t) k] = 0; selTrimLive = true; selTrimCommit(); return; }
+        proc.setParam (DecantProcessor::stemId ("trim", k), 0); return; }
     if (rKnob (0).contains (p)) proc.setParam ("amount", 70);
     if (rKnob (1).contains (p)) proc.setParam ("range", 6);
     if (rRoomLimit().expanded (0, 8).contains (p)) proc.setParam ("roomLimit", 3);

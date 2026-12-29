@@ -230,8 +230,17 @@ int main()
             const auto& hs = q.session.view().plan.sections;
             check (hs.size() == 3 && hs[1].start == l1 && hs[2].start == l2, "BY SECTION by hand: the sections start exactly at the lines put there (s)", hs.size() > 1 ? hs[1].start / sr : 0.0, hs.size() > 2 ? hs[2].start / sr : 0.0);
             check (hs.size() == 3 && hs[2].copied && std::abs (hs[2].gainDb[3] - secs.front().gainDb[3]) < 1e-9 && ! hs[1].copied, "BY SECTION by hand: ctrl + drag copies a section's balance onto another", hs.size() == 3 ? hs[2].gainDb[3] : 0.0);
+            {   // a section picked and trimmed on its own: only that section moves, by the trim
+                const auto before = q.session.view().plan.sections; auto cp2 = cp; cp2[1].trimDb[3] = 4.0;
+                q.session.setSections ({ l1, l2 }, cp2); settle (q);
+                const auto& after = q.session.view().plan.sections;
+                const bool same0 = after.size() == 3 && std::abs (after[0].gainDb[3] - before[0].gainDb[3]) < 1e-6;
+                check (same0 && std::abs (after[1].gainDb[3] - before[1].gainDb[3] - 4.0) < 1e-6 && std::abs (after[1].target.rel[3] - before[1].target.rel[3] - 4.0) < 1e-6,
+                       "BY SECTION: a picked section's own trim moves that section only (vocals dB, its target LU)", after.size() == 3 ? after[1].gainDb[3] - before[1].gainDb[3] : 0.0, after.size() == 3 ? after[1].target.rel[3] - before[1].target.rel[3] : 0.0);
+                cp = cp2; }
             juce::MemoryBlock mb; q.getStateInformation (mb); DecantProcessor r; r.setStateInformation (mb.getData(), (int) mb.getSize()); pump (300);
-            check (r.session.sectionsByHand() && r.session.sectionCopies().size() == 3 && r.session.sectionCopies()[2].set, "BY SECTION by hand: the lines and copies are saved with the project");
+            check (r.session.sectionsByHand() && r.session.sectionCopies().size() == 3 && r.session.sectionCopies()[2].set && std::abs (r.session.sectionCopies()[1].trimDb[3] - 4.0) < 1e-3,
+                   "BY SECTION by hand: the lines, copies and section trims are saved with the project");
             q.session.autoSections(); settle (q);
             check (! q.session.sectionsByHand() && q.session.view().plan.sections.size() == secs.size(), "BY SECTION: AUTO puts DECANT's own lines back", (double) q.session.view().plan.sections.size()); }
         q.setParam ("sections", 0); settle (q);
