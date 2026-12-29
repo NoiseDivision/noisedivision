@@ -1,6 +1,8 @@
 #include "Session.h"
 #include <juce_dsp/juce_dsp.h>
 #include <climits>
+#include <map>
+#include <mutex>
 
 namespace dc
 {
@@ -28,7 +30,8 @@ Session::Session() : juce::Thread ("DECANT worker")
     for (auto& b : liveDry) b.assign (2 * 4096, 0.0f);
     for (auto& t : liveTargetDb) t.store (0.0f);
     describeModel (modelFile());
-    if (liveModelFile().existsAsFile()) { wantLiveModel = liveModelFile(); const juce::ScopedLock l (viewLock); shown.liveLoading = true; }
+    wantFind = true;                                                // look for the models once (in the background)
+    { const juce::ScopedLock l (viewLock); shown.haveLiveFiles = liveModelFile().existsAsFile(); }   // (loaded when LIVE is first switched on)
     startThread (juce::Thread::Priority::low);
 }
 
@@ -40,6 +43,96 @@ juce::File Session::modelFile()
     juce::PropertiesFile p (o);
     return juce::File (p.getValue ("model"));
 }
+// ---------------------------------------------------------------- finding the models
+static juce::PropertiesFile::Options settingsOptions()
+{   juce::PropertiesFile::Options o; o.applicationName = "DECANT"; o.filenameSuffix = ".settings"; o.folderName = "Noise Division"; o.osxLibrarySubFolder = "Application Support"; return o; }
+
+juce::File Session::modelsFolder()
+{
+    auto d = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory);
+   #if JUCE_MAC
+    d = d.getChildFile ("Application Support");
+   #endif
+    d = d.getChildFile ("Noise Division").getChildFile ("DECANT").getChildFile ("Models");
+    d.createDirectory();
+    return d;
+}
+
+Session::Found Session::findModels()
+{
+    Found f; int seen = 0;
+    auto isFour = [] (const juce::File& x) { const auto n = x.getFileName().toLowerCase();
+        return n.endsWith (".bin") && n.contains ("htdemucs") && ! n.contains ("_ft_") && ! n.contains ("6s") && modelInfo (x.getFullPathName().toStdString()).kind == 0; };
+    auto isFine = [] (const juce::File& x) { const auto n = x.getFileName().toLowerCase();
+        return n.endsWith (".bin") && n.contains ("_ft_") && modelInfo (x.getFullPathName().toStdString()).ok; };
+    auto isLive = [] (const juce::File& x) { const auto n = x.getFileName().toLowerCase();
+        if (! n.endsWith (".pth") || ! (n.startsWith ("drums-") || n.startsWith ("bass-") || n.startsWith ("other-") || n.startsWith ("vocals-"))) return false;
+        for (const auto& g : liveModelFiles (x)) if (! g.existsAsFile()) return false; return true; };
+    std::function<void (const juce::File&, int)> walk = [&] (const juce::File& dir, int depth)
+    {
+        if (++seen > 6000 || (f.four.existsAsFile() && f.fine.existsAsFile() && f.live.existsAsFile())) return;
+        juce::Array<juce::File> sub;
+        for (const auto& e : juce::RangedDirectoryIterator (dir, false, "*", juce::File::findFilesAndDirectories | juce::File::ignoreHiddenFiles))
+        {   const auto x = e.getFile();
+            if (e.isDirectory()) { const auto n = x.getFileName(); if (depth > 0 && ! n.endsWith (".app") && ! n.endsWith (".bundle") && n != "Library" && n != "node_modules" && n != "AppData") sub.add (x); continue; }
+            const auto ext = x.getFileExtension().toLowerCase();
+            if (ext == ".bin" && x.getSize() > 10'000'000)
+            {   if (! f.four.existsAsFile() && isFour (x)) f.four = x;
+                else if (! f.fine.existsAsFile() && isFine (x)) f.fine = x; }
+            else if (ext == ".pth" && ! f.live.existsAsFile() && isLive (x)) f.live = x; }
+        for (const auto& d : sub) walk (d, depth - 1);
+    };
+    // where they were last time, DECANT's own folder, then the usual places
+    juce::PropertiesFile p (settingsOptions());
+    juce::Array<juce::File> roots;
+    for (const char* key : { "model4", "modelFt", "liveModel", "model" }) { const juce::File was (p.getValue (key)); if (was.existsAsFile()) roots.addIfNotAlreadyThere (was.getParentDirectory()); }
+    roots.add (modelsFolder());
+    const auto home = juce::File::getSpecialLocation (juce::File::userHomeDirectory);
+    for (auto d : { home.getChildFile ("Downloads"), juce::File::getSpecialLocation (juce::File::userDesktopDirectory), juce::File::getSpecialLocation (juce::File::userDocumentsDirectory),
+                    juce::File::getSpecialLocation (juce::File::userMusicDirectory) }) roots.addIfNotAlreadyThere (d);
+    for (const auto& r : roots) if (r.isDirectory()) walk (r, 3);
+    if (home.isDirectory()) walk (home, 0);                         // and the home folder itself, without going in
+    return f;
+}
+
+void Session::lookForModels()
+{
+    { const juce::ScopedLock l (reqLock); wantFind = true; }
+    { const juce::ScopedLock l (viewLock); shown.lookingForModels = true; }
+    notify();
+}
+
+// on the worker thread: remember what was found, keep the user's pick, and load the live model if there is none yet
+void Session::useFound (const Found& f)
+{
+    juce::PropertiesFile p (settingsOptions());
+    if (f.four.existsAsFile()) p.setValue ("model4", f.four.getFullPathName());
+    if (f.fine.existsAsFile()) p.setValue ("modelFt", f.fine.getFullPathName());
+    const juce::File four (p.getValue ("model4")), fine (p.getValue ("modelFt"));
+    int pick = p.getIntValue ("modelPick", -1);
+    if (pick < 0) pick = modelInfo (modelFile().getFullPathName().toStdString()).kind == 2 ? 2 : 0;   // (whatever was chosen by hand before)
+    const juce::File use = pick == 2 && fine.existsAsFile() ? fine : four.existsAsFile() ? four : fine.existsAsFile() ? fine : modelFile();
+    if (use.existsAsFile() && use != modelFile()) p.setValue ("model", use.getFullPathName());
+    p.setValue ("modelPick", pick); p.saveIfNeeded();
+    describeModel (use.existsAsFile() ? use : modelFile());
+    if (f.live.existsAsFile() && ! liveModelFile().existsAsFile()) { p.setValue ("liveModel", liveModelFiles (f.live)[0].getFullPathName()); p.saveIfNeeded(); }
+    if (liveWanted.load() && (liveModel == nullptr || ! liveModel->loaded()) && liveModelFile().existsAsFile()) { const juce::ScopedLock l (reqLock); wantLiveModel = liveModelFile(); }
+    const juce::ScopedLock l (viewLock);
+    shown.haveFour = four.existsAsFile(); shown.haveFine = fine.existsAsFile(); shown.haveLiveFiles = f.live.existsAsFile() || liveModelFile().existsAsFile();
+    shown.modelPick = use == fine && fine.existsAsFile() ? 2 : 0; shown.lookingForModels = false;
+    shown.liveLoading = wantLiveModel.existsAsFile();
+}
+
+void Session::pickModel (int kind)
+{
+    juce::PropertiesFile p (settingsOptions());
+    const juce::File f (p.getValue (kind == 2 ? "modelFt" : "model4"));
+    if (! f.existsAsFile()) return;
+    p.setValue ("modelPick", kind); p.saveIfNeeded();
+    setModel (f);
+    const juce::ScopedLock l (viewLock); shown.modelPick = kind;
+}
+
 juce::File Session::liveModelFile()
 {
     juce::PropertiesFile::Options o; o.applicationName = "DECANT"; o.filenameSuffix = ".settings"; o.folderName = "Noise Division"; o.osxLibrarySubFolder = "Application Support";
@@ -94,6 +187,7 @@ void Session::setLive (bool on)
 {
     if (on == liveWanted.load()) return;
     liveWanted.store (on);
+    if (on && (liveModel == nullptr || ! liveModel->loaded()) && liveModelFile().existsAsFile()) setLiveModel (liveModelFile());
     const juce::SpinLock::ScopedLockType l (liveLock); startLive();
 }
 void Session::setLiveModel (const juce::File& any)
@@ -344,8 +438,12 @@ void Session::cancelWork() { cancel.store (true); capArmed.store (false); }
 void Session::setModel (const juce::File& f)
 {
     juce::PropertiesFile::Options o; o.applicationName = "DECANT"; o.filenameSuffix = ".settings"; o.folderName = "Noise Division"; o.osxLibrarySubFolder = "Application Support";
-    juce::PropertiesFile p (o); p.setValue ("model", f.getFullPathName()); p.saveIfNeeded();
+    juce::PropertiesFile p (o); p.setValue ("model", f.getFullPathName());
+    const auto i = modelInfo (f.getFullPathName().toStdString());
+    if (i.ok) { p.setValue (i.kind == 2 ? "modelFt" : "model4", f.getFullPathName()); p.setValue ("modelPick", i.kind); }
+    p.saveIfNeeded();
     describeModel (f);
+    if (i.ok) { const juce::ScopedLock l (viewLock); (i.kind == 2 ? shown.haveFine : shown.haveFour) = true; shown.modelPick = i.kind; }
 }
 void Session::describeModel (const juce::File& f)
 {
@@ -392,22 +490,31 @@ void Session::run()
             if (separate (s, "the song")) { { const juce::SpinLock::ScopedLockType l (songLock); songStart = start; } finishSong (s, "Captured song", true); }
             continue;
         }
+        bool find = false;
         juce::File fSong, fRef, fLive; bool clearRef = false, restore = false, exp = false, doPlan = false; juce::String rid;
         {   const juce::ScopedLock l (reqLock);
+            if (wantFind) { wantFind = false; find = true; }
             fLive = wantLiveModel; wantLiveModel = juce::File();
             fSong = wantSong; wantSong = juce::File(); fRef = wantRef; wantRef = juce::File(); clearRef = wantClearRef; wantClearRef = false;
             restore = wantRestore; wantRestore = false; rid = restoreId; exp = wantExport; wantExport = false;
             doPlan = planDirty && juce::Time::getMillisecondCounter() - planAt > 120; }
+        if (find) { { const juce::ScopedLock l (viewLock); shown.lookingForModels = true; } useFound (findModels()); notify(); continue; }
         if (fLive != juce::File())
         {
             const auto files = liveModelFiles (fLive); juce::String detail; bool all = true;
             for (const auto& f : files) all &= f.existsAsFile();
-            auto m = std::make_shared<live::Model>();
-            if (! all) detail = "The four files (drums, bass, other, vocals) go in one folder: choose any one of them.";
+            static std::mutex shareLock; static std::map<juce::String, std::weak_ptr<live::Model>> shared;   // one copy for every DECANT
+            std::shared_ptr<live::Model> m;
+            { std::lock_guard<std::mutex> g (shareLock); if (auto it = shared.find (files[0].getFullPathName()); it != shared.end()) m = it->second.lock(); }
+            const bool reuse = m != nullptr && m->loaded();
+            if (! reuse) m = std::make_shared<live::Model>();
+            if (reuse) { { const juce::SpinLock::ScopedLockType l (liveLock); liveModel = m; startLive(); } }
+            else if (! all) detail = "The four files (drums, bass, other, vocals) go in one folder: choose any one of them.";
             else
             {   std::string err;
                 if (m->load ({ files[0].getFullPathName().toStdString(), files[1].getFullPathName().toStdString(), files[2].getFullPathName().toStdString(), files[3].getFullPathName().toStdString() }, err))
-                {   juce::PropertiesFile::Options o; o.applicationName = "DECANT"; o.filenameSuffix = ".settings"; o.folderName = "Noise Division"; o.osxLibrarySubFolder = "Application Support";
+                {   { std::lock_guard<std::mutex> g (shareLock); shared[files[0].getFullPathName()] = m; }
+                    juce::PropertiesFile::Options o; o.applicationName = "DECANT"; o.filenameSuffix = ".settings"; o.folderName = "Noise Division"; o.osxLibrarySubFolder = "Application Support";
                     juce::PropertiesFile p (o); p.setValue ("liveModel", files[0].getFullPathName()); p.saveIfNeeded();
                     { const juce::SpinLock::ScopedLockType l (liveLock); liveModel = m; startLive(); } }
                 else detail = "Can't use these files: " + juce::String (err); }

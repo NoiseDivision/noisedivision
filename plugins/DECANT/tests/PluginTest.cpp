@@ -236,6 +236,32 @@ int main()
             for (int j = 0; j < b; ++j) mutedV = std::max (mutedV, (double) std::abs (buf.getSample (8, j))); }
         check (mutedV == 0.0, "STEM OUTPUTS: a muted stem's output is silent", mutedV);
     }
+    {   // the models found by themselves: the files put in DECANT's Models folder (here as links to the uploads)
+        const auto dir = dc::Session::modelsFolder(); const std::string up = "/mnt/user-data/uploads/";
+        juce::StringArray made;
+        for (const char* n : { "ggml-model-htdemucs-4s-f16.bin", "drums-9619578f.pth", "bass-8d85a5bd.pth", "other-b52fbbf7.pth", "vocals-b62c91ce.pth" })
+            if (juce::File (up + n).existsAsFile() && ! dir.getChildFile (n).exists()) { juce::File (up + n).createSymbolicLink (dir.getChildFile (n), false); made.add (n); }
+        if (made.size() == 5)
+        {
+            // as on a new computer: nothing remembered
+            juce::PropertiesFile::Options o; o.applicationName = "DECANT"; o.filenameSuffix = ".settings"; o.folderName = "Noise Division"; o.osxLibrarySubFolder = "Application Support";
+            { juce::PropertiesFile ps (o); for (const char* k : { "model", "model4", "modelFt", "liveModel", "modelPick" }) ps.removeValue (k); ps.saveIfNeeded(); }
+            const auto t0 = juce::Time::getMillisecondCounterHiRes(); const auto f = dc::Session::findModels(); const double ms = juce::Time::getMillisecondCounterHiRes() - t0;
+            check (f.four.getParentDirectory() == dir && f.live.existsAsFile() && ! f.fine.existsAsFile(), "MODELS: found by themselves in the Models folder (4-source and the live model; no fine-tuned here), in ms", ms);
+            DecantProcessor q; q.prepareToPlay (sr, 512);
+            for (int i = 0; i < 100 && (q.session.view().lookingForModels || ! q.session.view().haveFour); ++i) pump (50);
+            auto v = q.session.view();
+            check (v.haveFour && v.haveModel && v.modelPick == 0 && ! v.haveFine && v.haveLiveFiles && ! v.haveLiveModel, "MODELS: a new DECANT uses the 4-source one; the light model waits until LIVE is switched on");
+            q.setParam ("live", 1); for (int i = 0; i < 200 && ! q.session.view().haveLiveModel; ++i) pump (50);
+            pump (300);
+            check (q.session.view().haveLiveModel && q.getLatencySamples() > 0, "MODELS: LIVE switched on takes the light model by itself", (double) q.getLatencySamples());
+            DecantProcessor q2; q2.prepareToPlay (sr, 512); const auto t1 = juce::Time::getMillisecondCounterHiRes(); q2.setParam ("live", 1);
+            for (int i = 0; i < 200 && ! q2.session.view().haveLiveModel; ++i) pump (20);
+            check (q2.session.view().haveLiveModel, "MODELS: a second DECANT shares the loaded light model (ms to be ready)", juce::Time::getMillisecondCounterHiRes() - t1);
+        }
+        else std::printf ("skip MODELS checks (the model files aren't here)\n");
+        for (const auto& n : made) dir.getChildFile (n).deleteFile();
+    }
     {   // LIVE: separated as it plays (the live model's four files), with a fixed delay the host is told about
         const std::string up = "/mnt/user-data/uploads/";
         auto m = std::make_shared<dc::live::Model>(); std::string err;

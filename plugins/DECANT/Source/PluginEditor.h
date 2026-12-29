@@ -48,6 +48,7 @@ private:
     R rRef() const, rStyle() const, rMan() const, rRefName() const, rRoomToggle() const, rRoomLimit() const, rEqToggle() const, rSectionToggle() const;
     R rCapture() const, rLoad() const, rModel() const, rStop() const;
     R rRoomTab (int k) const, rBack() const;
+    R rPick (int k) const, rLookAgain() const, rOpenModels() const;
     R rEqBtn (int k) const, rEqPlot() const, rEqTile (int b) const, rEqOn() const, rEqReset() const;
     R rModeAcc() const, rModeLive() const, rLiveModel() const, rLiveChange() const;
     R rExVersion (int v) const, rExRow (int k) const, rExGo() const, rExClose() const;

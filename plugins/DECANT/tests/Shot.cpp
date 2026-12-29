@@ -109,9 +109,13 @@ int main (int argc, char** argv)
     }
     {   // first run, while decanting
         DecantProcessor p; p.prepareToPlay (sr, 512);
+        for (int i = 0; i < 100 && p.session.view().lookingForModels; ++i) pump (50);   // (the models found by themselves first)
+        pump (200);
         std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); auto* de = dynamic_cast<DecantEditor*> (ed.get());
         dc::View v = p.session.view(); v.stage = dc::Stage::separating; v.progress = 0.62f; v.status = "Decanting my song.wav into stems"; v.haveModel = true; v.modelName = "htdemucs-4s-f16.bin"; v.modelKind = "4-SOURCE"; v.modelDetail = "Balanced speed and quality. The usual choice.";
         de->ui().setView (v); save (*ed, out.getChildFile ("decant-first.png"));
+        dc::View n = p.session.view(); n.haveFour = n.haveFine = n.haveModel = n.haveLiveFiles = n.haveLiveModel = false; n.lookingForModels = false;
+        de->ui().setView (n); save (*ed, out.getChildFile ("decant-first-nomodel.png"));
     }
     return 0;
 }

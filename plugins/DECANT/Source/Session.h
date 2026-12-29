@@ -29,6 +29,8 @@ struct View                                                        // a copy for
     float progress = 0;
     juce::String status, songName, refName, modelName, modelKind, modelDetail;
     bool hasSong = false, hasRef = false, haveModel = false, planning = false;
+    // the models DECANT found on this computer (it looks by itself: its Models folder, Downloads, Desktop, Documents, Music)
+    bool haveFour = false, haveFine = false, haveLiveFiles = false, lookingForModels = false; int modelPick = 0;   // 0 4-source, 2 fine-tuned
     double songSeconds = 0, songRate = 0, songBpm = 0, hostBpm = 0;   // the song's own tempo, the DAW's (0: unknown)
     Balance now, target;
     Plan plan;
@@ -95,6 +97,12 @@ public:
     std::vector<float> songSpectrum (int k, int order = 12) const;  // power per bin, while the stem plays (empty: no song)
 
     static juce::File modelFile();                                  // the model chosen on this computer (shared by every instance)
+    // finding the models by themselves
+    struct Found { juce::File four, fine, live; };                  // fine: one of its four files; live: one of its four
+    static juce::File modelsFolder();                               // DECANT's own: <app data>/Noise Division/DECANT/Models
+    static Found findModels();                                      // looks through the usual places (a second or two at most)
+    void lookForModels();                                           // in the background, then uses what it found
+    void pickModel (int kind);                                      // 0: 4-SOURCE, 2: FINE-TUNED (if found)
     static juce::File cacheFolder();
 
 private:
@@ -149,7 +157,7 @@ private:
     std::atomic<bool> liveWanted { false }; std::atomic<long> liveLat { 0 }; bool prepared = false;
     std::array<std::vector<float>, 2 * kStems> liveBuf; std::array<std::vector<float>, kStems> liveDry; std::array<double, kStems> liveG { 1, 1, 1, 1 };
     std::array<std::atomic<float>, kStems> liveTargetDb;
-    juce::File wantLiveModel;
+    juce::File wantLiveModel; bool wantFind = false; void useFound (const Found& f);
     Measure liveMeas; std::deque<std::array<double, 25>> liveWin; std::vector<float> liveMix; std::array<std::vector<float>, kStems> liveSt;
     Settings liveSettings; bool liveUseRef = false; Balance liveRef;
 

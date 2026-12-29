@@ -46,7 +46,10 @@ R UI::rEqToggle() const  { return { 840, 340, 36, 20 }; }
 R UI::rSectionToggle() const { return { 840, 392, 36, 20 }; }
 R UI::rCapture() const   { return { 18, 84, 260, 84 }; }
 R UI::rLoad() const      { return { 18, 180, 260, 84 }; }
-R UI::rModel() const     { return { 18, 276, 260, 84 }; }
+R UI::rModel() const     { return { 18, 276, 260, 182 }; }
+R UI::rPick (int k) const { return { 32.0f + k * 120.0f, 308, 112, 28 }; }
+R UI::rLookAgain() const { return { 32, 416, 112, 28 }; }
+R UI::rOpenModels() const { return { 152, 416, 112, 28 }; }
 R UI::rStop() const      { return { 802, 108, 80, 28 }; }
 R UI::rRoomTab (int k) const { return { 530 + k * 66.0f, 12, 66, 28 }; }
 R UI::rBack() const      { return { 812, 12, 70, 28 }; }
@@ -294,7 +297,7 @@ void UI::drawLiveOverview (juce::Graphics& g, R ov)
         text (g, fonts.monoBold (12), view.liveLoading ? juce::String ("LOADING THE LIVE MODEL") : juce::String ("LIVE NEEDS ITS MODEL"), R (ov.getX() + 14, ov.getY() + 12, 400, 18), pal.text, juce::Justification::centredLeft, 0.1f);
         g.setFont (fonts.mono (10.5f)); g.setColour (view.liveModelDetail.isNotEmpty() ? pal.rose : pal.muted);
         g.drawFittedText (view.liveModelDetail.isNotEmpty() ? view.liveModelDetail
-                          : juce::String ("Four files, drums, bass, other and vocals (.pth), in one folder. Click to choose any one of them. LIVE is lighter than ACCURATE: rougher stems, but nothing to capture or load first."),
+                          : juce::String ("Its four files (drums, bass, other, vocals .pth) weren't found. Put them in DECANT's Models folder (or Downloads): DECANT finds them by itself. Click to look again. LIVE is lighter than ACCURATE: rougher stems, nothing to capture or load first."),
                           R (ov.getX() + 14, ov.getY() + 38, ov.getWidth() - 28, 50).toNearestInt(), juce::Justification::topLeft, 3, 1.0f);
         return; }
     text (g, fonts.mono (11), juce::String ("LIVE ") + kDot + " BALANCING WHAT PLAYS", R (ov.getX() + 12, ov.getY() + 8, 300, 16), pal.muted, juce::Justification::centredLeft, 0.08f);
@@ -491,8 +494,29 @@ void UI::drawFirstRun (juce::Graphics& g)
     const bool cap = proc.session.capturing();
     card (rCapture(), cap ? "CAPTURING " + clock (proc.session.capturedSeconds()) : "CAPTURE", cap ? "Playing it through once. Stop the host (or press STOP) to finish." : "Play the song through once. DECANT records it at the host's position.", cap || ! view.hasSong);
     card (rLoad(), "LOAD FILE", "Pick the bounce. It lines itself up with the track when it plays.", false);
-    card (rModel(), view.haveModel ? "MODEL " + kDot + " " + view.modelKind : juce::String ("CHOOSE THE MODEL"),
-          view.haveModel ? view.modelDetail : (view.modelDetail.isNotEmpty() ? view.modelDetail : juce::String ("DECANT needs a separation model file (.bin) on this computer. Click to choose it.")), ! view.haveModel);
+    {   // the models: found by themselves; two buttons to pick the separation, LIVE takes the light one when it's on
+        const R r = rModel(); const bool none = ! view.haveFour && ! view.haveFine;
+        g.setColour (pal.panel); g.fillRoundedRectangle (r, 8);
+        g.setColour (none && ! view.lookingForModels ? pal.rose : pal.edge); g.drawRoundedRectangle (r.reduced (0.5f), 8, 1);
+        text (g, fonts.monoBold (12), "MODEL", R (r.getX() + 14, r.getY() + 10, 120, 18), pal.text, juce::Justification::centredLeft, 0.1f);
+        if (view.lookingForModels) text (g, fonts.mono (10.5f), "LOOKING" + juce::String::fromUTF8 ("\xe2\x80\xa6"), R (r.getRight() - 114, r.getY() + 10, 100, 18), pal.gold, juce::Justification::centredRight);
+        const bool have[2] = { view.haveFour, view.haveFine }; const char* nm[2] = { "4-SOURCE", "FINE-TUNED" };
+        for (int k = 0; k < 2; ++k)
+        {   const R b = rPick (k); const bool on = have[k] && view.haveModel && view.modelPick == (k == 0 ? 0 : 2);
+            g.setColour (on ? pal.text : pal.glass); g.fillRoundedRectangle (b, 6);
+            g.setColour (on ? juce::Colours::transparentBlack : pal.edge); g.drawRoundedRectangle (b.reduced (0.5f), 6, 1);
+            text (g, fonts.mono (10.5f), nm[k], b, on ? pal.glass : have[k] ? pal.text : pal.dim, juce::Justification::centred, 0.04f); }
+        juce::String body;
+        if (none) body = view.lookingForModels ? juce::String ("Looking in Downloads, Desktop, Documents, Music and DECANT's Models folder.")
+                                               : juce::String ("Not found. Put the model files in DECANT's Models folder (or leave them in Downloads), then LOOK AGAIN.");
+        else body = (view.haveModel ? view.modelDetail : view.modelDetail) + (! view.haveFine ? juce::String (" (FINE-TUNED: its four files weren't found.)") : juce::String());
+        g.setFont (fonts.mono (10.5f)); g.setColour (none ? pal.rose : pal.muted);
+        g.drawFittedText (body, juce::Rectangle<int> ((int) r.getX() + 14, 344, (int) r.getWidth() - 28, 40), juce::Justification::topLeft, 3, 1.0f);
+        text (g, fonts.mono (10.5f), "LIVE", R (r.getX() + 14, 390, 60, 16), pal.muted);
+        text (g, fonts.mono (10.5f), view.haveLiveModel ? juce::String ("light model ready") : view.liveLoading ? juce::String ("loading") : view.haveLiveFiles ? juce::String ("light model found") : juce::String ("light model not found"),
+              R (r.getX() + 74, 390, r.getWidth() - 88, 16), view.haveLiveModel || view.haveLiveFiles ? pal.text : pal.dim, juce::Justification::centredRight);
+        button (g, rLookAgain(), "LOOK AGAIN", false);
+        button (g, rOpenModels(), "OPEN FOLDER", false); }
     g.setColour (pal.panel); g.fillRoundedRectangle (R (18, 470, 260, 72), 8);
     g.setFont (fonts.mono (10.5f)); g.setColour (pal.muted);
     g.drawFittedText ("Nothing leaves your computer. The stems are kept with the project, so this runs once per song.", juce::Rectangle<int> (30, 480, 236, 56), juce::Justification::topLeft, 4, 1.0f);
@@ -720,7 +744,10 @@ void UI::songMenu()
     m.addItem (3, "Load a reference song...");
     m.addItem (4, "Forget the reference", view.hasRef);
     m.addSeparator();
-    m.addItem (5, "Choose the separation model file...");
+    m.addItem (7, "Model: 4-SOURCE", view.haveFour, view.haveModel && view.modelPick == 0);
+    m.addItem (8, "Model: FINE-TUNED (best, slower)", view.haveFine, view.haveModel && view.modelPick == 2);
+    m.addItem (9, "Look for the models again");
+    m.addItem (5, "Choose a model file yourself...");
     m.addItem (6, "Stop", view.stage == dc::Stage::separating || proc.session.capturing());
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this).withTargetScreenArea (localAreaToGlobal (rSongBtn().toNearestInt())), [this] (int r)
     {   if (r == 1) proc.session.armCapture();
@@ -728,7 +755,10 @@ void UI::songMenu()
         if (r == 3) chooseFile ("Load a reference song", "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg", [this] (const juce::File& f) { proc.session.loadReference (f); proc.setParam ("target", 0); });
         if (r == 4) proc.session.clearReference();
         if (r == 5) chooseFile ("Choose the separation model", "*.bin", [this] (const juce::File& f) { proc.session.setModel (f); });
-        if (r == 6) { proc.session.stopCapture(); proc.session.cancelWork(); } });
+        if (r == 6) { proc.session.stopCapture(); proc.session.cancelWork(); }
+        if (r == 7) proc.session.pickModel (0);
+        if (r == 8) proc.session.pickModel (2);
+        if (r == 9) proc.session.lookForModels(); });
 }
 
 void UI::styleMenu()
@@ -774,7 +804,8 @@ void UI::mouseDown (const juce::MouseEvent& e)
     if (rModeAcc().contains (p)) { proc.setParam ("live", 0); return; }
     if (rModeLive().contains (p)) { proc.setParam ("live", 1); page = Page::main; return; }
     if (liveMode())
-    {   if ((rLiveModel().contains (p) && ! view.haveLiveModel) || rLiveChange().contains (p)) { chooseLiveModel(); return; }
+    {   if (rLiveModel().contains (p) && ! view.haveLiveModel) { proc.session.lookForModels(); return; }
+        if (rLiveChange().contains (p)) { chooseLiveModel(); return; }
         if (rSongBtn().contains (p) || rRoomBtn().contains (p) || rExportBtn().contains (p)) return; }
     if (rSongBtn().contains (p)) { songMenu(); return; }
     if (rA().contains (p)) { proc.setParam ("compare", 0); return; }
@@ -788,7 +819,9 @@ void UI::mouseDown (const juce::MouseEvent& e)
     if (! main)
     {   if (rCapture().contains (p)) proc.session.armCapture();
         if (rLoad().contains (p)) chooseFile ("Load the song", "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg", [this] (const juce::File& f) { proc.session.loadSong (f); });
-        if (rModel().contains (p)) chooseFile ("Choose the separation model", "*.bin", [this] (const juce::File& f) { proc.session.setModel (f); });
+        for (int k = 0; k < 2; ++k) if (rPick (k).contains (p)) { proc.session.pickModel (k == 0 ? 0 : 2); return; }
+        if (rLookAgain().contains (p)) { proc.session.lookForModels(); return; }
+        if (rOpenModels().contains (p)) { dc::Session::modelsFolder().startAsProcess(); return; }
         if (rStop().contains (p)) { proc.session.stopCapture(); proc.session.cancelWork(); }
         return; }
     for (int k = 0; k < dc::kStems; ++k)
