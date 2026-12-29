@@ -1,6 +1,5 @@
 #include "Session.h"
 #include <juce_dsp/juce_dsp.h>
-#include <juce_cryptography/juce_cryptography.h>
 #include <climits>
 #include <map>
 #include <mutex>
@@ -36,7 +35,7 @@ Session::Session() : juce::Thread ("DECANT worker")
     startThread (juce::Thread::Priority::low);
 }
 
-Session::~Session() { downloader.reset(); cancel.store (true); stopThread (20000); const juce::SpinLock::ScopedLockType l (liveLock); runner.stop(); }
+Session::~Session() { cancel.store (true); stopThread (20000); const juce::SpinLock::ScopedLockType l (liveLock); runner.stop(); }
 
 juce::File Session::modelFile()
 {
@@ -123,85 +122,6 @@ void Session::useFound (const Found& f)
     shown.modelPick = use == fine && fine.existsAsFile() ? 2 : 0; shown.lookingForModels = false;
     shown.liveLoading = wantLiveModel.existsAsFile();
 }
-
-// ---------------------------------------------------------------- downloading a model
-// The separation models come from the converted files published with the open-source C++ separator; the light one
-// from the original authors' public record (each file named after the start of its SHA-256, which is checked).
-std::vector<Session::Download> Session::downloadsFor (int kind)
-{
-    const juce::String hf = "https://huggingface.co/datasets/Retrobear/demucs.cpp/resolve/main/";
-    const juce::String zen = "https://zenodo.org/records/3370489/files/";
-    if (kind == 0) return { { hf + "ggml-model-htdemucs-4s-f16.bin", "ggml-model-htdemucs-4s-f16.bin", {}, 84 } };
-    if (kind == 2) { std::vector<Download> d; for (const char* s : { "drums", "bass", "other", "vocals" }) { const juce::String n = juce::String ("ggml-model-htdemucs_ft_") + s + "-4s-f16.bin"; d.push_back ({ hf + n, n, {}, 84 }); } return d; }
-    if (kind == 3) return { { zen + "drums-9619578f.pth?download=1", "drums-9619578f.pth", "9619578f", 35 }, { zen + "bass-8d85a5bd.pth?download=1", "bass-8d85a5bd.pth", "8d85a5bd", 35 },
-                            { zen + "other-b52fbbf7.pth?download=1", "other-b52fbbf7.pth", "b52fbbf7", 35 }, { zen + "vocals-b62c91ce.pth?download=1", "vocals-b62c91ce.pth", "b62c91ce", 35 } };
-    return {};
-}
-double Session::downloadSizeMB (int kind) { double t = 0; for (const auto& d : downloadsFor (kind)) t += d.mb; return t; }
-
-class Session::Downloader : public juce::Thread
-{
-public:
-    Downloader (Session& s, int k, std::vector<Download> f) : juce::Thread ("DECANT download"), owner (s), kind (k), own (std::move (f)) {}
-    ~Downloader() override { stopThread (10000); }
-    void run() override
-    {
-        const auto list = own.empty() ? downloadsFor (kind) : own; const auto dir = modelsFolder(); const bool test = ! own.empty();
-        double total = 0; for (const auto& d : list) total += d.mb * 1048576.0;
-        double done = 0; juce::String err;
-        for (const auto& d : list)
-        {
-            const auto dest = dir.getChildFile (d.file);
-            if (dest.existsAsFile() && (d.sha256Prefix.isEmpty() || hashOk (dest, d.sha256Prefix))) { done += (double) dest.getSize(); continue; }   // already here
-            const auto part = dir.getChildFile (d.file + ".part"); part.deleteFile();
-            int status = 0;
-            auto in = juce::URL (d.url).createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress)
-                                                              .withConnectionTimeoutMs (20000).withNumRedirectsToFollow (10).withStatusCode (&status));
-            if (in == nullptr || (status != 0 && status >= 400)) { err = "Couldn't download " + d.file + (status >= 400 ? " (the server said " + juce::String (status) + ")" : juce::String (" (no connection)")); break; }
-            const double fileTotal = in->getTotalLength() > 0 ? (double) in->getTotalLength() : d.mb * 1048576.0;
-            total += fileTotal - d.mb * 1048576.0;
-            {   juce::FileOutputStream out (part);
-                if (! out.openedOk()) { err = "Can't write in the Models folder"; break; }
-                juce::HeapBlock<char> buf (1 << 16); double got = 0;
-                while (! threadShouldExit())
-                {   const int n = in->read (buf, 1 << 16);
-                    if (n <= 0) break;
-                    if (! out.write (buf, (size_t) n)) { err = "The disk is full"; break; }
-                    got += n; publish (done + got, total); }
-                out.flush();
-                if (threadShouldExit()) { err = "Stopped"; }
-                else if (err.isEmpty() && in->getTotalLength() > 0 && (juce::int64) got != in->getTotalLength()) err = "The download of " + d.file + " broke off";
-                done += got; }
-            if (err.isNotEmpty()) { part.deleteFile(); break; }
-            if (d.sha256Prefix.isNotEmpty() && ! hashOk (part, d.sha256Prefix)) { part.deleteFile(); err = d.file + " didn't arrive whole (its check failed)"; break; }
-            if (! test && kind != 3 && ! modelInfo (part.getFullPathName().toStdString()).ok && ! part.getFileName().contains ("_ft_")) { part.deleteFile(); err = d.file + " isn't a model file DECANT can read"; break; }
-            dest.deleteFile(); part.moveFileTo (dest);
-        }
-        { const juce::ScopedLock l (owner.viewLock); owner.shown.downloading = -1; owner.shown.downloadError = err == "Stopped" ? juce::String() : err; }
-        if (err.isEmpty() && ! test)
-        {   owner.lookForModels();                                     // find what just arrived, and use it
-            if (kind == 2) { juce::PropertiesFile p (settingsOptions()); p.setValue ("modelPick", 2); p.saveIfNeeded(); }
-            if (kind == 3) { juce::PropertiesFile p (settingsOptions()); p.setValue ("liveModel", dir.getChildFile ("drums-9619578f.pth").getFullPathName()); p.saveIfNeeded();
-                             if (owner.liveWanted.load()) owner.setLiveModel (dir.getChildFile ("drums-9619578f.pth")); } }
-    }
-private:
-    static bool hashOk (const juce::File& f, const juce::String& prefix) { return juce::SHA256 (f).toHexString().startsWith (prefix); }
-    void publish (double got, double total)
-    {   const juce::ScopedTryLock l (owner.viewLock);
-        if (l.isLocked()) { owner.shown.downloadMB = got / 1048576.0; owner.shown.downloadTotalMB = total / 1048576.0; owner.shown.downloadProgress = (float) juce::jlimit (0.0, 1.0, got / juce::jmax (1.0, total)); } }
-    Session& owner; int kind; std::vector<Download> own;
-};
-
-void Session::downloadModel (int kind, std::vector<Download> files)
-{
-    if (downloader != nullptr && downloader->isThreadRunning()) return;
-    downloader.reset();
-    { const juce::ScopedLock l (viewLock); shown.downloading = kind; shown.downloadProgress = 0; shown.downloadMB = 0; shown.downloadTotalMB = downloadSizeMB (kind); shown.downloadError = {}; }
-    if (! files.empty()) { double t = 0; for (auto& f : files) t += f.mb; const juce::ScopedLock l (viewLock); shown.downloadTotalMB = t; }
-    downloader = std::make_unique<Downloader> (*this, kind, std::move (files));
-    downloader->startThread (juce::Thread::Priority::low);
-}
-void Session::cancelDownload() { if (downloader != nullptr) downloader->signalThreadShouldExit(); }
 
 void Session::pickModel (int kind)
 {

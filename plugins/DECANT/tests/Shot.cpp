@@ -116,10 +116,6 @@ int main (int argc, char** argv)
         de->ui().setView (v); save (*ed, out.getChildFile ("decant-first.png"));
         dc::View n = p.session.view(); n.haveFour = n.haveFine = n.haveModel = n.haveLiveFiles = n.haveLiveModel = false; n.lookingForModels = false;
         de->ui().setView (n); save (*ed, out.getChildFile ("decant-first-nomodel.png"));
-        dc::View d = p.session.view(); d.haveFine = false; d.haveLiveFiles = d.haveLiveModel = false; d.downloading = -1;
-        de->ui().setView (d); save (*ed, out.getChildFile ("decant-first-get.png"));
-        d.downloading = 2; d.downloadMB = 141; d.downloadTotalMB = 336; d.downloadProgress = 0.42f;
-        de->ui().setView (d); save (*ed, out.getChildFile ("decant-first-downloading.png"));
     }
     return 0;
 }

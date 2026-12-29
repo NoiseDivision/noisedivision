@@ -262,27 +262,6 @@ int main()
         else std::printf ("skip MODELS checks (the model files aren't here)\n");
         for (const auto& n : made) dir.getChildFile (n).deleteFile();
     }
-    {   // MODELS: downloading into the Models folder (a small public file stands in for a model; then a host this machine can't reach)
-        const auto dir = dc::Session::modelsFolder(); dir.getChildFile ("dl-test.txt").deleteFile();
-        DecantProcessor q; q.prepareToPlay (sr, 512);
-        q.session.downloadModel (3, { { "https://raw.githubusercontent.com/juce-framework/JUCE/master/LICENSE.md", "dl-test.txt", "6318e8f9", 0.003 } });
-        for (int i = 0; i < 300 && q.session.view().downloading >= 0; ++i) pump (50);
-        auto v = q.session.view();
-        const bool got = dir.getChildFile ("dl-test.txt").existsAsFile() && ! dir.getChildFile ("dl-test.txt.part").exists();
-        std::printf ("     download 1: %s\n", v.downloadError.toRawUTF8());
-        check (got && v.downloadError.isEmpty(), "MODELS: a download lands in the Models folder, checked against its SHA-256");
-        dir.getChildFile ("dl-test.txt").deleteFile();
-        q.session.downloadModel (3, { { "https://raw.githubusercontent.com/juce-framework/JUCE/master/LICENSE.md", "dl-bad.txt", "00000000", 0.003 } });
-        for (int i = 0; i < 300 && q.session.view().downloading >= 0; ++i) pump (50);
-        v = q.session.view();
-        check (! dir.getChildFile ("dl-bad.txt").exists() && ! dir.getChildFile ("dl-bad.txt.part").exists() && v.downloadError.contains ("check failed"), "MODELS: a file that fails its check is thrown away, with a reason shown");
-        std::printf ("     download 2: %s\n", v.downloadError.toRawUTF8());
-        q.session.downloadModel (2, { { "https://huggingface.co/datasets/Retrobear/demucs.cpp/resolve/main/ggml-model-htdemucs_ft_drums-4s-f16.bin", "dl-unreachable.bin", {}, 84 } });
-        for (int i = 0; i < 600 && q.session.view().downloading >= 0; ++i) pump (50);
-        v = q.session.view();
-        check (v.downloading < 0 && v.downloadError.isNotEmpty() && ! dir.getChildFile ("dl-unreachable.bin.part").exists(), "MODELS: a host that can't be reached ends with a reason, nothing half-written left");
-        std::printf ("     download 3: %s\n", v.downloadError.toRawUTF8());
-    }
     {   // LIVE: separated as it plays (the live model's four files), with a fixed delay the host is told about
         const std::string up = "/mnt/user-data/uploads/";
         auto m = std::make_shared<dc::live::Model>(); std::string err;

@@ -50,7 +50,6 @@ R UI::rModel() const     { return { 18, 276, 260, 182 }; }
 R UI::rPick (int k) const { return { 32.0f + k * 120.0f, 308, 112, 28 }; }
 R UI::rLookAgain() const { return { 32, 416, 112, 28 }; }
 R UI::rOpenModels() const { return { 152, 416, 112, 28 }; }
-R UI::rLiveGet() const   { return { 152, 386, 112, 24 }; }
 R UI::rStop() const      { return { 802, 108, 80, 28 }; }
 R UI::rRoomTab (int k) const { return { 530 + k * 66.0f, 12, 66, 28 }; }
 R UI::rBack() const      { return { 812, 12, 70, 28 }; }
@@ -298,8 +297,7 @@ void UI::drawLiveOverview (juce::Graphics& g, R ov)
         text (g, fonts.monoBold (12), view.liveLoading ? juce::String ("LOADING THE LIVE MODEL") : juce::String ("LIVE NEEDS ITS MODEL"), R (ov.getX() + 14, ov.getY() + 12, 400, 18), pal.text, juce::Justification::centredLeft, 0.1f);
         g.setFont (fonts.mono (10.5f)); g.setColour (view.liveModelDetail.isNotEmpty() ? pal.rose : pal.muted);
         g.drawFittedText (view.liveModelDetail.isNotEmpty() ? view.liveModelDetail
-                          : view.downloading == 3 ? "Downloading the light model " + kDot + " " + juce::String (juce::roundToInt (view.downloadMB)) + " / " + juce::String (juce::roundToInt (view.downloadTotalMB)) + " MB"
-                          : "It isn't on this computer yet. Click here to download it (" + juce::String (juce::roundToInt (dc::Session::downloadSizeMB (3))) + " MB, four files, into DECANT's Models folder). LIVE is lighter than ACCURATE: rougher stems, nothing to capture or load first.",
+                          : juce::String ("Its four files (drums, bass, other, vocals .pth) weren't found. Put them in DECANT's Models folder (or Downloads): DECANT finds them by itself. Click to look again. LIVE is lighter than ACCURATE: rougher stems, nothing to capture or load first."),
                           R (ov.getX() + 14, ov.getY() + 38, ov.getWidth() - 28, 50).toNearestInt(), juce::Justification::topLeft, 3, 1.0f);
         return; }
     text (g, fonts.mono (11), juce::String ("LIVE ") + kDot + " BALANCING WHAT PLAYS", R (ov.getX() + 12, ov.getY() + 8, 300, 16), pal.muted, juce::Justification::centredLeft, 0.08f);
@@ -506,27 +504,18 @@ void UI::drawFirstRun (juce::Graphics& g)
         for (int k = 0; k < 2; ++k)
         {   const R b = rPick (k); const bool on = have[k] && view.haveModel && view.modelPick == (k == 0 ? 0 : 2);
             g.setColour (on ? pal.text : pal.glass); g.fillRoundedRectangle (b, 6);
-            g.setColour (on ? juce::Colours::transparentBlack : have[k] ? pal.edge : pal.gold); g.drawRoundedRectangle (b.reduced (0.5f), 6, 1);
-            text (g, fonts.mono (10.5f), have[k] ? juce::String (nm[k]) : "GET " + juce::String (nm[k]), b, on ? pal.glass : have[k] ? pal.text : pal.gold, juce::Justification::centred, 0.02f); }
-        juce::String body; juce::Colour bodyCol = pal.muted;
-        const bool dl = view.downloading >= 0;
-        if (dl)
-        {   body = "Downloading " + juce::String (view.downloading == 3 ? "the light model" : view.downloading == 2 ? "FINE-TUNED" : "4-SOURCE") + " " + kDot + " "
-                 + juce::String (juce::roundToInt (view.downloadMB)) + " / " + juce::String (juce::roundToInt (view.downloadTotalMB)) + " MB";
-            g.setColour (pal.line); g.fillRoundedRectangle (R (r.getX() + 14, 372, r.getWidth() - 28, 4), 2);
-            g.setColour (pal.gold); g.fillRoundedRectangle (R (r.getX() + 14, 372, (r.getWidth() - 28) * view.downloadProgress, 4), 2); }
-        else if (view.downloadError.isNotEmpty()) { body = view.downloadError + ". Try again, or put the files in the Models folder yourself."; bodyCol = pal.rose; }
-        else if (none) { body = view.lookingForModels ? juce::String ("Looking in Downloads, Desktop, Documents, Music and DECANT's Models folder.")
-                                                      : "Not on this computer. Click GET 4-SOURCE to download it (" + juce::String (juce::roundToInt (dc::Session::downloadSizeMB (0))) + " MB)."; bodyCol = pal.rose; }
-        else body = view.modelDetail + (! view.haveFine ? " GET FINE-TUNED downloads the best one (" + juce::String (juce::roundToInt (dc::Session::downloadSizeMB (2))) + " MB)." : juce::String());
-        g.setFont (fonts.mono (10.5f)); g.setColour (bodyCol);
-        g.drawFittedText (body, juce::Rectangle<int> ((int) r.getX() + 14, 344, (int) r.getWidth() - 28, dl ? 26 : 40), juce::Justification::topLeft, 3, 1.0f);
+            g.setColour (on ? juce::Colours::transparentBlack : pal.edge); g.drawRoundedRectangle (b.reduced (0.5f), 6, 1);
+            text (g, fonts.mono (10.5f), nm[k], b, on ? pal.glass : have[k] ? pal.text : pal.dim, juce::Justification::centred, 0.04f); }
+        juce::String body;
+        if (none) body = view.lookingForModels ? juce::String ("Looking in Downloads, Desktop, Documents, Music and DECANT's Models folder.")
+                                               : juce::String ("Not found. Put the model files in DECANT's Models folder (or leave them in Downloads), then LOOK AGAIN.");
+        else body = (view.haveModel ? view.modelDetail : view.modelDetail) + (! view.haveFine ? juce::String (" (FINE-TUNED: its four files weren't found.)") : juce::String());
+        g.setFont (fonts.mono (10.5f)); g.setColour (none ? pal.rose : pal.muted);
+        g.drawFittedText (body, juce::Rectangle<int> ((int) r.getX() + 14, 344, (int) r.getWidth() - 28, 40), juce::Justification::topLeft, 3, 1.0f);
         text (g, fonts.mono (10.5f), "LIVE", R (r.getX() + 14, 390, 60, 16), pal.muted);
-        if (view.haveLiveModel || view.haveLiveFiles || view.liveLoading)
-            text (g, fonts.mono (10.5f), view.haveLiveModel ? juce::String ("light model ready") : view.liveLoading ? juce::String ("loading") : juce::String ("light model found"),
-                  R (r.getX() + 74, 390, r.getWidth() - 88, 16), pal.text, juce::Justification::centredRight);
-        else button (g, rLiveGet(), "GET " + juce::String (juce::roundToInt (dc::Session::downloadSizeMB (3))) + " MB", false);
-        button (g, rLookAgain(), dl ? "STOP" : "LOOK AGAIN", false);
+        text (g, fonts.mono (10.5f), view.haveLiveModel ? juce::String ("light model ready") : view.liveLoading ? juce::String ("loading") : view.haveLiveFiles ? juce::String ("light model found") : juce::String ("light model not found"),
+              R (r.getX() + 74, 390, r.getWidth() - 88, 16), view.haveLiveModel || view.haveLiveFiles ? pal.text : pal.dim, juce::Justification::centredRight);
+        button (g, rLookAgain(), "LOOK AGAIN", false);
         button (g, rOpenModels(), "OPEN FOLDER", false); }
     g.setColour (pal.panel); g.fillRoundedRectangle (R (18, 470, 260, 72), 8);
     g.setFont (fonts.mono (10.5f)); g.setColour (pal.muted);
@@ -758,8 +747,6 @@ void UI::songMenu()
     m.addItem (7, "Model: 4-SOURCE", view.haveFour, view.haveModel && view.modelPick == 0);
     m.addItem (8, "Model: FINE-TUNED (best, slower)", view.haveFine, view.haveModel && view.modelPick == 2);
     m.addItem (9, "Look for the models again");
-    m.addItem (10, "Download FINE-TUNED (" + juce::String (juce::roundToInt (dc::Session::downloadSizeMB (2))) + " MB)", ! view.haveFine && view.downloading < 0);
-    m.addItem (11, "Download the light model for LIVE (" + juce::String (juce::roundToInt (dc::Session::downloadSizeMB (3))) + " MB)", ! view.haveLiveFiles && ! view.haveLiveModel && view.downloading < 0);
     m.addItem (5, "Choose a model file yourself...");
     m.addItem (6, "Stop", view.stage == dc::Stage::separating || proc.session.capturing());
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this).withTargetScreenArea (localAreaToGlobal (rSongBtn().toNearestInt())), [this] (int r)
@@ -771,9 +758,7 @@ void UI::songMenu()
         if (r == 6) { proc.session.stopCapture(); proc.session.cancelWork(); }
         if (r == 7) proc.session.pickModel (0);
         if (r == 8) proc.session.pickModel (2);
-        if (r == 9) proc.session.lookForModels();
-        if (r == 10) proc.session.downloadModel (2);
-        if (r == 11) proc.session.downloadModel (3); });
+        if (r == 9) proc.session.lookForModels(); });
 }
 
 void UI::styleMenu()
@@ -819,9 +804,7 @@ void UI::mouseDown (const juce::MouseEvent& e)
     if (rModeAcc().contains (p)) { proc.setParam ("live", 0); return; }
     if (rModeLive().contains (p)) { proc.setParam ("live", 1); page = Page::main; return; }
     if (liveMode())
-    {   if (rLiveModel().contains (p) && ! view.haveLiveModel)
-        {   if (view.haveLiveFiles) proc.session.setLiveModel (dc::Session::liveModelFile()); else if (view.downloading < 0) proc.session.downloadModel (3);
-            return; }
+    {   if (rLiveModel().contains (p) && ! view.haveLiveModel) { proc.session.lookForModels(); return; }
         if (rLiveChange().contains (p)) { chooseLiveModel(); return; }
         if (rSongBtn().contains (p) || rRoomBtn().contains (p) || rExportBtn().contains (p)) return; }
     if (rSongBtn().contains (p)) { songMenu(); return; }
@@ -836,12 +819,8 @@ void UI::mouseDown (const juce::MouseEvent& e)
     if (! main)
     {   if (rCapture().contains (p)) proc.session.armCapture();
         if (rLoad().contains (p)) chooseFile ("Load the song", "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg", [this] (const juce::File& f) { proc.session.loadSong (f); });
-        for (int k = 0; k < 2; ++k) if (rPick (k).contains (p))
-        {   const bool have = k == 0 ? view.haveFour : view.haveFine;
-            if (have) proc.session.pickModel (k == 0 ? 0 : 2); else if (view.downloading < 0) proc.session.downloadModel (k == 0 ? 0 : 2);
-            return; }
-        if (rLiveGet().contains (p) && ! view.haveLiveFiles && ! view.haveLiveModel && view.downloading < 0) { proc.session.downloadModel (3); return; }
-        if (rLookAgain().contains (p)) { if (view.downloading >= 0) proc.session.cancelDownload(); else proc.session.lookForModels(); return; }
+        for (int k = 0; k < 2; ++k) if (rPick (k).contains (p)) { proc.session.pickModel (k == 0 ? 0 : 2); return; }
+        if (rLookAgain().contains (p)) { proc.session.lookForModels(); return; }
         if (rOpenModels().contains (p)) { dc::Session::modelsFolder().startAsProcess(); return; }
         if (rStop().contains (p)) { proc.session.stopCapture(); proc.session.cancelWork(); }
         return; }
