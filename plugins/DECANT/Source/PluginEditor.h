@@ -84,6 +84,7 @@ private:
     void updateSpectrum();
     std::array<float, kSpecPts> specLive {}, specSong {}; bool specLiveOn = false, specSongOk = false;
     int modelTick = 0, modelFiles = -1;
+    mutable double sepStarted = 0; mutable float sepLastP = 0;   // decanting: when it began, for the time left
     long long specLastW = -1; double specLastNew = 0; int specSongFor = -1; double specSongLen = -1;
     std::array<bool, dc::kStems + 1> exWhich { true, true, true, true, false }; bool exRebalanced = true;
     juce::Point<float> hover { -1, -1 };

@@ -516,9 +516,16 @@ void UI::drawFirstRun (juce::Graphics& g)
         juce::String body;
         if (none) body = view.lookingForModels ? juce::String ("Looking in Downloads, Desktop, Documents, Music and DECANT's Models folder.")
                                                : juce::String ("Not found. Put the model files in DECANT's Models folder: OPEN FOLDER. DECANT sees them as soon as they're there.");
-        else body = view.modelDetail + (! view.haveFine ? juce::String (" FINE-TUNED: put its four files in the Models folder (OPEN FOLDER).") : juce::String());
+        else
+        {   // how long decanting takes with each: for this song if there is one, else for a 4-minute song
+            const double len = view.songSeconds > 20 ? view.songSeconds : 240.0;
+            auto mins = [len] (int kind) { const double m = len * dc::Session::secondsPerSongSecond (kind) / 60.0;
+                                           return m < 1.5 ? juce::String ("about 1 min") : "about " + juce::String (juce::roundToInt (m)) + " min"; };
+            body = "4-SOURCE " + mins (0) + ", the usual\nFINE-TUNED " + mins (2) + ", the best\n"
+                 + (view.songSeconds > 20 ? juce::String ("for this song") : juce::String ("for a 4-minute song"));
+            if (! view.haveFine) body = "4-SOURCE " + mins (0) + (view.songSeconds > 20 ? " for this song" : " for a 4-min song") + "\nFINE-TUNED: its four files go in the Models folder"; }
         g.setFont (fonts.mono (10.5f)); g.setColour (none ? pal.rose : pal.muted);
-        g.drawFittedText (body, juce::Rectangle<int> ((int) r.getX() + 14, 344, (int) r.getWidth() - 28, 40), juce::Justification::topLeft, 3, 1.0f);
+        g.drawFittedText (body, juce::Rectangle<int> ((int) r.getX() + 14, 344, (int) r.getWidth() - 28, 42), juce::Justification::topLeft, 3, 1.0f);
         text (g, fonts.mono (10.5f), "LIVE", R (r.getX() + 14, 390, 60, 16), pal.muted);
         text (g, fonts.mono (10.5f), view.haveLiveModel ? juce::String ("light model ready") : view.liveLoading ? juce::String ("loading") : view.haveLiveFiles ? juce::String ("light model found") : juce::String ("light model not found"),
               R (r.getX() + 74, 390, r.getWidth() - 88, 16), view.haveLiveModel || view.haveLiveFiles ? pal.text : pal.dim, juce::Justification::centredRight);
@@ -530,7 +537,18 @@ void UI::drawFirstRun (juce::Graphics& g)
 
     const bool sep = view.stage == dc::Stage::separating;
     text (g, fonts.mono (10.5f), (juce::String ("2 ") + kDot + juce::String (" DECANTING INTO STEMS")), R (298, 62, 300, 16), pal.muted, juce::Justification::centredLeft, 0.08f);
-    if (sep) text (g, fonts.mono (22), juce::String ((int) (view.progress * 100)) + "%", R (640, 56, 160, 28), pal.text, juce::Justification::centredRight);
+    if (sep)
+    {   text (g, fonts.mono (22), juce::String ((int) (view.progress * 100)) + "%", R (640, 56, 160, 28), pal.text, juce::Justification::centredRight);
+        // time left: from how fast it has gone so far (after the first few percent), else from the estimate
+        const double now = juce::Time::getMillisecondCounterHiRes() / 1000.0;
+        if (sepStarted <= 0 || view.progress < sepLastP - 0.2f) sepStarted = now;
+        sepLastP = view.progress;
+        const double p = juce::jlimit (0.0, 1.0, (double) view.progress), el = now - sepStarted;
+        const double left = p > 0.05 ? el * (1.0 - p) / p : juce::jmax (0.0, view.songSeconds * dc::Session::secondsPerSongSecond (view.modelPick) - el);
+        if (view.songSeconds > 0 || p > 0.05)
+            text (g, fonts.mono (11), left < 90 ? juce::String ("under 2 min left") : "about " + juce::String (juce::roundToInt (left / 60.0)) + " min left",
+                  R (460, 62, 176, 16), pal.muted, juce::Justification::centredRight); }
+    else sepStarted = 0;
     const R bar (298, 96, 584, 6);
     g.setColour (pal.line); g.fillRoundedRectangle (bar, 3);
     g.setColour (pal.rose); g.fillRoundedRectangle (bar.withWidth (bar.getWidth() * (sep ? view.progress : 0.0f)), 3);

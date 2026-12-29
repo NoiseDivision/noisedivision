@@ -59,6 +59,15 @@ juce::File Session::modelsFolder()
     return d;
 }
 
+// how long decanting takes, per second of song: measured on this computer after a song, else a typical computer
+// (about 5 minutes for a 4-minute song with 4-SOURCE, about 20 with FINE-TUNED)
+double Session::secondsPerSongSecond (int kind)
+{
+    juce::PropertiesFile p (settingsOptions());
+    const double v = p.getDoubleValue (kind == 2 ? "speedFt" : "speed4", -1);
+    return v > 0 ? v : (kind == 2 ? 5.0 : 1.25);
+}
+
 Session::Found Session::findModels()
 {
     Found f; int seen = 0;
@@ -629,7 +638,13 @@ bool Session::separate (std::shared_ptr<Song>& s, const juce::String& what)
     const int threads = juce::jlimit (1, 8, juce::jmin (juce::SystemStats::getNumPhysicalCpus(), (mem - 3000) / 2600));
     setStatus (Stage::separating, "Decanting " + what + " into stems", 0.02f);
     std::array<std::vector<float>, 4> out;
+    const auto t0 = juce::Time::getMillisecondCounterHiRes();
     const bool ok = sep.run (s->mix.data(), s->n, s->sr, out, [this] (float p) { const juce::ScopedLock l (viewLock); shown.progress = p; }, cancel, threads, err);
+    if (ok && s->n > s->sr * 20)                                    // how long it took here, per second of song: the next estimates
+    {   const double perSec = (juce::Time::getMillisecondCounterHiRes() - t0) / 1000.0 / ((double) s->n / s->sr);
+        const int kind = modelInfo (mf.getFullPathName().toStdString()).kind == 2 ? 2 : 0;
+        juce::PropertiesFile p (settingsOptions()); const juce::String key = kind == 2 ? "speedFt" : "speed4";
+        const double was = p.getDoubleValue (key, -1); p.setValue (key, was > 0 ? 0.5 * was + 0.5 * perSec : perSec); p.saveIfNeeded(); }
     if (! ok) { setStatus (cancel.load() ? (song ? Stage::ready : Stage::empty) : Stage::failed, cancel.load() ? juce::String ("Stopped.") : "Separation failed: " + juce::String (err), 0); cancel.store (false); return false; }
     for (int k = 0; k < kStems; ++k) s->stem[(size_t) k].swap (out[(size_t) k]);
     return true;

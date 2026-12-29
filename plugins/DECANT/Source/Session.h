@@ -103,7 +103,8 @@ public:
     // finding the models by themselves
     struct Found { juce::File four, fine, live; };                  // fine: one of its four files; live: one of its four
     static juce::File modelsFolder();                               // DECANT's own: <app data>/Noise Division/DECANT/Models
-    static Found findModels();                                      // looks through the usual places (a second or two at most)
+    static Found findModels();
+    static double secondsPerSongSecond (int kind);                  // decanting time per second of song (0 4-SOURCE, 2 FINE-TUNED)                                      // looks through the usual places (a second or two at most)
     void lookForModels();                                           // in the background, then uses what it found
     void pickModel (int kind);                                      // 0: 4-SOURCE, 2: FINE-TUNED (if found)
     static juce::File cacheFolder();
