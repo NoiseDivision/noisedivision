@@ -1,0 +1,38 @@
+# Tells search engines that use IndexNow (Bing and others) which pages changed, right after the site is pushed.
+# The key is the file docs/<key>.txt, published with the site so they can check the notice is ours.
+name: IndexNow
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**"]
+  workflow_dispatch:
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Wait for the site to go live
+        run: sleep 120
+      - name: Send the changed pages
+        run: |
+          set -eu
+          key=$(basename "$(ls docs/*.txt | grep -E '/[0-9a-f]{32}\.txt$' | head -1)" .txt)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || ! git rev-parse -q --verify HEAD~1 >/dev/null; then
+            files=$(git ls-files 'docs/*.html' 'docs/**/*.html')
+          else
+            files=$(git diff --name-only HEAD~1 HEAD -- 'docs/*.html' 'docs/**/*.html')
+          fi
+          urls=$(printf '%s\n' $files | grep -v -e '^docs/404.html$' | while read -r f; do
+                   [ -f "$f" ] || continue
+                   grep -q 'content="noindex"' "$f" && continue                 # (moved pages and 404: not for search)
+                   p=${f#docs/}; p=${p%index.html}; echo "https://noisedivision.net/$p"; done)
+          [ -n "$urls" ] || { echo "No pages changed."; exit 0; }
+          echo "$urls"
+          body=$(printf '%s\n' $urls | python3 -c 'import json,sys; print(json.dumps({"host": "noisedivision.net", "key": sys.argv[1], "keyLocation": "https://noisedivision.net/" + sys.argv[1] + ".txt", "urlList": [l.strip() for l in sys.stdin if l.strip()]}))' "$key")
+          code=$(curl -s -o /dev/stderr -w '%{http_code}' -X POST https://api.indexnow.org/indexnow -H 'Content-Type: application/json; charset=utf-8' --data "$body")
+          echo "IndexNow answered $code"
+          case "$code" in 200|202) ;; *) exit 1 ;; esac

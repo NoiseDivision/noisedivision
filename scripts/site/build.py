@@ -85,6 +85,7 @@ def head(R, *, title, desc, path, image, image_w=1200, image_h=630, ld=None, og_
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
 <link rel="canonical" href="{url}">
+<meta name="robots" content="max-image-preview:large">
 <meta name="theme-color" content="#0c0d0f">
 <meta property="og:type" content="{og_type}">
 <meta property="og:site_name" content="Noise Division">
@@ -300,7 +301,8 @@ ORG = {
     "name": "Noise Division",
     "url": f"{URL}/",
     "email": SITE["email"],
-    "logo": f"{URL}/img/share.jpg",
+    "logo": {"@type": "ImageObject", "url": f"{URL}/icon-512.png", "width": 512, "height": 512},   # (square: what search engines show as the logo)
+    "sameAs": ["https://github.com/NoiseDivision/noisedivision"],
 }
 
 
@@ -1174,7 +1176,7 @@ def build_workflows():
 def build_404():
     R = "/"
     page = head(R, title="Page not found | Noise Division", desc="This page doesn't exist.", path="404.html", image="img/share.jpg")
-    page = page.replace("<head>", "<head>\n<meta name=\"robots\" content=\"noindex\">", 1)
+    page = page.replace('<meta name="robots" content="max-image-preview:large">', '<meta name="robots" content="noindex">', 1)
     page += header(R, "404")
     cards = "\n        ".join(card(R, p, small=True) for p in PLUGINS)
     page += f"""
@@ -1211,7 +1213,7 @@ def build_legacy():
         note = note.replace("SHEAR", f'<a href="{R}plugins/shear/">SHEAR</a>', 1)
         items += f"""
       <article class="legacy-item" id="{s}" style="--c:{p['accent']}">
-        <div class="lg-shot"><img src="{R}img/{p['img']}" alt="{esc(p['alt'])}" width="{p['w']}" height="{p['h']}" decoding="async"></div>
+        <div class="lg-shot"><img src="{R}img/{p['img']}" alt="{esc(p['alt'])}" width="{p['w']}" height="{p['h']}" loading="lazy" decoding="async"></div>
         <div class="lg-body">
           <p class="label">{esc(p.get('tagline', p['kind']))}</p>
           <h2>{p['name']}</h2>
@@ -1226,7 +1228,8 @@ def build_legacy():
         </div>
       </article>"""
     page = head(R, title="Legacy Plugins: Old Versions and Manuals | Noise Division", desc="Noise Division plugins that have been replaced or retired, with their manuals and last downloads for Windows and macOS. Still free, no longer updated.",
-                path="legacy/", image="img/share.jpg")
+                path="legacy/", image="img/share.jpg",
+                ld={"@context": "https://schema.org", "@type": "CollectionPage", "url": f"{URL}/legacy/", "name": "Legacy plugins", "publisher": {"@id": f"{URL}/#org"}})
     page += header(R, "legacy")
     page += f"""
 <main id="main">
