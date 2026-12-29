@@ -7,7 +7,7 @@ int main()
 {
     juce::ScopedJuceInitialiser_GUI init;
     {   // the sound passes through untouched
-        TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (48000, 512);
+        TMinusProcessor p; FakeHead h; h.playing = true; p.setPlayHead (&h); p.prepareToPlay (48000, 512);
         juce::AudioBuffer<float> b (2, 512); juce::Random r (3); for (int c = 0; c < 2; ++c) for (int i = 0; i < 512; ++i) b.setSample (c, i, r.nextFloat() - 0.5f);
         juce::AudioBuffer<float> x (b); juce::MidiBuffer m; p.processBlock (b, m); float worst = 0;
         for (int c = 0; c < 2; ++c) for (int i = 0; i < 512; ++i) worst = std::max (worst, std::abs (b.getSample (c, i) - x.getSample (c, i)));
@@ -61,6 +61,31 @@ int main()
         for (int mode = 0; mode < 3; ++mode) for (double p : { 0.0, 0.3, 0.6, 1.0 }) for (double zz : { -1.0, 0.0, 1.0, 3.0 })
         { const auto s = tminus::scene (mode, p, zz); ok = ok && std::isfinite (s.rocketY) && std::isfinite (s.flameH) && s.scale >= 0 && ! s.status.empty(); }
         check (ok, "the scene is defined for every mode, THRUST and time");
+    }
+    {   // the DAW stops: a short fade, then silence, the tails dropped; playing again starts clean
+        const double sr = 48000; TMinusProcessor p; FakeHead h; p.setPlayHead (&h); p.prepareToPlay (sr, 256);
+        p.setParam ("thrust", 100); p.setParam ("space", 100); p.setParam ("echo", 100); p.setParam ("rise", 100);
+        juce::MidiBuffer m; juce::Random r (9); double ppq = 0; const double qps = 128.0 / 60.0 / sr;
+        auto block = [&] (bool playing, bool input) { juce::AudioBuffer<float> b (2, 256); for (int c = 0; c < 2; ++c) for (int i = 0; i < 256; ++i) b.setSample (c, i, input ? 0.3f * (r.nextFloat() - 0.5f) : 0.0f);
+                                                      h.playing = playing; h.ppq = ppq; if (playing) ppq += 256 * qps; p.processBlock (b, m); float pk = 0; for (int c = 0; c < 2; ++c) pk = std::max (pk, b.getMagnitude (c, 0, 256)); return pk; };
+        for (int k = 0; k < (int) (4 * sr / 256); ++k) block (true, true);              // a loud build with a big space and echoes
+        float firstStopped = block (false, false), after = 0, withInput = 0; block (false, false);   // (the 10 ms fade spans two blocks of 256)
+        for (int k = 0; k < (int) (2 * sr / 256); ++k) after = std::max (after, block (false, false));
+        for (int k = 0; k < 20; ++k) withInput = std::max (withInput, block (false, true));   // even with sound still coming in
+        std::printf ("     stop: first %g after %g input %g\n", firstStopped, after, withInput); check (firstStopped > 0.0f && after == 0.0f && withInput == 0.0f, "DAW stopped: a 10 ms fade (" + juce::String (firstStopped, 3) + "), then exact silence for 2 s, even with sound coming in");
+        float back = 0; for (int k = 0; k < 4; ++k) back = std::max (back, block (true, false));
+        // the same settings in a fresh T-MINUS, playing silence: what it adds by itself (the measure for "nothing old")
+        TMinusProcessor f; FakeHead fh; f.setPlayHead (&fh); f.prepareToPlay (sr, 256);
+        f.setParam ("thrust", 100); f.setParam ("space", 100); f.setParam ("echo", 100); f.setParam ("rise", 100);
+        float fresh = 0; double fp = 0;
+        for (int k = 0; k < (int) (4 * sr / 256) + 4; ++k)          // (settled first: its knobs glide in)
+        {   juce::AudioBuffer<float> b (2, 256); b.clear(); fh.playing = true; fh.ppq = fp; fp += 256 * qps; f.processBlock (b, m);
+            if (k >= (int) (4 * sr / 256)) for (int c = 0; c < 2; ++c) fresh = std::max (fresh, b.getMagnitude (c, 0, 256)); }
+        std::printf ("     back: %g, fresh: %g\n", back, fresh);
+        check (back <= fresh * 1.01f + 1e-9f, "playing again from silence: no old reverb, echo or riser comes back (no more than a fresh T-MINUS gives)");
+        TMinusProcessor q; FakeHead g; g.give = false; q.setPlayHead (&g); q.prepareToPlay (sr, 256);
+        juce::AudioBuffer<float> b (2, 256); for (int c = 0; c < 2; ++c) for (int i = 0; i < 256; ++i) b.setSample (c, i, 0.2f); q.processBlock (b, m);
+        check (b.getMagnitude (0, 0, 256) > 0.1f, "a host with no transport: never goes quiet by itself");
     }
     {   // the engine
         const double sr = 48000, qps = 128.0 / 60.0 / sr;

@@ -19,6 +19,7 @@ public:
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     void processBlockBypassed (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     bool wasBypassed = false;      // (audio thread only)
+    float stopGain = 1.0f; bool stoppedClean = false;   // the DAW stopped: faded to silence, tails dropped (audio thread only)
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
     const juce::String getName() const override { return "T-MINUS"; }

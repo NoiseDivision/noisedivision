@@ -152,8 +152,21 @@ void TMinusProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     modeNow.store (mode);
     if (wasBypassed) { engine.reset(); wasBypassed = false; }      // back from bypass: no old echoes, rolls or guard state
     engine.setSettings (settings());
-    const int ch = juce::jmin (ins, buffer.getNumChannels());
-    if (ch > 0) engine.process (buffer.getWritePointer (0), ch > 1 ? buffer.getWritePointer (1) : nullptr, buffer.getNumSamples(), param ("thrust") / 100.0, mode, tp);
+    const int ch = juce::jmin (ins, buffer.getNumChannels()), n = buffer.getNumSamples();
+    // the DAW stopped: a 10 ms fade, then silence, and every tail dropped (no reverb, echo or riser rings on, and nothing
+    // old comes back when it plays again). Without a playhead (some hosts) it never goes quiet.
+    const bool stopped = pos.has && ! pos.playing;
+    if (stopped && stopGain <= 0.0f)
+    {   if (! stoppedClean) { engine.reset(); stoppedClean = true; }
+        buffer.clear(); guardNow.store (0.0f);
+        renderClick (buffer, juce::jmin (outs, buffer.getNumChannels()));     // (the window's own click when a marker is set)
+        return; }
+    stoppedClean = false;
+    if (! stopped) stopGain = 1.0f;
+    if (ch > 0) engine.process (buffer.getWritePointer (0), ch > 1 ? buffer.getWritePointer (1) : nullptr, n, param ("thrust") / 100.0, mode, tp);
+    if (stopped)
+    {   const float step = 1.0f / (float) juce::jmax (1.0, 0.010 * rate);
+        for (int i = 0; i < n; ++i) { stopGain = juce::jmax (0.0f, stopGain - step); for (int c = 0; c < buffer.getNumChannels(); ++c) buffer.setSample (c, i, buffer.getSample (c, i) * stopGain); } }
     guardNow.store (engine.guardDb());
     renderClick (buffer, juce::jmin (outs, buffer.getNumChannels()));
 }
