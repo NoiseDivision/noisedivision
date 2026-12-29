@@ -48,7 +48,7 @@ juce::Rectangle<int> LookAndFeel::getTooltipBounds (const juce::String& text, ju
 WaverUI::WaverUI (WaverProcessor& p) : proc (p)
 {
     setLookAndFeel (&lnf);
-    logo = juce::ImageCache::getFromMemory (BinaryData::waverlogo_png, BinaryData::waverlogo_pngSize);
+    if (auto xml = juce::parseXML (juce::String::fromUTF8 (BinaryData::waverlogo_svg, BinaryData::waverlogo_svgSize))) logo = juce::Drawable::createFromSVG (*xml);   // vector: sharp at any size
     setSize (kW, proc.pref ("drawer", false) ? kHOpen : kHClosed);
     applyPrefs();
     startTimerHz (30);
@@ -566,8 +566,9 @@ void WaverUI::paint (juce::Graphics& g)
     const auto all = proc.settings(); const auto s = proc.fx (slot()); const auto& m = proc.engine.meters; const auto mp = mouse();
     g.fillAll (kGround);
     // the header
-    if (logo.isValid()) g.drawImage (logo, R (28, 34, 36.0f * logo.getWidth() / logo.getHeight(), 36), juce::RectanglePlacement::stretchToFit);
-    const float lx = 28 + 36.0f * (logo.isValid() ? (float) logo.getWidth() / logo.getHeight() : 4) + 14;
+    constexpr float kLogoAspect = 4800.0f / 1300.0f;                   // the traced logo's proportions
+    if (logo != nullptr) logo->drawWithin (g, R (28, 34, 36.0f * kLogoAspect, 36), juce::RectanglePlacement::stretchToFit, 1.0f);
+    const float lx = 28 + 36.0f * kLogoAspect + 14;
     g.setColour (kEdge); g.drawVerticalLine ((int) lx, 36, 70);
     label (g, fonts, "MODULATION", R (lx + 14, 38, 200, 14), kMuted, juce::Justification::centredLeft, 11.0f);
     label (g, fonts, "NOISE DIVISION", R (lx + 14, 54, 200, 14), kMuted, juce::Justification::centredLeft, 11.0f);

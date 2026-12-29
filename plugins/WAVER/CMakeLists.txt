@@ -38,7 +38,7 @@ juce_add_plugin(WAVER
 
 # The fonts and the logo are compiled into the plugin. Space Grotesk, Inter and JetBrains Mono: SIL Open Font License (Assets/OFL-*.txt);
 # static Latin-only cuts of the variable fonts (Space Grotesk 700, Inter 400 and 600, JetBrains Mono 500).
-juce_add_binary_data(WaverAssets SOURCES Assets/SpaceGrotesk-Bold.ttf Assets/Inter-Regular.ttf Assets/Inter-SemiBold.ttf Assets/JetBrainsMono-Medium.ttf Assets/waver-logo.png)
+juce_add_binary_data(WaverAssets SOURCES Assets/SpaceGrotesk-Bold.ttf Assets/Inter-Regular.ttf Assets/Inter-SemiBold.ttf Assets/JetBrainsMono-Medium.ttf Assets/waver-logo.svg)
 target_sources(WAVER PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp)
 target_compile_definitions(WAVER PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0 JUCE_DISPLAY_SPLASH_SCREEN=0)
 target_link_libraries(WAVER PRIVATE WaverAssets juce::juce_audio_utils

@@ -77,7 +77,7 @@ private:
     Fonts fonts;
     LookAndFeel lnf { fonts };
     juce::TooltipWindow tips { this, 700 };
-    juce::Image logo;
+    std::unique_ptr<juce::Drawable> logo;
     std::vector<Ctl> ctls;
     std::vector<float> specL, specR;          // the output's spectrum, smoothed, in dB, one value per 2 pixels of the view
     juce::String dragId; float dragStart = 0; float dragY = 0;
