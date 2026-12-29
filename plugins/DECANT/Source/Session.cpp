@@ -86,9 +86,26 @@ Session::Found Session::findModels()
     // where they were last time, DECANT's own folder, then the usual places
     juce::PropertiesFile p (settingsOptions());
     juce::Array<juce::File> roots;
+    const auto home = juce::File::getSpecialLocation (juce::File::userHomeDirectory);
     for (const char* key : { "model4", "modelFt", "liveModel", "model" }) { const juce::File was (p.getValue (key)); if (was.existsAsFile()) roots.addIfNotAlreadyThere (was.getParentDirectory()); }
     roots.add (modelsFolder());
-    const auto home = juce::File::getSpecialLocation (juce::File::userHomeDirectory);
+    // the models that come with the download: inside DECANT's own VST3 (Contents/Resources/Models), found from this
+    // plug-in itself, from beside the app, and where the VST3 is installed
+    {   const auto me = juce::File::getSpecialLocation (juce::File::currentExecutableFile);
+        for (auto d = me.getParentDirectory(); d.getFullPathName().length() > 3; d = d.getParentDirectory())
+            if (d.getFileName() == "Contents") { roots.insert (0, d.getChildFile ("Resources/Models")); break; }
+        const auto beside = me.getParentDirectory();
+        roots.addIfNotAlreadyThere (beside.getChildFile ("DECANT.vst3/Contents/Resources/Models"));
+        roots.addIfNotAlreadyThere (beside.getChildFile ("Models"));
+        juce::Array<juce::File> vst3;
+       #if JUCE_MAC
+        vst3.add (juce::File ("/Library/Audio/Plug-Ins/VST3")); vst3.add (home.getChildFile ("Library/Audio/Plug-Ins/VST3"));
+       #elif JUCE_WINDOWS
+        vst3.add (juce::File::getSpecialLocation (juce::File::globalApplicationsDirectory).getChildFile ("Common Files/VST3"));
+       #else
+        vst3.add (home.getChildFile (".vst3")); vst3.add (juce::File ("/usr/lib/vst3")); vst3.add (juce::File ("/usr/local/lib/vst3"));
+       #endif
+        for (const auto& v : vst3) roots.addIfNotAlreadyThere (v.getChildFile ("DECANT.vst3/Contents/Resources/Models")); }
     for (auto d : { home.getChildFile ("Downloads"), juce::File::getSpecialLocation (juce::File::userDesktopDirectory), juce::File::getSpecialLocation (juce::File::userDocumentsDirectory),
                     juce::File::getSpecialLocation (juce::File::userMusicDirectory) }) roots.addIfNotAlreadyThere (d);
     for (const auto& r : roots) if (r.isDirectory()) walk (r, 3);

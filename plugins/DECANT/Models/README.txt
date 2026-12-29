@@ -1,3 +1,6 @@
+The downloads from the website have the models inside DECANT's VST3 already (Contents/Resources/Models):
+nothing to do there. This folder is for your own builds.
+
 Put DECANT's model files in this folder before you build. The build copies them to the folder the plugin
 reads from, so DECANT finds them by itself:
 

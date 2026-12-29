@@ -237,12 +237,29 @@ int main()
             for (int j = 0; j < b; ++j) mutedV = std::max (mutedV, (double) std::abs (buf.getSample (8, j))); }
         check (mutedV == 0.0, "STEM OUTPUTS: a muted stem's output is silent", mutedV);
     }
+    {   // MODELS that come with the download: inside DECANT.vst3/Contents/Resources/Models, here beside the test program
+        const auto bundled = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getParentDirectory().getChildFile ("DECANT.vst3/Contents/Resources/Models");
+        if (bundled.getChildFile ("ggml-model-htdemucs_ft_vocals-4s-f16.bin").existsAsFile())
+        {   juce::PropertiesFile::Options o; o.applicationName = "DECANT"; o.filenameSuffix = ".settings"; o.folderName = "Noise Division"; o.osxLibrarySubFolder = "Application Support";
+            { juce::PropertiesFile ps (o); for (const char* k : { "model", "model4", "modelFt", "liveModel", "modelPick" }) ps.removeValue (k); ps.saveIfNeeded(); }
+            const auto f = dc::Session::findModels();
+            check (f.four.getParentDirectory() == bundled && f.fine.getParentDirectory() == bundled && f.live.getParentDirectory() == bundled,
+                   "MODELS: the ones that come with the plug-in are found in its own bundle (4-source, fine-tuned, light)");
+            dc::Separator sep; std::string err; const auto t0 = juce::Time::getMillisecondCounterHiRes();
+            const bool ok = sep.load (f.fine.getFullPathName().toStdString(), err);
+            std::printf ("     fine-tuned: %s\n", ok ? "loaded" : err.c_str());
+            check (ok, "MODELS: FINE-TUNED's four files load (s)", (juce::Time::getMillisecondCounterHiRes() - t0) / 1000.0);
+            { juce::PropertiesFile ps (o); for (const char* k : { "model", "model4", "modelFt", "liveModel", "modelPick" }) ps.removeValue (k); ps.saveIfNeeded(); }
+        }
+        else std::printf ("skip the bundled-models check (no DECANT.vst3 with models beside the test)\n");
+    }
     {   // the models found by themselves: the files put in DECANT's Models folder (here as links to the uploads)
         const auto dir = dc::Session::modelsFolder(); const std::string up = "/mnt/user-data/uploads/";
         juce::StringArray made;
         for (const char* n : { "ggml-model-htdemucs-4s-f16.bin", "drums-9619578f.pth", "bass-8d85a5bd.pth", "other-b52fbbf7.pth", "vocals-b62c91ce.pth" })
             if (juce::File (up + n).existsAsFile() && ! dir.getChildFile (n).exists()) { juce::File (up + n).createSymbolicLink (dir.getChildFile (n), false); made.add (n); }
-        if (made.size() == 5)
+        const bool bundledHere = juce::File::getSpecialLocation (juce::File::currentExecutableFile).getParentDirectory().getChildFile ("DECANT.vst3/Contents/Resources/Models").isDirectory();
+        if (made.size() == 5 && ! bundledHere)                      // (with models in a bundle beside the test, those come first)
         {
             // as on a new computer: nothing remembered
             juce::PropertiesFile::Options o; o.applicationName = "DECANT"; o.filenameSuffix = ".settings"; o.folderName = "Noise Division"; o.osxLibrarySubFolder = "Application Support";
