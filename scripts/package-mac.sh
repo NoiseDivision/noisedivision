@@ -21,6 +21,8 @@ for entry in $PLUGINS; do
   ditto "$art/VST3/$product.vst3"     "$root/Library/Audio/Plug-Ins/VST3/$product.vst3"
   ditto "$art/AU/$product.component"  "$root/Library/Audio/Plug-Ins/Components/$product.component"
   if $app; then mkdir -p "$root/Applications"; ditto "$art/Standalone/$product.app" "$root/Applications/$product.app"; fi
+  # DECANT: its models go inside the VST3, once (the Audio Unit and the app read them from there)
+  [ "$product" = "DECANT" ] && bash scripts/decant-models.sh "$root/Library/Audio/Plug-Ins/VST3/$product.vst3/Contents/Resources/Models"
 
   # Apple Silicon Macs only run signed code. Without a paid Apple Developer ID this is an
   # "ad-hoc" signature: enough for the plugins to load once the installer has run.

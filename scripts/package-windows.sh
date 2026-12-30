@@ -13,6 +13,8 @@ for entry in $PLUGINS; do
   dir="stage/$product"
   mkdir -p "$dir"
   cp -R "$art/VST3/$product.vst3" "$dir/"
+  # DECANT: its models go inside its VST3 (the standalone app finds them there too, beside it or once installed)
+  [ "$product" = "DECANT" ] && bash scripts/decant-models.sh "$dir/$product.vst3/Contents/Resources/Models"
   if [[ " $NO_STANDALONE " == *" $product "* ]]; then
     # no standalone app: leave its paragraph out of the notes
     sed -e "s/{PRODUCT}/$product/g" -e '/^STANDALONE APP$/,/^$/d' scripts/install-windows.txt > "$dir/How to install.txt"

@@ -169,7 +169,7 @@ jobs:
           - name: macOS
             os: macos-15-intel   # Intel Macs: a separate queue from the often-full Apple Silicon one. The plugins are built for both either way (CMAKE_OSX_ARCHITECTURES).
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45   # (DECANT's models: about 560 MB in its downloads)
     steps:
       - uses: actions/checkout@v4
 
@@ -189,6 +189,13 @@ jobs:
             mkdir -p "build/$target/${target}_artefacts"
             tar -xzf "art/$target.tar.gz" -C "build/$target/${target}_artefacts"
           done
+
+      # DECANT's model files (about 560 MB) are downloaded once and kept between runs
+      - name: Keep DECANT's model files
+        uses: actions/cache@v4
+        with:
+          path: .cache/decant-models
+          key: decant-models-${{ hashFiles('scripts/decant-models.sh') }}
 
       - name: Package for Windows (.zip)
         if: runner.os == 'Windows'
