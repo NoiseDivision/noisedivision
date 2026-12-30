@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 # for macOS 10.13 and newer. (Ignored on Windows.) Must be set before project().
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Mac architectures")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Oldest macOS supported")
-project(MASTERFUSE VERSION 1.1.1)
+project(MASTERFUSE VERSION 1.1.2)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -67,7 +67,7 @@ target_link_libraries(MASTERFUSE
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags)
 
-# Engine test and the window as a PNG (local only): cmake -DMASTERFUSE_TESTS=ON
+# Engine test, the preset buttons' test and the window as a PNG (local only): cmake -DMASTERFUSE_TESTS=ON
 option(MASTERFUSE_TESTS "Build the engine test and the screenshot tool" OFF)
 if(MASTERFUSE_TESTS)
     add_executable(MfEngineTest tests/EngineTest.cpp)
@@ -75,6 +75,11 @@ if(MASTERFUSE_TESTS)
     juce_add_console_app(MfShot PRODUCT_NAME "MfShot")
     target_sources(MfShot PRIVATE tests/Shot.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
     target_include_directories(MfShot PRIVATE Source)
-    target_compile_definitions(MfShot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JucePlugin_Name="MASTERFUSE" JucePlugin_Build_Standalone=0 JucePlugin_VersionString="1.1.1")
+    target_compile_definitions(MfShot PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JucePlugin_Name="MASTERFUSE" JucePlugin_Build_Standalone=0 JucePlugin_VersionString="1.1.2")
     target_link_libraries(MfShot PRIVATE MasterFuseAssets juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
+    juce_add_console_app(MfPresetTest PRODUCT_NAME "MfPresetTest")
+    target_sources(MfPresetTest PRIVATE tests/PresetTest.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+    target_include_directories(MfPresetTest PRIVATE Source)
+    target_compile_definitions(MfPresetTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JucePlugin_Name="MASTERFUSE" JucePlugin_Build_Standalone=0 JucePlugin_VersionString="1.1.2")
+    target_link_libraries(MfPresetTest PRIVATE MasterFuseAssets juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
 endif()

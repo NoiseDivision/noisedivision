@@ -204,7 +204,10 @@ void MasterFuseProcessor::applyPreset (int index)
 
 int MasterFuseProcessor::currentPreset() const
 {   // which preset the split and the tree match (TRUE PEAK can be changed on its own)
-    const bool clean = apvts.getRawParameterValue ("clean")->load() > 0.5f, tree = apvts.getRawParameterValue ("tree")->load() > 0.5f;
+    // (the parameters themselves: their raw copies can still be a step behind while a change is being announced, which left
+    // CLEAN lit when a host switched to TREE)
+    const auto on = [this] (const char* id) { auto* prm = apvts.getParameter (id); return prm != nullptr && prm->getValue() > 0.5f; };
+    const bool clean = on ("clean"), tree = on ("tree");
     for (int i = 0; i < kNumPresets; ++i)
         if (kPresets[i].clean == clean && kPresets[i].tree == tree) return i;
     return -1;
