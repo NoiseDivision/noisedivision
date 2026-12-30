@@ -1128,7 +1128,7 @@ void UI::mouseDown (const juce::MouseEvent& e)
         if (rBack().contains (p)) { page = Page::main; return; }
         if (rModeAcc().contains (p)) { proc.setParam ("live", 0); return; }
         if (rModeLive().contains (p)) { proc.setParam ("live", 1); return; }
-        if (rEqOn().contains (p)) { const auto id = DecantProcessor::eqId (eqFor, "on"); proc.setParam (id, proc.param (id) > 0.5f ? 0.0f : 1.0f); return; }
+        if (rEqOn().contains (p)) { const auto id = DecantProcessor::eqId (eqFor, "enabled"); proc.setParam (id, proc.param (id) > 0.5f ? 0.0f : 1.0f); return; }
         if (rEqReset().contains (p))
         {   for (int b = 0; b < dc::kUserBands; ++b) { proc.setParam (DecantProcessor::eqId (eqFor, "g", b), 0); proc.setParam (DecantProcessor::eqId (eqFor, "f", b), (float) dc::kUserHz[b]); proc.setParam (DecantProcessor::eqId (eqFor, "q", b), 0.9f); }
             return; }

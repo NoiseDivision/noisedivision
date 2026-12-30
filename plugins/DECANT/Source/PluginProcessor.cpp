@@ -25,7 +25,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout DecantProcessor::layout()
     // the user's own EQ per stem: low shelf, three bells, high shelf
     for (int k = 0; k < dc::kStems; ++k)
     {   const juce::String nm = juce::String (dc::kNames[k]).toLowerCase().replaceSection (0, 1, juce::String (dc::kNames[k]).substring (0, 1));
-        p.push_back (std::make_unique<B> (juce::ParameterID { eqId (k, "on"), 1 }, nm + " EQ On", true));
+        p.push_back (std::make_unique<B> (juce::ParameterID { eqId (k, "enabled"), 1 }, nm + " EQ On", true));
         for (int b = 0; b < dc::kUserBands; ++b)
         {   const juce::String bn = nm + " EQ " + juce::String (b + 1);
             juce::NormalisableRange<float> fr (20.0f, 20000.0f); fr.setSkewForCentre (632.0f);
@@ -135,7 +135,7 @@ std::array<dc::UserEq, dc::kStems> DecantProcessor::userEq() const
 {
     std::array<dc::UserEq, dc::kStems> e;
     for (int k = 0; k < dc::kStems; ++k)
-    {   e[(size_t) k].on = param (eqId (k, "on")) > 0.5f;
+    {   e[(size_t) k].on = param (eqId (k, "enabled")) > 0.5f;
         for (int b = 0; b < dc::kUserBands; ++b)
             e[(size_t) k].band[(size_t) b] = { param (eqId (k, "f", b)), param (eqId (k, "g", b)), param (eqId (k, "q", b)) }; }
     return e;

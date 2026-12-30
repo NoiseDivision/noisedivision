@@ -1,6 +1,7 @@
 // DECANT as a host sees it, with ready-made stems (no model needed). Prints one line per check; "ALL OK" at the end.
 #include "PluginEditor.h"
 #include <cstdio>
+#include <map>
 #include <climits>
 #include <chrono>
 #include <thread>
@@ -76,6 +77,12 @@ int main()
         check (maxDiff (out, std::vector<float> (song->mix.begin(), song->mix.begin() + (long) (4 * sr))) == 0.0, "no song: every sample untouched");
     }
     { DecantProcessor d; check (d.param ("range") == 3.0f && d.param ("guard") > 0.5f, "defaults: RANGE 3 dB, PEAK GUARD on", d.param ("range")); }
+    {   // hosts know a parameter by a number JUCE makes from its ID: two IDs with the same number and the host mixes them up ("ueq0on" and "ueq0q0" did)
+        DecantProcessor d; std::map<int, juce::String> seen; int clash = 0;
+        for (auto* q : d.getParameters()) if (auto* r = dynamic_cast<juce::HostedAudioProcessorParameter*> (q))
+        {   const int h = r->getParameterID().hashCode() & 0x7fffffff; if (seen.count (h)) { ++clash; std::printf ("  same number: %s, %s\n", seen[h].toRawUTF8(), r->getParameterID().toRawUTF8()); } seen[h] = r->getParameterID(); }
+        check (clash == 0 && seen.size() > 80, "every parameter has its own number", clash, (double) seen.size());
+    }
     DecantProcessor p; Head head; p.setPlayHead (&head); p.prepareToPlay (sr, 512);
     p.setParam ("guard", 0);                                         // (the exact checks first; the peak guard has its own below)
     p.session.adoptSong (song, 1000, "Test song"); pump (200);
@@ -297,7 +304,7 @@ int main()
         const auto g1 = landed (*song, eqd, (long) (2 * sr), (long) (8 * sr));
         double others = 0; for (int k = 0; k < 3; ++k) others = std::max (others, std::abs (g1[(size_t) k] - g0[(size_t) k]));
         check (g1[3] - g0[3] > 2.0 && others < 0.1, "STEM EQ: a vocal bell at the voice's upper partial lifts the vocals, the other stems stay put", g1[3] - g0[3], others);
-        q.setParam (DecantProcessor::eqId (3, "on"), 0);
+        q.setParam (DecantProcessor::eqId (3, "enabled"), 0);
         play (q, hq, song->mix, 0, (long) sr, 512, 0);                 // (the glide back to flat)
         const auto off = play (q, hq, song->mix, 0, n, 512, 0);
         check (maxDiff (off, plain) < 1e-6, "STEM EQ off: the output is exactly what it was without it", maxDiff (off, plain));
