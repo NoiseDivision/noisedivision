@@ -11,7 +11,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout DecantProcessor::layout()
         p.push_back (std::make_unique<C> (juce::ParameterID { "style", 1 }, "Style", names, 0)); }
     p.push_back (std::make_unique<F> (juce::ParameterID { "amount", 1 }, "Amount", juce::NormalisableRange<float> (0.0f, 100.0f, 1.0f), 70.0f,
                                       juce::AudioParameterFloatAttributes().withLabel ("%").withStringFromValueFunction ([] (float v, int) { return juce::String ((int) v) + " %"; })));
-    p.push_back (std::make_unique<F> (juce::ParameterID { "range", 1 }, "Range", juce::NormalisableRange<float> (1.0f, 12.0f, 0.5f), 6.0f,
+    p.push_back (std::make_unique<F> (juce::ParameterID { "range", 1 }, "Range", juce::NormalisableRange<float> (1.0f, 12.0f, 0.5f), 3.0f,
                                       juce::AudioParameterFloatAttributes().withLabel ("dB").withStringFromValueFunction ([] (float v, int) { return "+-" + juce::String (v, 1) + " dB"; })));
     p.push_back (std::make_unique<B> (juce::ParameterID { "room", 1 }, "Make Room", true));
     p.push_back (std::make_unique<F> (juce::ParameterID { "roomLimit", 1 }, "Room Limit", juce::NormalisableRange<float> (0.5f, 6.0f, 0.1f), 3.0f,

@@ -35,7 +35,8 @@ public:
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
     void mouseMove (const juce::MouseEvent& e) override;
     void pullNow() { timerCallback(); }
-    void selectSection (int i) { selSec = i; selTrimLive = false; repaint(); }   // (for the pictures)
+    void selectSection (int i) { pickSection (i); }                // (-1: the whole song)
+    int shownSection() const { return selSec; }                     // which section the stem rows show (-1: the whole song)
     enum class Page { main, room, exporter, eq };
     void showPage (Page p, int roomStem = 3) { page = p; roomFor = roomStem; eqFor = roomStem; repaint(); }
     void setView (const dc::View& v) { view = v; adaptLive(); fixedView = true; repaint(); }   // for the pictures
@@ -52,7 +53,7 @@ private:
     R rPick (int k) const, rLookAgain() const, rOpenModels() const;
     R rEqBtn (int k) const, rEqPlot() const, rEqTile (int b) const, rEqOn() const, rEqReset() const;
     R rModeAcc() const, rModeLive() const, rLiveModel() const, rLiveChange() const, rResync() const;
-    R rLivePlot() const, rFocus (int k) const, rFader() const, rFocusBtn (int b) const, rLufs() const;
+    R rLivePlot() const, rFocus (int k) const, rFader() const, rFocusBtn (int b) const, rLufs() const, rGuard() const, rSecTag() const;
     R rWave() const, rAddLine() const, rAutoLines() const;
     // BY SECTION by hand: the lines (song frames after 0) as shown, where x falls, which line is near, which section holds x
     std::vector<long> secStarts() const; float secX (long frame) const; long secFrame (float x) const; int secLineAt (juce::Point<float>) const; int secAt (float x) const;
@@ -60,6 +61,12 @@ private:
     void secAdd (long frame); void secRemove (int line);
     // a section picked by a click: the stem rows show it, and a bar dragged trims that section only
     int selSec = -1; std::array<double, dc::kStems> selTrim {}; bool selTrimLive = false;
+    // BY SECTION follows the song: when the playhead crosses a line, the window goes to that section's settings (a click
+    // shows another one until the next line; WHOLE SONG stays until it is let go)
+    int playSec = -1; bool wholeSong = false; double selKnob[2] {}; bool selKnobLive[2] {};
+    int sectionPlaying() const; bool sectionKnobs() const; void followSections(); void pickSection (int i);
+    void selKnobCommit (int k, double v);                          // the shown section's own AMOUNT (0) or RANGE (1); below 0: the song's
+    float knobNorm (int k) const; float knobValue (int k) const;
     bool sectionShown (dc::Plan& pl, dc::Balance& now) const;
     void selTrimCommit();
     int secDrag = -1, copyFrom = -1, copyTo = -1; long secDragFrame = 0; std::vector<long> secPending; double secPendingAt = 0;   // LIVE: the spectrum, the focus rows, the gain fader, solo / mute / EQ

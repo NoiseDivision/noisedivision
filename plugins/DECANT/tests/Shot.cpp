@@ -58,7 +58,7 @@ int main (int argc, char** argv)
             head.pos = i; p.processBlock (buf, m); }
         std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); auto* de = dynamic_cast<DecantEditor*> (ed.get());
         de->ui().pullNow();
-        de->ui().showPage (dui::UI::Page::main); de->ui().selectSection (1); de->ui().pullNow(); save (*ed, out.getChildFile ("decant-main.png")); de->ui().selectSection (-1);
+        de->ui().showPage (dui::UI::Page::main); de->ui().pullNow(); save (*ed, out.getChildFile ("decant-main.png")); de->ui().selectSection (-1); de->ui().pullNow(); save (*ed, out.getChildFile ("decant-whole.png"));
         de->ui().showPage (dui::UI::Page::room, 3); save (*ed, out.getChildFile ("decant-room.png"));
         de->ui().showPage (dui::UI::Page::exporter); save (*ed, out.getChildFile ("decant-export.png"));
         p.setParam ("target", 2); p.setParam ("style", 2); p.setParam ("trim3", 0); p.setParam ("trim1", 0);

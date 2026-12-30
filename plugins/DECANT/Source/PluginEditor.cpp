@@ -44,7 +44,9 @@ R UI::rRefName() const   { return { 666, 120, 218, 28 }; }
 R UI::rRoomToggle() const { return { 840, 274, 36, 20 }; }
 R UI::rRoomLimit() const { return { 676, 318, 198, 14 }; }
 R UI::rEqToggle() const  { return { 840, 340, 36, 20 }; }
-R UI::rSectionToggle() const { return { 840, 392, 36, 20 }; }
+R UI::rSectionToggle() const { return { 840, 385, 36, 20 }; }
+R UI::rGuard() const     { return { 666, 434, 218, 54 }; }
+R UI::rSecTag() const    { return { 330, 168, 300, 20 }; }
 R UI::rCapture() const   { return { 18, 84, 260, 84 }; }
 R UI::rLoad() const      { return { 18, 180, 260, 84 }; }
 R UI::rModel() const     { return { 18, 276, 260, 182 }; }
@@ -92,6 +94,7 @@ void UI::timerCallback()
 {
     if (! fixedView) { view = proc.session.view(); adaptLive(); }
     playhead = proc.session.playheadSeconds(); synced = proc.session.inSync();
+    followSections();
     proc.session.watchStem (page == Page::eq ? eqFor : liveMode() && page == Page::main ? focus() : -1);
     if (! fixedView && ++modelTick >= 60)                         // every 2 s: new files in the Models folder are picked up by themselves
     {   modelTick = 0;
@@ -185,16 +188,16 @@ void UI::button (juce::Graphics& g, R r, const juce::String& t, bool on, bool st
 void UI::knob (juce::Graphics& g, int k)
 {
     const R r = rKnob (k); const juce::String id = k == 0 ? "amount" : "range";
-    auto* prm = proc.apvts.getParameter (id); const float v = prm->getValue();
+    const float v = knobNorm (k); const bool sec = sectionKnobs();
     const juce::Point<float> c (r.getCentreX(), r.getY() + 32); const float rad = 24;
     const float st = -juce::MathConstants<float>::pi * 0.75f, span = juce::MathConstants<float>::pi * 1.5f;
     juce::Path tr; tr.addCentredArc (c.x, c.y, rad, rad, 0, st, st + span, true);
     g.setColour (pal.line); g.strokePath (tr, juce::PathStrokeType (5, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     juce::Path vp; vp.addCentredArc (c.x, c.y, rad, rad, 0, st, st + span * juce::jmax (0.002f, v), true);
-    g.setColour (pal.rose); g.strokePath (vp, juce::PathStrokeType (5, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    const float pv = proc.param (id);
-    text (g, fonts.mono (12.5f), k == 0 ? juce::String ((int) pv) + "%" : juce::String::fromUTF8 ("\xc2\xb1") + juce::String (pv, pv == std::floor (pv) ? 0 : 1), R (c.x - 26, c.y - 9, 52, 18), pal.text, juce::Justification::centred);
-    text (g, fonts.mono (11), k == 0 ? "AMOUNT" : "RANGE dB", R (r.getX(), r.getY() + 66, r.getWidth(), 16), pal.muted, juce::Justification::centred, 0.08f);
+    g.setColour (sec ? pal.gold : pal.rose); g.strokePath (vp, juce::PathStrokeType (5, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    const float pv = knobValue (k);
+    text (g, fonts.mono (12.5f), k == 0 ? juce::String (juce::roundToInt (pv)) + "%" : juce::String::fromUTF8 ("\xc2\xb1") + juce::String (pv, pv == std::floor (pv) ? 0 : 1), R (c.x - 26, c.y - 9, 52, 18), pal.text, juce::Justification::centred);
+    text (g, fonts.mono (sec ? 10.5f : 11.0f), sec ? (k == 0 ? "SECTION AMOUNT" : "SECTION RANGE") : k == 0 ? "AMOUNT" : "RANGE dB", R (r.getX(), r.getY() + 66, r.getWidth(), 16), sec ? pal.gold : pal.muted, juce::Justification::centred, sec ? 0.0f : 0.08f);
 }
 
 static void toggleSwitch (juce::Graphics& g, R r, bool on, const Pal& pal)
@@ -202,6 +205,13 @@ static void toggleSwitch (juce::Graphics& g, R r, bool on, const Pal& pal)
     g.setColour (on ? pal.rose : pal.line); g.fillRoundedRectangle (r, r.getHeight() / 2);
     const float d = r.getHeight() - 4; g.setColour (pal.glass);
     g.fillEllipse (on ? r.getRight() - d - 2 : r.getX() + 2, r.getY() + 2, d, d);
+}
+
+// one button of a joined row: round only at the row's own ends, so its colour stays inside the outline
+static juce::Path tabShape (R r, bool first, bool last)
+{
+    juce::Path p; r = r.withTrimmedTop (0.5f).withTrimmedBottom (0.5f).withTrimmedLeft (first ? 0.5f : 0.0f).withTrimmedRight (last ? 0.5f : 0.0f);
+    p.addRoundedRectangle (r.getX(), r.getY(), r.getWidth(), r.getHeight(), 6, 6, first, last, first, last); return p;
 }
 
 // ---------------------------------------------------------------- the paper
@@ -280,7 +290,7 @@ void UI::drawHeader (juce::Graphics& g)
     {   text (g, fonts.mono (11), "STEM EQ", R (450, 12, 76, 28), pal.muted, juce::Justification::centredRight, 0.06f);
         for (int k = 0; k < dc::kStems; ++k)
         {   const R r = rRoomTab (k); const bool on = k == eqFor;
-            g.setColour (on ? pal.stem[k] : pal.glass); g.fillRect (r.reduced (0, 0.5f));
+            g.setColour (on ? pal.stem[k] : pal.glass); g.fillPath (tabShape (r, k == 0, k == dc::kStems - 1));
             text (g, on ? fonts.monoBold (11) : fonts.mono (11), dc::kNames[k], r, on ? pal.glass : pal.muted, juce::Justification::centred, 0.04f); }
         g.setColour (pal.edge); g.drawRoundedRectangle (R (530, 12, 264, 28).reduced (0.5f), 6, 1);
         button (g, rBack(), "BACK", false);
@@ -289,7 +299,7 @@ void UI::drawHeader (juce::Graphics& g)
     {   text (g, fonts.mono (11), "ROOM FOR", R (450, 12, 76, 28), pal.muted, juce::Justification::centredRight, 0.06f);
         for (int k = 0; k < dc::kStems; ++k)
         {   const R r = rRoomTab (k); const bool on = k == roomFor;
-            g.setColour (on ? pal.stem[k] : pal.glass); g.fillRect (r.reduced (0, 0.5f));
+            g.setColour (on ? pal.stem[k] : pal.glass); g.fillPath (tabShape (r, k == 0, k == dc::kStems - 1));
             text (g, on ? fonts.monoBold (11) : fonts.mono (11), dc::kNames[k], r, on ? pal.glass : pal.muted, juce::Justification::centred, 0.04f); }
         g.setColour (pal.edge); g.drawRoundedRectangle (R (530, 12, 264, 28).reduced (0.5f), 6, 1);
         button (g, rBack(), "BACK", false);
@@ -545,11 +555,15 @@ void UI::drawMain (juce::Graphics& g)
 
     dc::Plan pl; dc::Balance nowShown; const bool secOn = sectionShown (pl, nowShown);
     bool anyRoom = false; for (double d : pl.roomDb) anyRoom |= d > 0;
+    if (! secOn && wholeSong && proc.param ("sections") > 0.5f && view.plan.sections.size() > 1)
+    {   const R tag = rSecTag(); g.setColour (pal.panel); g.fillRoundedRectangle (tag, 4); g.setColour (pal.gold); g.drawRoundedRectangle (tag.reduced (0.5f), 4, 1);
+        text (g, fonts.mono (10.5f), "WHOLE SONG " + kDot + " CLICK TO FOLLOW THE SECTIONS", tag, pal.text, juce::Justification::centred); }
     if (secOn)                                                         // which section the rows are showing
     {   const auto st = secStarts(); const double r = view.songRate;
         const double a = selSec == 0 ? 0.0 : st[(size_t) selSec - 1] / r, b = selSec < (int) st.size() ? st[(size_t) selSec] / r : view.songSeconds;
-        const R tag (330, 168, 300, 20); g.setColour (pal.gold); g.fillRoundedRectangle (tag, 4);
-        text (g, fonts.monoBold (10.5f), "SECTION " + juce::String (selSec + 1) + " " + kDot + " " + clock (a) + juce::String::fromUTF8 ("\xe2\x80\x93") + clock (b) + "   " + juce::String::fromUTF8 ("\xe2\x9c\x95"),
+        const R tag = rSecTag(); g.setColour (pal.gold); g.fillRoundedRectangle (tag, 4);
+        text (g, fonts.monoBold (10.5f), "SECTION " + juce::String (selSec + 1) + " " + kDot + " " + clock (a) + juce::String::fromUTF8 ("\xe2\x80\x93") + clock (b)
+                                       + (selSec == playSec && synced ? " " + kDot + " PLAYING" : juce::String()) + "   " + juce::String::fromUTF8 ("\xe2\x9c\x95"),
               tag, pal.glass, juce::Justification::centred, 0.06f); }
     for (int k = 0; k < dc::kStems; ++k)
     {
@@ -602,8 +616,8 @@ void UI::drawMain (juce::Graphics& g)
         text (g, fonts.mono (15.5f), val, R (row.getRight() - 160, row.getY() + 10, 148, 22), std::abs (heard) < 0.05 ? pal.muted : pal.text, juce::Justification::centredRight);
         text (g, fonts.mono (10.5f), why, R (row.getRight() - 172, row.getY() + 34, 160, 16), pal.muted, juce::Justification::centredRight);
     }
-    text (g, fonts.mono (10.5f), secOn ? juce::String ("Drag a bar to trim this section only. Double-click: back to 0. Click the section again (or the tag) for the whole song.")
-                                       : view.status.isNotEmpty() && view.status != "Ready." ? view.status : juce::String ("Drag a bar to move that stem's target. Double-click to reset it. Click a section to edit it alone."),
+    text (g, fonts.mono (10.5f), secOn ? juce::String ("Follows the section that plays. Bars and knobs set this section only. Gold tag: the whole song.")
+                                       : view.status.isNotEmpty() && view.status != "Ready." ? view.status : juce::String ("Drag a bar to move that stem's target. Double-click to reset it."),
           R (20, 500, 610, 40), pal.muted, juce::Justification::centredLeft);
 
     // the right panel
@@ -619,7 +633,7 @@ void UI::drawMain (juce::Graphics& g)
     g.setColour (pal.panel); g.fillRoundedRectangle (rRefName(), 6);
     juce::String rn; juce::Colour rc = pal.text;
     if (mode == 0) { rn = view.hasRef ? view.refName + " " + kDot + " matched" : juce::String ("LOAD A REFERENCE SONG"); if (! view.hasRef) rc = pal.rose; }
-    else if (mode == 2) rn = juce::String (dc::kStyles[styleIx].name).toUpperCase() + juce::String::fromUTF8 (" \xe2\x96\xbe ") + kDot + " " + juce::String (dc::kStyles[styleIx].songs) + (dc::kStyles[styleIx].songs == 1 ? " song" : " songs");
+    else if (mode == 2) rn = juce::String (dc::kStyles[styleIx].name).toUpperCase() + juce::String::fromUTF8 (" \xe2\x96\xbe");
     else rn = "the song's own balance + trims";
     text (g, fonts.mono (10.5f), rn, rRefName().reduced (9, 0), rc);
     knob (g, 0); knob (g, 1);
@@ -650,15 +664,22 @@ void UI::drawMain (juce::Graphics& g)
         text (g, fonts.mono (10.5f), view.hasRef && useRef ? juce::String::fromUTF8 ("\xc2\xb1") + "2 dB" : "with a reference", R (746, 342, 88, 16), pal.text, juce::Justification::centredRight);
         toggleSwitch (g, rEqToggle(), proc.param ("eq") > 0.5f, pal);
         {   // BY SECTION: each part of the song its own balance
-            const R sc (666, 380, 218, 56);
+            const R sc (666, 374, 218, 54);
             g.setColour (pal.panel); g.fillRoundedRectangle (sc, 8);
-            text (g, fonts.monoBold (12), "BY SECTION", R (676, 392, 140, 20), pal.text, juce::Justification::centredLeft, 0.08f);
+            text (g, fonts.monoBold (12), "BY SECTION", R (676, 385, 140, 20), pal.text, juce::Justification::centredLeft, 0.08f);
             toggleSwitch (g, rSectionToggle(), proc.param ("sections") > 0.5f, pal);
             const int ns = (int) view.plan.sections.size();
             text (g, fonts.mono (10.5f), proc.param ("sections") < 0.5f ? juce::String ("one balance for the whole song")
-                                         : ns > 1 ? juce::String (ns) + " sections " + kDot + " up to " + juce::String::fromUTF8 ("\xc2\xb1") + "3 dB"
-                                         : juce::String ("one section found"), R (676, 414, 200, 14), pal.muted);
+                                         : ns > 1 ? juce::String (ns) + " sections " + kDot + " follows the song"
+                                         : juce::String ("one section found"), R (676, 407, 200, 14), pal.muted);
         }
+        {   // PEAK GUARD, as in LIVE: the output turned down if the peaks would go above the song's own
+            const R pg = rGuard(); const bool on = proc.param ("guard") > 0.5f; const float now = proc.session.matchDb();
+            g.setColour (pal.panel); g.fillRoundedRectangle (pg, 8);
+            text (g, fonts.monoBold (12), "PEAK GUARD", R (676, 445, 140, 20), pal.text, juce::Justification::centredLeft, 0.08f);
+            toggleSwitch (g, R (840, 445, 36, 20), on, pal);
+            text (g, fonts.mono (10.5f), ! on ? juce::String ("off: the peaks can go higher") : now < -0.05f ? "turned down " + juce::String (-now, 1) + " dB" : juce::String ("on ") + kDot + " not needed now",
+                  R (676, 467, 200, 14), on && now < -0.05f ? pal.text : pal.muted); }
     }
 
     auto line = [&] (float y, const juce::String& a, const juce::String& b, juce::Colour c)
@@ -669,12 +690,10 @@ void UI::drawMain (juce::Graphics& g)
         line (510, "LOAD", juce::String (juce::roundToInt (view.liveLoad * 100)) + "% of real time", pal.text);
         line (530, "PASSED THROUGH", view.liveMisses == 0 ? juce::String ("never") : juce::String (view.liveMisses) + " blocks", view.liveMisses == 0 ? pal.ok : pal.rose);
         return; }
-    {   const bool on = proc.param ("guard") > 0.5f;               // the output turned down if the peaks would go above the song's own
-        line (470, "PEAK GUARD", on ? "on " + kDot + " " + (proc.session.matchDb() < -0.05f ? dB (proc.session.matchDb()) : juce::String ("not needed")) : juce::String ("off"), on ? pal.text : pal.muted); }
-    line (490, "ROOM / BOOST", juce::String (pl.roomTotal, 1) + " / " + juce::String (pl.boostTotal, 1) + " dB", pal.gold);
-    line (510, "CUT", juce::String (pl.cutTotal, 1) + " dB", pal.text);
+    line (498, "ROOM / BOOST", juce::String (pl.roomTotal, 1) + " / " + juce::String (pl.boostTotal, 1) + " dB", pal.gold);
+    line (516, "CUT", juce::String (pl.cutTotal, 1) + " dB", pal.text);
     const float lv = proc.session.syncLevelDb();
-    line (530, "SYNC", synced ? (std::abs (lv) >= 0.5f ? "in sync " + kDot + " " + dB (lv) : juce::String ("in sync"))
+    line (534, "SYNC", synced ? (std::abs (lv) >= 0.5f ? "in sync " + kDot + " " + dB (lv) : juce::String ("in sync"))
                      : proc.session.lineUp() == LLONG_MIN ? juce::String ("lining up") : juce::String ("passing through"), synced ? pal.ok : pal.muted);
 }
 
@@ -917,7 +936,7 @@ void UI::drawExport (juce::Graphics& g)
     text (g, fonts.mono (10.5f), "WHICH VERSION", R (210, 128, 200, 16), pal.muted, juce::Justification::centredLeft, 0.08f);
     for (int v = 0; v < 2; ++v)
     {   const bool on = (v == 0) == exRebalanced; const R r = rExVersion (v);
-        g.setColour (on ? pal.rose : pal.panel); g.fillRect (r);
+        g.setColour (on ? pal.rose : pal.panel); g.fillPath (tabShape (r, v == 0, v == 1));
         text (g, on ? fonts.monoBold (11) : fonts.mono (11), v == 0 ? "REBALANCED" : "AS SEPARATED", r, on ? pal.glass : pal.muted, juce::Justification::centred, 0.06f); }
     g.setColour (pal.edge); g.drawRoundedRectangle (R (210, 148, 480, 32).reduced (0.5f), 6, 1);
     const juce::String base = juce::File::createLegalFileName (view.songName.isEmpty() ? juce::String ("song") : view.songName);
@@ -982,7 +1001,7 @@ void UI::styleMenu()
     juce::PopupMenu m; const int cur = (int) std::lround (proc.param ("style"));
     for (int i = 0; i < dc::kNumStyles; ++i)
     {   if (i == 1 || i == 5) m.addSeparator();
-        m.addItem (i + 1, juce::String (dc::kStyles[i].name) + "   (" + juce::String (dc::kStyles[i].songs) + (dc::kStyles[i].songs == 1 ? " song)" : " songs)"), true, i == cur); }
+        m.addItem (i + 1, dc::kStyles[i].name, true, i == cur); }
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this).withTargetScreenArea (localAreaToGlobal (rRefName().toNearestInt())),
                      [this] (int r) { if (r > 0) proc.setParam ("style", (float) (r - 1)); });
 }
@@ -1019,7 +1038,8 @@ void UI::secAdd (long frame)
     if (frame < gap || frame > (long) (view.songSeconds * view.songRate) - gap) return;
     for (long f : st) if (std::abs (f - frame) < gap) return;
     size_t at = 0; while (at < st.size() && st[at] < frame) ++at;
-    st.insert (st.begin() + (long) at, frame); cp.insert (cp.begin() + (long) at + 1, cp[at]);   // (both halves keep a copy the section had)
+    st.insert (st.begin() + (long) at, frame); cp.insert (cp.begin() + (long) at + 1, cp[at]);   // (both halves keep what the section had)
+    playSec = -2;                                                    // (numbered anew: the window goes to the one playing)
     secCommit (st, cp);
 }
 void UI::secRemove (int line)
@@ -1027,6 +1047,43 @@ void UI::secRemove (int line)
     auto st = secStarts(); auto cp = proc.session.sectionCopies(); cp.resize (st.size() + 1);
     if (line < 1 || line > (int) st.size()) return;
     st.erase (st.begin() + line - 1); cp.erase (cp.begin() + line);    // the section after it joins the one before
+    playSec = -2;
+    secCommit (st, cp);
+}
+
+// which section the playhead is in (as the plan has them; -1: not by section)
+int UI::sectionPlaying() const
+{
+    if (proc.param ("sections") < 0.5f || liveMode() || view.plan.sections.size() < 2) return -1;
+    const long f = (long) std::llround (playhead * view.songRate); int i = 0;
+    while (i + 1 < (int) view.plan.sections.size() && view.plan.sections[(size_t) i + 1].start <= f) ++i;
+    return i;
+}
+void UI::pickSection (int i) { selSec = i; wholeSong = i < 0; selTrimLive = selKnobLive[0] = selKnobLive[1] = false; repaint(); }
+void UI::followSections()
+{
+    if (proc.param ("sections") < 0.5f) { selSec = playSec = -1; wholeSong = false; return; }
+    if (dragId.isNotEmpty() || secDrag > 0 || copyFrom >= 0) return;   // (not out of the hand: it follows when the mouse lets go)
+    const int now = sectionPlaying();
+    if (now == playSec) return;
+    playSec = now;
+    if (! wholeSong) { selSec = now; selTrimLive = selKnobLive[0] = selKnobLive[1] = false; }
+}
+bool UI::sectionKnobs() const { return selSec >= 0 && proc.param ("sections") > 0.5f && ! liveMode() && page == Page::main && view.plan.sections.size() > 1 && selSec < (int) view.plan.sections.size(); }
+float UI::knobValue (int k) const
+{
+    if (! sectionKnobs()) return proc.param (k == 0 ? "amount" : "range");
+    if (selKnobLive[k]) return (float) selKnob[k];
+    const auto& s = view.plan.sections[(size_t) selSec]; return (float) (k == 0 ? 100.0 * s.amount : s.rangeDb);
+}
+float UI::knobNorm (int k) const { return proc.apvts.getParameter (k == 0 ? "amount" : "range")->convertTo0to1 (knobValue (k)); }
+void UI::selKnobCommit (int k, double v)
+{
+    auto st = secStarts(); auto cp = proc.session.sectionCopies(); cp.resize (st.size() + 1);
+    if (selSec < 0 || selSec >= (int) cp.size()) return;
+    auto& c = cp[(size_t) selSec]; c.set = false;                      // (set by hand: its own balance again, not a copy)
+    (k == 0 ? c.amount : c.rangeDb) = v < 0 ? -1.0 : k == 0 ? v / 100.0 : v;
+    selKnob[k] = v < 0 ? (double) proc.param (k == 0 ? "amount" : "range") : v; selKnobLive[k] = true;
     secCommit (st, cp);
 }
 
@@ -1107,14 +1164,14 @@ void UI::mouseDown (const juce::MouseEvent& e)
     if (page == Page::main && hasSong() && ! liveMode() && rResync().contains (p)) { proc.session.resync(); return; }
     if (page == Page::main && hasSong() && ! liveMode() && view.stage != dc::Stage::separating)
     {   if (rAddLine().contains (p)) { secAdd ((long) std::llround (playhead * view.songRate)); return; }
-        if (rAutoLines().contains (p) && proc.session.sectionsByHand()) { secPending.clear(); selSec = -1; selTrimLive = false; proc.session.autoSections(); return; }
+        if (rAutoLines().contains (p) && proc.session.sectionsByHand()) { secPending.clear(); playSec = -2; proc.session.autoSections(); return; }
         if (rWave().expanded (4, 10).contains (p))
         {   if ((e.mods.isCtrlDown() || e.mods.isCommandDown()) && proc.param ("sections") > 0.5f) { copyFrom = secAt (p.x); copyTo = copyFrom; repaint(); return; }
             const int ln = secLineAt (p);
             if (ln > 0) { secDrag = ln; secDragFrame = secStarts()[(size_t) ln - 1]; return; }
-            if (proc.param ("sections") > 0.5f) { const int at = secAt (p.x); selSec = selSec == at ? -1 : at; selTrimLive = false; repaint(); }   // pick a section (again: the whole song)
+            if (proc.param ("sections") > 0.5f) { const int at = secAt (p.x); pickSection (selSec == at ? -1 : at); }   // pick a section (again: the whole song)
             return; }
-        if (selSec >= 0 && R (330, 168, 300, 20).contains (p)) { selSec = -1; selTrimLive = false; repaint(); return; } }
+        if (proc.param ("sections") > 0.5f && view.plan.sections.size() > 1 && rSecTag().contains (p)) { pickSection (wholeSong ? juce::jmax (0, playSec) : -1); return; } }
     if (rA().contains (p)) { proc.setParam ("compare", 0); return; }
     if (rB().contains (p)) { proc.setParam ("compare", 1); return; }
     if (rDelta().contains (p)) { proc.setParam ("delta", proc.param ("delta") > 0.5f ? 0.0f : 1.0f); return; }
@@ -1149,10 +1206,11 @@ void UI::mouseDown (const juce::MouseEvent& e)
         if (rRefName().contains (p)) styleMenu();
         return; }
     if (rRefName().contains (p) && proc.useReference()) { chooseFile ("Load a reference song", "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg", [this] (const juce::File& f) { proc.session.loadReference (f); }); return; }
-    if (R (666, 468, 218, 20).contains (p)) { proc.setParam ("guard", proc.param ("guard") > 0.5f ? 0.0f : 1.0f); return; }
+    if (rGuard().contains (p)) { proc.setParam ("guard", proc.param ("guard") > 0.5f ? 0.0f : 1.0f); return; }
     if (rRoomToggle().expanded (40, 6).contains (p)) { proc.setParam ("room", proc.param ("room") > 0.5f ? 0.0f : 1.0f); return; }
     if (rEqToggle().expanded (40, 6).contains (p)) { proc.setParam ("eq", proc.param ("eq") > 0.5f ? 0.0f : 1.0f); return; }
     if (rSectionToggle().expanded (40, 6).contains (p)) { proc.setParam ("sections", proc.param ("sections") > 0.5f ? 0.0f : 1.0f); return; }
+    if (sectionKnobs()) for (int k = 0; k < 2; ++k) if (rKnob (k).contains (p)) { dragId = "secknob" + juce::String (k); dragStart = knobNorm (k); return; }
     for (int k = 0; k < 2; ++k) if (rKnob (k).contains (p)) { dragId = k == 0 ? "amount" : "range"; dragStart = proc.apvts.getParameter (dragId)->getValue(); proc.apvts.getParameter (dragId)->beginChangeGesture(); return; }
     if (rRoomLimit().expanded (0, 8).contains (p)) { dragId = "roomLimit"; proc.apvts.getParameter (dragId)->beginChangeGesture(); mouseDrag (e); return; }
 }
@@ -1175,6 +1233,9 @@ void UI::mouseDrag (const juce::MouseEvent& e)
     if (dragId == "sectrim" && dragStem >= 0)                       // the picked section's own trim
     {   const float lu = (e.position.x - down.x) / rStemBar (dragStem).getWidth() * 36.0f * (e.mods.isShiftDown() ? 0.2f : 1.0f);
         selTrim[(size_t) dragStem] = juce::jlimit (-6.0, 6.0, (double) (dragStart + lu)); selTrimCommit(); repaint(); return; }
+    if (dragId.startsWith ("secknob"))                              // the shown section's own AMOUNT or RANGE
+    {   const int k = dragId.getLastCharacter() - '0'; const float v = juce::jlimit (0.0f, 1.0f, dragStart + (down.y - e.position.y) / (e.mods.isShiftDown() ? 600.0f : 150.0f));
+        selKnobCommit (k, proc.apvts.getParameter (k == 0 ? "amount" : "range")->convertFrom0to1 (v)); return; }
     auto* q = proc.apvts.getParameter (dragId); if (q == nullptr) return;
     if (dragStem >= 0)
     {   const float lu = (e.position.x - down.x) / rStemBar (dragStem).getWidth() * 36.0f * (e.mods.isShiftDown() ? 0.2f : 1.0f);
@@ -1222,8 +1283,9 @@ void UI::mouseDoubleClick (const juce::MouseEvent& e)
     {   dc::Plan pl; dc::Balance nw;
         if (sectionShown (pl, nw)) { selTrim = pl.trimUsed; selTrim[(size_t) k] = 0; selTrimLive = true; selTrimCommit(); return; }
         proc.setParam (DecantProcessor::stemId ("trim", k), 0); return; }
+    if (sectionKnobs()) for (int k = 0; k < 2; ++k) if (rKnob (k).contains (p)) { selKnobCommit (k, -1); return; }   // back to the song's
     if (rKnob (0).contains (p)) proc.setParam ("amount", 70);
-    if (rKnob (1).contains (p)) proc.setParam ("range", 6);
+    if (rKnob (1).contains (p)) proc.setParam ("range", 3);
     if (rRoomLimit().expanded (0, 8).contains (p)) proc.setParam ("roomLimit", 3);
 }
 
@@ -1239,6 +1301,7 @@ void UI::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetail
     {   if (rFader().expanded (14, 10).contains (p))
         {   const auto gid = DecantProcessor::stemId ("gain", focus()); proc.setParam (gid, juce::jlimit (-12.0f, 12.0f, proc.param (gid) + (w.deltaY > 0 ? 0.5f : -0.5f))); }
         return; }
+    if (sectionKnobs()) for (int k = 0; k < 2; ++k) if (rKnob (k).contains (p)) { selKnobCommit (k, juce::jlimit (k == 0 ? 0.0 : 1.0, k == 0 ? 100.0 : 12.0, knobValue (k) + (w.deltaY > 0 ? 1 : -1) * (k == 0 ? 1.0 : 0.5))); return; }
     for (int k = 0; k < 2; ++k) if (rKnob (k).contains (p)) id = k == 0 ? "amount" : "range";
     else for (int k = 0; k < dc::kStems; ++k) if (rStemBar (k).expanded (0, 10).contains (p)) id = DecantProcessor::stemId ("trim", k);
     if (rRoomLimit().expanded (0, 8).contains (p)) id = "roomLimit";

@@ -961,7 +961,8 @@ juce::ValueTree Session::saveState() const
     if (byHand)
     {   juce::String a; for (long f : userStarts) a << juce::String ((juce::int64) f) << " ";
         juce::String c; for (const auto& cp : userCopies) { c << (cp.set ? 1 : 0); for (double g : cp.gainDb) c << " " << juce::String (g, 4); c << " " << juce::String (cp.levelDb, 4);
-                                                             for (double tr : cp.trimDb) c << " " << juce::String (tr, 3); c << ";"; }
+                                                             for (double tr : cp.trimDb) c << " " << juce::String (tr, 3);
+                                                             c << " " << juce::String (cp.amount, 4) << " " << juce::String (cp.rangeDb, 2) << ";"; }
         t.setProperty ("secs", a.trim(), nullptr); t.setProperty ("secCopies", c, nullptr); t.setProperty ("byHand", true, nullptr); }
     return t;
 }
@@ -986,6 +987,7 @@ void Session::restoreState (const juce::ValueTree& t)
             for (auto& c : cs) { juce::StringArray v; v.addTokens (c.trim(), " ", {}); if (v.size() < kStems + 2) continue;
                 Settings::Copy cp; cp.set = v[0].getIntValue() != 0; for (int k = 0; k < kStems; ++k) cp.gainDb[(size_t) k] = v[1 + k].getDoubleValue(); cp.levelDb = v[1 + kStems].getDoubleValue();
                 if (v.size() >= 2 * kStems + 2) for (int k = 0; k < kStems; ++k) cp.trimDb[(size_t) k] = v[2 + kStems + k].getDoubleValue();
+                if (v.size() >= 2 * kStems + 4) { cp.amount = v[2 + 2 * kStems].getDoubleValue(); cp.rangeDb = v[3 + 2 * kStems].getDoubleValue(); }
                 userCopies.push_back (cp); }
             userCopies.resize (userStarts.size() + 1); }
         if (id.isNotEmpty()) { wantRestore = true; restoreId = id; } }

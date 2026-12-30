@@ -75,6 +75,7 @@ int main()
         const auto out = play (p, head, song->mix, 0, (long) sr * 2, 512, 0);
         check (maxDiff (out, std::vector<float> (song->mix.begin(), song->mix.begin() + (long) (4 * sr))) == 0.0, "no song: every sample untouched");
     }
+    { DecantProcessor d; check (d.param ("range") == 3.0f && d.param ("guard") > 0.5f, "defaults: RANGE 3 dB, PEAK GUARD on", d.param ("range")); }
     DecantProcessor p; Head head; p.setPlayHead (&head); p.prepareToPlay (sr, 512);
     p.setParam ("guard", 0);                                         // (the exact checks first; the peak guard has its own below)
     p.session.adoptSong (song, 1000, "Test song"); pump (200);
@@ -180,7 +181,7 @@ int main()
         auto ref = makeSong (sr, 12, 4, -3); dc::Analysis a; a.run (*ref);
         p.session.adoptReference (a.now, dc::tonalBalance (a), "ref"); p.setParam ("target", 0);
         for (int k = 0; k < 4; ++k) p.setParam (DecantProcessor::stemId ("trim", k), 0);
-        p.setParam ("room", 0); settle (p);
+        p.setParam ("room", 0); p.setParam ("range", 6); settle (p);
         const auto out = play (p, head, song->mix, 0, n, 512, 1000);
         const auto g = landed (*song, out, (long) sr, n - 2 * (long) sr);
         check (std::abs ((g[3] - g[0]) - 4.0) < 0.6 && std::abs ((g[1] - g[0]) + 3.0) < 0.6, "REFERENCE: vocals +4, bass -3 like the reference", g[3] - g[0], g[1] - g[0]);
@@ -238,6 +239,30 @@ int main()
                 check (same0 && std::abs (after[1].gainDb[3] - before[1].gainDb[3] - 4.0) < 1e-6 && std::abs (after[1].target.rel[3] - before[1].target.rel[3] - 4.0) < 1e-6,
                        "BY SECTION: a picked section's own trim moves that section only (vocals dB, its target LU)", after.size() == 3 ? after[1].gainDb[3] - before[1].gainDb[3] : 0.0, after.size() == 3 ? after[1].target.rel[3] - before[1].target.rel[3] : 0.0);
                 cp = cp2; }
+            {   // in playback each section's settings hold up to its line, and the next one's come in right after it
+                const auto pl = q.session.view().plan; const auto o = play (q, hq, S->mix, 0, S->n, 512, 0);
+                auto off = [&] (long from, long to, const dc::Plan::Section& s)
+                {   double d = 0; for (long i = from; i < to; ++i) { double w = S->mix[(size_t) (2 * i)]; for (int k = 0; k < 4; ++k) w += (dc::dbToGain (s.gainDb[(size_t) k] + s.levelDb) - 1) * S->stem[(size_t) k][(size_t) (2 * i)]; d = std::max (d, std::abs (o[(size_t) (2 * i)] - w)); } return d; };
+                const double before = off (l1 - (long) (0.5 * sr), l1, pl.sections[0]), after = off (l1 + (long) (0.25 * sr), l1 + (long) (2 * sr), pl.sections[1]), wrong = off (l1 + (long) (0.25 * sr), l1 + (long) (2 * sr), pl.sections[0]);
+                check (before < 1e-3 && after < 1e-3 && wrong > 0.02, "BY SECTION in playback: the first section's levels to its last sample, the next one's within 0.25 s of the line (peak error)", before, after); }
+            {   // a section's own AMOUNT and RANGE: that section only
+                const auto before = q.session.view().plan.sections; auto cp3 = cp; cp3[1].amount = 0.0; cp3[1].trimDb = {};
+                q.session.setSections ({ l1, l2 }, cp3); settle (q); auto a = q.session.view().plan.sections;
+                double w1 = 0; for (int k = 0; k < 4; ++k) w1 = std::max (w1, std::abs (a[1].gainDb[(size_t) k]));
+                check (w1 < 0.05 && std::abs (a[0].gainDb[3] - before[0].gainDb[3]) < 1e-6 && a[1].own && ! a[0].own, "BY SECTION: a section's own AMOUNT at 0 leaves that section as it is, the first one stays put (dB)", w1, a[0].gainDb[3] - before[0].gainDb[3]);
+                cp3[2].set = false; cp3[2].amount = 1.0; cp3[2].rangeDb = 2.0; q.session.setSections ({ l1, l2 }, cp3); settle (q); a = q.session.view().plan.sections;
+                double w2 = 0; for (int k = 0; k < 4; ++k) w2 = std::max (w2, std::abs (a[2].gainDb[(size_t) k]));
+                check (w2 <= 2.0 + 1e-6 && w2 > 1.5, "BY SECTION: a section's own RANGE of 2 dB holds its gains to 2 dB", w2);
+                juce::MemoryBlock m2; q.getStateInformation (m2); DecantProcessor r2; r2.setStateInformation (m2.getData(), (int) m2.getSize()); pump (200);
+                const auto c = r2.session.sectionCopies(); check (c.size() == 3 && std::abs (c[1].amount) < 1e-6 && std::abs (c[2].rangeDb - 2) < 1e-6 && c[0].amount < 0, "BY SECTION: a section's own AMOUNT and RANGE are saved with the project");
+                q.session.setSections ({ l1, l2 }, cp); settle (q); }
+            {   // the window goes along: each line crossed, it shows that section; a click holds until the next line; the whole song stays
+                std::unique_ptr<juce::AudioProcessorEditor> ed (q.createEditor()); auto& ui = dynamic_cast<DecantEditor*> (ed.get())->ui();
+                auto at = [&] (double s) { play (q, hq, S->mix, (long) (s * sr), 4096, 512, (long long) (s * sr)); ui.pullNow(); return ui.shownSection(); };
+                const int a = at (2), b = at (13), c = at (30); ui.selectSection (0); const int held = at (31), next = at (3), then = at (14); ui.selectSection (-1); const int w1 = at (30), w2 = at (2);
+                check (a == 0 && b == 1 && c == 2, "BY SECTION: the window shows the section that plays, line by line", b, c);
+                check (held == 0 && next == 0 && then == 1, "BY SECTION: a clicked section shows until the next line is crossed", held, then);
+                check (w1 == -1 && w2 == -1, "BY SECTION: WHOLE SONG stays while it plays", w1, w2); }
             juce::MemoryBlock mb; q.getStateInformation (mb); DecantProcessor r; r.setStateInformation (mb.getData(), (int) mb.getSize()); pump (300);
             check (r.session.sectionsByHand() && r.session.sectionCopies().size() == 3 && r.session.sectionCopies()[2].set && std::abs (r.session.sectionCopies()[1].trimDb[3] - 4.0) < 1e-3,
                    "BY SECTION by hand: the lines, copies and section trims are saved with the project");
