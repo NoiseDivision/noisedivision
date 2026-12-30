@@ -62,9 +62,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout BackdraftProcessor::layout()
     auto sec = [] (float v, int) { return juce::String (v, 2) + " s"; };
     { R r (0.2f, 6, 0.01f); r.setSkewForCentre (1.5f); l.add (std::make_unique<F> (id ("iLen"), "Impact length", r, d.hitSecs, A().withStringFromValueFunction (sec))); }
     l.add (std::make_unique<F> (id ("iNoise"), "Impact noise", R (0, 100, 0.1f), 100 * d.noise, A().withStringFromValueFunction (pct)));
-    l.add (std::make_unique<F> (id ("swAmt"), "Swell", R (0, 100, 0.1f), 100 * d.swell, A().withStringFromValueFunction (pct)));
-    { R r (0.2f, 10, 0.01f); r.setSkewForCentre (2.0f); l.add (std::make_unique<F> (id ("swLen"), "Swell length", r, d.swellSecs, A().withStringFromValueFunction (sec))); }
-    l.add (std::make_unique<F> (id ("swIn"), "Swell in", R (0, 100, 0.1f), 0.0f, A().withStringFromValueFunction (pct)));
+    l.add (std::make_unique<F> (id ("dlAmt"), "Drop delay", R (0, 100, 0.1f), 100 * d.delay, A().withStringFromValueFunction (pct)));
+    l.add (std::make_unique<C> (id ("dlTime"), "Drop delay time", juce::StringArray { "1/16", "1/8T", "1/8", "1/8D", "1/4", "1/4D", "1/2" }, 3));
+    l.add (std::make_unique<F> (id ("dlFeed"), "Drop delay feedback", R (0, 95, 0.1f), 100 * d.delayFeed, A().withStringFromValueFunction (pct)));
+    l.add (std::make_unique<F> (id ("rvAmt"), "Drop reverb", R (0, 100, 0.1f), 100 * d.verb, A().withStringFromValueFunction (pct)));
+    { R r (0.2f, 10, 0.01f); r.setSkewForCentre (2.0f); l.add (std::make_unique<F> (id ("rvLen"), "Drop reverb length", r, d.verbSecs, A().withStringFromValueFunction (sec))); }
     const char* fn[] = { "Phaser", "Chorus", "Flanger" }; const int fr[] = { 4, 3, 5 }; const float fd[] = { 60, 45, 70 }, ff[] = { 40, 0, 55 };
     for (int k = 0; k < bd::kFx; ++k)
     {   const juce::String n (fn[k]);
@@ -111,7 +113,7 @@ bd::Params BackdraftProcessor::settings() const
     for (int k = 0; k < bd::kLanes; ++k) p.lane[(size_t) k] = { param (laneId (k, 'a')), param (laneId (k, 'b')), param (laneId (k, 'c')) };
     p.drop = ix ("drop"); p.dropDb = param ("dropLvl"); p.lowCut = param ("lowcut"); p.outDb = param ("out"); p.seed = (std::uint32_t) ix ("seed");
     p.hitDb = param ("iLvl"); p.hitHz = param ("iPitch"); p.punch = param ("iPunch") / 100; p.hitSecs = param ("iLen"); p.noise = param ("iNoise") / 100;
-    p.swell = param ("swAmt") / 100; p.swellSecs = param ("swLen"); p.swellIn = param ("swIn") / 100;
+    p.verb = param ("rvAmt") / 100; p.verbSecs = param ("rvLen"); p.delay = param ("dlAmt") / 100; p.delayBeats = (float) kEcho[juce::jlimit (0, 6, juce::roundToInt (param ("dlTime")))]; p.delayFeed = param ("dlFeed") / 100;
     static const double cyc[] = { 0.5, 1, 2, 4, 8, 16, 32 };
     for (int k = 0; k < bd::kFx; ++k) p.fx[(size_t) k] = { param (fxId (k, "on")) > 0.5f, cyc[juce::jlimit (0, 6, juce::roundToInt (param (fxId (k, "rate"))))], param (fxId (k, "depth")) / 100, param (fxId (k, "feed")) / 100, param (fxId (k, "mix")) / 100, param (fxId (k, "build")) / 100 };
     return p;

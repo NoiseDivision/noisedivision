@@ -27,7 +27,7 @@ int main (int argc, char** argv)
         {   bd::Params q; q.type = i % 3; q.bars = std::array<double, 5> { 0.5, 1, 2, 4, 8 }[(size_t) (rng.next() % 5)]; q.bpm = 70 + 110 * rng.uni(); q.tune = (float) (24 * rng.bi()); q.trimA = (float) (0.4 * rng.uni()); q.trimB = (float) (q.trimA + 0.6 * rng.uni());
             q.rise = (float) (12 + 48 * rng.uni()); q.tone = (float) rng.uni(); q.grain = (float) rng.uni(); q.shimmer = (float) rng.uni(); q.hit = (float) rng.uni(); q.echo = rng.uni() < 0.7; q.echoBeats = std::array<double, 4> { 0.25, 0.5, 0.75, 1 }[(size_t) (rng.next() % 4)]; q.speed = (int) (rng.next() % 3); q.forward = rng.uni() < 0.5;
             for (auto& l : q.lane) { l = { (float) rng.uni(), (float) rng.uni(), (float) rng.bi() }; }
-            q.drop = (int) (rng.next() % 4); q.hitDb = (float) (6 * rng.bi()); q.hitHz = (float) (25 + 75 * rng.uni()); q.punch = (float) rng.uni(); q.hitSecs = (float) (0.2 + 5 * rng.uni()); q.noise = (float) rng.uni(); q.swell = (float) rng.uni(); q.swellSecs = (float) (0.2 + 8 * rng.uni()); q.swellIn = (float) rng.uni();
+            q.drop = (int) (rng.next() % 4); q.hitDb = (float) (6 * rng.bi()); q.hitHz = (float) (25 + 75 * rng.uni()); q.punch = (float) rng.uni(); q.hitSecs = (float) (0.2 + 5 * rng.uni()); q.noise = (float) rng.uni(); q.verb = (float) rng.uni(); q.verbSecs = (float) (0.2 + 9 * rng.uni()); q.delay = (float) rng.uni(); q.delayBeats = (float) (0.25 + 1.75 * rng.uni()); q.delayFeed = (float) (0.95 * rng.uni());
             for (auto& f : q.fx) { f = { rng.uni() < 0.5, std::array<double, 4> { 0.5, 2, 8, 32 }[(size_t) (rng.next() % 4)], (float) rng.uni(), (float) rng.uni(), (float) rng.uni(), (float) rng.uni() }; }
             q.dropDb = (float) (6 * rng.bi()); q.outDb = (float) (12 * rng.bi()); q.seed = (std::uint32_t) i;
             const auto s0 = std::chrono::steady_clock::now(); const auto x = bd::render (c, 44100, q, sr); slow = std::max (slow, std::chrono::duration<double, std::milli> (std::chrono::steady_clock::now() - s0).count());
@@ -39,16 +39,18 @@ int main (int argc, char** argv)
         p.echo = false; p.lane[bd::Pitch] = { 0.25f, 0.5f, 0 }; r = bd::render (c, 44100, p, sr); check ((long) r.audio[0].size() == want, "PITCH an octave up over the length: still exactly 2 bars");
         p.type = bd::Downlifter; p.lane[bd::Pitch] = { 0.5f, 0.5f, 0 }; r = bd::render (c, 44100, p, sr); check (db (r, 0.02, 0.12) > db (r, 0.85, 0.95) + 6 && r.dropAt == 0, "DOWNLIFTER: from the drop down", db (r, 0.02, 0.12), db (r, 0.85, 0.95));
         {   // at the drop: the impact alone has nothing of the sample in it; BOTH has the sample at the pitch it is tuned to
-            bd::Params q; q.echo = false; q.rise = 60; q.swell = 0; q.drop = bd::Impact; const auto a = bd::render (c, 44100, q, sr), a2 = bd::render (chops[(k + 1) % chops.size()], 44100, q, sr); double d1 = 0;
+            bd::Params q; q.echo = false; q.rise = 60; q.verb = 0; q.delay = 0; q.drop = bd::Impact; const auto a = bd::render (c, 44100, q, sr), a2 = bd::render (chops[(k + 1) % chops.size()], 44100, q, sr); double d1 = 0;
             for (size_t i = (size_t) a.dropAt; i < std::min (a.audio[0].size(), a2.audio[0].size()); ++i) d1 = std::max (d1, (double) std::abs (a.audio[0][i] - a2.audio[0][i]));
             check (d1 < 1e-5, "IMPACT alone: the same whatever the sample is", d1);
             q.noise = 0; q.punch = 0; q.hitDb = -24; q.drop = bd::TheSample; const auto s = bd::render (c, 44100, q, sr); q.drop = bd::Both; const auto b = bd::render (c, 44100, q, sr); double xy = 0, xx = 0, yy = 0; bd::Svf h1, h2; h1.set (300, sr, 0.7); h2.set (300, sr, 0.7);
             for (long i = 0; i < (long) (0.15 * sr); ++i) { const double u = h1.high (s.audio[0][(size_t) (s.dropAt + i)]), v = h2.high (b.audio[0][(size_t) (b.dropAt + i)]); xy += u * v; xx += u * u; yy += v * v; }
             check (xy / std::sqrt (xx * yy) > 0.98, "BOTH: the sample at the drop is the tuned sample itself (likeness)", xy / std::sqrt (xx * yy));
-            bd::Params w; w.echo = false; w.drop = bd::TheSample; w.swell = 1; w.swellSecs = 4;
-            auto lev = [&] (const bd::Result& r2, double from, double to) { double e = 1e-20; for (long i = (long) (from * sr); i < (long) (to * sr); ++i) e += std::pow (r2.audio[0][(size_t) (r2.dropAt + i)], 2); return 10 * std::log10 (e); };
-            const auto w0 = bd::render (c, 44100, w, sr); w.swellIn = 1; const auto w1 = bd::render (c, 44100, w, sr);
-            check (lev (w0, 0.6, 0.9) > lev (w0, 2.4, 2.7) + 10 && lev (w1, 2.4, 2.7) > lev (w1, 0.6, 0.9) + 3, "SWELL: at once it dies away, slowly it climbs after the drop (dB later against sooner)", lev (w0, 2.4, 2.7) - lev (w0, 0.6, 0.9), lev (w1, 2.4, 2.7) - lev (w1, 0.6, 0.9));
+            for (int what : { (int) bd::TheSample, (int) bd::Impact, (int) bd::Both })
+            {   bd::Params w; w.echo = false; w.rise = 60; w.drop = what; w.hitSecs = 0.3f; w.verb = 0; w.delay = 0.5f; w.delayBeats = 2; w.delayFeed = 0.5f; const auto e = bd::render (c, 44100, w, sr); const long g = std::lround (2 * 60.0 / 128 * sr);
+                auto pk = [&] (const bd::Result& x, double from, double to) { double m = 1e-9; for (auto& ch : x.audio) for (long i = x.dropAt + (long) (from * sr); i < std::min ((long) ch.size(), x.dropAt + (long) (to * sr)); ++i) m = std::max (m, (double) std::abs (ch[(size_t) i])); return m; };
+                const double T = (double) g / sr, quiet = pk (e, T - 0.1, T - 0.005), e1 = pk (e, T, T + 0.3), e2 = pk (e, 2 * T, 2 * T + 0.3); check (quiet < 0.02 && e1 > 0.03 && e2 < 0.75 * e1 && e2 > 0.2 * e1, what == bd::TheSample ? "DROP DELAY on the sample: echoes on the grid, each quieter" : what == bd::Impact ? "DROP DELAY on the impact" : "DROP DELAY on both", e1, e2);
+                w.delay = 0; w.verb = 1; w.verbSecs = 4; const auto v = bd::render (c, 44100, w, sr); auto lev = [&] (double from, double to) { double s = 1e-20; for (long i = (long) (from * sr); i < (long) (to * sr); ++i) s += std::pow (v.audio[0][(size_t) (v.dropAt + i)], 2); return 10 * std::log10 (s); };
+                check (std::abs (lev (1, 1.3) - lev (2, 2.3) - 15) < 7, "DROP REVERB: 4 s long dies away about 15 dB a second (measured)", lev (1, 1.3) - lev (2, 2.3)); }
             bd::Params f; f.echo = false; const auto plain = bd::render (c, 44100, f, sr);
             for (int x = 0; x < bd::kFx; ++x)
             {   f.fx = {}; f.fx[(size_t) x] = { true, 4, 0.7f, 0.4f, 0.7f, 1 }; const auto r1 = bd::render (c, 44100, f, sr);
