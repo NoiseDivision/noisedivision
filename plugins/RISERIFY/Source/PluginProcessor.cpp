@@ -1,0 +1,237 @@
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+
+const double RiserifyProcessor::kBars[6] = { 0.5, 1, 2, 4, 8, 16 };
+const double RiserifyProcessor::kEcho[7] = { 0.25, 1.0 / 3, 0.5, 0.75, 1, 1.5, 2 };   // beats
+
+// makes the sound again a moment after the last change, and when the song's tempo moves
+class RiserifyProcessor::Renderer : public juce::Thread
+{
+public:
+    explicit Renderer (RiserifyProcessor& p) : juce::Thread ("RISERIFY renderer"), proc (p) { startThread (juce::Thread::Priority::normal); }
+    ~Renderer() override { signalThreadShouldExit(); wake.signal(); stopThread (8000); }
+    void run() override
+    {
+        while (! threadShouldExit())
+        {
+            wake.wait (40); if (threadShouldExit()) break;
+            if (! proc.dirty.load() && proc.madeAtBpm.load() > 0 && std::abs (proc.tempo() - proc.madeAtBpm.load()) > 0.005) proc.requestRender();
+            if (proc.dirty.load() && juce::Time::getMillisecondCounterHiRes() - proc.lastRequest.load() > 50.0) proc.doRender();
+            proc.tidy();
+        }
+    }
+    juce::WaitableEvent wake;
+private:
+    RiserifyProcessor& proc;
+};
+
+juce::AudioProcessorValueTreeState::ParameterLayout RiserifyProcessor::layout()
+{
+    using F = juce::AudioParameterFloat; using A = juce::AudioParameterFloatAttributes; using C = juce::AudioParameterChoice; using B = juce::AudioParameterBool; using R = juce::NormalisableRange<float>;
+    juce::AudioProcessorValueTreeState::ParameterLayout l; const rs::Params d;
+    auto id = [] (const juce::String& s) { return juce::ParameterID { s, 1 }; };
+    auto pct = [] (float v, int) { return juce::String (juce::roundToInt (v)) + " %"; };
+    auto db = [] (float v, int) { return (v > 0.05f ? "+" : "") + juce::String (v, 1) + " dB"; };
+    auto st = [] (float v, int) { return (v > 0.05f ? "+" : "") + juce::String (v, 1) + " st"; };
+    l.add (std::make_unique<C> (id ("type"), "Type", juce::StringArray { "Riser", "Downlifter", "Drone" }, 0));
+    l.add (std::make_unique<C> (id ("len"), "Length", juce::StringArray { "1/2 bar", "1 bar", "2 bars", "4 bars", "8 bars", "16 bars" }, 2));
+    l.add (std::make_unique<F> (id ("trimA"), "Sample start", R (0, 100, 0.1f), 0.0f, A().withStringFromValueFunction (pct)));
+    l.add (std::make_unique<F> (id ("trimB"), "Sample end", R (0, 100, 0.1f), 100.0f, A().withStringFromValueFunction (pct)));
+    l.add (std::make_unique<F> (id ("tune"), "Tune", R (-24, 24, 0.1f), 0.0f, A().withStringFromValueFunction (st)));
+    l.add (std::make_unique<F> (id ("rise"), "Rise", R (6, 60, 0.5f), d.rise, A().withStringFromValueFunction (db)));
+    l.add (std::make_unique<F> (id ("tone"), "Tone", R (0, 100, 0.1f), 100 * d.tone, A().withStringFromValueFunction (pct)));
+    l.add (std::make_unique<F> (id ("grain"), "Grain", R (0, 100, 0.1f), 100 * d.grain, A().withStringFromValueFunction (pct)));
+    l.add (std::make_unique<F> (id ("shimmer"), "Shimmer", R (0, 100, 0.1f), 100 * d.shimmer, A().withStringFromValueFunction (pct)));
+    l.add (std::make_unique<F> (id ("hit"), "Hit", R (0, 100, 0.1f), 0.0f, A().withStringFromValueFunction (pct)));
+    l.add (std::make_unique<B> (id ("echo"), "Echo", d.echo));
+    l.add (std::make_unique<C> (id ("eTime"), "Echo time", juce::StringArray { "1/16", "1/8T", "1/8", "1/8D", "1/4", "1/4D", "1/2" }, 2));
+    l.add (std::make_unique<C> (id ("eSpeed"), "Echo speed up", juce::StringArray { "Even", "x2", "x4" }, d.speed));
+    l.add (std::make_unique<F> (id ("eLevel"), "Echo level", R (-30, 6, 0.1f), d.echoDb, A().withStringFromValueFunction (db)));
+    l.add (std::make_unique<B> (id ("eFwd"), "Echo forwards", d.forward));
+    const char* nm[] = { "Volume", "Filter", "Pitch", "Width", "Grit" };
+    for (int k = 0; k < rs::kLanes; ++k)
+    {   const auto& ln = d.lane[(size_t) k];
+        l.add (std::make_unique<F> (id (laneId (k, 'a')), juce::String (nm[k]) + " start", R (0, 1), ln.from));
+        l.add (std::make_unique<F> (id (laneId (k, 'b')), juce::String (nm[k]) + " drop", R (0, 1), ln.to));
+        l.add (std::make_unique<F> (id (laneId (k, 'c')), juce::String (nm[k]) + " bend", R (-1, 1), ln.bend)); }
+    l.add (std::make_unique<C> (id ("drop"), "At the drop", juce::StringArray { "Nothing", "The sample", "Impact" }, 0));
+    l.add (std::make_unique<F> (id ("dropLvl"), "Drop level", R (-24, 6, 0.1f), 0.0f, A().withStringFromValueFunction (db)));
+    { R r (20, 1000, 1); r.setSkewForCentre (150); l.add (std::make_unique<F> (id ("lowcut"), "Low cut", r, d.lowCut, A().withStringFromValueFunction ([] (float v, int) { return v < 21 ? juce::String ("off") : juce::String (juce::roundToInt (v)) + " Hz"; }))); }
+    l.add (std::make_unique<F> (id ("out"), "Output", R (-24, 12, 0.1f), 0.0f, A().withStringFromValueFunction (db)));
+    l.add (std::make_unique<F> (id ("tempo"), "Tempo without a DAW", R (60, 200, 0.1f), 128.0f, A().withStringFromValueFunction ([] (float v, int) { return juce::String (v, 1) + " BPM"; })));
+    l.add (std::make_unique<B> (id ("gate"), "Stop with the note", false));
+    l.add (std::make_unique<juce::AudioParameterInt> (id ("seed"), "Variation", 1, 9999, 1));
+    return l;
+}
+
+RiserifyProcessor::RiserifyProcessor()
+    : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)), apvts (*this, nullptr, "RISERIFY", layout())
+{
+    formats.registerBasicFormats();
+    for (auto* p : getParameters()) if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p)) apvts.addParameterListener (rp->paramID, this);
+    renderer = std::make_unique<Renderer> (*this);
+}
+RiserifyProcessor::~RiserifyProcessor()
+{
+    for (auto* p : getParameters()) if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p)) apvts.removeParameterListener (rp->paramID, this);
+    renderer.reset();
+}
+bool RiserifyProcessor::isBusesLayoutSupported (const BusesLayout& l) const { const auto o = l.getMainOutputChannelSet(); return o == juce::AudioChannelSet::stereo() || o == juce::AudioChannelSet::mono(); }
+void RiserifyProcessor::prepareToPlay (double sr, int)
+{
+    for (auto& v : voices) v = Voice(); for (auto& u : inUse) u.store (nullptr); if (current != nullptr) inUse[4].store (current);
+    playPos.store (-1);
+    if (std::abs (sr - hostRate.load()) > 0.5) { hostRate.store (sr); requestRender(); }
+}
+void RiserifyProcessor::setParam (const juce::String& id, float v) { if (auto* p = apvts.getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 (v)); }
+double RiserifyProcessor::tempo() const { const double h = hostBpm.load(); return h > 0 ? h : (double) param ("tempo"); }
+
+rs::Params RiserifyProcessor::settings() const
+{
+    rs::Params p; auto ix = [this] (const char* id) { return juce::roundToInt (param (id)); };
+    p.type = ix ("type"); p.bars = kBars[juce::jlimit (0, 5, ix ("len"))]; p.bpm = tempo();
+    p.trimA = param ("trimA") / 100; p.trimB = param ("trimB") / 100; p.tune = param ("tune");
+    p.rise = param ("rise"); p.tone = param ("tone") / 100; p.grain = param ("grain") / 100; p.shimmer = param ("shimmer") / 100; p.hit = param ("hit") / 100;
+    p.echo = param ("echo") > 0.5f; p.echoBeats = kEcho[juce::jlimit (0, 6, ix ("eTime"))]; p.speed = ix ("eSpeed"); p.echoDb = param ("eLevel"); p.forward = param ("eFwd") > 0.5f;
+    for (int k = 0; k < rs::kLanes; ++k) p.lane[(size_t) k] = { param (laneId (k, 'a')), param (laneId (k, 'b')), param (laneId (k, 'c')) };
+    p.drop = ix ("drop"); p.dropDb = param ("dropLvl"); p.lowCut = param ("lowcut"); p.outDb = param ("out"); p.seed = (std::uint32_t) ix ("seed");
+    return p;
+}
+
+// ---------------------------------------------------------------- the sample
+static std::shared_ptr<RiserifyProcessor::Sample> readAll (juce::AudioFormatReader& r, const juce::String& name)
+{
+    const int n = (int) std::min<juce::int64> (r.lengthInSamples, (juce::int64) (6.0 * r.sampleRate)); if (n < 32) return {};   // (up to 6 s)
+    juce::AudioBuffer<float> b (2, n); r.read (&b, 0, n, 0, true, true);
+    auto s = std::make_shared<RiserifyProcessor::Sample>(); s->rate = r.sampleRate; s->name = name;
+    for (int c = 0; c < 2; ++c) { const float* x = b.getReadPointer (r.numChannels > 1 ? c : 0); s->audio[(size_t) c].assign (x, x + n); }
+    if (const double pk = rs::peakOf (s->audio); pk > 1.0) for (auto& c : s->audio) for (auto& v : c) v = (float) (v / pk);   // (a hot float file)
+    return s;
+}
+bool RiserifyProcessor::loadSample (const juce::File& f)
+{
+    std::unique_ptr<juce::AudioFormatReader> r (formats.createReaderFor (f)); if (r == nullptr) return false;
+    auto s = readAll (*r, f.getFileNameWithoutExtension()); if (s == nullptr) return false;
+    { const juce::ScopedLock l (lock); source = s; }
+    setParam ("trimA", 0); setParam ("trimB", 100); requestRender(); return true;
+}
+
+// ---------------------------------------------------------------- making the sound
+void RiserifyProcessor::requestRender() { lastRequest.store (juce::Time::getMillisecondCounterHiRes()); dirty.store (true); if (renderer) renderer->wake.signal(); }
+void RiserifyProcessor::doRender()
+{
+    busy.store (true); dirty.store (false);
+    const auto src = sample(); const auto p = settings(); madeAtBpm.store (p.bpm);
+    if (src != nullptr)
+    {   auto r = std::make_shared<const rs::Result> (rs::render (src->audio, src->rate, p, hostRate.load()));
+        { const juce::SpinLock::ScopedLockType sl (soundLock); keep.push_back (r); pending = r; }
+        { const juce::ScopedLock l (lock); result = r; }
+        renders.fetch_add (1); }
+    busy.store (false);
+}
+void RiserifyProcessor::tidy()                                      // frees what no voice plays any more (never on the audio thread)
+{
+    std::vector<Sound> gone;
+    {   const juce::SpinLock::ScopedLockType sl (soundLock);
+        for (size_t i = keep.size(); i-- > 0;)
+        {   bool used = keep[i] == pending || i + 1 == keep.size(); for (auto& u : inUse) used |= u.load() == keep[i].get();
+            if (! used) { gone.push_back (std::move (keep[i])); keep.erase (keep.begin() + (long) i); } } }
+}
+juce::String RiserifyProcessor::outName() const
+{
+    const auto s = sample(); const auto p = settings(); const char* ty[] = { "riser", "downlifter", "drone" };
+    return juce::File::createLegalFileName ((s != nullptr ? s->name : juce::String ("sample")) + " " + ty[juce::jlimit (0, 2, p.type)] + " " + (p.bars < 1 ? juce::String ("half bar") : juce::String ((int) p.bars) + (p.bars > 1 ? " bars" : " bar")) + " " + juce::String (juce::roundToInt (p.bpm)) + "bpm");
+}
+bool RiserifyProcessor::exportWav (const juce::File& f) const
+{
+    const auto r = latest(); if (r == nullptr || r->audio[0].empty()) return false;
+    f.deleteFile(); std::unique_ptr<juce::FileOutputStream> os (f.createOutputStream()); if (os == nullptr) return false;
+    juce::WavAudioFormat wav; std::unique_ptr<juce::AudioFormatWriter> w (wav.createWriterFor (os.get(), r->rate, 2, 24, {}, 0)); if (w == nullptr) return false;
+    os.release(); const float* ch[2] = { r->audio[0].data(), r->audio[1].data() };
+    return w->writeFromFloatArrays (ch, 2, (int) r->audio[0].size());
+}
+
+// ---------------------------------------------------------------- ANOTHER
+void RiserifyProcessor::another()
+{
+    std::vector<std::pair<juce::String, float>> now; juce::StringArray ids { "rise", "tone", "grain", "shimmer", "echo", "eTime", "eSpeed", "eLevel", "eFwd", "tune", "seed" };
+    for (int k = 0; k < rs::kLanes; ++k) for (char c : { 'a', 'b', 'c' }) ids.add (laneId (k, c));
+    for (auto& i : ids) now.push_back ({ i, param (i) });
+    history.push_back (now); if (history.size() > 50) history.erase (history.begin());
+    auto& r = juce::Random::getSystemRandom(); auto in = [&] (float a, float b) { return a + (b - a) * r.nextFloat(); }; auto odds = [&] (float p) { return r.nextFloat() < p; };
+    setParam ("seed", (float) (1 + r.nextInt (9998)));
+    setParam ("rise", in (22, 50)); setParam ("tone", in (30, 100)); setParam ("grain", odds (0.6f) ? 0.0f : in (35, 85)); setParam ("shimmer", odds (0.4f) ? 0.0f : in (15, 75));
+    setParam ("echo", odds (0.7f) ? 1.0f : 0.0f); { const int t[] = { 0, 2, 2, 3, 4, 4 }; setParam ("eTime", (float) t[r.nextInt (6)]); } setParam ("eSpeed", (float) (odds (0.3f) ? 0 : 1 + r.nextInt (2))); setParam ("eLevel", in (-14, -2)); setParam ("eFwd", odds (0.65f) ? 1.0f : 0.0f);
+    setParam ("tune", odds (0.65f) ? 0.0f : odds (0.5f) ? -12.0f : 12.0f);
+    auto lane = [&] (int k, float a, float b, float c) { setParam (laneId (k, 'a'), a); setParam (laneId (k, 'b'), b); setParam (laneId (k, 'c'), c); };
+    lane (rs::Volume, 1, 1, 0); lane (rs::Filter, in (0.3f, 0.75f), 1, in (-0.3f, 0.5f));
+    if (odds (0.5f)) lane (rs::Pitch, 0.5f, 0.5f, 0); else lane (rs::Pitch, 0.5f + (odds (0.75f) ? -1.0f : 1.0f) * (float) std::array<int, 3> { 7, 12, 24 }[(size_t) r.nextInt (3)] / 48.0f, 0.5f, in (-0.2f, 0.6f));   // ends in tune
+    lane (rs::Width, in (0, 0.4f), in (0.45f, 0.8f), in (-0.3f, 0.3f)); if (odds (0.6f)) lane (rs::Grit, 0, 0, 0); else lane (rs::Grit, 0, in (0.15f, 0.6f), in (0, 0.7f));
+}
+void RiserifyProcessor::back() { if (history.empty()) return; const auto h = history.back(); history.pop_back(); for (auto& [i, v] : h) setParam (i, v); }
+
+// ---------------------------------------------------------------- playing
+void RiserifyProcessor::endAll() { for (auto& v : voices) if (v.on) v.ending = true; }
+void RiserifyProcessor::start (int note, float vel)
+{
+    if (current == nullptr || current->audio[0].empty()) return;
+    endAll();                                                       // one at a time: the last one fades out in a few ms
+    int at = -1; for (int i = 0; i < 4; ++i) if (! voices[(size_t) i].on) { at = i; break; }
+    if (at < 0) { at = 0; for (int i = 1; i < 4; ++i) if (voices[(size_t) i].env < voices[(size_t) at].env) at = i; }
+    Voice v; v.s = current; v.on = true; v.env = 1; v.note = note; v.gain = std::pow (juce::jlimit (0.0f, 1.0f, vel), 0.8f); voices[(size_t) at] = v; inUse[at].store (current);
+}
+void RiserifyProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+{
+    juce::ScopedNoDenormals nd; buffer.clear();
+    if (auto* h = getPlayHead()) if (const auto pos = h->getPosition()) if (const auto b = pos->getBpm()) if (*b > 20 && *b < 999) hostBpm.store (*b);
+    {   const juce::SpinLock::ScopedTryLockType sl (soundLock);
+        if (sl.isLocked() && pending != nullptr) { current = pending.get(); inUse[4].store (current); pending = nullptr; } }      // (`keep` holds it while inUse names it)
+    if (stopWanted.exchange (false)) endAll();
+    if (previewWanted.exchange (false)) start (-1, 1.0f);
+    const int n = buffer.getNumSamples(), nch = juce::jmin (2, buffer.getNumChannels()); const double sr = juce::jmax (8000.0, hostRate.load()); const float fall = (float) (1.0 / (0.008 * sr)); const bool gate = param ("gate") > 0.5f;
+    auto span = [&] (int from, int to)
+    {   for (int vi = 0; vi < 4; ++vi)
+        {   auto& v = voices[(size_t) vi]; if (! v.on) continue;
+            const long len = (long) v.s->audio[0].size(); const double step = v.s->rate / sr;
+            for (int i = from; i < to; ++i)
+            {   const long a = (long) v.pos; if (a >= len || v.env <= 0) { v.on = false; v.s = nullptr; inUse[vi].store (nullptr); break; }
+                const float fr = (float) (v.pos - a), g = v.gain * v.env; float y[2];
+                for (int c = 0; c < 2; ++c) { const auto& x = v.s->audio[(size_t) c]; const float x0 = x[(size_t) a], x1 = a + 1 < len ? x[(size_t) a + 1] : 0.0f; y[c] = g * (x0 + fr * (x1 - x0)); }
+                if (nch > 1) { buffer.addSample (0, i, y[0]); buffer.addSample (1, i, y[1]); } else if (nch == 1) buffer.addSample (0, i, 0.5f * (y[0] + y[1]));
+                v.pos += step; if (v.ending) v.env -= fall; } } };
+    int at = 0;
+    for (const auto m : midi)
+    {   const auto msg = m.getMessage(); const int p = juce::jlimit (0, n, m.samplePosition); span (at, p); at = p;
+        if (msg.isNoteOn()) start (msg.getNoteNumber(), msg.getFloatVelocity());
+        else if (msg.isNoteOff() && gate) { for (auto& v : voices) if (v.on && v.note == msg.getNoteNumber()) v.ending = true; }
+        else if (msg.isAllNotesOff() || msg.isAllSoundOff()) endAll(); }
+    span (at, n);
+    float pp = -1; for (auto& v : voices) if (v.on && ! v.ending) pp = (float) v.pos; playPos.store (pp);
+}
+
+// ---------------------------------------------------------------- the project
+void RiserifyProcessor::getStateInformation (juce::MemoryBlock& dest)
+{
+    auto st = apvts.copyState(); st.removeChild (st.getChildWithName ("SAMPLE"), nullptr);
+    if (const auto s = sample())
+    {   juce::MemoryBlock mb; bool ok = false;                         // the sample itself, packed without loss
+        juce::FlacAudioFormat flac; juce::WavAudioFormat wav;           // (WAV for a rate FLAC doesn't take)
+        for (juce::AudioFormat* f : { (juce::AudioFormat*) &flac, (juce::AudioFormat*) &wav })
+        {   if (ok) break; mb.reset(); auto os = std::make_unique<juce::MemoryOutputStream> (mb, false);
+            if (auto w = std::unique_ptr<juce::AudioFormatWriter> (f->createWriterFor (os.get(), s->rate, 2, 24, {}, f == &flac ? 5 : 0)))
+            {   os.release(); const float* ch[2] = { s->audio[0].data(), s->audio[1].data() }; ok = w->writeFromFloatArrays (ch, 2, (int) s->audio[0].size()); } }
+        if (ok) { juce::ValueTree t ("SAMPLE"); t.setProperty ("name", s->name, nullptr); t.setProperty ("data", mb.toBase64Encoding(), nullptr); st.appendChild (t, nullptr); } }
+    if (auto xml = st.createXml()) copyXmlToBinary (*xml, dest);
+}
+void RiserifyProcessor::setStateInformation (const void* data, int size)
+{
+    const auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
+    auto st = juce::ValueTree::fromXml (*xml); const auto t = st.getChildWithName ("SAMPLE").createCopy(); st.removeChild (st.getChildWithName ("SAMPLE"), nullptr);
+    apvts.replaceState (st); std::shared_ptr<Sample> s;
+    if (t.isValid()) { juce::MemoryBlock mb; if (mb.fromBase64Encoding (t["data"].toString())) { if (auto r = std::unique_ptr<juce::AudioFormatReader> (formats.createReaderFor (std::make_unique<juce::MemoryInputStream> (mb, false)))) s = readAll (*r, t["name"].toString()); } }
+    { const juce::ScopedLock l (lock); source = s; if (s == nullptr) result = nullptr; }
+    requestRender();
+}
+
+juce::AudioProcessorEditor* RiserifyProcessor::createEditor() { return new RiserifyEditor (*this); }
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new RiserifyProcessor(); }

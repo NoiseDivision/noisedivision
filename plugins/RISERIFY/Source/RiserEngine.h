@@ -1,0 +1,257 @@
+#pragma once
+// RISERIFY's engine: a short sample in, a transition out, made ahead of time (nothing here runs on the audio thread).
+//
+// Everything is built in "tail time": sample 0 is the drop, and later samples lie further before it. In tail time a
+// riser is simply the sample's reverb tail with its hit taken off; turned round, it climbs and stops at the drop.
+//   the space   the sample convolved with noise that dies away by exactly RISE dB over the length, so the climb is a
+//               straight line in dB whatever the length, and no ring of its own colours a held note
+//   the echoes  put on the song's grid counting back from the drop, read forwards or backwards, twice or four times
+//               as close together towards it
+//   the lanes   volume, filter, pitch, width and grit over the riser's length
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <complex>
+#include <cstdint>
+#include <vector>
+
+namespace rs
+{
+constexpr double kPi = 3.14159265358979323846;
+enum LaneId { Volume, Filter, Pitch, Width, Grit, kLanes };
+enum Type { Riser, Downlifter, Drone };
+enum Drop { Nothing, TheSample, Impact };
+
+using Stereo = std::array<std::vector<float>, 2>;
+
+struct Lane { float from = 0, to = 1, bend = 0; };                 // 0..1 at the start and at the drop; bend -1..1
+inline float laneAt (const Lane& l, double x)
+{
+    x = std::clamp (x, 0.0, 1.0); const double k = std::pow (2.0, 3.0 * std::abs (l.bend));
+    const double s = l.bend >= 0 ? std::pow (x, k) : 1.0 - std::pow (1.0 - x, k);      // up: late and steep; down: early
+    return (float) (l.from + (l.to - l.from) * s);
+}
+inline double volumeDb (float v) { return -48.0 + 48.0 * v; }       // (0: silent)
+inline double filterHz (float v) { return 20.0 * std::pow (1000.0, (double) v); }
+inline double pitchSt (float v) { return -24.0 + 48.0 * v; }
+inline double widthOf (float v) { return 2.0 * v; }
+
+struct Params
+{
+    int type = Riser; double bars = 2, bpm = 128;
+    float trimA = 0, trimB = 1, tune = 0;                          // the part of the sample used; semitones
+    float rise = 36, tone = 0.6f, grain = 0, shimmer = 0.2f, hit = 0;
+    bool echo = true; double echoBeats = 0.5; int speed = 1; float echoDb = -8; bool forward = true;   // speed: 0, 1 (x2), 2 (x4)
+    std::array<Lane, kLanes> lane { { { 1, 1, 0 }, { 0.5f, 1, 0.2f }, { 0.5f, 0.5f, 0 }, { 0.2f, 0.6f, 0 }, { 0, 0, 0 } } };
+    int drop = Nothing; float dropDb = 0, lowCut = 120, outDb = 0; std::uint32_t seed = 1;
+};
+
+struct Result { Stereo audio; double rate = 48000; long dropAt = 0, length = 0; std::vector<double> echoAt; };   // dropAt: where the drop is; echoAt: 0..1
+
+// ---------------------------------------------------------------- pieces
+struct Rng { std::uint64_t s; explicit Rng (std::uint64_t seed) : s (seed * 0x9E3779B97F4A7C15ull + 0x1234567ull) { for (int i = 0; i < 8; ++i) next(); }
+             std::uint64_t next() { s ^= s << 13; s ^= s >> 7; s ^= s << 17; return s; }
+             double uni() { return (double) (next() >> 11) / 9007199254740992.0; }
+             double bi() { return 2 * uni() - 1; }
+             double gauss() { return (uni() + uni() + uni() + uni() - 2.0) * 1.7320508; } };
+
+class Fft                                                          // power of two, in place
+{
+public:
+    explicit Fft (int order) : n (1 << order), w ((size_t) n / 2), rev ((size_t) n)
+    {   for (int i = 0; i < n / 2; ++i) w[(size_t) i] = std::polar (1.0f, (float) (-2 * kPi * i / n));
+        for (int i = 0; i < n; ++i) { int r = 0; for (int b = 0; b < order; ++b) if (i & (1 << b)) r |= 1 << (order - 1 - b); rev[(size_t) i] = r; } }
+    void run (std::complex<float>* x, bool inverse) const
+    {
+        for (int i = 0; i < n; ++i) if (rev[(size_t) i] > i) std::swap (x[i], x[rev[(size_t) i]]);
+        for (int len = 2; len <= n; len <<= 1)
+        {   const int half = len / 2, step = n / len;
+            for (int a = 0; a < n; a += len)
+                for (int j = 0; j < half; ++j)
+                {   const auto t = w[(size_t) (j * step)]; const float ti = inverse ? -t.imag() : t.imag();
+                    const float br = x[a + j + half].real(), bi = x[a + j + half].imag(), vr = br * t.real() - bi * ti, vi = br * ti + bi * t.real();
+                    const auto u = x[a + j]; x[a + j] = { u.real() + vr, u.imag() + vi }; x[a + j + half] = { u.real() - vr, u.imag() - vi }; } }
+        if (inverse) for (int i = 0; i < n; ++i) x[i] /= (float) n;
+    }
+    const int n;
+private:
+    std::vector<std::complex<float>> w; std::vector<int> rev;
+};
+
+// one sound through a stereo response, the first `want` samples of it
+inline Stereo convolve (const std::vector<float>& x, const Stereo& ir, long want)
+{
+    const long M = (long) x.size(), N = (long) ir[0].size(); int order = 16; while ((1L << order) < 4 * M) ++order;
+    const Fft fft (order); const long F = fft.n, step = F - M + 1;
+    Stereo out; for (auto& o : out) o.assign ((size_t) want, 0.0f);
+    std::vector<std::complex<float>> X ((size_t) F), Y ((size_t) F);
+    for (long i = 0; i < M; ++i) X[(size_t) i] = x[(size_t) i];
+    fft.run (X.data(), false);
+    for (long a = 0; a < N && a < want; a += step)
+    {   std::fill (Y.begin(), Y.end(), std::complex<float> {});
+        for (long i = 0; i < step && a + i < N; ++i) Y[(size_t) i] = { ir[0][(size_t) (a + i)], ir[1][(size_t) (a + i)] };   // left and right side by side
+        fft.run (Y.data(), false);
+        for (long i = 0; i < F; ++i) Y[(size_t) i] = { Y[(size_t) i].real() * X[(size_t) i].real() - Y[(size_t) i].imag() * X[(size_t) i].imag(), Y[(size_t) i].real() * X[(size_t) i].imag() + Y[(size_t) i].imag() * X[(size_t) i].real() };
+        fft.run (Y.data(), true);
+        for (long i = 0; i < F && a + i < want; ++i) { out[0][(size_t) (a + i)] += Y[(size_t) i].real(); out[1][(size_t) (a + i)] += Y[(size_t) i].imag(); } }
+    return out;
+}
+
+// x at position p, low-passed when it is read faster than it was made (rate > 1), so nothing folds back
+inline float readSinc (const std::vector<float>& x, double p, double rate)
+{
+    const double cut = rate > 1.0 ? 1.0 / rate : 1.0; const int half = (int) std::ceil (8.0 / cut);
+    const long c = (long) std::floor (p); double y = 0;
+    for (long i = c - half + 1; i <= c + half; ++i)
+    {   if (i < 0 || i >= (long) x.size()) continue;
+        const double d = p - (double) i, w = 0.5 + 0.5 * std::cos (kPi * d / half), a = kPi * d * cut;
+        y += x[(size_t) i] * w * cut * (std::abs (a) < 1e-9 ? 1.0 : std::sin (a) / a); }
+    return (float) y;
+}
+inline Stereo resampled (const Stereo& x, double rate)              // rate 2: an octave up, half as long
+{
+    const long n = std::max (1L, (long) std::floor ((double) x[0].size() / rate)); Stereo y; for (int c = 0; c < 2; ++c) { y[(size_t) c].resize ((size_t) n); for (long i = 0; i < n; ++i) y[(size_t) c][(size_t) i] = readSinc (x[(size_t) c], (double) i * rate, rate); }
+    return y;
+}
+inline std::vector<float> monoOf (const Stereo& s) { std::vector<float> m (s[0].size()); for (size_t i = 0; i < m.size(); ++i) m[i] = 0.5f * (s[0][i] + s[1][i]); return m; }
+inline double peakOf (const Stereo& s, long from = 0, long to = -1) { double p = 0; for (auto& c : s) for (long i = from; i < (to < 0 ? (long) c.size() : std::min (to, (long) c.size())); ++i) p = std::max (p, (double) std::abs (c[(size_t) i])); return p; }
+
+// The space: noise dying away by `fall` dB over `n` samples, the highs faster the darker the TONE. GRAIN thins the noise
+// out until single copies of the sample can be told apart, each at its own place left to right.
+inline Stereo space (long n, double sr, double fall, float tone, float grain, std::uint64_t seed)
+{
+    Rng r (seed); Stereo ir; for (auto& c : ir) c.assign ((size_t) n, 0.0f);
+    if (grain < 0.01f) { for (long i = 0; i < n; ++i) for (auto& c : ir) c[(size_t) i] = (float) r.gauss(); }
+    else
+    {   const double perSec = sr * std::pow (10.0 / sr, (double) grain), gap = sr / perSec, amp = std::sqrt (gap);
+        for (double t = gap * r.uni(); t < (double) n; t += gap * (0.25 + 1.5 * r.uni()))
+        {   const double pan = kPi / 4 * (1 + 0.95 * r.bi()), a = amp * 1.414 * (r.uni() < 0.5 ? -1 : 1);
+            ir[0][(size_t) t] += (float) (a * std::cos (pan)); ir[1][(size_t) t] += (float) (a * std::sin (pan)); } }
+    // three bands, each with its own fall
+    const double dark = 1.0 - tone, aL = 1 - std::exp (-2 * kPi * 500 / sr), aH = 1 - std::exp (-2 * kPi * 3500 / sr);
+    const double k0 = -fall / n * std::log (10.0) / 20.0, kM = k0 * (1 + 0.35 * dark), kH = k0 * (1 + 1.6 * dark), hiLevel = std::pow (10.0, -10.0 * dark / 20);
+    const long on = (long) (0.012 * sr);
+    for (auto& c : ir)
+    {   double lo = 0, lm = 0, eL = 1, eM = 1, eH = hiLevel; const double dL = std::exp (k0), dM = std::exp (kM), dH = std::exp (kH);
+        for (long i = 0; i < n; ++i)
+        {   const double x = c[(size_t) i]; lo += aL * (x - lo); lm += aH * (x - lm);
+            const double y = lo * eL + (lm - lo) * eM + (x - lm) * eH; eL *= dL; eM *= dM; eH *= dH;
+            c[(size_t) i] = (float) (y * (i < on ? (double) i / on : 1.0)); } }
+    return ir;
+}
+
+struct Svf                                                         // a 12 dB low or high pass (Simper's), clean while its cutoff moves
+{
+    double a1 = 0, a2 = 0, a3 = 0, k = 1.414, s1 = 0, s2 = 0;
+    void set (double hz, double sr, double q) { const double g = std::tan (kPi * std::min (hz, 0.49 * sr) / sr); k = 1 / q; a1 = 1 / (1 + g * (g + k)); a2 = g * a1; a3 = g * a2; }
+    double low (double x) { const double v3 = x - s2, v1 = a1 * s1 + a2 * v3, v2 = s2 + a2 * s1 + a3 * v3; s1 = 2 * v1 - s1; s2 = 2 * v2 - s2; return v2; }
+    double high (double x) { const double v3 = x - s2, v1 = a1 * s1 + a2 * v3, v2 = s2 + a2 * s1 + a3 * v3; s1 = 2 * v1 - s1; s2 = 2 * v2 - s2; return x - k * v1 - v2; }
+};
+inline double lnCosh (double x) { const double a = std::abs (x); return a + std::log1p (std::exp (-2 * a)) - 0.6931471805599453; }
+
+// how long before the drop each echo is (beats): every `beats`, twice (and four times) as close in the last quarter(s)
+inline std::vector<double> echoGrid (double total, double beats, int speed)
+{
+    std::vector<double> t; double at = 0;
+    for (int guard = 0; guard < 2000; ++guard)
+    {   const double q = at / total; const int s = q < 0.25 - 1e-9 ? speed : q < 0.5 - 1e-9 ? std::max (0, speed - 1) : 0;
+        at += beats / (1 << s); if (at >= total - 1e-6) break; t.push_back (at); }
+    return t;
+}
+
+// ---------------------------------------------------------------- the whole thing
+inline Result render (const Stereo& source, double sourceRate, const Params& p, double sr)
+{
+    Result res; res.rate = sr;
+    const long total = (long) source[0].size(); if (total < 32) return res;
+    const double beats = p.bars * 4, L0 = beats * 60.0 / std::clamp (p.bpm, 30.0, 400.0) * sr; const long L = std::max (64L, (long) std::llround (L0));
+    // the sample: its part, at this rate, tuned
+    Stereo chop; {
+        long a = (long) (std::clamp (p.trimA, 0.0f, 1.0f) * total), b = (long) (std::clamp (p.trimB, 0.0f, 1.0f) * total); if (b - a < 64) { a = std::clamp (a, 0L, std::max (0L, total - 64)); b = std::min (total, a + 64); }
+        Stereo cut; for (int c = 0; c < 2; ++c) cut[(size_t) c].assign (source[(size_t) c].begin() + a, source[(size_t) c].begin() + b);
+        chop = resampled (cut, sourceRate / sr * std::pow (2.0, p.tune / 12.0)); }
+    const long D = (long) chop[0].size(), edge = std::min (D / 4, (long) (0.002 * sr));
+    for (auto& c : chop) for (long i = 0; i < edge; ++i) { const float f = (float) i / edge; c[(size_t) i] *= f; c[(size_t) (D - 1 - i)] *= f; }
+    { const double pk = peakOf (chop); if (pk < 1e-6) { for (auto& a : res.audio) a.assign ((size_t) L, 0.0f); res.length = L; res.dropAt = p.type == Downlifter ? 0 : L; return res; } for (auto& c : chop) for (auto& v : c) v = (float) (v / pk); }
+    const auto mono = monoOf (chop);
+
+    // PITCH: how far into the tail each moment of the riser reads (the drop end stays put)
+    std::vector<double> into ((size_t) L); { double at = 0;
+        for (long i = L - 1; i >= 0; --i) { into[(size_t) i] = at; at += std::pow (2.0, pitchSt (laneAt (p.lane[Pitch], (double) i / L)) / 12.0); } }
+    const long need = (long) into[0] + 64;
+
+    // the space, and where its loudest moment is: the hit is everything before that
+    const bool drone = p.type == Drone; const double fall = drone ? 0.0 : p.rise;
+    const long irLen = need + D + (long) (0.1 * sr); Stereo wet = convolve (mono, space (irLen, sr, fall * irLen / std::max (1L, need), p.tone, p.grain, p.seed), irLen);
+    if (p.shimmer > 0.005f)
+    {   const auto up = resampled (chop, 2.0); const auto w2 = convolve (monoOf (up), space (irLen, sr, fall * irLen / std::max (1L, need), p.tone, p.grain, p.seed + 7919), irLen);
+        const float g = 1.3f * p.shimmer; for (int c = 0; c < 2; ++c) for (long i = 0; i < irLen; ++i) wet[(size_t) c][(size_t) i] += g * w2[(size_t) c][(size_t) i]; }
+    long top = 0; { const long w = std::max (8L, (long) (0.02 * sr)); double e = 0, best = -1; const long upTo = std::min (irLen, D + (long) (0.08 * sr));
+        for (long i = 0; i < upTo; ++i) { e += wet[0][(size_t) i] * wet[0][(size_t) i] + wet[1][(size_t) i] * wet[1][(size_t) i]; if (i >= w) e -= wet[0][(size_t) (i - w)] * wet[0][(size_t) (i - w)] + wet[1][(size_t) (i - w)] * wet[1][(size_t) (i - w)]; if (e > best) { best = e; top = i; } }
+        if (drone) top = std::min (irLen - need - 1, D); }
+    { const double pk = peakOf (wet, top, std::min (irLen, top + (long) (0.25 * sr))); const float g = (float) (0.8 / std::max (1e-9, pk)); for (auto& c : wet) for (auto& v : c) v *= g; }
+
+    // tail time: the space without its hit, the hit itself if it is wanted, the echoes on the grid
+    Stereo tail; for (int c = 0; c < 2; ++c) { tail[(size_t) c].assign ((size_t) need, 0.0f); for (long i = 0; i < need && top + i < irLen; ++i) tail[(size_t) c][(size_t) i] = wet[(size_t) c][(size_t) (top + i)]; }
+    if (p.hit > 0.005f) for (int c = 0; c < 2; ++c) for (long i = 0; i < D && i < need; ++i) tail[(size_t) c][(size_t) i] += p.hit * chop[(size_t) c][(size_t) i];
+    if (p.echo)
+        for (double b : echoGrid (beats, p.echoBeats, p.speed))
+        {   const long at = L - (long) std::llround (b / beats * L0); if (at < 0 || at >= L) continue;
+            const double x = (double) at / L; res.echoAt.push_back (x);
+            const long f = (long) std::llround (into[(size_t) at]); const float g = (float) std::pow (10.0, (p.echoDb - (drone ? 0.0 : 0.45 * p.rise * (1 - x))) / 20);
+            // the word itself: forwards from its beat, or backwards into it
+            for (int c = 0; c < 2; ++c) for (long i = 0; i < D; ++i) { const long j = p.forward ? f - i : f + i; if (j >= 0 && j < need) tail[(size_t) c][(size_t) j] += g * chop[(size_t) c][(size_t) i]; }
+            // and its own small swell up to that beat
+            const long sw = (long) (1.5 * p.echoBeats / beats * L0), on = (long) (0.004 * sr);
+            for (int c = 0; c < 2; ++c) for (long i = 0; i < sw && f + i < need && top + i < irLen; ++i) tail[(size_t) c][(size_t) (f + i)] += 0.6f * g * wet[(size_t) c][(size_t) (top + i)] * (1.0f - (float) i / sw) * (i < on ? (float) i / on : 1.0f); }
+
+    // turned round, with the pitch lane, then the other lanes
+    Stereo y; for (auto& c : y) c.resize ((size_t) L);
+    for (long i = 0; i < L; ++i)
+    {   const double at = into[(size_t) i], rate = i > 0 ? into[(size_t) (i - 1)] - at : 1.0;
+        for (int c = 0; c < 2; ++c) y[(size_t) c][(size_t) i] = std::abs (rate - 1.0) < 1e-9 && std::abs (at - std::round (at)) < 1e-6 ? tail[(size_t) c][(size_t) std::llround (at)] : readSinc (tail[(size_t) c], at, rate); }
+    { const double pk = peakOf (y); if (pk > 1e-9) for (auto& c : y) for (auto& v : c) v = (float) (v / pk); }
+    {   std::array<Svf, 2> f1, f2, h1, h2; for (auto* f : { &h1, &h2 }) for (auto& s : *f) s.set (std::max (10.0f, p.lowCut), sr, f == &h1 ? 0.541 : 1.307);
+        double vol = 0, wid = 1, drv = 0, x1[2] {}; bool open = false;
+        for (long i = 0; i < L; ++i)
+        {   if ((i & 15) == 0)
+            {   const double x = (double) i / L; const float v = laneAt (p.lane[Volume], x); vol = v <= 0.002f ? 0.0 : std::pow (10.0, volumeDb (v) / 20);
+                const double hz = filterHz (laneAt (p.lane[Filter], x)); open = hz > 19500; for (int c = 0; c < 2; ++c) { f1[(size_t) c].set (hz, sr, 0.541); f2[(size_t) c].set (hz, sr, 1.5); }
+                wid = widthOf (laneAt (p.lane[Width], x)); drv = laneAt (p.lane[Grit], x); }
+            double v[2];
+            for (int c = 0; c < 2; ++c)
+            {   double s = y[(size_t) c][(size_t) i]; if (p.lowCut > 21) s = h2[(size_t) c].high (h1[(size_t) c].high (s));
+                const double fl = f2[(size_t) c].low (f1[(size_t) c].low (s)); if (! open) s = fl;
+                const double d = s * (1 + 15 * drv * drv + 3 * drv), dx = d - x1[c];       // GRIT: tanh, its aliasing averaged away
+                const double sh = std::abs (dx) < 1e-5 ? std::tanh (0.5 * (d + x1[c])) : (lnCosh (d) - lnCosh (x1[c])) / dx; x1[c] = d;
+                if (drv > 0.002) { const double mix = std::min (1.0, drv * 8); s += mix * (sh * (1 - 0.35 * drv) - s); }
+                v[c] = s; }
+            const double m = 0.5 * (v[0] + v[1]), sd = 0.5 * (v[0] - v[1]) * wid; y[0][(size_t) i] = (float) (vol * (m + sd)); y[1][(size_t) i] = (float) (vol * (m - sd)); } }
+    {   const double pk = peakOf (y); const float g = (float) (0.708 / std::max (1e-9, pk));                   // -3 dBFS at its loudest
+        const long in = drone ? (long) (0.08 * L) : std::min (L / 8, (long) (0.03 * sr)), out = drone ? in : std::min (L / 8, (long) (0.003 * sr));
+        for (auto& c : y) for (long i = 0; i < L; ++i) c[(size_t) i] *= g * (i < in ? (float) i / in : 1.0f) * (L - 1 - i < out ? (float) (L - 1 - i) / out : 1.0f); }
+    if (p.type == Downlifter) { for (auto& c : y) std::reverse (c.begin(), c.end()); for (auto& e : res.echoAt) e = 1 - e; }
+
+    // what happens at the drop
+    Stereo end; for (auto& c : end) c.clear();
+    if (p.drop == TheSample)
+    {   const long n = D + (long) (1.6 * sr); const auto w = convolve (mono, space (n, sr, 60.0 * n / (1.4 * sr), p.tone, 0, p.seed + 31), n); const double pk = std::max (1e-9, peakOf (w));
+        for (int c = 0; c < 2; ++c) { end[(size_t) c].resize ((size_t) n); for (long i = 0; i < n; ++i) end[(size_t) c][(size_t) i] = (float) (0.3 * w[(size_t) c][(size_t) i] / pk) + (i < D ? chop[(size_t) c][(size_t) i] : 0.0f); } }
+    else if (p.drop == Impact)
+    {   const long n = (long) (3.2 * sr); const auto low = resampled (chop, 0.5); const auto w = convolve (monoOf (low), space (n, sr, 60.0 * n / (2.8 * sr), 0.35f * p.tone, 0, p.seed + 67), n); const double pk = std::max (1e-9, peakOf (w));
+        double ph = 0; Rng r (p.seed + 5); for (auto& c : end) c.resize ((size_t) n);
+        for (long i = 0; i < n; ++i)
+        {   const double t = i / sr, hz = 42 + 120 * std::exp (-t * 22); ph += hz / sr; const double sub = 0.9 * std::sin (2 * kPi * ph) * std::exp (-t * 2.6) * std::min (1.0, t / 0.001), click = 0.35 * r.bi() * std::exp (-t * 160);
+            for (int c = 0; c < 2; ++c) end[(size_t) c][(size_t) i] = (float) (sub + click + 0.55 * w[(size_t) c][(size_t) i] / pk + (i < (long) low[0].size() ? 0.45 * low[(size_t) c][(size_t) i] : 0.0)); } }
+    res.length = L; res.dropAt = p.type == Downlifter ? 0 : L;
+    const long all = std::max (L, res.dropAt + (long) end[0].size());
+    for (auto& a : res.audio) a.assign ((size_t) all, 0.0f);
+    const float eg = (float) (0.84 * std::pow (10.0, p.dropDb / 20) / std::max (1e-9, end[0].empty() ? 1.0 : peakOf (end))), og = (float) std::pow (10.0, p.outDb / 20);
+    for (int c = 0; c < 2; ++c)
+    {   auto& a = res.audio[(size_t) c]; for (long i = 0; i < L; ++i) a[(size_t) i] = y[(size_t) c][(size_t) i];
+        const long n = (long) end[(size_t) c].size(), fo = (long) (0.02 * sr); for (long i = 0; i < n; ++i) a[(size_t) (res.dropAt + i)] += eg * end[(size_t) c][(size_t) i] * (n - 1 - i < fo ? (float) (n - 1 - i) / fo : 1.0f);
+        for (auto& v : a) v *= og; }
+    const double pk = peakOf (res.audio); if (pk > 0.98) { const float g = (float) (0.98 / pk); for (auto& a : res.audio) for (auto& v : a) v *= g; }   // never over
+    return res;
+}
+}
