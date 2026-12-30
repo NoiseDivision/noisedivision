@@ -301,15 +301,15 @@ inline std::array<double, kStems> solveGains (const Measure& m, const Balance& t
 
 // ---------------------------------------------------------------- style targets
 // Where each stem usually sits against the whole song (LU), per style: a range, not a point. A stem inside its range
-// is left where it is; one outside is moved to the nearer edge. FIRST MEASUREMENTS (Dec 2026): 36 songs, separated
-// and measured the way DECANT measures; a style backed by one song gets a wide range; Drum & bass, Dubstep, House, Techno, Trance and UK garage (14 songs each): 10th-90th percentile, at least 1.5 LU either side. More
+// is left where it is; one outside is moved to the nearer edge. FIRST MEASUREMENTS (Dec 2026): songs separated
+// and measured the way DECANT measures; a style backed by one song gets a wide range; Hip-hop (12 songs), Drum & bass, Dubstep, House, Techno, Trance and UK garage (14 songs each): 10th-90th percentile, at least 1.5 LU either side. More
 // songs per style. `free`: the stem is too rare in the style to aim at (left alone).
 struct Style { const char* name; int songs; double lo[kStems], hi[kStems]; bool free[kStems]; };
 static constexpr Style kStyles[] = {
     { "General", 23, { -12.9, -11.8, -13.9, -9.6 }, { -4.9, -3.8, -5.9, -1.6 }, { false, false, false, false } },
     { "Vocal-led", 1, { -14.9, -10.2, -11.6, -7.1 }, { -7.9, -3.2, -4.6, -0.5 }, { false, false, false, false } },
     { "Band", 14, { -12.4, -12.7, -7.1, -9.6 }, { -6.1, -7.8, -2.4, -4.8 }, { false, false, false, false } },
-    { "Hip-hop", 1, { -12.0, -8.1, -19.2, -7.6 }, { -5.0, -1.1, -12.2, -0.6 }, { false, false, false, false } },
+    { "Hip-hop", 12, { -8.1, -12.2, -15.6, -5.9 }, { -3.0, -4.8, -10.7, -2.9 }, { false, false, false, false } },
     { "Electronic", 7, { -5.7, -11.8, -16.6, -11.7 }, { -1.7, -5.8, -6.6, -5.9 }, { false, false, false, false } },
     { "Drum & bass", 14, { -6.0, -11.0, -14.8, -14.7 }, { -2.2, -4.8, -4.8, -6.9 }, { false, false, false, false } },
     { "Dubstep", 14, { -7.0, -12.4, -13.0, -14.2 }, { -2.1, -5.4, -5.4, -6.9 }, { false, false, false, false } },
