@@ -112,8 +112,8 @@ def head(R, *, title, desc, path, image, image_w=1200, image_h=630, ld=None, og_
 
 
 # where each section of the plugins goes, column by column (any section not named here goes to the last column)
-DRAWER_COLS = [["Loudness", "One knob", "Drums"], ["Heat", "Mixing"], ["Low end", "Space", "Metering"]]
-FOOTER_COLS = [["Loudness", "One knob"], ["Drums", "Heat"], ["Mixing"], ["Low end", "Space", "Metering"]]
+DRAWER_COLS = [["Loudness", "One knob", "Drums"], ["Heat", "Balance", "Tone"], ["Low end", "Space", "Metering"]]
+FOOTER_COLS = [["Loudness", "One knob"], ["Drums", "Heat"], ["Balance", "Tone"], ["Low end", "Space", "Metering"]]
 
 
 def in_columns(secs, cols, cls):

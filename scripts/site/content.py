@@ -5965,16 +5965,18 @@ JOBS = [
         ("shear", "Cuts the sound into slices, by frequency, texture, polarity, time or mid/side, and distorts each one its own way."),
         ("flashover", "Makes leads dense as a saw, then drives them into a soft ceiling."),
     ]),
-    ("Mixing", "Shape and balance", "EQ, glue and balance, so every part has its place.", "#2ee6d6", [
+    ("Balance", "Balance and glue", "Set the levels, make room for each part and hold the mix together.", "#2ee6d6", [
         ("tare", "Gain staging in one click, with balance, width, bass mono and monitor switches."),
         ("sauce", "The tracks that must be heard get room, only where they clash."),
+        ("decant", "Splits a finished song into stems on your computer and rebalances it: the vocal up, the bass down, no project needed."),
         ("quench", "A track compressor that sets itself: pick the job, turn one knob."),
         ("solid", "Console bus glue, level-matched, with a punch meter."),
+    ]),
+    ("Tone", "Shape the tone", "EQ, resonances and matching, so every part has its place.", "#a58bff", [
         ("alloy", "Classic tube, British and American EQ curves, plus digital tricks."),
         ("spectrakill", "Harsh peaks and resonances pushed down only where they poke out."),
         ("verdict", "Hears the whole song, then cuts only the rings it is sure of, and says why."),
         ("transplant", "Match EQ that matches your drop to the reference's drop."),
-        ("decant", "Splits a finished song into stems on your computer and rebalances it: the vocal up, the bass down, no project needed."),
     ]),
     ("Space", "Rooms and echoes", "Place each track in one shared room, and give it echoes that age as they fade.", "#ffc56b", [
         ("azimoth", "A spatial reverb: link the tracks to one room and place each one in it, on headphones, speakers or mics."),

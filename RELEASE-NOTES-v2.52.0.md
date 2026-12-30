@@ -14,7 +14,7 @@
 - Switching from CLEAN to TREE through the plugin's parameters, not by a click, left CLEAN lit. The lit button now always shows the preset that plays. The sound was right before too.
 
 ## Website
-- DECANT's page and manual, in the **Mixing** group. MASTERFUSE's manual updated.
+- DECANT's page and manual, in the **Balance** group (the Mixing group is now two: Balance and Tone). MASTERFUSE's manual updated.
 
 ## Checks
 - DECANT's and MASTERFUSE's own tests: all OK, with a new one for MASTERFUSE's preset buttons.
