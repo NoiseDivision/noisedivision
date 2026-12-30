@@ -102,8 +102,8 @@ int main()
         p.setParam ("compare", 1); const auto ob = play (p, head, song->mix, 0, (long) (3 * sr), 512, 1000); p.setParam ("compare", 0);
         check (maxDiff (ob, std::vector<float> (song->mix.begin(), song->mix.begin() + (long) (6 * sr))) < 1e-6, "B: the song as it came in", maxDiff (ob, std::vector<float> (song->mix.begin(), song->mix.begin() + (long) (6 * sr))));
         p.setParam ("delta", 1); const auto od = play (p, head, song->mix, 0, (long) (3 * sr), 512, 1000); p.setParam ("delta", 0);
-        double dd = 0; for (size_t i = (size_t) (2 * 0.2 * sr); i < od.size(); ++i)   // after the 20 ms fade-in and the 50 ms level glide dd = std::max (dd, (double) std::abs (od[i] - (out[i] - song->mix[i])));
-        check (dd < 1e-5, "DELTA: only the change", dd);
+        double dd = 0; for (size_t i = (size_t) (2 * 0.2 * sr); i < od.size(); ++i) dd = std::max (dd, (double) std::abs (od[i] - (out[i] - song->mix[i])));
+        check (dd < 1e-5, "DELTA: only the change (after the 20 ms fade-in and the 50 ms level glide)", dd);
         // solo vocals: just the vocals, at their new gain
         p.setParam ("solo3", 1); const auto os = play (p, head, song->mix, 0, (long) (3 * sr), 512, 1000); p.setParam ("solo3", 0);
         const double gv = dc::stemGain (v.plan, 3); double ds = 0; for (size_t i = (size_t) (2 * 0.2 * sr); i < os.size(); ++i) ds = std::max (ds, (double) std::abs (os[i] - gv * song->stem[3][i]));
