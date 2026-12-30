@@ -31,7 +31,7 @@ int main (int argc, char** argv)
     { juce::AudioBuffer<float> x (2, 256); for (int i = 0; i < 400; ++i) { juce::MidiBuffer m; if (i % 3 == 0) m.addEvent (juce::MidiMessage::noteOn (1, 40 + i % 40, 0.7f), i % 200); if (i % 11 == 0) p.setParam ("seed", (float) (1 + i)); p.processBlock (x, m); if (i % 20 == 0) pump (15); if (! std::isfinite (x.getMagnitude (0, 256)) || x.getMagnitude (0, 256) > 2) { check (false, "played hard while it is being made again"); break; } } p.setParam ("seed", 1); p.stop(); play (p, 4800, 512, -1); check (true, "played hard while it is being made again: fine"); }
     settle (p); std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); auto& ui = dynamic_cast<BackdraftEditor*> (ed.get())->ui();
     ui.pullNow(); shot (*ed, dir.getChildFile ("riser.png"));
-    p.setParam ("drop", 2); p.setParam ("len", 3); p.setParam ("eSpeed", 2); p.setParam ("l2a", 0.25f); p.setParam ("l2c", 0.4f); settle (p); p.preview(); play (p, 200000, 512, -1); ui.showLane (bd::Pitch); ui.pullNow(); shot (*ed, dir.getChildFile ("impact.png")); p.stop(); play (p, 4800, 512, -1);
+    p.setParam ("drop", 3); p.setParam ("fx0on", 1); p.setParam ("fx2on", 1); p.setParam ("len", 3); p.setParam ("eSpeed", 2); p.setParam ("l2a", 0.25f); p.setParam ("l2c", 0.4f); settle (p); p.preview(); play (p, 200000, 512, -1); ui.showLane (bd::Pitch); ui.pullNow(); shot (*ed, dir.getChildFile ("impact.png")); p.stop(); play (p, 4800, 512, -1);
     p.setParam ("type", 1); p.setParam ("drop", 1); p.setParam ("len", 2); ui.showLane (bd::Filter); settle (p); ui.pullNow(); shot (*ed, dir.getChildFile ("down.png")); check (true, "the window draws in every state");
     std::printf (fails == 0 ? "ALL OK\n" : "%d FAILED\n", fails); return fails != 0;
 }

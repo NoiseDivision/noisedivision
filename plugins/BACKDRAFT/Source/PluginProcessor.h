@@ -21,7 +21,7 @@ public:
     const juce::String getName() const override { return "BACKDRAFT"; }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
-    double getTailLengthSeconds() const override { return 3.5; }
+    double getTailLengthSeconds() const override { return 10.0; }
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram (int) override {}
@@ -58,6 +58,7 @@ public:
     float param (const juce::String& id) const { return apvts.getRawParameterValue (id)->load(); }
     void setParam (const juce::String& id, float v);
     static juce::String laneId (int lane, char which) { return "l" + juce::String (lane) + juce::String::charToString (which); }   // which: a (start), b (drop), c (bend)
+    static juce::String fxId (int k, const char* what) { return "fx" + juce::String (k) + what; }   // what: on, rate, depth, feed, mix, build
     bd::Params settings() const;
     static const double kBars[6];
     static const double kEcho[7];

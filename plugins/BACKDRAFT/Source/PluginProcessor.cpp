@@ -54,8 +54,23 @@ juce::AudioProcessorValueTreeState::ParameterLayout BackdraftProcessor::layout()
         l.add (std::make_unique<F> (id (laneId (k, 'a')), juce::String (nm[k]) + " start", R (0, 1), ln.from));
         l.add (std::make_unique<F> (id (laneId (k, 'b')), juce::String (nm[k]) + " drop", R (0, 1), ln.to));
         l.add (std::make_unique<F> (id (laneId (k, 'c')), juce::String (nm[k]) + " bend", R (-1, 1), ln.bend)); }
-    l.add (std::make_unique<C> (id ("drop"), "At the drop", juce::StringArray { "Nothing", "The sample", "Impact" }, 0));
-    l.add (std::make_unique<F> (id ("dropLvl"), "Drop level", R (-24, 6, 0.1f), 0.0f, A().withStringFromValueFunction (db)));
+    l.add (std::make_unique<C> (id ("drop"), "At the drop", juce::StringArray { "Nothing", "The sample", "Impact", "Both" }, 0));
+    l.add (std::make_unique<F> (id ("dropLvl"), "Drop sample level", R (-24, 6, 0.1f), 0.0f, A().withStringFromValueFunction (db)));
+    l.add (std::make_unique<F> (id ("iLvl"), "Impact level", R (-24, 6, 0.1f), 0.0f, A().withStringFromValueFunction (db)));
+    l.add (std::make_unique<F> (id ("iPitch"), "Impact pitch", R (25, 100, 0.1f), d.hitHz, A().withStringFromValueFunction ([] (float v, int) { const int m = juce::roundToInt (69 + 12 * std::log2 (v / 440)); return juce::String (juce::roundToInt (v)) + " Hz " + juce::MidiMessage::getMidiNoteName (m, true, true, 4); })));
+    l.add (std::make_unique<F> (id ("iPunch"), "Impact punch", R (0, 100, 0.1f), 100 * d.punch, A().withStringFromValueFunction (pct)));
+    auto sec = [] (float v, int) { return juce::String (v, 2) + " s"; };
+    { R r (0.2f, 6, 0.01f); r.setSkewForCentre (1.5f); l.add (std::make_unique<F> (id ("iLen"), "Impact length", r, d.hitSecs, A().withStringFromValueFunction (sec))); }
+    l.add (std::make_unique<F> (id ("iNoise"), "Impact noise", R (0, 100, 0.1f), 100 * d.noise, A().withStringFromValueFunction (pct)));
+    l.add (std::make_unique<F> (id ("swAmt"), "Swell", R (0, 100, 0.1f), 100 * d.swell, A().withStringFromValueFunction (pct)));
+    { R r (0.2f, 10, 0.01f); r.setSkewForCentre (2.0f); l.add (std::make_unique<F> (id ("swLen"), "Swell length", r, d.swellSecs, A().withStringFromValueFunction (sec))); }
+    l.add (std::make_unique<F> (id ("swIn"), "Swell in", R (0, 100, 0.1f), 0.0f, A().withStringFromValueFunction (pct)));
+    const char* fn[] = { "Phaser", "Chorus", "Flanger" }; const int fr[] = { 4, 3, 5 }; const float fd[] = { 60, 45, 70 }, ff[] = { 40, 0, 55 };
+    for (int k = 0; k < bd::kFx; ++k)
+    {   const juce::String n (fn[k]);
+        l.add (std::make_unique<B> (id (fxId (k, "on")), n, false)); l.add (std::make_unique<C> (id (fxId (k, "rate")), n + " rate", juce::StringArray { "1/8", "1/4", "1/2", "1 bar", "2 bars", "4 bars", "8 bars" }, fr[k]));
+        l.add (std::make_unique<F> (id (fxId (k, "depth")), n + " depth", R (0, 100, 0.1f), fd[k], A().withStringFromValueFunction (pct))); l.add (std::make_unique<F> (id (fxId (k, "feed")), n + " feedback", R (0, 100, 0.1f), ff[k], A().withStringFromValueFunction (pct)));
+        l.add (std::make_unique<F> (id (fxId (k, "mix")), n + " mix", R (0, 100, 0.1f), 60.0f, A().withStringFromValueFunction (pct))); l.add (std::make_unique<F> (id (fxId (k, "build")), n + " build", R (0, 100, 0.1f), 0.0f, A().withStringFromValueFunction (pct))); }
     { R r (20, 1000, 1); r.setSkewForCentre (150); l.add (std::make_unique<F> (id ("lowcut"), "Low cut", r, d.lowCut, A().withStringFromValueFunction ([] (float v, int) { return v < 21 ? juce::String ("off") : juce::String (juce::roundToInt (v)) + " Hz"; }))); }
     l.add (std::make_unique<F> (id ("out"), "Output", R (-24, 12, 0.1f), 0.0f, A().withStringFromValueFunction (db)));
     l.add (std::make_unique<F> (id ("tempo"), "Tempo without a DAW", R (60, 200, 0.1f), 128.0f, A().withStringFromValueFunction ([] (float v, int) { return juce::String (v, 1) + " BPM"; })));
@@ -95,6 +110,10 @@ bd::Params BackdraftProcessor::settings() const
     p.echo = param ("echo") > 0.5f; p.echoBeats = kEcho[juce::jlimit (0, 6, ix ("eTime"))]; p.speed = ix ("eSpeed"); p.echoDb = param ("eLevel"); p.forward = param ("eFwd") > 0.5f;
     for (int k = 0; k < bd::kLanes; ++k) p.lane[(size_t) k] = { param (laneId (k, 'a')), param (laneId (k, 'b')), param (laneId (k, 'c')) };
     p.drop = ix ("drop"); p.dropDb = param ("dropLvl"); p.lowCut = param ("lowcut"); p.outDb = param ("out"); p.seed = (std::uint32_t) ix ("seed");
+    p.hitDb = param ("iLvl"); p.hitHz = param ("iPitch"); p.punch = param ("iPunch") / 100; p.hitSecs = param ("iLen"); p.noise = param ("iNoise") / 100;
+    p.swell = param ("swAmt") / 100; p.swellSecs = param ("swLen"); p.swellIn = param ("swIn") / 100;
+    static const double cyc[] = { 0.5, 1, 2, 4, 8, 16, 32 };
+    for (int k = 0; k < bd::kFx; ++k) p.fx[(size_t) k] = { param (fxId (k, "on")) > 0.5f, cyc[juce::jlimit (0, 6, juce::roundToInt (param (fxId (k, "rate"))))], param (fxId (k, "depth")) / 100, param (fxId (k, "feed")) / 100, param (fxId (k, "mix")) / 100, param (fxId (k, "build")) / 100 };
     return p;
 }
 
@@ -156,6 +175,7 @@ void BackdraftProcessor::another()
 {
     std::vector<std::pair<juce::String, float>> now; juce::StringArray ids { "rise", "tone", "grain", "shimmer", "echo", "eTime", "eSpeed", "eLevel", "eFwd", "tune", "seed" };
     for (int k = 0; k < bd::kLanes; ++k) for (char c : { 'a', 'b', 'c' }) ids.add (laneId (k, c));
+    for (int k = 0; k < bd::kFx; ++k) for (const char* w : { "on", "rate", "depth", "feed", "mix", "build" }) ids.add (fxId (k, w));
     for (auto& i : ids) now.push_back ({ i, param (i) });
     history.push_back (now); if (history.size() > 50) history.erase (history.begin());
     auto& r = juce::Random::getSystemRandom(); auto in = [&] (float a, float b) { return a + (b - a) * r.nextFloat(); }; auto odds = [&] (float p) { return r.nextFloat() < p; };
@@ -167,6 +187,8 @@ void BackdraftProcessor::another()
     lane (bd::Volume, 1, 1, 0); lane (bd::Filter, in (0.3f, 0.75f), 1, in (-0.3f, 0.5f));
     if (odds (0.5f)) lane (bd::Pitch, 0.5f, 0.5f, 0); else lane (bd::Pitch, 0.5f + (odds (0.75f) ? -1.0f : 1.0f) * (float) std::array<int, 3> { 7, 12, 24 }[(size_t) r.nextInt (3)] / 48.0f, 0.5f, in (-0.2f, 0.6f));   // ends in tune
     lane (bd::Width, in (0, 0.4f), in (0.45f, 0.8f), in (-0.3f, 0.3f)); if (odds (0.6f)) lane (bd::Grit, 0, 0, 0); else lane (bd::Grit, 0, in (0.15f, 0.6f), in (0, 0.7f));
+    const int pick = odds (0.5f) ? -1 : r.nextInt (bd::kFx);        // half of them with one of the effects
+    for (int k = 0; k < bd::kFx; ++k) { setParam (fxId (k, "on"), k == pick ? 1.0f : 0.0f); if (k != pick) continue; setParam (fxId (k, "rate"), (float) (k == bd::Chorus ? 2 + r.nextInt (3) : 3 + r.nextInt (3))); setParam (fxId (k, "depth"), in (35, 90)); setParam (fxId (k, "feed"), k == bd::Chorus ? 0.0f : in (20, 75)); setParam (fxId (k, "mix"), in (40, 85)); setParam (fxId (k, "build"), odds (0.5f) ? 0.0f : 100.0f); }
 }
 void BackdraftProcessor::back() { if (history.empty()) return; const auto h = history.back(); history.pop_back(); for (auto& [i, v] : h) setParam (i, v); }
 

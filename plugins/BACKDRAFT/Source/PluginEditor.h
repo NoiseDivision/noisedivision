@@ -1,11 +1,11 @@
 #pragma once
 #include "PluginProcessor.h"
 
-// The window: cold and dark where the air is drawn in, fire at the drop. Drawn at 940 x 560 and scaled.
+// The window: cold and dark where the air is drawn in, fire at the drop. Drawn at 940 x 640 and scaled.
 class BackdraftUI : public juce::Component, public juce::FileDragAndDropTarget, public juce::SettableTooltipClient, private juce::Timer
 {
 public:
-    static constexpr int kW = 940, kH = 560;
+    static constexpr int kW = 940, kH = 640;
     explicit BackdraftUI (BackdraftProcessor&);
     ~BackdraftUI() override { stopTimer(); }
     void paint (juce::Graphics&) override;
@@ -20,6 +20,7 @@ public:
     void fileDragExit (const juce::StringArray&) override { fileOver = false; repaint(); }
     void filesDropped (const juce::StringArray&, int, int) override;
     void showLane (int k) { lane = k; repaint(); }
+    void showFx (int k) { fx = k; repaint(); }
     void pullNow() { timerCallback(); }
 
 private:
@@ -44,6 +45,8 @@ private:
     juce::Font bold (float h) const { return juce::Font (juce::FontOptions (monoB).withHeight (h)); }
     juce::Font head (float h) const { return juce::Font (juce::FontOptions (headT).withHeight (h)); }
     std::vector<Knob> knobs; std::vector<Seg> segs;
+    int fx = bd::Phaser;                                           // the effect the EFFECTS card shows
+    juce::String fxSwap (const juce::String& id) const { return id.startsWith ("fx?") ? BackdraftProcessor::fxId (fx, id.substring (3).toRawUTF8()) : id; }
     int lane = bd::Filter, seen = -1; std::shared_ptr<const bd::Result> shown; std::shared_ptr<const BackdraftProcessor::Sample> shownSample;
     std::vector<float> peaks, small; bool fileOver = false, dragOut = false;
     juce::String dragId; float dragStart = 0; int dragHandle = -1, dragTrim = -1; juce::Point<float> down, hover { -1, -1 };
