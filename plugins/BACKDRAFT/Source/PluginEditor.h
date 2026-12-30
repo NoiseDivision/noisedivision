@@ -47,7 +47,7 @@ private:
     int lane = bd::Filter, seen = -1; std::shared_ptr<const bd::Result> shown; std::shared_ptr<const BackdraftProcessor::Sample> shownSample;
     std::vector<float> peaks, small; bool fileOver = false, dragOut = false;
     juce::String dragId; float dragStart = 0; int dragHandle = -1, dragTrim = -1; juce::Point<float> down, hover { -1, -1 };
-    std::unique_ptr<juce::FileChooser> chooser;
+    std::unique_ptr<juce::FileChooser> chooser; std::unique_ptr<juce::Drawable> logo;                           // shapes, sharp at any size
 };
 
 class BackdraftEditor : public juce::AudioProcessorEditor

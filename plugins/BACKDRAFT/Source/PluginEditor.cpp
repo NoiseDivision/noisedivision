@@ -5,7 +5,7 @@ namespace
 {
 using R = juce::Rectangle<float>;
 const juce::Colour kNight (0xff0d1820), kPanel (0xff14242f), kLine (0xff233a48), kText (0xfff3ece0), kMuted (0xff8ba3ae), kDim (0xff57707d), kCoral (0xffff6b45), kSun (0xffffc65c), kDeep (0xff2f6f8f);
-const R kDisplay (18, 104, 904, 240), kPreview (18, 512, 104, 32), kDrag (130, 512, 150, 32), kExport (288, 512, 112, 32), kAnother (806, 12, 116, 34), kBack (736, 12, 62, 34), kName (240, 12, 330, 34), kTempo (582, 12, 144, 34),
+const R kDisplay (18, 104, 904, 240), kPreview (18, 512, 104, 32), kDrag (130, 512, 150, 32), kExport (288, 512, 112, 32), kAnother (806, 12, 116, 34), kBack (736, 12, 62, 34), kName (164, 12, 406, 34), kTempo (582, 12, 144, 34),
         kSample (18, 356, 206, 144), kSpace (234, 356, 252, 144), kEcho (496, 356, 214, 144), kDropC (720, 356, 202, 144), kWave (30, 384, 182, 48), kEchoOn (662, 364, 36, 18), kGate (560, 519, 32, 18);
 const char* kLaneName[] = { "VOLUME", "FILTER", "PITCH", "WIDTH", "GRIT" };
 const juce::String kDot = juce::String::fromUTF8 (" \xc2\xb7 ");
@@ -15,6 +15,7 @@ BackdraftUI::BackdraftUI (BackdraftProcessor& p) : proc (p)
 {
     monoT = juce::Typeface::createSystemTypefaceFor (BinaryData::IBMPlexMonoRegular_ttf, BinaryData::IBMPlexMonoRegular_ttfSize); monoB = juce::Typeface::createSystemTypefaceFor (BinaryData::IBMPlexMonoSemiBold_ttf, BinaryData::IBMPlexMonoSemiBold_ttfSize);
     headT = juce::Typeface::createSystemTypefaceFor (BinaryData::SpaceGroteskBold_ttf, BinaryData::SpaceGroteskBold_ttfSize); headM = juce::Typeface::createSystemTypefaceFor (BinaryData::SpaceGroteskMedium_ttf, BinaryData::SpaceGroteskMedium_ttfSize);
+    if (auto xml = juce::parseXML (juce::String::fromUTF8 (BinaryData::logo_svg, BinaryData::logo_svgSize))) logo = juce::Drawable::createFromSVG (*xml);
     auto k = [] (const char* id, float x, float y, const char* n, const char* t) { return Knob { id, R (x, y, 58, 60), n, t }; };
     knobs = { k ("tune", 154, 436, "TUNE", "TUNE: the sample's pitch, in semitones."),
               k ("rise", 240, 388, "RISE", "RISE: how far it climbs from the start to the drop. The reverb sets its own length to match."), k ("tone", 301, 388, "TONE", "TONE: dark, the highs come in late; bright, they are there from the start."),
@@ -91,9 +92,7 @@ void BackdraftUI::drawSeg (juce::Graphics& g, const Seg& s)
 void BackdraftUI::paint (juce::Graphics& g)
 {
     g.fillAll (kNight);
-    // header: the mark (bars climbing into the flame), the name, the sample
-    for (int i = 0; i < 5; ++i) { g.setColour (sky (i / 4.0f)); const float h = 5 + i * i * 1.15f; g.fillRoundedRectangle (R (20 + i * 5.5f, 40 - h, 3.5f, h), 1.2f); }
-    text (g, head (25), "BACKDRAFT", R (54, 12, 170, 34), kText);
+    if (logo != nullptr) logo->drawWithin (g, R (18, 4, 125, 57), juce::RectanglePlacement (juce::RectanglePlacement::xLeft | juce::RectanglePlacement::yMid), 1.0f);
     { const bool hot = kName.contains (hover); g.setColour (hot ? kLine : kPanel); g.fillRoundedRectangle (kName, 5); g.setColour (kLine); g.drawRoundedRectangle (kName.reduced (0.5f), 5, 1);
       text (g, mono (12), shownSample != nullptr ? shownSample->name : juce::String ("No sample yet"), kName.reduced (12, 0).withTrimmedRight (60), shownSample != nullptr ? kText : kMuted); text (g, bold (11), "LOAD", kName.reduced (12, 0), kCoral, juce::Justification::centredRight); }
     { const bool host = proc.hostTempoKnown(); g.setColour (kPanel); g.fillRoundedRectangle (kTempo, 5); text (g, bold (12), juce::String (proc.tempo(), std::abs (proc.tempo() - std::round (proc.tempo())) < 0.005 ? 0 : 1) + " BPM", kTempo.reduced (12, 0), kText); text (g, mono (10.5f), host ? "FROM DAW" : "DRAG", kTempo.reduced (12, 0), kMuted, juce::Justification::centredRight); }

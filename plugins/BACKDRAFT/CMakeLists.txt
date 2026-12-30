@@ -37,8 +37,9 @@ juce_add_plugin(BACKDRAFT
     VST3_CATEGORIES Instrument Sampler
     PRODUCT_NAME "BACKDRAFT")
 
-# The fonts are compiled into the plugin. Space Grotesk and IBM Plex Mono: SIL Open Font License (Assets/*-OFL.txt).
+# The logo and fonts are compiled into the plugin. Space Grotesk and IBM Plex Mono: SIL Open Font License (Assets/*-OFL.txt).
 juce_add_binary_data(BackdraftAssets SOURCES
+    Assets/logo.svg
     Assets/SpaceGrotesk-Bold.ttf
     Assets/SpaceGrotesk-Medium.ttf
     Assets/IBMPlexMono-Regular.ttf
