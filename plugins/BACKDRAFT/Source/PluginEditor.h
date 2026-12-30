@@ -1,13 +1,13 @@
 #pragma once
 #include "PluginProcessor.h"
 
-// The window: night at the start of the riser, sunrise at the drop. Drawn at 940 x 560 and scaled.
-class RiserifyUI : public juce::Component, public juce::FileDragAndDropTarget, public juce::SettableTooltipClient, private juce::Timer
+// The window: cold and dark where the air is drawn in, fire at the drop. Drawn at 940 x 560 and scaled.
+class BackdraftUI : public juce::Component, public juce::FileDragAndDropTarget, public juce::SettableTooltipClient, private juce::Timer
 {
 public:
     static constexpr int kW = 940, kH = 560;
-    explicit RiserifyUI (RiserifyProcessor&);
-    ~RiserifyUI() override { stopTimer(); }
+    explicit BackdraftUI (BackdraftProcessor&);
+    ~BackdraftUI() override { stopTimer(); }
     void paint (juce::Graphics&) override;
     void mouseMove (const juce::MouseEvent&) override;
     void mouseDown (const juce::MouseEvent&) override;
@@ -37,25 +37,25 @@ private:
     juce::String laneText (float v) const; juce::String tipAt (juce::Point<float>) const;
     void load(); void exportFile();
     void text (juce::Graphics&, const juce::Font&, const juce::String&, R, juce::Colour, juce::Justification j = juce::Justification::centredLeft);
-    juce::Colour sky (float u) const;                              // night to sunrise
+    juce::Colour sky (float u) const;                              // dark to fire
 
-    RiserifyProcessor& proc; juce::Typeface::Ptr monoT, monoB, headT, headM;
+    BackdraftProcessor& proc; juce::Typeface::Ptr monoT, monoB, headT, headM;
     juce::Font mono (float h) const { return juce::Font (juce::FontOptions (monoT).withHeight (h)); }
     juce::Font bold (float h) const { return juce::Font (juce::FontOptions (monoB).withHeight (h)); }
     juce::Font head (float h) const { return juce::Font (juce::FontOptions (headT).withHeight (h)); }
     std::vector<Knob> knobs; std::vector<Seg> segs;
-    int lane = rs::Filter, seen = -1; std::shared_ptr<const rs::Result> shown; std::shared_ptr<const RiserifyProcessor::Sample> shownSample;
+    int lane = bd::Filter, seen = -1; std::shared_ptr<const bd::Result> shown; std::shared_ptr<const BackdraftProcessor::Sample> shownSample;
     std::vector<float> peaks, small; bool fileOver = false, dragOut = false;
     juce::String dragId; float dragStart = 0; int dragHandle = -1, dragTrim = -1; juce::Point<float> down, hover { -1, -1 };
     std::unique_ptr<juce::FileChooser> chooser;
 };
 
-class RiserifyEditor : public juce::AudioProcessorEditor
+class BackdraftEditor : public juce::AudioProcessorEditor
 {
 public:
-    explicit RiserifyEditor (RiserifyProcessor&);
+    explicit BackdraftEditor (BackdraftProcessor&);
     void resized() override;
-    RiserifyUI& ui() { return view; }
+    BackdraftUI& ui() { return view; }
 private:
-    RiserifyUI view; juce::TooltipWindow tips { this, 600 };
+    BackdraftUI view; juce::TooltipWindow tips { this, 600 };
 };

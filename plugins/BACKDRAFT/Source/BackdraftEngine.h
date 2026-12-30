@@ -1,5 +1,5 @@
 #pragma once
-// RISERIFY's engine: a short sample in, a transition out, made ahead of time (nothing here runs on the audio thread).
+// BACKDRAFT's engine: a short sample in, a transition out, made ahead of time (nothing here runs on the audio thread).
 //
 // Everything is built in "tail time": sample 0 is the drop, and later samples lie further before it. In tail time a
 // riser is simply the sample's reverb tail with its hit taken off; turned round, it climbs and stops at the drop.
@@ -15,7 +15,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace rs
+namespace bd
 {
 constexpr double kPi = 3.14159265358979323846;
 enum LaneId { Volume, Filter, Pitch, Width, Grit, kLanes };

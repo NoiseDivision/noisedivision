@@ -11,7 +11,7 @@ const char* kLaneName[] = { "VOLUME", "FILTER", "PITCH", "WIDTH", "GRIT" };
 const juce::String kDot = juce::String::fromUTF8 (" \xc2\xb7 ");
 }
 
-RiserifyUI::RiserifyUI (RiserifyProcessor& p) : proc (p)
+BackdraftUI::BackdraftUI (BackdraftProcessor& p) : proc (p)
 {
     monoT = juce::Typeface::createSystemTypefaceFor (BinaryData::IBMPlexMonoRegular_ttf, BinaryData::IBMPlexMonoRegular_ttfSize); monoB = juce::Typeface::createSystemTypefaceFor (BinaryData::IBMPlexMonoSemiBold_ttf, BinaryData::IBMPlexMonoSemiBold_ttfSize);
     headT = juce::Typeface::createSystemTypefaceFor (BinaryData::SpaceGroteskBold_ttf, BinaryData::SpaceGroteskBold_ttfSize); headM = juce::Typeface::createSystemTypefaceFor (BinaryData::SpaceGroteskMedium_ttf, BinaryData::SpaceGroteskMedium_ttfSize);
@@ -27,10 +27,10 @@ RiserifyUI::RiserifyUI (RiserifyProcessor& p) : proc (p)
     setSize (kW, kH); startTimerHz (30); pullNow();
 }
 
-void RiserifyUI::text (juce::Graphics& g, const juce::Font& f, const juce::String& s, R r, juce::Colour c, juce::Justification j) { g.setFont (f); g.setColour (c); g.drawText (s, r, j, true); }
-juce::Colour RiserifyUI::sky (float u) const { u = juce::jlimit (0.0f, 1.0f, u); return u < 0.6f ? kDeep.interpolatedWith (kCoral, u / 0.6f) : kCoral.interpolatedWith (kSun, (u - 0.6f) / 0.4f); }
+void BackdraftUI::text (juce::Graphics& g, const juce::Font& f, const juce::String& s, R r, juce::Colour c, juce::Justification j) { g.setFont (f); g.setColour (c); g.drawText (s, r, j, true); }
+juce::Colour BackdraftUI::sky (float u) const { u = juce::jlimit (0.0f, 1.0f, u); return u < 0.6f ? kDeep.interpolatedWith (kCoral, u / 0.6f) : kCoral.interpolatedWith (kSun, (u - 0.6f) / 0.4f); }
 
-void RiserifyUI::timerCallback()
+void BackdraftUI::timerCallback()
 {
     if (const auto s = proc.sample(); s != shownSample)
     {   shownSample = s; small.assign (91, 0.0f);
@@ -38,40 +38,40 @@ void RiserifyUI::timerCallback()
     if (proc.renderCount() != seen || shown != proc.latest()) { seen = proc.renderCount(); shown = proc.latest(); makePeaks(); }
     repaint();
 }
-void RiserifyUI::makePeaks()
+void BackdraftUI::makePeaks()
 {
     peaks.clear(); if (shown == nullptr || shown->audio[0].empty()) return; const size_t n = shown->audio[0].size(), w = 440; peaks.assign (w, 0.0f);
     for (size_t i = 0; i < w; ++i) for (size_t j = n * i / w; j < n * (i + 1) / w; ++j) peaks[i] = juce::jmax (peaks[i], std::abs (shown->audio[0][j]), std::abs (shown->audio[1][j]));
 }
 
 // ---------------------------------------------------------------- where things are
-static float share (const std::shared_ptr<const rs::Result>& r) { return r == nullptr || r->audio[0].empty() ? 1.0f : (float) r->length / (float) r->audio[0].size(); }   // how much of the picture the riser itself takes
-float RiserifyUI::dropX() const { const bool dn = juce::roundToInt (proc.param ("type")) == rs::Downlifter; return dn ? kDisplay.getX() + 12 : kDisplay.getX() + 12 + (kDisplay.getWidth() - 24) * share (shown); }
-float RiserifyUI::laneX (float u) const { const float x0 = kDisplay.getX() + 12, w = (kDisplay.getWidth() - 24) * share (shown); return juce::roundToInt (proc.param ("type")) == rs::Downlifter ? x0 + w * (1 - u) : x0 + w * u; }
-float RiserifyUI::laneY (float v) const { return kDisplay.getBottom() - 26 - v * (kDisplay.getHeight() - 60); }
-juce::Point<float> RiserifyUI::handle (int which) const
+static float share (const std::shared_ptr<const bd::Result>& r) { return r == nullptr || r->audio[0].empty() ? 1.0f : (float) r->length / (float) r->audio[0].size(); }   // how much of the picture the riser itself takes
+float BackdraftUI::dropX() const { const bool dn = juce::roundToInt (proc.param ("type")) == bd::Downlifter; return dn ? kDisplay.getX() + 12 : kDisplay.getX() + 12 + (kDisplay.getWidth() - 24) * share (shown); }
+float BackdraftUI::laneX (float u) const { const float x0 = kDisplay.getX() + 12, w = (kDisplay.getWidth() - 24) * share (shown); return juce::roundToInt (proc.param ("type")) == bd::Downlifter ? x0 + w * (1 - u) : x0 + w * u; }
+float BackdraftUI::laneY (float v) const { return kDisplay.getBottom() - 26 - v * (kDisplay.getHeight() - 60); }
+juce::Point<float> BackdraftUI::handle (int which) const
 {
-    const rs::Lane l { proc.param (RiserifyProcessor::laneId (lane, 'a')), proc.param (RiserifyProcessor::laneId (lane, 'b')), proc.param (RiserifyProcessor::laneId (lane, 'c')) };
-    if (which == 0) return { laneX (0), laneY (l.from) }; if (which == 1) return { laneX (1), laneY (l.to) }; return { laneX (0.5f), laneY (rs::laneAt (l, 0.5)) };
+    const bd::Lane l { proc.param (BackdraftProcessor::laneId (lane, 'a')), proc.param (BackdraftProcessor::laneId (lane, 'b')), proc.param (BackdraftProcessor::laneId (lane, 'c')) };
+    if (which == 0) return { laneX (0), laneY (l.from) }; if (which == 1) return { laneX (1), laneY (l.to) }; return { laneX (0.5f), laneY (bd::laneAt (l, 0.5)) };
 }
-int RiserifyUI::handleAt (juce::Point<float> p) const { int best = -1; float bd = 14; for (int i : { 2, 0, 1 }) { const float d = handle (i).getDistanceFrom (p); if (d < bd) { bd = d; best = i; } } return best; }
-const RiserifyUI::Knob* RiserifyUI::knobAt (juce::Point<float> p) const { for (auto& k : knobs) if (k.r.contains (p)) return &k; return nullptr; }
-const RiserifyUI::Seg* RiserifyUI::segAt (juce::Point<float> p) const { for (auto& s : segs) if (s.r.contains (p)) return &s; return nullptr; }
-juce::String RiserifyUI::laneText (float v) const
+int BackdraftUI::handleAt (juce::Point<float> p) const { int best = -1; float bd = 14; for (int i : { 2, 0, 1 }) { const float d = handle (i).getDistanceFrom (p); if (d < bd) { bd = d; best = i; } } return best; }
+const BackdraftUI::Knob* BackdraftUI::knobAt (juce::Point<float> p) const { for (auto& k : knobs) if (k.r.contains (p)) return &k; return nullptr; }
+const BackdraftUI::Seg* BackdraftUI::segAt (juce::Point<float> p) const { for (auto& s : segs) if (s.r.contains (p)) return &s; return nullptr; }
+juce::String BackdraftUI::laneText (float v) const
 {
-    switch (lane) { case rs::Volume: return v <= 0.002f ? juce::String ("silent") : juce::String (rs::volumeDb (v), 1) + " dB"; case rs::Filter: { const double h = rs::filterHz (v); return h > 19500 ? juce::String ("open") : h >= 1000 ? juce::String (h / 1000, 1) + " kHz" : juce::String (juce::roundToInt (h)) + " Hz"; }
-                    case rs::Pitch: { const double s = rs::pitchSt (v); return (s > 0.05 ? "+" : "") + juce::String (s, 1) + " st"; } case rs::Width: return juce::String (juce::roundToInt (200 * v)) + " %"; default: return juce::String (juce::roundToInt (100 * v)) + " %"; }
+    switch (lane) { case bd::Volume: return v <= 0.002f ? juce::String ("silent") : juce::String (bd::volumeDb (v), 1) + " dB"; case bd::Filter: { const double h = bd::filterHz (v); return h > 19500 ? juce::String ("open") : h >= 1000 ? juce::String (h / 1000, 1) + " kHz" : juce::String (juce::roundToInt (h)) + " Hz"; }
+                    case bd::Pitch: { const double s = bd::pitchSt (v); return (s > 0.05 ? "+" : "") + juce::String (s, 1) + " st"; } case bd::Width: return juce::String (juce::roundToInt (200 * v)) + " %"; default: return juce::String (juce::roundToInt (100 * v)) + " %"; }
 }
 static R laneTab (int k) { return { 594 + k * 65.6f, 66, 65.6f, 28 }; }
 
 // ---------------------------------------------------------------- pieces
-void RiserifyUI::button (juce::Graphics& g, R r, const juce::String& t, bool strong, bool on)
+void BackdraftUI::button (juce::Graphics& g, R r, const juce::String& t, bool strong, bool on)
 {
     const bool hot = on && r.contains (hover); g.setColour (strong ? (hot ? kSun : kCoral).withAlpha (on ? 1.0f : 0.3f) : hot ? kLine : kPanel); g.fillRoundedRectangle (r, 5);
     if (! strong) { g.setColour (kLine); g.drawRoundedRectangle (r.reduced (0.5f), 5, 1); }
     text (g, bold (12), t, r, strong ? kNight : on ? kText : kDim, juce::Justification::centred);
 }
-void RiserifyUI::drawKnob (juce::Graphics& g, const Knob& k)
+void BackdraftUI::drawKnob (juce::Graphics& g, const Knob& k)
 {
     auto* p = proc.apvts.getParameter (k.id); const bool off = (k.id == "eLevel" && proc.param ("echo") < 0.5f) || (k.id == "dropLvl" && proc.param ("drop") < 0.5f);
     const juce::Point<float> c (k.r.getCentreX(), k.r.getY() + 24); const float rad = 15, a0 = -2.36f, a1 = 2.36f, v = p->getValue(), av = a0 + (a1 - a0) * v; const bool both = k.id == "tune";
@@ -79,7 +79,7 @@ void RiserifyUI::drawKnob (juce::Graphics& g, const Knob& k)
     juce::Path q; const float from = both ? 0.0f : a0; q.addCentredArc (c.x, c.y, rad, rad, 0, juce::jmin (from, av), juce::jmax (from + 0.01f, av), true); g.setColour (off ? kDim : both ? kSun : sky (0.35f + 0.65f * v)); g.strokePath (q, juce::PathStrokeType (4, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     const bool live = dragId == k.id || k.r.contains (hover); text (g, mono (10.5f), live ? p->getCurrentValueAsText() : juce::String (k.name), R (k.r.getX() - 6, k.r.getY() + 45, k.r.getWidth() + 12, 14), live ? kText : off ? kDim : kMuted, juce::Justification::centred);
 }
-void RiserifyUI::drawSeg (juce::Graphics& g, const Seg& s)
+void BackdraftUI::drawSeg (juce::Graphics& g, const Seg& s)
 {
     const int n = s.names.size(), on = juce::roundToInt (proc.param (s.id)); const float w = s.r.getWidth() / n; const bool off = s.id.startsWith ("e") && proc.param ("echo") < 0.5f;
     g.setColour (s.r.getY() < 100 ? kPanel : kNight); g.fillRoundedRectangle (s.r, 5);
@@ -88,12 +88,12 @@ void RiserifyUI::drawSeg (juce::Graphics& g, const Seg& s)
 }
 
 // ---------------------------------------------------------------- paint
-void RiserifyUI::paint (juce::Graphics& g)
+void BackdraftUI::paint (juce::Graphics& g)
 {
     g.fillAll (kNight);
-    // header: the mark (bars climbing into a sun), the name, the sample
+    // header: the mark (bars climbing into the flame), the name, the sample
     for (int i = 0; i < 5; ++i) { g.setColour (sky (i / 4.0f)); const float h = 5 + i * i * 1.15f; g.fillRoundedRectangle (R (20 + i * 5.5f, 40 - h, 3.5f, h), 1.2f); }
-    text (g, head (25), "RISERIFY", R (54, 12, 170, 34), kText);
+    text (g, head (25), "BACKDRAFT", R (54, 12, 170, 34), kText);
     { const bool hot = kName.contains (hover); g.setColour (hot ? kLine : kPanel); g.fillRoundedRectangle (kName, 5); g.setColour (kLine); g.drawRoundedRectangle (kName.reduced (0.5f), 5, 1);
       text (g, mono (12), shownSample != nullptr ? shownSample->name : juce::String ("No sample yet"), kName.reduced (12, 0).withTrimmedRight (60), shownSample != nullptr ? kText : kMuted); text (g, bold (11), "LOAD", kName.reduced (12, 0), kCoral, juce::Justification::centredRight); }
     { const bool host = proc.hostTempoKnown(); g.setColour (kPanel); g.fillRoundedRectangle (kTempo, 5); text (g, bold (12), juce::String (proc.tempo(), std::abs (proc.tempo() - std::round (proc.tempo())) < 0.005 ? 0 : 1) + " BPM", kTempo.reduced (12, 0), kText); text (g, mono (10.5f), host ? "FROM DAW" : "DRAG", kTempo.reduced (12, 0), kMuted, juce::Justification::centredRight); }
@@ -101,30 +101,30 @@ void RiserifyUI::paint (juce::Graphics& g)
     for (auto& s : segs) if (s.r.getY() < 100) drawSeg (g, s);
     text (g, mono (11), "BARS", R (543, 66, 44, 28), kMuted);
     g.setColour (kPanel); g.fillRoundedRectangle (R (594, 66, 328, 28), 5);
-    for (int k = 0; k < rs::kLanes; ++k) { const R r = laneTab (k); if (k == lane) { g.setColour (kCoral); g.fillRoundedRectangle (r.reduced (2), 4); } text (g, k == lane ? bold (11) : mono (11), kLaneName[k], r, k == lane ? kNight : kMuted, juce::Justification::centred); }
+    for (int k = 0; k < bd::kLanes; ++k) { const R r = laneTab (k); if (k == lane) { g.setColour (kCoral); g.fillRoundedRectangle (r.reduced (2), 4); } text (g, k == lane ? bold (11) : mono (11), kLaneName[k], r, k == lane ? kNight : kMuted, juce::Justification::centred); }
 
     // the display
     {   juce::Graphics::ScopedSaveState ss (g); juce::Path clip; clip.addRoundedRectangle (kDisplay, 8); g.reduceClipRegion (clip);
-        const float dx = dropX(); const bool dn = juce::roundToInt (proc.param ("type")) == rs::Downlifter; g.setColour (juce::Colour (0xff101e28)); g.fillRect (kDisplay);
+        const float dx = dropX(); const bool dn = juce::roundToInt (proc.param ("type")) == bd::Downlifter; g.setColour (juce::Colour (0xff101e28)); g.fillRect (kDisplay);
         if (shown != nullptr && ! peaks.empty())                      // the glow of the drop
         {   juce::ColourGradient glow (kCoral.withAlpha (0.34f), dx, kDisplay.getBottom() - 26, juce::Colours::transparentBlack, dx + (dn ? 430.0f : -430.0f), kDisplay.getBottom() - 26, true); g.setGradientFill (glow); g.fillRect (kDisplay); }
-        const double bars = RiserifyProcessor::kBars[juce::jlimit (0, 5, juce::roundToInt (proc.param ("len")))]; const int beats = (int) std::round (bars * 4);
+        const double bars = BackdraftProcessor::kBars[juce::jlimit (0, 5, juce::roundToInt (proc.param ("len")))]; const int beats = (int) std::round (bars * 4);
         for (int b = 0; b <= beats; ++b) { if (beats > 32 && b % 4) continue; const float x = laneX ((float) b / beats); const bool bar = (beats - b) % 4 == 0; g.setColour (kLine.withAlpha (bar ? 0.9f : 0.45f)); g.fillRect (R (x - 0.5f, kDisplay.getY() + 24, 1, kDisplay.getHeight() - 24)); 
-            if (bar && b < beats) text (g, mono (10), "-" + juce::String ((beats - b) / 4), R (x + 4, kDisplay.getY() + 26, 30, 12), kDim); }
+            if (bar && b < beats && ! (dn && b == 0)) text (g, mono (10), (dn ? "+" : "-") + juce::String ((beats - b) / 4), R (x + 4, kDisplay.getY() + 26, 30, 12), kDim); }
         if (! peaks.empty())
         {   const float x0 = kDisplay.getX() + 12, w = (kDisplay.getWidth() - 24) / (float) peaks.size(), mid = laneY (0.5f), hh = (kDisplay.getHeight() - 60) / 2; const float pp = proc.playing() >= 0 ? proc.playing() / (float) shown->audio[0].size() : -1;
             for (size_t i = 0; i < peaks.size(); ++i)
             {   const float u = (float) i / peaks.size(), sh = share (shown), h = juce::jmax (0.8f, peaks[i] * hh); const float near = dn ? 1 - u / sh : u / sh; g.setColour (sky (near).withAlpha (pp < 0 || u <= pp ? 0.95f : 0.45f)); g.fillRect (R (x0 + i * w, mid - h, w * 0.72f, 2 * h)); }
             if (shown != nullptr) for (double e : shown->echoAt) { g.setColour (kSun.withAlpha (0.9f)); const float x = dn ? laneX (1 - (float) e) : laneX ((float) e); g.fillEllipse (x - 1.8f, kDisplay.getBottom() - 15, 3.6f, 3.6f); }
             if (pp >= 0) { g.setColour (kText); g.fillRect (R (x0 + pp * (kDisplay.getWidth() - 24) - 0.75f, kDisplay.getY() + 24, 1.5f, kDisplay.getHeight() - 24)); } }
-        g.setColour (kSun); g.fillRect (R (dx - 1, kDisplay.getY() + 24, 2, kDisplay.getHeight() - 24)); text (g, bold (10.5f), "DROP", R (dn ? dx + 6 : dx - 46, kDisplay.getY() + 8, 40, 14), kSun, dn ? juce::Justification::centredLeft : juce::Justification::centredRight);
+        g.setColour (kSun); g.fillRect (R (dx - 1, kDisplay.getY() + 24, 2, kDisplay.getHeight() - 24)); text (g, bold (10.5f), "DROP", R (dn ? kDisplay.getX() + 14 : dx - 46, kDisplay.getY() + 8, 40, 14), kSun, dn ? juce::Justification::centredLeft : juce::Justification::centredRight);
         // the lane
-        const rs::Lane l { proc.param (RiserifyProcessor::laneId (lane, 'a')), proc.param (RiserifyProcessor::laneId (lane, 'b')), proc.param (RiserifyProcessor::laneId (lane, 'c')) };
-        juce::Path line; for (int i = 0; i <= 160; ++i) { const float u = i / 160.0f; const juce::Point<float> q (laneX (u), laneY (rs::laneAt (l, u))); if (i == 0) line.startNewSubPath (q); else line.lineTo (q); }
+        const bd::Lane l { proc.param (BackdraftProcessor::laneId (lane, 'a')), proc.param (BackdraftProcessor::laneId (lane, 'b')), proc.param (BackdraftProcessor::laneId (lane, 'c')) };
+        juce::Path line; for (int i = 0; i <= 160; ++i) { const float u = i / 160.0f; const juce::Point<float> q (laneX (u), laneY (bd::laneAt (l, u))); if (i == 0) line.startNewSubPath (q); else line.lineTo (q); }
         g.setColour (kNight.withAlpha (0.7f)); g.strokePath (line, juce::PathStrokeType (5)); g.setColour (kText); g.strokePath (line, juce::PathStrokeType (2));
         const int hot = dragHandle >= 0 ? dragHandle : handleAt (hover);
         for (int i = 0; i < 3; ++i) { const auto q = handle (i); const float r = i == 2 ? 4.5f : 6.5f; g.setColour (kNight); g.fillEllipse (q.x - r - 1.5f, q.y - r - 1.5f, 2 * r + 3, 2 * r + 3); g.setColour (hot == i ? kSun : kText); g.fillEllipse (q.x - r, q.y - r, 2 * r, 2 * r); }
-        text (g, mono (11), juce::String (kLaneName[lane]) + ": " + laneText (l.from) + juce::String::fromUTF8 (" \xe2\x86\x92 ") + laneText (l.to), R (kDisplay.getX() + 14, kDisplay.getY() + 7, 420, 16), kText);
+        text (g, mono (11), juce::String (kLaneName[lane]) + ": " + laneText (l.from) + juce::String::fromUTF8 (" \xe2\x86\x92 ") + laneText (l.to), R (kDisplay.getX() + (dn ? 62.0f : 14.0f), kDisplay.getY() + 7, 420, 16), kText);
         if (proc.rendering() && shownSample != nullptr) text (g, mono (10.5f), "MAKING IT", R (kDisplay.getCentreX() - 60, kDisplay.getY() + 7, 120, 16), kSun, juce::Justification::centred);
         if (shownSample == nullptr || fileOver)
         {   g.setColour (kNight.withAlpha (0.82f)); g.fillRect (kDisplay); g.setColour (fileOver ? kSun : kCoral); const float dl[] = { 6, 5 }; juce::Path b, d; b.addRoundedRectangle (kDisplay.reduced (14), 8); juce::PathStrokeType (1.5f).createDashedStroke (d, b, dl, 2); g.fillPath (d);
@@ -145,65 +145,65 @@ void RiserifyUI::paint (juce::Graphics& g)
     // the footer
     const bool have = shown != nullptr; button (g, kPreview, proc.playing() >= 0 ? "STOP" : "PLAY", false, have); button (g, kDrag, "DRAG TO DAW", true, have); button (g, kExport, "SAVE WAV", false, have);
     { const bool on = proc.param ("gate") > 0.5f; text (g, mono (10.5f), "STOP WITH THE NOTE", R (420, 520, 136, 16), kMuted); g.setColour (on ? kSun : kLine); g.fillRoundedRectangle (kGate, 9); g.setColour (kNight); g.fillEllipse (on ? kGate.getRight() - 16 : kGate.getX() + 2, kGate.getY() + 2, 14, 14); }
-    { const double bars = RiserifyProcessor::kBars[juce::jlimit (0, 5, juce::roundToInt (proc.param ("len")))]; const bool dn = juce::roundToInt (proc.param ("type")) == rs::Downlifter; const juce::String len = bars < 1 ? juce::String ("half a bar") : juce::String ((int) bars) + (bars > 1 ? " bars" : " bar");
+    { const double bars = BackdraftProcessor::kBars[juce::jlimit (0, 5, juce::roundToInt (proc.param ("len")))]; const bool dn = juce::roundToInt (proc.param ("type")) == bd::Downlifter; const juce::String len = bars < 1 ? juce::String ("half a bar") : juce::String ((int) bars) + (bars > 1 ? " bars" : " bar");
       text (g, mono (11), dn ? juce::String ("Any MIDI note plays it. Put the note on the drop.") : "Any MIDI note plays it. Put the note " + len + " before the drop.", R (606, 512, 316, 32), kMuted, juce::Justification::centredRight); }
 }
 
 // ---------------------------------------------------------------- mouse
-juce::String RiserifyUI::tipAt (juce::Point<float> p) const
+juce::String BackdraftUI::tipAt (juce::Point<float> p) const
 {
     if (auto* k = knobAt (p)) return k->tip; if (auto* s = segAt (p)) return s->tip;
     if (kAnother.contains (p)) return "ANOTHER: a new variation of the sound from the same sample. The length, the type, HIT and the drop stay."; if (kBack.contains (p)) return "BACK: the variation before.";
     if (kDrag.contains (p)) return "Drag this into the DAW: it lands as a WAV."; if (kTempo.contains (p)) return "The song's tempo. The sound is made again when it changes. Without a DAW, drag up or down to set it.";
     if (R (240, 460, 240, 26).contains (p)) return "LOW CUT: keeps the riser out of the bass."; if (kEchoOn.expanded (4).contains (p)) return "The echoes on or off."; if (kGate.expanded (140, 4).contains (p) && p.x > 416) return "On: it fades out when the MIDI note ends. Off: it always plays to its end.";
-    for (int k = 0; k < rs::kLanes; ++k) if (laneTab (k).contains (p)) return juce::StringArray { "VOLUME over the length, on top of RISE.", "FILTER: a low pass that opens (or closes).", "PITCH: a climb or a dive. The middle is the sample's own pitch.", "WIDTH: mono at the bottom, extra wide at the top.", "GRIT: distortion growing towards the drop." }[k];
+    for (int k = 0; k < bd::kLanes; ++k) if (laneTab (k).contains (p)) return juce::StringArray { "VOLUME over the length, on top of RISE.", "FILTER: a low pass that opens (or closes).", "PITCH: a climb or a dive. The middle is the sample's own pitch.", "WIDTH: mono at the bottom, extra wide at the top.", "GRIT: distortion growing towards the drop." }[k];
     if (kDisplay.contains (p)) return "Drag the start and the end. Drag the dot in the middle to bend the line. Double-click a point: back to how it was."; return {};
 }
-void RiserifyUI::mouseMove (const juce::MouseEvent& e) { hover = e.position; setTooltip (tipAt (hover)); repaint(); }
-void RiserifyUI::load() { chooser = std::make_unique<juce::FileChooser> ("Pick a short sample", juce::File::getSpecialLocation (juce::File::userMusicDirectory), "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg"); chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& c) { if (c.getResult().existsAsFile()) proc.loadSample (c.getResult()); }); }
-void RiserifyUI::exportFile() { chooser = std::make_unique<juce::FileChooser> ("Save the sound", juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile (proc.outName() + ".wav"), "*.wav"); chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting, [this] (const juce::FileChooser& c) { if (c.getResult() != juce::File()) proc.exportWav (c.getResult().withFileExtension ("wav")); }); }
-void RiserifyUI::mouseDown (const juce::MouseEvent& e)
+void BackdraftUI::mouseMove (const juce::MouseEvent& e) { hover = e.position; setTooltip (tipAt (hover)); repaint(); }
+void BackdraftUI::load() { chooser = std::make_unique<juce::FileChooser> ("Pick a short sample", juce::File::getSpecialLocation (juce::File::userMusicDirectory), "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg"); chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [this] (const juce::FileChooser& c) { if (c.getResult().existsAsFile()) proc.loadSample (c.getResult()); }); }
+void BackdraftUI::exportFile() { chooser = std::make_unique<juce::FileChooser> ("Save the sound", juce::File::getSpecialLocation (juce::File::userMusicDirectory).getChildFile (proc.outName() + ".wav"), "*.wav"); chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting, [this] (const juce::FileChooser& c) { if (c.getResult() != juce::File()) proc.exportWav (c.getResult().withFileExtension ("wav")); }); }
+void BackdraftUI::mouseDown (const juce::MouseEvent& e)
 {
     const auto p = e.position; down = p; dragId = {}; dragHandle = dragTrim = -1; dragOut = false; auto flip = [this] (const char* id) { proc.setParam (id, proc.param (id) > 0.5f ? 0.0f : 1.0f); };
     auto grab = [this] (const juce::String& id) { dragId = id; auto* q = proc.apvts.getParameter (id); q->beginChangeGesture(); dragStart = q->getValue(); };
     if (kName.contains (p)) { load(); return; }
     if (kDisplay.contains (p))
-    {   if (shownSample == nullptr) { load(); return; } dragHandle = handleAt (p); if (dragHandle >= 0) grab (RiserifyProcessor::laneId (lane, "abc"[dragHandle])); return; }
+    {   if (shownSample == nullptr) { load(); return; } dragHandle = handleAt (p); if (dragHandle >= 0) grab (BackdraftProcessor::laneId (lane, "abc"[dragHandle])); return; }
     if (kTempo.contains (p)) { if (! proc.hostTempoKnown()) grab ("tempo"); return; }
     if (kBack.contains (p)) { proc.back(); return; } if (kAnother.contains (p)) { if (shownSample != nullptr) proc.another(); return; }
     if (kPreview.contains (p)) { if (proc.playing() >= 0) proc.stop(); else proc.preview(); return; } if (kExport.contains (p)) { if (shown != nullptr) exportFile(); return; }
     if (kDrag.contains (p)) { dragOut = shown != nullptr; return; }
     if (kEchoOn.expanded (4).contains (p)) { flip ("echo"); return; } if (kGate.expanded (4).contains (p) || R (420, 516, 136, 24).contains (p)) { flip ("gate"); return; }
-    for (int k = 0; k < rs::kLanes; ++k) if (laneTab (k).contains (p)) { lane = k; repaint(); return; }
+    for (int k = 0; k < bd::kLanes; ++k) if (laneTab (k).contains (p)) { lane = k; repaint(); return; }
     if (auto* s = segAt (p)) { proc.setParam (s->id, (float) juce::jlimit (0, s->names.size() - 1, (int) ((p.x - s->r.getX()) / s->r.getWidth() * s->names.size()))); return; }
     if (kWave.expanded (6, 4).contains (p)) { const float u = (p.x - kWave.getX()) / kWave.getWidth() * 100; dragTrim = std::abs (u - proc.param ("trimA")) <= std::abs (u - proc.param ("trimB")) ? 0 : 1; grab (dragTrim == 0 ? "trimA" : "trimB"); mouseDrag (e); return; }
     if (R (300, 460, 116, 26).contains (p)) { grab ("lowcut"); mouseDrag (e); return; }
     if (auto* k = knobAt (p)) grab (k->id);
 }
-void RiserifyUI::mouseDrag (const juce::MouseEvent& e)
+void BackdraftUI::mouseDrag (const juce::MouseEvent& e)
 {
     hover = e.position;
     if (dragOut) { if (e.getDistanceFromDragStart() < 6) return; dragOut = false; const auto f = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile (proc.outName() + ".wav"); if (proc.exportWav (f)) juce::DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this); return; }
     if (dragId.isEmpty()) return; auto* q = proc.apvts.getParameter (dragId); const float fine = e.mods.isShiftDown() ? 0.2f : 1.0f, dy = (down.y - e.position.y) * fine;
-    if (dragHandle == 0 || dragHandle == 1) { float v = juce::jlimit (0.0f, 1.0f, dragStart + dy / (kDisplay.getHeight() - 60)); if (lane == rs::Pitch && fine > 0.5f) v = std::round (v * 48) / 48; q->setValueNotifyingHost (v); return; }   // (PITCH in whole semitones; Shift: between)
-    if (dragHandle == 2) { const bool up = proc.param (RiserifyProcessor::laneId (lane, 'b')) >= proc.param (RiserifyProcessor::laneId (lane, 'a')); q->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, dragStart + (up ? -1.0f : 1.0f) * dy / 180)); return; }
+    if (dragHandle == 0 || dragHandle == 1) { float v = juce::jlimit (0.0f, 1.0f, dragStart + dy / (kDisplay.getHeight() - 60)); if (lane == bd::Pitch && fine > 0.5f) v = std::round (v * 48) / 48; q->setValueNotifyingHost (v); return; }   // (PITCH in whole semitones; Shift: between)
+    if (dragHandle == 2) { const bool up = proc.param (BackdraftProcessor::laneId (lane, 'b')) >= proc.param (BackdraftProcessor::laneId (lane, 'a')); q->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, dragStart + (up ? -1.0f : 1.0f) * dy / 180)); return; }
     if (dragTrim >= 0) { const float u = juce::jlimit (0.0f, 100.0f, (e.position.x - kWave.getX()) / kWave.getWidth() * 100); proc.setParam (dragId, dragTrim == 0 ? juce::jmin (u, proc.param ("trimB") - 2) : juce::jmax (u, proc.param ("trimA") + 2)); return; }
     if (dragId == "lowcut") { q->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, (e.position.x - 306) / 100)); return; }
     q->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, dragStart + dy / 150));
 }
-void RiserifyUI::mouseUp (const juce::MouseEvent&) { if (dragId.isNotEmpty()) proc.apvts.getParameter (dragId)->endChangeGesture(); dragId = {}; dragHandle = dragTrim = -1; dragOut = false; repaint(); }
-void RiserifyUI::mouseDoubleClick (const juce::MouseEvent& e)
+void BackdraftUI::mouseUp (const juce::MouseEvent&) { if (dragId.isNotEmpty()) proc.apvts.getParameter (dragId)->endChangeGesture(); dragId = {}; dragHandle = dragTrim = -1; dragOut = false; repaint(); }
+void BackdraftUI::mouseDoubleClick (const juce::MouseEvent& e)
 {
-    juce::String id; if (auto* k = knobAt (e.position)) id = k->id; else if (kDisplay.contains (e.position)) { const int h = handleAt (e.position); if (h >= 0) id = RiserifyProcessor::laneId (lane, "abc"[h]); } else if (R (300, 460, 116, 26).contains (e.position)) id = "lowcut";
+    juce::String id; if (auto* k = knobAt (e.position)) id = k->id; else if (kDisplay.contains (e.position)) { const int h = handleAt (e.position); if (h >= 0) id = BackdraftProcessor::laneId (lane, "abc"[h]); } else if (R (300, 460, 116, 26).contains (e.position)) id = "lowcut";
     if (id.isNotEmpty()) { auto* q = proc.apvts.getParameter (id); q->setValueNotifyingHost (q->getDefaultValue()); }
 }
-void RiserifyUI::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w) { if (auto* k = knobAt (e.position)) { auto* q = proc.apvts.getParameter (k->id); q->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, q->getValue() + (w.deltaY > 0 ? 0.02f : -0.02f))); } }
-bool RiserifyUI::isInterestedInFileDrag (const juce::StringArray& f) { for (auto& s : f) if (juce::File (s).hasFileExtension ("wav;aif;aiff;flac;mp3;ogg")) return true; return false; }
-void RiserifyUI::filesDropped (const juce::StringArray& f, int, int) { fileOver = false; for (auto& s : f) if (proc.loadSample (juce::File (s))) break; repaint(); }
+void BackdraftUI::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w) { if (auto* k = knobAt (e.position)) { auto* q = proc.apvts.getParameter (k->id); q->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, q->getValue() + (w.deltaY > 0 ? 0.02f : -0.02f))); } }
+bool BackdraftUI::isInterestedInFileDrag (const juce::StringArray& f) { for (auto& s : f) if (juce::File (s).hasFileExtension ("wav;aif;aiff;flac;mp3;ogg")) return true; return false; }
+void BackdraftUI::filesDropped (const juce::StringArray& f, int, int) { fileOver = false; for (auto& s : f) if (proc.loadSample (juce::File (s))) break; repaint(); }
 
-RiserifyEditor::RiserifyEditor (RiserifyProcessor& p) : AudioProcessorEditor (p), view (p)
+BackdraftEditor::BackdraftEditor (BackdraftProcessor& p) : AudioProcessorEditor (p), view (p)
 {
-    addAndMakeVisible (view); setResizable (true, true); setResizeLimits (RiserifyUI::kW * 2 / 3, RiserifyUI::kH * 2 / 3, RiserifyUI::kW * 2, RiserifyUI::kH * 2);
-    if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) RiserifyUI::kW / RiserifyUI::kH); setSize (RiserifyUI::kW, RiserifyUI::kH);
+    addAndMakeVisible (view); setResizable (true, true); setResizeLimits (BackdraftUI::kW * 2 / 3, BackdraftUI::kH * 2 / 3, BackdraftUI::kW * 2, BackdraftUI::kH * 2);
+    if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) BackdraftUI::kW / BackdraftUI::kH); setSize (BackdraftUI::kW, BackdraftUI::kH);
 }
-void RiserifyEditor::resized() { view.setTransform (juce::AffineTransform::scale ((float) getWidth() / RiserifyUI::kW)); view.setBounds (0, 0, RiserifyUI::kW, RiserifyUI::kH); }
+void BackdraftEditor::resized() { view.setTransform (juce::AffineTransform::scale ((float) getWidth() / BackdraftUI::kW)); view.setBounds (0, 0, BackdraftUI::kW, BackdraftUI::kH); }

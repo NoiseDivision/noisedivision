@@ -1,14 +1,14 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
-const double RiserifyProcessor::kBars[6] = { 0.5, 1, 2, 4, 8, 16 };
-const double RiserifyProcessor::kEcho[7] = { 0.25, 1.0 / 3, 0.5, 0.75, 1, 1.5, 2 };   // beats
+const double BackdraftProcessor::kBars[6] = { 0.5, 1, 2, 4, 8, 16 };
+const double BackdraftProcessor::kEcho[7] = { 0.25, 1.0 / 3, 0.5, 0.75, 1, 1.5, 2 };   // beats
 
 // makes the sound again a moment after the last change, and when the song's tempo moves
-class RiserifyProcessor::Renderer : public juce::Thread
+class BackdraftProcessor::Renderer : public juce::Thread
 {
 public:
-    explicit Renderer (RiserifyProcessor& p) : juce::Thread ("RISERIFY renderer"), proc (p) { startThread (juce::Thread::Priority::normal); }
+    explicit Renderer (BackdraftProcessor& p) : juce::Thread ("BACKDRAFT renderer"), proc (p) { startThread (juce::Thread::Priority::normal); }
     ~Renderer() override { signalThreadShouldExit(); wake.signal(); stopThread (8000); }
     void run() override
     {
@@ -22,13 +22,13 @@ public:
     }
     juce::WaitableEvent wake;
 private:
-    RiserifyProcessor& proc;
+    BackdraftProcessor& proc;
 };
 
-juce::AudioProcessorValueTreeState::ParameterLayout RiserifyProcessor::layout()
+juce::AudioProcessorValueTreeState::ParameterLayout BackdraftProcessor::layout()
 {
     using F = juce::AudioParameterFloat; using A = juce::AudioParameterFloatAttributes; using C = juce::AudioParameterChoice; using B = juce::AudioParameterBool; using R = juce::NormalisableRange<float>;
-    juce::AudioProcessorValueTreeState::ParameterLayout l; const rs::Params d;
+    juce::AudioProcessorValueTreeState::ParameterLayout l; const bd::Params d;
     auto id = [] (const juce::String& s) { return juce::ParameterID { s, 1 }; };
     auto pct = [] (float v, int) { return juce::String (juce::roundToInt (v)) + " %"; };
     auto db = [] (float v, int) { return (v > 0.05f ? "+" : "") + juce::String (v, 1) + " dB"; };
@@ -49,7 +49,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout RiserifyProcessor::layout()
     l.add (std::make_unique<F> (id ("eLevel"), "Echo level", R (-30, 6, 0.1f), d.echoDb, A().withStringFromValueFunction (db)));
     l.add (std::make_unique<B> (id ("eFwd"), "Echo forwards", d.forward));
     const char* nm[] = { "Volume", "Filter", "Pitch", "Width", "Grit" };
-    for (int k = 0; k < rs::kLanes; ++k)
+    for (int k = 0; k < bd::kLanes; ++k)
     {   const auto& ln = d.lane[(size_t) k];
         l.add (std::make_unique<F> (id (laneId (k, 'a')), juce::String (nm[k]) + " start", R (0, 1), ln.from));
         l.add (std::make_unique<F> (id (laneId (k, 'b')), juce::String (nm[k]) + " drop", R (0, 1), ln.to));
@@ -64,51 +64,51 @@ juce::AudioProcessorValueTreeState::ParameterLayout RiserifyProcessor::layout()
     return l;
 }
 
-RiserifyProcessor::RiserifyProcessor()
-    : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)), apvts (*this, nullptr, "RISERIFY", layout())
+BackdraftProcessor::BackdraftProcessor()
+    : AudioProcessor (BusesProperties().withOutput ("Output", juce::AudioChannelSet::stereo(), true)), apvts (*this, nullptr, "BACKDRAFT", layout())
 {
     formats.registerBasicFormats();
     for (auto* p : getParameters()) if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p)) apvts.addParameterListener (rp->paramID, this);
     renderer = std::make_unique<Renderer> (*this);
 }
-RiserifyProcessor::~RiserifyProcessor()
+BackdraftProcessor::~BackdraftProcessor()
 {
     for (auto* p : getParameters()) if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p)) apvts.removeParameterListener (rp->paramID, this);
     renderer.reset();
 }
-bool RiserifyProcessor::isBusesLayoutSupported (const BusesLayout& l) const { const auto o = l.getMainOutputChannelSet(); return o == juce::AudioChannelSet::stereo() || o == juce::AudioChannelSet::mono(); }
-void RiserifyProcessor::prepareToPlay (double sr, int)
+bool BackdraftProcessor::isBusesLayoutSupported (const BusesLayout& l) const { const auto o = l.getMainOutputChannelSet(); return o == juce::AudioChannelSet::stereo() || o == juce::AudioChannelSet::mono(); }
+void BackdraftProcessor::prepareToPlay (double sr, int)
 {
     for (auto& v : voices) v = Voice(); for (auto& u : inUse) u.store (nullptr); if (current != nullptr) inUse[4].store (current);
     playPos.store (-1);
     if (std::abs (sr - hostRate.load()) > 0.5) { hostRate.store (sr); requestRender(); }
 }
-void RiserifyProcessor::setParam (const juce::String& id, float v) { if (auto* p = apvts.getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 (v)); }
-double RiserifyProcessor::tempo() const { const double h = hostBpm.load(); return h > 0 ? h : (double) param ("tempo"); }
+void BackdraftProcessor::setParam (const juce::String& id, float v) { if (auto* p = apvts.getParameter (id)) p->setValueNotifyingHost (p->convertTo0to1 (v)); }
+double BackdraftProcessor::tempo() const { const double h = hostBpm.load(); return h > 0 ? h : (double) param ("tempo"); }
 
-rs::Params RiserifyProcessor::settings() const
+bd::Params BackdraftProcessor::settings() const
 {
-    rs::Params p; auto ix = [this] (const char* id) { return juce::roundToInt (param (id)); };
+    bd::Params p; auto ix = [this] (const char* id) { return juce::roundToInt (param (id)); };
     p.type = ix ("type"); p.bars = kBars[juce::jlimit (0, 5, ix ("len"))]; p.bpm = tempo();
     p.trimA = param ("trimA") / 100; p.trimB = param ("trimB") / 100; p.tune = param ("tune");
     p.rise = param ("rise"); p.tone = param ("tone") / 100; p.grain = param ("grain") / 100; p.shimmer = param ("shimmer") / 100; p.hit = param ("hit") / 100;
     p.echo = param ("echo") > 0.5f; p.echoBeats = kEcho[juce::jlimit (0, 6, ix ("eTime"))]; p.speed = ix ("eSpeed"); p.echoDb = param ("eLevel"); p.forward = param ("eFwd") > 0.5f;
-    for (int k = 0; k < rs::kLanes; ++k) p.lane[(size_t) k] = { param (laneId (k, 'a')), param (laneId (k, 'b')), param (laneId (k, 'c')) };
+    for (int k = 0; k < bd::kLanes; ++k) p.lane[(size_t) k] = { param (laneId (k, 'a')), param (laneId (k, 'b')), param (laneId (k, 'c')) };
     p.drop = ix ("drop"); p.dropDb = param ("dropLvl"); p.lowCut = param ("lowcut"); p.outDb = param ("out"); p.seed = (std::uint32_t) ix ("seed");
     return p;
 }
 
 // ---------------------------------------------------------------- the sample
-static std::shared_ptr<RiserifyProcessor::Sample> readAll (juce::AudioFormatReader& r, const juce::String& name)
+static std::shared_ptr<BackdraftProcessor::Sample> readAll (juce::AudioFormatReader& r, const juce::String& name)
 {
     const int n = (int) std::min<juce::int64> (r.lengthInSamples, (juce::int64) (6.0 * r.sampleRate)); if (n < 32) return {};   // (up to 6 s)
     juce::AudioBuffer<float> b (2, n); r.read (&b, 0, n, 0, true, true);
-    auto s = std::make_shared<RiserifyProcessor::Sample>(); s->rate = r.sampleRate; s->name = name;
+    auto s = std::make_shared<BackdraftProcessor::Sample>(); s->rate = r.sampleRate; s->name = name;
     for (int c = 0; c < 2; ++c) { const float* x = b.getReadPointer (r.numChannels > 1 ? c : 0); s->audio[(size_t) c].assign (x, x + n); }
-    if (const double pk = rs::peakOf (s->audio); pk > 1.0) for (auto& c : s->audio) for (auto& v : c) v = (float) (v / pk);   // (a hot float file)
+    if (const double pk = bd::peakOf (s->audio); pk > 1.0) for (auto& c : s->audio) for (auto& v : c) v = (float) (v / pk);   // (a hot float file)
     return s;
 }
-bool RiserifyProcessor::loadSample (const juce::File& f)
+bool BackdraftProcessor::loadSample (const juce::File& f)
 {
     std::unique_ptr<juce::AudioFormatReader> r (formats.createReaderFor (f)); if (r == nullptr) return false;
     auto s = readAll (*r, f.getFileNameWithoutExtension()); if (s == nullptr) return false;
@@ -117,19 +117,19 @@ bool RiserifyProcessor::loadSample (const juce::File& f)
 }
 
 // ---------------------------------------------------------------- making the sound
-void RiserifyProcessor::requestRender() { lastRequest.store (juce::Time::getMillisecondCounterHiRes()); dirty.store (true); if (renderer) renderer->wake.signal(); }
-void RiserifyProcessor::doRender()
+void BackdraftProcessor::requestRender() { lastRequest.store (juce::Time::getMillisecondCounterHiRes()); dirty.store (true); if (renderer) renderer->wake.signal(); }
+void BackdraftProcessor::doRender()
 {
     busy.store (true); dirty.store (false);
     const auto src = sample(); const auto p = settings(); madeAtBpm.store (p.bpm);
     if (src != nullptr)
-    {   auto r = std::make_shared<const rs::Result> (rs::render (src->audio, src->rate, p, hostRate.load()));
+    {   auto r = std::make_shared<const bd::Result> (bd::render (src->audio, src->rate, p, hostRate.load()));
         { const juce::SpinLock::ScopedLockType sl (soundLock); keep.push_back (r); pending = r; }
         { const juce::ScopedLock l (lock); result = r; }
         renders.fetch_add (1); }
     busy.store (false);
 }
-void RiserifyProcessor::tidy()                                      // frees what no voice plays any more (never on the audio thread)
+void BackdraftProcessor::tidy()                                      // frees what no voice plays any more (never on the audio thread)
 {
     std::vector<Sound> gone;
     {   const juce::SpinLock::ScopedLockType sl (soundLock);
@@ -137,12 +137,12 @@ void RiserifyProcessor::tidy()                                      // frees wha
         {   bool used = keep[i] == pending || i + 1 == keep.size(); for (auto& u : inUse) used |= u.load() == keep[i].get();
             if (! used) { gone.push_back (std::move (keep[i])); keep.erase (keep.begin() + (long) i); } } }
 }
-juce::String RiserifyProcessor::outName() const
+juce::String BackdraftProcessor::outName() const
 {
     const auto s = sample(); const auto p = settings(); const char* ty[] = { "riser", "downlifter", "drone" };
     return juce::File::createLegalFileName ((s != nullptr ? s->name : juce::String ("sample")) + " " + ty[juce::jlimit (0, 2, p.type)] + " " + (p.bars < 1 ? juce::String ("half bar") : juce::String ((int) p.bars) + (p.bars > 1 ? " bars" : " bar")) + " " + juce::String (juce::roundToInt (p.bpm)) + "bpm");
 }
-bool RiserifyProcessor::exportWav (const juce::File& f) const
+bool BackdraftProcessor::exportWav (const juce::File& f) const
 {
     const auto r = latest(); if (r == nullptr || r->audio[0].empty()) return false;
     f.deleteFile(); std::unique_ptr<juce::FileOutputStream> os (f.createOutputStream()); if (os == nullptr) return false;
@@ -152,10 +152,10 @@ bool RiserifyProcessor::exportWav (const juce::File& f) const
 }
 
 // ---------------------------------------------------------------- ANOTHER
-void RiserifyProcessor::another()
+void BackdraftProcessor::another()
 {
     std::vector<std::pair<juce::String, float>> now; juce::StringArray ids { "rise", "tone", "grain", "shimmer", "echo", "eTime", "eSpeed", "eLevel", "eFwd", "tune", "seed" };
-    for (int k = 0; k < rs::kLanes; ++k) for (char c : { 'a', 'b', 'c' }) ids.add (laneId (k, c));
+    for (int k = 0; k < bd::kLanes; ++k) for (char c : { 'a', 'b', 'c' }) ids.add (laneId (k, c));
     for (auto& i : ids) now.push_back ({ i, param (i) });
     history.push_back (now); if (history.size() > 50) history.erase (history.begin());
     auto& r = juce::Random::getSystemRandom(); auto in = [&] (float a, float b) { return a + (b - a) * r.nextFloat(); }; auto odds = [&] (float p) { return r.nextFloat() < p; };
@@ -164,15 +164,15 @@ void RiserifyProcessor::another()
     setParam ("echo", odds (0.7f) ? 1.0f : 0.0f); { const int t[] = { 0, 2, 2, 3, 4, 4 }; setParam ("eTime", (float) t[r.nextInt (6)]); } setParam ("eSpeed", (float) (odds (0.3f) ? 0 : 1 + r.nextInt (2))); setParam ("eLevel", in (-14, -2)); setParam ("eFwd", odds (0.65f) ? 1.0f : 0.0f);
     setParam ("tune", odds (0.65f) ? 0.0f : odds (0.5f) ? -12.0f : 12.0f);
     auto lane = [&] (int k, float a, float b, float c) { setParam (laneId (k, 'a'), a); setParam (laneId (k, 'b'), b); setParam (laneId (k, 'c'), c); };
-    lane (rs::Volume, 1, 1, 0); lane (rs::Filter, in (0.3f, 0.75f), 1, in (-0.3f, 0.5f));
-    if (odds (0.5f)) lane (rs::Pitch, 0.5f, 0.5f, 0); else lane (rs::Pitch, 0.5f + (odds (0.75f) ? -1.0f : 1.0f) * (float) std::array<int, 3> { 7, 12, 24 }[(size_t) r.nextInt (3)] / 48.0f, 0.5f, in (-0.2f, 0.6f));   // ends in tune
-    lane (rs::Width, in (0, 0.4f), in (0.45f, 0.8f), in (-0.3f, 0.3f)); if (odds (0.6f)) lane (rs::Grit, 0, 0, 0); else lane (rs::Grit, 0, in (0.15f, 0.6f), in (0, 0.7f));
+    lane (bd::Volume, 1, 1, 0); lane (bd::Filter, in (0.3f, 0.75f), 1, in (-0.3f, 0.5f));
+    if (odds (0.5f)) lane (bd::Pitch, 0.5f, 0.5f, 0); else lane (bd::Pitch, 0.5f + (odds (0.75f) ? -1.0f : 1.0f) * (float) std::array<int, 3> { 7, 12, 24 }[(size_t) r.nextInt (3)] / 48.0f, 0.5f, in (-0.2f, 0.6f));   // ends in tune
+    lane (bd::Width, in (0, 0.4f), in (0.45f, 0.8f), in (-0.3f, 0.3f)); if (odds (0.6f)) lane (bd::Grit, 0, 0, 0); else lane (bd::Grit, 0, in (0.15f, 0.6f), in (0, 0.7f));
 }
-void RiserifyProcessor::back() { if (history.empty()) return; const auto h = history.back(); history.pop_back(); for (auto& [i, v] : h) setParam (i, v); }
+void BackdraftProcessor::back() { if (history.empty()) return; const auto h = history.back(); history.pop_back(); for (auto& [i, v] : h) setParam (i, v); }
 
 // ---------------------------------------------------------------- playing
-void RiserifyProcessor::endAll() { for (auto& v : voices) if (v.on) v.ending = true; }
-void RiserifyProcessor::start (int note, float vel)
+void BackdraftProcessor::endAll() { for (auto& v : voices) if (v.on) v.ending = true; }
+void BackdraftProcessor::start (int note, float vel)
 {
     if (current == nullptr || current->audio[0].empty()) return;
     endAll();                                                       // one at a time: the last one fades out in a few ms
@@ -180,7 +180,7 @@ void RiserifyProcessor::start (int note, float vel)
     if (at < 0) { at = 0; for (int i = 1; i < 4; ++i) if (voices[(size_t) i].env < voices[(size_t) at].env) at = i; }
     Voice v; v.s = current; v.on = true; v.env = 1; v.note = note; v.gain = std::pow (juce::jlimit (0.0f, 1.0f, vel), 0.8f); voices[(size_t) at] = v; inUse[at].store (current);
 }
-void RiserifyProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+void BackdraftProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals nd; buffer.clear();
     if (auto* h = getPlayHead()) if (const auto pos = h->getPosition()) if (const auto b = pos->getBpm()) if (*b > 20 && *b < 999) hostBpm.store (*b);
@@ -210,7 +210,7 @@ void RiserifyProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
 }
 
 // ---------------------------------------------------------------- the project
-void RiserifyProcessor::getStateInformation (juce::MemoryBlock& dest)
+void BackdraftProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
     auto st = apvts.copyState(); st.removeChild (st.getChildWithName ("SAMPLE"), nullptr);
     if (const auto s = sample())
@@ -223,7 +223,7 @@ void RiserifyProcessor::getStateInformation (juce::MemoryBlock& dest)
         if (ok) { juce::ValueTree t ("SAMPLE"); t.setProperty ("name", s->name, nullptr); t.setProperty ("data", mb.toBase64Encoding(), nullptr); st.appendChild (t, nullptr); } }
     if (auto xml = st.createXml()) copyXmlToBinary (*xml, dest);
 }
-void RiserifyProcessor::setStateInformation (const void* data, int size)
+void BackdraftProcessor::setStateInformation (const void* data, int size)
 {
     const auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
     auto st = juce::ValueTree::fromXml (*xml); const auto t = st.getChildWithName ("SAMPLE").createCopy(); st.removeChild (st.getChildWithName ("SAMPLE"), nullptr);
@@ -233,5 +233,5 @@ void RiserifyProcessor::setStateInformation (const void* data, int size)
     requestRender();
 }
 
-juce::AudioProcessorEditor* RiserifyProcessor::createEditor() { return new RiserifyEditor (*this); }
-juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new RiserifyProcessor(); }
+juce::AudioProcessorEditor* BackdraftProcessor::createEditor() { return new BackdraftEditor (*this); }
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() { return new BackdraftProcessor(); }

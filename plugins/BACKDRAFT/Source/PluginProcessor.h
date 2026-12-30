@@ -1,24 +1,24 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_formats/juce_audio_formats.h>
-#include "RiserEngine.h"
+#include "BackdraftEngine.h"
 #include <atomic>
 #include <memory>
 
-// RISERIFY: an instrument. Drop a short sample in; the engine makes a riser (or a downlifter, or a drone) from it in the
+// BACKDRAFT: an instrument. Drop a short sample in; the engine makes a riser (or a downlifter, or a drone) from it in the
 // background, as long as the song's tempo says, and any MIDI note plays it. It can also be dragged out as a WAV.
-class RiserifyProcessor : public juce::AudioProcessor, private juce::AudioProcessorValueTreeState::Listener
+class BackdraftProcessor : public juce::AudioProcessor, private juce::AudioProcessorValueTreeState::Listener
 {
 public:
-    RiserifyProcessor();
-    ~RiserifyProcessor() override;
+    BackdraftProcessor();
+    ~BackdraftProcessor() override;
     void prepareToPlay (double, int) override;
     void releaseResources() override {}
     bool isBusesLayoutSupported (const BusesLayout&) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
-    const juce::String getName() const override { return "RISERIFY"; }
+    const juce::String getName() const override { return "BACKDRAFT"; }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     double getTailLengthSeconds() const override { return 3.5; }
@@ -31,12 +31,12 @@ public:
     void setStateInformation (const void*, int) override;
 
     // ---- the sample (message thread). It is kept inside the project, so nothing goes missing.
-    struct Sample { rs::Stereo audio; double rate = 44100; juce::String name; };
+    struct Sample { bd::Stereo audio; double rate = 44100; juce::String name; };
     bool loadSample (const juce::File&);
     std::shared_ptr<const Sample> sample() const { const juce::ScopedLock l (lock); return source; }
 
     // ---- what the engine made
-    std::shared_ptr<const rs::Result> latest() const { const juce::ScopedLock l (lock); return result; }
+    std::shared_ptr<const bd::Result> latest() const { const juce::ScopedLock l (lock); return result; }
     int renderCount() const { return renders.load(); }
     bool rendering() const { return dirty.load() || busy.load(); }
     void renderNow() { doRender(); }                               // blocking (tests)
@@ -58,7 +58,7 @@ public:
     float param (const juce::String& id) const { return apvts.getRawParameterValue (id)->load(); }
     void setParam (const juce::String& id, float v);
     static juce::String laneId (int lane, char which) { return "l" + juce::String (lane) + juce::String::charToString (which); }   // which: a (start), b (drop), c (bend)
-    rs::Params settings() const;
+    bd::Params settings() const;
     static const double kBars[6];
     static const double kEcho[7];
 
@@ -75,16 +75,16 @@ private:
     std::atomic<int> renders { 0 };
     mutable juce::CriticalSection lock;
     std::shared_ptr<const Sample> source;
-    std::shared_ptr<const rs::Result> result;
+    std::shared_ptr<const bd::Result> result;
     std::vector<std::vector<std::pair<juce::String, float>>> history;
 
     // the audio side: a finished sound swapped in without waiting; the renderer thread frees the old ones
-    using Sound = std::shared_ptr<const rs::Result>;
+    using Sound = std::shared_ptr<const bd::Result>;
     juce::SpinLock soundLock; Sound pending; std::vector<Sound> keep;
-    struct Voice { const rs::Result* s = nullptr; double pos = 0; float gain = 0, env = 0; bool on = false, ending = false; int note = -1; };
-    std::array<Voice, 4> voices; const rs::Result* current = nullptr;
-    std::atomic<const rs::Result*> inUse[5] {};
+    struct Voice { const bd::Result* s = nullptr; double pos = 0; float gain = 0, env = 0; bool on = false, ending = false; int note = -1; };
+    std::array<Voice, 4> voices; const bd::Result* current = nullptr;
+    std::atomic<const bd::Result*> inUse[5] {};
     void start (int note, float vel); void endAll();
     std::atomic<bool> previewWanted { false }, stopWanted { false }; std::atomic<float> playPos { -1 };
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (RiserifyProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BackdraftProcessor)
 };
