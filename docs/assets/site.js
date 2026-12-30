@@ -41,6 +41,7 @@ const FILES = {
   alligater:   { win: "ALLIGATER-Windows.zip",   mac: "ALLIGATER-macOS.pkg" },
   waver:       { win: "WAVER-Windows.zip",       mac: "WAVER-macOS.pkg" },
   tminus:      { win: "T-MINUS-Windows.zip",     mac: "T-MINUS-macOS.pkg" },
+  decant:      { win: "DECANT-Windows.zip",      mac: "DECANT-macOS.pkg" },
   // every plugin in one download
   suite:       { win: "NoiseDivision-Suite-Windows.zip", mac: "NoiseDivision-Suite-macOS.pkg" },
 };

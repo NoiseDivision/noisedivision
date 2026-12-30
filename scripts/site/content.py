@@ -42,6 +42,8 @@ TROUBLE_COMMON = [
 
 def for_plugin(p, rows):
     """The shared install, requirement and troubleshooting rows, without the standalone app for plugins that have none."""
+    if rows is REQUIREMENTS and "requirements" in p:      # (a plugin that needs more than the usual)
+        rows = p["requirements"]
     rows = [r for r in rows if r[0] not in p.get("skip_common", ())]
     if p.get("standalone", True):
         return rows
@@ -768,7 +770,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "masterfuse", "name": "MASTERFUSE", "title": "Masterfuse", "kind": "One-knob mastering",
-    "version": "1.1.1", "badge": "New: CLEAN and TREE presets, TRUE PEAK",
+    "version": "1.1.2", "badge": "New: CLEAN and TREE presets, TRUE PEAK",
     "accent": "#ffa648",
     "img": "masterfuse.webp", "w": 1040, "h": 1360, "shape": "tall",
     "alt": "MASTERFUSE: a dark circuit-board interface with three preset buttons (MODERN WIDE, CLEAN lit, TREE) under the title, one large knob at 68 percent with a glowing red LED ring, a fuse-shaped on switch and a Level Match button",
@@ -5075,6 +5077,157 @@ PLUGINS = [
 },
 # ---------------------------------------------------------------------------------------------
 {
+    "slug": "decant", "name": "DECANT", "title": "Decant", "kind": "Stem balancer", "tagline": "Rebalance a finished mix",
+    "version": "1.0.0",
+    "badge": "New plugin",
+    "accent": "#e0677c",
+    "img": "decant.webp", "w": 1800, "h": 1120, "shape": "xwide",
+    "alt": "DECANT: a cream paper interface with wine-red stains. Across the top ACCURATE and LIVE, A and B, DELTA, ROOM and EXPORT. Under it the song's waveform with two gold section lines, then four rows, DRUMS, BASS, OTHER and VOCALS, each with a bar for where it sits now, after, and the target, the change in dB and S, M and EQ buttons. On the right TARGET with REFERENCE, STYLE and MANUAL, the AMOUNT and RANGE knobs, and switches for MAKE ROOM, GENTLE EQ, BY SECTION and PEAK GUARD.",
+    "card": "Splits a finished song into drums, bass, vocals and the rest, and moves the balance toward a reference or a style. No project files needed.",
+    "tags": ["Works on a stereo file", "Runs on your computer", "Exports stems"],
+    "meta": "DECANT, a free stem balancer (VST3, AU and standalone) for Windows and macOS: separates a finished stereo mix into drums, bass, vocals and other on your own computer, shows where each one sits, and rebalances the song toward a reference, a style or your own trims. It makes room before it boosts, follows the song's sections, and exports the stems.",
+    "pitch": "The mix is a stereo file, the vocal is a dB too low and the project is gone. DECANT separates the song into four stems on your computer, shows how loud each one is against the whole, and moves them where they should be: toward a reference song, a style's usual balance, or wherever you drag them.",
+    "gallery_title": "Every view",
+    "gallery": [
+        ("decant-section.webp", 1600, 996, "BY SECTION", "Each part of the song gets its own balance. The gold tag shows the section that plays; the bars and knobs then set that section only."),
+        ("decant-room.webp", 1600, 996, "ROOM", "Where the others step back for the vocals: one band around the vocals' home, and only while they play."),
+        ("decant-eq.webp", 1600, 996, "STEM EQ", "Your own five-band EQ on one stem, over that stem's own spectrum."),
+        ("decant-live.webp", 1600, 996, "LIVE", "The stems split as the music plays, with a fader for each."),
+        ("decant-first.webp", 1600, 996, "GET THE SONG", "Capture the song from the track, or load the bounce. Decanting runs once per song."),
+        ("decant-export.webp", 1600, 996, "EXPORT", "The four stems, rebalanced or as separated, and the full mix as 24-bit WAV files."),
+    ],
+    "site_intro": [
+        "Turn the vocal up in a song that is already mixed. DECANT splits it into four stems, right on your computer, and changes only the balance.",
+    ],
+    "intro": [
+        "DECANT works on a finished stereo song. It separates it into DRUMS, BASS, OTHER and VOCALS, measures how loud each one is against the whole song, and moves them toward a target: a reference song's balance, the usual range of a style, or the song's own balance with your trims on top.",
+        "It never plays the stems instead of the song. It plays the song plus the changes, so with every setting at zero the output is the song exactly, and the separation's flaws are only heard in proportion to what you change. When a stem should come forward, the others first step back in the band where it lives, and only while it plays. What that can't give becomes a boost.",
+        "Everything runs on your own computer: nothing is uploaded, and there is no account.",
+    ],
+    "site_features": [
+        "<b>Four stems</b> from any stereo song: drums, bass, vocals and other",
+        "<b>TARGET</b>: a reference song, one of 11 styles, or your own trims",
+        "<b>MAKE ROOM</b>: the others step back before anything is boosted",
+        "<b>BY SECTION</b>: verse, drop and breakdown each get their own balance",
+        "<b>LIVE</b>: a lighter split while the music plays, with a fader per stem",
+        "<b>EXPORT</b> the stems and the new mix as 24-bit WAV",
+    ],
+    "features": [
+        "<b>ACCURATE</b>: the whole song is separated once, in the background, with a neural network that runs on your processor. Two models come with it: <b>4-SOURCE</b> (about 5 minutes for a 4-minute song) and <b>FINE-TUNED</b> (about 20 minutes, the best). The times are then measured on your computer",
+        "<b>LIVE</b>: a lighter model splits the sound as it plays, 0.5 s behind, which the DAW lines up. When the song has been decanted already, LIVE uses its clean stems instead",
+        "<b>TARGET</b>: <b>REFERENCE</b> takes another song's balance, <b>STYLE</b> the range each stem usually sits in, <b>MANUAL</b> the song's own balance with your trims",
+        "<b>11 styles</b>: General, Vocal-led, Band, Hip-hop, Electronic, Drum &amp; bass, Dubstep, House, UK garage, Trance and Techno. A stem already inside its range is left alone",
+        "<b>AMOUNT</b> and <b>RANGE</b>: how far toward the target, and the most any stem may move (±3 dB by default)",
+        "<b>MAKE ROOM</b>: the others dip only where the stem lives and only while it plays, up to ROOM LIMIT",
+        "<b>GENTLE EQ</b>: with a reference, each stem's tone moves a little toward the same stem in the reference",
+        "<b>BY SECTION</b>: DECANT finds the parts of the song, and each gets its own balance, AMOUNT and RANGE. Move, add or remove the lines yourself",
+        "<b>STEM EQ</b>: five bands per stem, over that stem's own spectrum",
+        "<b>PEAK GUARD</b>: when a lift would push the peaks above the song's own, or over 0 dB, the output is turned down. It never turns it up",
+        "<b>A / B</b> against the song as it came in, <b>DELTA</b> for only the change, solo and mute per stem",
+        "<b>EXPORT</b>: the stems, rebalanced or as separated, and the full mix as 24-bit WAV. Four extra outputs send the stems to the DAW's mixer",
+    ],
+    "uses": ["A mix with no project left", "Mastering for clients", "Vocals up or down in a bounce", "Matching a mix to a reference", "Stems for remixes and edits of your own songs"],
+    "latency": "Zero in ACCURATE. 0.5 s in LIVE, compensated by your DAW",
+    "requirements": [
+        ("Windows", "Windows 10 or 11, 64-bit, a processor with AVX2 (most since 2013), 8 GB of memory or more. VST3 host or the standalone app. The models are in the download, about 500 MB."),
+        ("macOS", "macOS 10.15 or newer, Apple Silicon or an Intel Mac with AVX2, 8 GB of memory or more. AU or VST3 host, or the standalone app. The models are in the download, about 500 MB."),
+    ],
+    "quick": [
+        "Put DECANT on the track with the finished song.",
+        "Press <b>LOAD FILE</b> and pick the bounce, or <b>CAPTURE</b> and play the song through once.",
+        "Wait while it decants: about as long as the song. It runs once per song.",
+        "Pick a <b>TARGET</b>: a reference song, a style, or MANUAL.",
+        "Turn <b>AMOUNT</b>, drag a stem's bar to trim it, and compare with <b>A / B</b>.",
+    ],
+    "workflow_title": "A vocal that sits too low",
+    "workflow_lead": "From a stereo bounce to a vocal you can follow, without a remix.",
+    "site_workflow": [
+        "<b>Load the bounce</b> and let it decant.",
+        "<b>Set TARGET to MANUAL</b> and drag the VOCALS bar up 2 dB.",
+        "<b>Open ROOM</b> to see where the others step back.",
+        "<b>Switch BY SECTION on</b> and lift only the chorus, if the verse was fine.",
+        "<b>Compare with A / B</b>, then EXPORT the full mix.",
+    ],
+    "workflow": [
+        "<b>Load the bounce</b> with LOAD FILE, at the DAW's own tempo and with clip stretching off, and let it decant. DECANT lines it up with the track when it plays.",
+        "<b>Set TARGET to MANUAL</b>, so the song's own balance is the starting point, and AMOUNT to 100 %.",
+        "<b>Drag the VOCALS bar</b> to the right, about 2 dB. The row says how much came from room and how much is boost.",
+        "<b>Open ROOM</b>: the others dip in the vocals' band, only while the vocals play. Raise ROOM LIMIT if too much is left as boost.",
+        "<b>Switch BY SECTION on</b> if only one part needs it. Click that section and trim it there; the gold tag brings back the whole song.",
+        "<b>Listen to DELTA</b>: it should sound like the vocal and little else.",
+        "<b>Compare with A / B</b>. PEAK GUARD keeps the new balance out of the red.",
+        "<b>EXPORT</b> the full mix, or bounce the track in the DAW.",
+    ],
+    "controls": [
+        ("THE TOP", [
+            ("ACCURATE · LIVE", "", "ACCURATE: the whole song separated once, then rebalanced as it plays. LIVE: the sound split as it comes, for quick work and for listening through DECANT."),
+            ("SONG", "", "Capture or load a song, load or forget a reference, pick the model."),
+            ("A | B", "", "A: rebalanced. B: the song as it came in."),
+            ("DELTA", "On / Off", "Hear only what DECANT changes."),
+            ("ROOM", "", "Shows where and when the others step back for each stem."),
+            ("EXPORT", "", "Saves the stems you tick, REBALANCED or AS SEPARATED, and the full mix, as 24-bit WAV."),
+        ]),
+        ("THE SONG", [
+            ("Waveform", "", "The song, the section lines in gold and the play position. Click a section to work on it alone."),
+            ("RESYNC", "", "Finds again where the song plays on the track, after you move the clip."),
+            ("+ LINE · AUTO", "", "Adds a section line at the play position; AUTO brings back DECANT's own. Drag a line to move it, double-click to remove it."),
+        ]),
+        ("THE STEMS", [
+            ("Bar", "trim ±6 dB", "Where the stem sits now (outline), after (filled) and the target (black line). Drag it to trim that stem's target; double-click to reset."),
+            ("S · M · EQ", "", "Solo, mute, and the stem's own five-band EQ: ±12 dB, two shelves and three bells."),
+        ]),
+        ("THE BALANCE", [
+            ("TARGET", "REFERENCE · STYLE · MANUAL · default MANUAL", "What the balance moves toward."),
+            ("AMOUNT", "0 – 100 % · default 70 %", "How far toward the target."),
+            ("RANGE", "1 – 12 dB · default ±3 dB", "The most any stem may move."),
+            ("MAKE ROOM · ROOM LIMIT", "0.5 – 6 dB · default 3 dB", "The others step back where a lifted stem lives, only while it plays. The limit is the deepest dip."),
+            ("GENTLE EQ", "On / Off", "With a reference: each stem's tone moves a little toward the same stem in the reference."),
+            ("BY SECTION", "On / Off · default Off", "Each part of the song its own balance. The window follows the section that plays; the gold tag switches to the whole song."),
+            ("PEAK GUARD", "On / Off · default On", "Turns the output down when the peaks would rise above the song's own, or over 0 dB."),
+        ]),
+        ("LIVE", [
+            ("FOCUS · GAIN", "±12 dB", "Pick a stem and set its level, heard at once."),
+            ("DELTA · STEM EQ", "", "Hear only what this stem's fader adds or takes away; open its EQ."),
+            ("DELAY · LOAD", "", "How far behind LIVE is, and how much of real time the splitting takes. PASSED THROUGH counts the moments it couldn't keep up; the song plays untouched there."),
+        ]),
+    ],
+    "chain_lead": "What happens to the song, in this order.",
+    "chain": [
+        ("Separate", "The song into four stems, once."),
+        ("Measure", "Each stem's loudness against the whole song, over the song and in each section."),
+        ("Make room", "The others dip in the lifted stem's band while it plays."),
+        ("Balance", "The levels, the gentle EQ and your own EQ, added to the song as changes."),
+        ("PEAK GUARD", "The output down if the peaks would rise above the song's own."),
+    ],
+    "presets_note": "No presets: the styles are the starting points.",
+    "presets": [],
+    "site_tips": [
+        "Small moves sound best: 1 to 3 dB is often the whole fix.",
+        "Decant the song before using LIVE: it then plays the clean stems.",
+        "Turn clip stretching off, so the track plays the same audio as the file.",
+    ],
+    "tips": [
+        "Small moves sound best. The separation's flaws grow with the change: 1 to 3 dB is often the whole fix, so leave RANGE at 3 until you need more.",
+        "Use FINE-TUNED for the final version and 4-SOURCE to try things out.",
+        "Decant the song before you use LIVE on it: LIVE then plays the clean stems.",
+        "Turn clip stretching and warping off, and match the project's tempo to the song's, so the track plays the same audio as the file you loaded.",
+        "Put DECANT first, before the mastering chain: the limiter then works on the new balance.",
+        "A reference in the same style and with the same kind of vocals gives the best target.",
+        "Use it on music you have the right to work on.",
+    ],
+    "trouble": [
+        ("It says the track plays it differently", "The clip is stretched, processed or another version of the file. Turn stretching off, take other plugins off before DECANT, or CAPTURE the song from the track instead."),
+        ("It isn't in sync after I moved the clip", "Press RESYNC and play a loud part for a few seconds."),
+        ("The models are not found", "They sit inside DECANT.vst3. Copy the whole DECANT.vst3 folder, not only the file inside it. The app and the Audio Unit read them from the installed VST3; OPEN FOLDER shows another place you can put them."),
+        ("Decanting is slow", "It uses the processor and a lot of memory. Close other heavy programs, use 4-SOURCE, and let it finish: it runs once per song."),
+        ("LIVE says PASSED THROUGH", "The computer couldn't keep up for a moment. Raise the DAW's buffer size, or decant the song and use ACCURATE."),
+        ("I hear watery sounds", "That is the separation. Use FINE-TUNED, lower AMOUNT or RANGE, and lift less."),
+        ("It asks to decant again on another computer", "The stems are kept on the computer that made them, not inside the project file."),
+        ("It says the processor is too old", "The separation needs AVX2, which most processors since 2013 have."),
+    ],
+},
+# ---------------------------------------------------------------------------------------------
+{
     "slug": "stitch", "name": "STITCH", "title": "Stitch", "kind": "Inter-sample peak repair", "tagline": "Only the peaks between the samples",
     "version": "1.0.1",
     "badge": "New plugin",
@@ -5763,7 +5916,7 @@ PLUGINS = [
 
 # site order = a sensible signal chain in a DAW, IN -> OUT: sound sources and tone first, then the bass bus and the
 # mix buses, the master last. The home page's chain and the plugin grid both follow it.
-ORDER = ["tare", "recall", "spotlight", "tarnish", "azimoth", "merge", "brunt", "hazmat", "flashover", "shear", "alloy", "quench", "solid", "bassyncer", "chainr", "alligater", "waver", "tminus", "sauce", "spectrakill", "verdict", "peakslayer", "transplant", "masterfuse", "snapline", "stitch", "vitals"]
+ORDER = ["tare", "recall", "spotlight", "tarnish", "azimoth", "merge", "brunt", "hazmat", "flashover", "shear", "alloy", "quench", "solid", "bassyncer", "chainr", "alligater", "waver", "tminus", "sauce", "spectrakill", "verdict", "decant", "peakslayer", "transplant", "masterfuse", "snapline", "stitch", "vitals"]
 # retired plugins: replaced by SHEAR (KRUSH, SHRAPNEL, FEVER) or retired (DARK). They live on the legacy page, with their
 # manuals and their last downloads; their old pages redirect there.
 LEGACY_ORDER = ["krush", "shrapnel", "fever", "dark"]
@@ -5821,6 +5974,7 @@ JOBS = [
         ("spectrakill", "Harsh peaks and resonances pushed down only where they poke out."),
         ("verdict", "Hears the whole song, then cuts only the rings it is sure of, and says why."),
         ("transplant", "Match EQ that matches your drop to the reference's drop."),
+        ("decant", "Splits a finished song into stems on your computer and rebalances it: the vocal up, the bass down, no project needed."),
     ]),
     ("Space", "Rooms and echoes", "Place each track in one shared room, and give it echoes that age as they fade.", "#ffc56b", [
         ("azimoth", "A spatial reverb: link the tracks to one room and place each one in it, on headphones, speakers or mics."),
@@ -5862,6 +6016,7 @@ SEO = {
  "transplant": ("Match EQ", "Free match EQ plugin (VST3/AU) for Windows and macOS that matches each part of your track to the same part of a reference, drop to drop, in your key."),
  "masterfuse": ("One-Knob Mastering", "Free one-knob mastering plugin (VST3/AU) for Windows and macOS: three-band compression, saturation, width, air EQ and a true-peak limiter on one knob."),
  "snapline": ("Mastering Limiter", "Free mastering limiter plugin (VST3/AU) for Windows and macOS: clean loudness, six clipper modes, loudness meters, streaming previews, LUFS target learn."),
+ "decant": ("Stem Balancer", "Free stem balancer plugin (VST3/AU) for Windows and macOS: splits a finished mix into drums, bass, vocals and other, then rebalances and exports them."),
  "stitch": ("True Peak Repair", "Free true peak repair plugin (VST3/AU) for Windows and macOS: every sample passes untouched except where an inter-sample peak would go over the ceiling."),
  "vitals": ("Metering Suite", "Free metering plugin and app (VST3/AU) for Windows and macOS: LUFS, true peak, spectrum, spectrogram, stereo, key and tempo, in layouts you arrange."),
 }

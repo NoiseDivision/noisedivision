@@ -56,3 +56,13 @@ foreach(d ALLOY AZIMOTH BASSYNCER CHAINR FLASHOVER HAZMAT MASTERFUSE MERGE PeakS
   string(TOLOWER ${d} n)
   nd_stress(${n} ${d})
 endforeach()
+# DECANT needs its separator's sources: point DECANT_BUILD at a configured build of plugins/DECANT to include it
+if(DECANT_BUILD)
+  set(DECANT_EIGEN ${DECANT_BUILD}/_deps/eigen-src CACHE PATH "Eigen, if the build of DECANT did not download it")
+  nd_stress(decant DECANT)
+  file(GLOB demucs ${DECANT_BUILD}/demucs-src/*.cpp)
+  target_sources(decant_stress PRIVATE ${demucs})
+  target_include_directories(decant_stress SYSTEM PRIVATE ${DECANT_BUILD}/demucs-src ${DECANT_EIGEN})
+  target_compile_definitions(decant_stress PRIVATE EIGEN_MPL2_ONLY=1)
+  target_compile_options(decant_stress PRIVATE -mavx2 -mfma -w)
+endif()
