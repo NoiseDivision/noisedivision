@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: FAQ
+    url: https://noisedivision.net/contact/#faq
+    about: Windows and macOS warnings, plugins that don't show up, no sound, and more
+  - name: Security problem
+    url: https://github.com/noisedivision/noisedivision/blob/main/SECURITY.md
+    about: Please report these by e-mail, not in public

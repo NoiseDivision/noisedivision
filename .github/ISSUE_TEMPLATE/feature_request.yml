@@ -1,0 +1,16 @@
+name: Idea
+description: A new plugin, feature or preset
+labels: ["enhancement"]
+body:
+  - type: input
+    id: plugin
+    attributes:
+      label: Which plugin is it about?
+      placeholder: "SHEAR, or a new one"
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What would you use it for in a track?
+    validations:
+      required: true

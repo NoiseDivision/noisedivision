@@ -1,0 +1,76 @@
+name: Bug report
+description: Something crashes, sounds wrong or won't load
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Is it a Windows or macOS warning, or a plugin that doesn't show up? The [FAQ](https://noisedivision.net/contact/#faq) may have the answer already."
+  - type: dropdown
+    id: plugin
+    attributes:
+      label: Plugin
+      options:
+        - ALLIGATER
+        - ALLOY
+        - AZIMOTH
+        - BACKDRAFT
+        - BASSYNCER
+        - BRUNT
+        - CHAINR
+        - DECANT
+        - FLASHOVER
+        - HAZMAT
+        - MASTERFUSE
+        - MERGE
+        - PEAKSLAYER
+        - QUENCH
+        - RECALL
+        - SAUCE
+        - SHEAR
+        - SNAPLINE
+        - SOLID
+        - SPECTRAKILL
+        - SPOTLIGHT
+        - STITCH
+        - T-MINUS
+        - TARE
+        - TARNISH
+        - TRANSPLANT
+        - VERDICT
+        - VITALS
+        - WAVER
+        - Several, or the suite
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system
+      placeholder: "Windows 11, or macOS 15 on Apple Silicon"
+    validations:
+      required: true
+  - type: input
+    id: daw
+    attributes:
+      label: DAW and its version
+      placeholder: "FL Studio 2025, or the standalone app"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do just before, and what did you expect? Screenshots and crash reports help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen again?

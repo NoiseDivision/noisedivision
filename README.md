@@ -1,7 +1,73 @@
 # Noise Division
 
-Free audio plugins: **PEAKSLAYER** (clipper: CLEAN, DRUMS, MASK and SLAY), **SHEAR** (split distortion: the sound cut into slices by frequency, texture, polarity, time or mid/side, each with its own distortion; replaces KRUSH, SHRAPNEL and FEVER),
-**MASTERFUSE** (one-knob mastering), **SPECTRAKILL** (spectral compressor), **CHAINR** (the sidechain weapon, formerly RECOIL: zero-latency ducking with a song map), **FLASHOVER** (harmonic loudness: leads and synths as dense as a saw, driven into a soft ceiling), **TRANSPLANT** (a match EQ that matches each section of your track to the same section of a reference, with the reference's bass notes moved into your key first) **SNAPLINE** (clean loudness, formerly FLATLINE: glue, low-end focus, six clipper modes incl. MASK and SLAY, an upward compressor and a limiter with a SNAP style for the master, with LEARN to hit a LUFS target), **VITALS** (a metering suite: loudness, true peak, spectrum, stereo, key and 30 more modules, plus a strip that docks on your screen's edge; its standalone app meters what your computer plays), **MERGE** (a drum layering instrument: up to 8 samples aligned, phase-matched and shaped into one hit, played from MIDI or dragged into your DAW), **ALLOY** (an analog-digital program equalizer: tube-style, British and American console EQ curves with transformer or valve colour, plus linear-phase, dynamic and mid/side bands, notches and a resonance finder), **SOLID** (a bus compressor in the console tradition, with LUFS-matched output, TONE LOCK, a PUNCH meter, ANTI-PUMP, a song map and LEARN), **SAUCE** (a mix balancer: tracks tell each other who must be heard, and the others make room only where and when they clash, with no sidechain routing) and **HAZMAT** (a zero-latency drum bus enhancer: punch, crisp top and air per drum, a KIT MAP that finds each drum's parts and shapes them only while that drum hits, BOOM, and parallel comp and distortion)), **BASSYNCER** (stacked basses that work as one: each bass gets its own band that moves with the note and the phases line up where they meet; FOCUS shapes the low end of a mix or master). VST3 and Standalone on Windows; AU, VST3 and Standalone on macOS (TRANSPLANT is VST3 and AU only: it needs a DAW).
+29 free, open-source audio plugins for producers. VST3 and standalone apps on Windows; AU, VST3 and standalone apps on macOS.
+(TRANSPLANT has no standalone app: it needs a DAW.)
+
+**[Download and manuals: noisedivision.net](https://noisedivision.net)** · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code signing policy](https://noisedivision.net/code-signing-policy/)
+
+**Loudness**
+
+- [**PEAKSLAYER**](https://noisedivision.net/plugins/peakslayer/): Shave the peaks so drums and masters sit louder without pumping.
+- [**SNAPLINE**](https://noisedivision.net/plugins/snapline/): Glue, focus, clip and limit on the master.
+- [**STITCH**](https://noisedivision.net/plugins/stitch/): The very last plugin: repairs only the peaks between the samples, and leaves every other sample untouched.
+
+**One knob**
+
+- [**SPOTLIGHT**](https://noisedivision.net/plugins/spotlight/): A whole vocal chain: gate, tune, compression, tone, de-essing and space, with 44 presets by genre.
+- [**TARNISH**](https://noisedivision.net/plugins/tarnish/): The sound of a cassette, a reel, a record, a video tape, a sampler or a phone line.
+- [**MASTERFUSE**](https://noisedivision.net/plugins/masterfuse/): A full mastering chain: compression, saturation, width, air and a limiter.
+
+**Drums**
+
+- [**MERGE**](https://noisedivision.net/plugins/merge/): Layer up to 8 drum samples into one hit that doesn't fight itself.
+- [**HAZMAT**](https://noisedivision.net/plugins/hazmat/): A fatter low end, a crisp top and air for a drum bus, with zero latency.
+- [**BRUNT**](https://noisedivision.net/plugins/brunt/): A transient shaper you draw: see the hit, then pull its front, body and tail where you want them.
+
+**Low end**
+
+- [**CHAINR**](https://noisedivision.net/plugins/chainr/): Shape-based sidechain ducking: sync, MIDI, audio or a map of your drums.
+- [**BASSYNCER**](https://noisedivision.net/plugins/bassyncer/): Stacked basses that move as one, lined up where they meet.
+
+**Rhythm**
+
+- [**ALLIGATER**](https://noisedivision.net/plugins/alligater/): Six lanes of drawn curves, gate, duck, filter, time, width and crush, over the music itself.
+
+**Movement**
+
+- [**WAVER**](https://noisedivision.net/plugins/waver/): Chorus, flanger, phaser and more, with guards that keep the bass solid and the mono sum full.
+- [**T-MINUS**](https://noisedivision.net/plugins/tminus/): One fader for the whole build-up: everything climbs with THRUST and lands on the drop.
+- [**BACKDRAFT**](https://noisedivision.net/plugins/backdraft/): Risers, downlifters and drones made from a sample of your own song.
+
+**Heat**
+
+- [**SHEAR**](https://noisedivision.net/plugins/shear/): Cuts the sound into slices, by frequency, texture, polarity, time or mid/side, and distorts each one its own way.
+- [**FLASHOVER**](https://noisedivision.net/plugins/flashover/): Makes leads dense as a saw, then drives them into a soft ceiling.
+
+**Balance**
+
+- [**TARE**](https://noisedivision.net/plugins/tare/): Gain staging in one click, with balance, width, bass mono and monitor switches.
+- [**SAUCE**](https://noisedivision.net/plugins/sauce/): The tracks that must be heard get room, only where they clash.
+- [**DECANT**](https://noisedivision.net/plugins/decant/): Splits a finished song into stems on your computer and rebalances it: the vocal up, the bass down, no project needed.
+- [**QUENCH**](https://noisedivision.net/plugins/quench/): A track compressor that sets itself: pick the job, turn one knob.
+- [**SOLID**](https://noisedivision.net/plugins/solid/): Console bus glue, level-matched, with a punch meter.
+
+**Tone**
+
+- [**ALLOY**](https://noisedivision.net/plugins/alloy/): Classic tube, British and American EQ curves, plus digital tricks.
+- [**SPECTRAKILL**](https://noisedivision.net/plugins/spectrakill/): Harsh peaks and resonances pushed down only where they poke out.
+- [**VERDICT**](https://noisedivision.net/plugins/verdict/): Hears the whole song, then cuts only the rings it is sure of, and says why.
+- [**TRANSPLANT**](https://noisedivision.net/plugins/transplant/): Match EQ that matches your drop to the reference's drop.
+
+**Space**
+
+- [**AZIMOTH**](https://noisedivision.net/plugins/azimoth/): A spatial reverb: link the tracks to one room and place each one in it, on headphones, speakers or mics.
+- [**RECALL**](https://noisedivision.net/plugins/recall/): A delay with eight machines inside: every repeat goes through the machine again.
+
+**Metering**
+
+- [**VITALS**](https://noisedivision.net/plugins/vitals/): Every meter a mix needs on one screen, plus a strip on your monitor's edge.
+
+## What is where
 
 ```
 plugins/            the JUCE projects (each builds on its own with CMake)
