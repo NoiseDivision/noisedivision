@@ -40,6 +40,21 @@ TROUBLE_COMMON = [
     ("The window is too big or too small", "Drag the bottom-right corner. Every plugin scales from 60% to 200% and remembers the size."),
 ]
 
+# the contact page's questions (the answers in the downloads' README.txt say the same)
+FAQ = [
+    ("Windows warns me when I open a standalone app", "<b>Expected for now.</b> The apps aren't digitally signed yet, so Windows can show &ldquo;Windows protected your PC&rdquo;. Click <b>More info</b>, then <b>Run anyway</b>. We have applied for signing, and until it is in use the warning can appear. Only do this with files from this website or our GitHub page."),
+    ("There is no &ldquo;Run anyway&rdquo; button", "Then Smart App Control is on, which some Windows 11 computers have. It blocks apps that aren't signed and has no exception for single apps. Please wait for the signed versions."),
+    ("My antivirus complains about a file", "If it only says the file is unknown or unsigned, that is the missing signature. If it names a virus, don't open the file and send us an e-mail with the name it shows."),
+    ("macOS says the installer can't be opened", "Open System Settings, Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. The installers don't have an Apple developer certificate yet."),
+    ("The plugin doesn't show up in my DAW", "<b>Windows:</b> check the <code>.vst3</code> is in <code>C:\\Program Files\\Common Files\\VST3</code>, then scan again. <b>Mac:</b> run the installer again and restart the DAW. In Logic, open the Plug-in Manager and click <b>Reset &amp; Rescan Selection</b>."),
+    ("Windows won't let me copy or replace the plugin", "Close the DAW first, then copy again. If Windows asks for administrator permission, click <b>Continue</b>."),
+    ("I updated, but still see the old version", "Close the DAW, replace the old <code>.vst3</code> and scan again. Also look for a second copy in another plugin folder."),
+    ("The standalone app makes no sound", "It mutes its input at first, so a microphone can't feed back. Click <b>Options</b>, <b>Audio/MIDI Settings</b>, choose your devices and untick <b>Mute audio input</b>."),
+    ("The sound crackles or the CPU is high", "Raise the buffer size in your DAW's audio settings, and lower the plugin's quality or oversampling if it has that setting."),
+    ("DECANT can't find its models", "Copy the whole unzipped <code>DECANT</code> folder to <code>C:\\Program Files\\Common Files\\VST3</code>. The models are inside it, so don't take single files out."),
+    ("Can I use the plugins in music I sell?", "Yes. They are free for commercial and personal music, and what you make is yours."),
+]
+
 def for_plugin(p, rows):
     """The shared install, requirement and troubleshooting rows, without the standalone app for plugins that have none."""
     if rows is REQUIREMENTS and "requirements" in p:      # (a plugin that needs more than the usual)

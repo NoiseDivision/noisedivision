@@ -24,6 +24,8 @@ juce_add_plugin(QUENCH
     NEEDS_MIDI_OUTPUT FALSE
     IS_MIDI_EFFECT FALSE
     VST3_CATEGORIES Fx Dynamics
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icon.png"      # the standalone app's icon
+    ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icon-small.png"
     PRODUCT_NAME "QUENCH")
 # The fonts and the wordmark are compiled in.
 # Barlow Condensed and IBM Plex Mono: SIL Open Font License (Assets/OFL-barlow-condensed.txt, Assets/OFL-ibm-plex-mono.txt).

@@ -15,6 +15,7 @@ INSTALL THE PLUGINS (VST3)
 STANDALONE APPS
 Most folders also have the plugin as a standalone .exe that runs without a DAW.
 Put them anywhere you like. (TRANSPLANT works inside a DAW only.)
+Windows can warn about them the first time: see README.txt.
 
 Manuals: https://noisedivision.net
 Needs Windows 10 or 11, 64-bit.

@@ -51,14 +51,16 @@ for entry in $PLUGINS; do
            "$work/packages/$product.pkg"
 
   # wrap it in an installer with a proper title
+  mkdir -p "$work/resources"; readme scripts/readme-mac.txt "$product" "$product.vst3" $app > "$work/resources/README.txt"   # (a page in the installer)
   productbuild --synthesize --package "$work/packages/$product.pkg" "$work/distribution.xml"
-  sed -i '' "s|<installer-gui-script minSpecVersion=\"[0-9]*\">|&<title>$product by Noise Division</title><options customize=\"never\" require-scripts=\"false\" hostArchitectures=\"arm64,x86_64\"/>|" "$work/distribution.xml"
-  productbuild --distribution "$work/distribution.xml" --package-path "$work/packages" "dist/$product-macOS.pkg"
+  sed -i '' "s|<installer-gui-script minSpecVersion=\"[0-9]*\">|&<title>$product by Noise Division</title><readme file=\"README.txt\" mime-type=\"text/plain\"/><options customize=\"never\" require-scripts=\"false\" hostArchitectures=\"arm64,x86_64\"/>|" "$work/distribution.xml"
+  productbuild --distribution "$work/distribution.xml" --resources "$work/resources" --package-path "$work/packages" "dist/$product-macOS.pkg"
   echo "made dist/$product-macOS.pkg"
 done
 
 # the full suite: one installer holding every plugin's package, each a choice that is on by default
-mkdir -p stage/suite/packages
+mkdir -p stage/suite/packages stage/suite/resources
+readme scripts/readme-mac.txt "The plugin suite" "" true > stage/suite/resources/README.txt
 lines=""; choices=""; refs=""
 for entry in $PLUGINS; do
   IFS=: read -r target product code <<< "$entry"
@@ -72,12 +74,13 @@ done
 printf '%b' "<?xml version=\"1.0\" encoding=\"utf-8\"?>
 <installer-gui-script minSpecVersion=\"2\">
   <title>Noise Division plugin suite</title>
+  <readme file=\"README.txt\" mime-type=\"text/plain\"/>
   <options customize=\"allow\" require-scripts=\"false\" hostArchitectures=\"arm64,x86_64\"/>
   <domains enable_anywhere=\"false\" enable_currentUserHome=\"false\" enable_localSystem=\"true\"/>
   <choices-outline>
 $lines  </choices-outline>
 $choices$refs</installer-gui-script>
 " > stage/suite/distribution.xml
-productbuild --distribution stage/suite/distribution.xml --package-path stage/suite/packages \
+productbuild --distribution stage/suite/distribution.xml --resources stage/suite/resources --package-path stage/suite/packages \
              "dist/NoiseDivision-Suite-macOS.pkg"
 echo "made dist/NoiseDivision-Suite-macOS.pkg"

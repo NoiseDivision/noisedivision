@@ -23,6 +23,8 @@ for entry in $PLUGINS; do
     sed "s/{PRODUCT}/$product/g" scripts/install-windows.txt > "$dir/How to install.txt"
   fi
   [ "$product" = "DECANT" ] && cp scripts/install-windows-decant.txt "$dir/How to install.txt"   # (its whole folder goes in, with the models)
+  app=true; [[ " $NO_STANDALONE " == *" $product "* ]] && app=false
+  readme scripts/readme-windows.txt "$product" "$product.vst3" $app | sed 's/$/\r/' > "$dir/README.txt"
   (cd stage && 7z a -tzip "../dist/$product-Windows.zip" "$product" > /dev/null)
   echo "made dist/$product-Windows.zip"
 done
@@ -37,5 +39,6 @@ for entry in $PLUGINS; do
   [ -f "stage/$product/$product.exe" ] && cp "stage/$product/$product.exe" "$suite/$product/"
 done
 cp scripts/install-windows-suite.txt "$suite/How to install.txt"
+readme scripts/readme-windows.txt "The plugin suite" "<plugin>.vst3" true | sed 's/$/\r/' > "$suite/README.txt"
 (cd stage/suite && 7z a -tzip "../../dist/NoiseDivision-Suite-Windows.zip" "Noise Division Suite" > /dev/null)
 echo "made dist/NoiseDivision-Suite-Windows.zip"

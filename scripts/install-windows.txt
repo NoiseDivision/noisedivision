@@ -9,6 +9,7 @@ INSTALL THE PLUGIN (VST3)
 
 STANDALONE APP
 {PRODUCT}.exe runs on its own, without a DAW. Put it anywhere you like.
+Windows can warn about it the first time: see README.txt.
 
 Needs Windows 10 or 11, 64-bit.
 

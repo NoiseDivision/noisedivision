@@ -24,6 +24,8 @@ juce_add_plugin(SPOTLIGHT
     NEEDS_MIDI_OUTPUT FALSE
     IS_MIDI_EFFECT FALSE
     VST3_CATEGORIES Fx Dynamics EQ Reverb
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icon.png"      # the standalone app's icon
+    ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icon-small.png"
     PRODUCT_NAME "SPOTLIGHT")
 # The logo and the fonts are compiled in. Montserrat: SIL Open Font License (Assets/OFL-montserrat.txt).
 # The room-*.flac files are impulse responses rendered from AZIMOTH's MICS rooms (see tests/make-rooms.md).

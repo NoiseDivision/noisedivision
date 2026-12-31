@@ -16,6 +16,7 @@ Leave the folder as it is: don't take single files out of "DECANT.vst3".
 STANDALONE APP
 DECANT.exe runs on its own, without a DAW. It can stay in the folder:
 it uses the same models.
+Windows can warn about it the first time: see README.txt.
 
 Needs Windows 10 or 11, 64-bit, and a processor with AVX2.
 

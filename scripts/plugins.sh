@@ -7,3 +7,9 @@ AU_MUSIC_EFFECTS="SHEAR CHAINR BASSYNCER ALLIGATER"
 AU_INSTRUMENTS="MERGE BACKDRAFT"
 # Plugins that are built without a standalone app (they only make sense inside a DAW).
 NO_STANDALONE="TRANSPLANT"
+
+# readme <template> <name> <what the .vst3 is called in the text> <has an app: true/false>
+readme() {
+  if [ "$4" = true ]; then sed -e '/^\[\/\{0,1\}APP\]$/d' -e "s/{PRODUCT}/$2/g" -e "s/{VST3}/$3/g" "$1"
+  else sed -e '/^\[APP\]$/,/^\[\/APP\]$/d' -e "s/{PRODUCT}/$2/g" -e "s/{VST3}/$3/g" "$1"; fi
+}

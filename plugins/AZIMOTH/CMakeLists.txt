@@ -25,6 +25,8 @@ juce_add_plugin(AZIMOTH
     NEEDS_MIDI_OUTPUT FALSE
     IS_MIDI_EFFECT FALSE
     VST3_CATEGORIES Fx Reverb Spatial
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icon.png"      # the standalone app's icon
+    ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icon-small.png"
     PRODUCT_NAME "AZIMOTH")
 target_sources(AZIMOTH PRIVATE Source/PluginProcessor.cpp)
 # CLAP, through clap-juce-extensions (cmake -DAZIMOTH_CLAP=OFF to leave it out)

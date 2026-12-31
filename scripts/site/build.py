@@ -16,7 +16,7 @@ import os
 import re
 import pathlib
 
-from content import (SITE, PLUGINS, INSTALL_WIN, INSTALL_MAC, REQUIREMENTS, DAW_RESCAN, TROUBLE_COMMON, for_plugin, JOBS, LEGACY, LEGACY_NOTE, LEGACY_TAG, SEO)
+from content import (SITE, PLUGINS, INSTALL_WIN, INSTALL_MAC, REQUIREMENTS, DAW_RESCAN, TROUBLE_COMMON, FAQ, for_plugin, JOBS, LEGACY, LEGACY_NOTE, LEGACY_TAG, SEO)
 
 # before/after audio, written by tools/render/demos.py (pages build without it, just with no player)
 _demos_file = pathlib.Path(__file__).resolve().parent / "demos.json"
@@ -1173,6 +1173,7 @@ def build_signing():
 
 def build_contact():
     R = "../"
+    faq = "\n      ".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in FAQ)
     e = SITE["email"]
     ld = {"@context": "https://schema.org", "@type": "ContactPage", "url": f"{URL}/contact/", "name": "Contact Noise Division",
           "mainEntity": {"@id": f"{URL}/#org", "@type": "Organization", "name": "Noise Division", "email": e}}
@@ -1213,8 +1214,18 @@ def build_contact():
         </div>
         <div class="topic">
           <h3>Everything else</h3>
-          <p>Feedback, tracks made with the plugins, collaborations, reviews and press. Before writing about a problem, the <a href="{R}plugins/peakslayer/#help">troubleshooting</a> section on each plugin page and its PDF manual may already have the answer.</p>
+          <p>Feedback, tracks made with the plugins, collaborations, reviews and press. Before writing about a problem, the <a href="#faq">questions below</a> and the troubleshooting on each plugin's page may already have the answer.</p>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="faq" aria-labelledby="q-title">
+    <div class="wrap">
+      <p class="label">FAQ</p>
+      <h2 id="q-title">Common problems</h2>
+      <div class="faq">
+      {faq}
       </div>
     </div>
   </section>
