@@ -1,0 +1,51 @@
+# The Microsoft Store packages of the apps that are useful without a DAW (VITALS and DECANT). Upload the .msix from this
+# run's "store-packages" in Partner Center: the Store checks and signs it. Uses the builds that "Build plugins" saved.
+name: Store packages
+on:
+  push:
+    branches: [main]
+    paths: ["store/**", ".github/workflows/store.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  msix:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: .cache/decant-models
+          key: decant-models-${{ hashFiles('scripts/decant-models.sh') }}
+      - name: Fetch the saved builds and DECANT's models
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          recipe=$(sed -n 's/^ *RECIPE: *"\{0,1\}\([0-9A-Za-z]*\).*/\1/p' .github/workflows/build.yml | head -1)
+          mkdir -p art
+          for p in VITALS DECANT; do
+            key="$p-Windows-$(git rev-parse "HEAD:plugins/$p" | cut -c1-16)-r$recipe"
+            gh release download build-cache --repo "$GITHUB_REPOSITORY" --pattern "$key.tar.gz" --dir art
+            mkdir "art/$p"; tar -xzf "art/$key.tar.gz" -C "art/$p"; cp "art/$p/Release/Standalone/$p.exe" art/
+          done
+          bash scripts/decant-models.sh art/Models
+      - name: Make the packages
+        shell: pwsh
+        run: |
+          store/make.ps1 VITALS "Loudness, true peak, spectrum, stereo, key and tempo of everything your computer plays"
+          store/make.ps1 DECANT "Splits a finished song into stems on your computer and rebalances it"
+      - uses: actions/upload-artifact@v4
+        with: { name: store-packages, path: store/out/*.msix, compression-level: 0 }
+      - name: Install and open VITALS
+        shell: powershell
+        run: store/try.ps1 VITALS
+      - name: Install and open DECANT
+        if: always()
+        shell: powershell
+        run: store/try.ps1 DECANT
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots, path: store/shots }

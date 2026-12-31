@@ -1,0 +1,7 @@
+{
+  "_": "From Partner Center > your app > Product identity. TEST values until the names are reserved there.",
+  "publisher": "CN=NoiseDivisionTest",
+  "publisherDisplayName": "Noise Division",
+  "VITALS": { "name": "NoiseDivision.VITALS" },
+  "DECANT": { "name": "NoiseDivision.DECANT" }
+}
