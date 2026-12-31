@@ -63,6 +63,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout BackdraftProcessor::layout()
     l.add (std::make_unique<F> (id ("dropLvl"), "Drop sample level", R (-24, 6, 0.1f), 0.0f, A().withStringFromValueFunction (db)));
     l.add (std::make_unique<F> (id ("iLvl"), "Impact level", R (-24, 6, 0.1f), 0.0f, A().withStringFromValueFunction (db)));
     l.add (std::make_unique<F> (id ("iPitch"), "Impact pitch", R (25, 100, 0.1f), d.hitHz, A().withStringFromValueFunction ([] (float v, int) { const int m = juce::roundToInt (69 + 12 * std::log2 (v / 440)); return juce::String (juce::roundToInt (v)) + " Hz " + juce::MidiMessage::getMidiNoteName (m, true, true, 4); })));
+    l.add (std::make_unique<B> (id ("iKey"), "Impact in key", true));
     l.add (std::make_unique<F> (id ("iPunch"), "Impact punch", R (0, 100, 0.1f), 100 * d.punch, A().withStringFromValueFunction (pct)));
     auto sec = [] (float v, int) { return juce::String (v, 2) + " s"; };
     { R r (0.2f, 6, 0.01f); r.setSkewForCentre (1.5f); l.add (std::make_unique<F> (id ("iLen"), "Impact length", r, d.hitSecs, A().withStringFromValueFunction (sec))); }
@@ -122,7 +123,7 @@ bd::Params BackdraftProcessor::settings() const
     { const juce::ScopedLock sl (lock); for (int k = 0; k < 2 * bd::kLanes; ++k) { auto& ln = k < bd::kLanes ? p.lane[(size_t) k] : p.after[(size_t) (k - bd::kLanes)]; for (auto& q : extra[(size_t) k]) if (ln.dots < bd::kMaxDots) ln.dot[(size_t) ln.dots++] = q; } }
     p.noiseType = ix ("nType"); p.noiseDb = param ("nLevel");
     p.drop = ix ("drop"); p.dropDb = param ("dropLvl"); p.lowCut = param ("lowcut"); p.outDb = param ("out"); p.seed = (std::uint32_t) ix ("seed");
-    p.hitDb = param ("iLvl"); p.hitHz = param ("iPitch"); p.punch = param ("iPunch") / 100; p.hitSecs = param ("iLen"); p.noise = param ("iNoise") / 100;
+    p.hitDb = param ("iLvl"); p.hitHz = impactHz(); p.punch = param ("iPunch") / 100; p.hitSecs = param ("iLen"); p.noise = param ("iNoise") / 100;
     p.verb = param ("rvAmt") / 100; p.verbSecs = param ("rvLen"); p.delay = param ("dlAmt") / 100; p.delayBeats = (float) kEcho[juce::jlimit (0, 6, juce::roundToInt (param ("dlTime")))]; p.delayFeed = param ("dlFeed") / 100;
     static const double cyc[] = { 0.5, 1, 2, 4, 8, 16, 32 };
     for (int k = 0; k < bd::kFx; ++k) p.fx[(size_t) k] = { param (fxId (k, "on")) > 0.5f, cyc[juce::jlimit (0, 6, juce::roundToInt (param (fxId (k, "rate"))))], param (fxId (k, "depth")) / 100, param (fxId (k, "feed")) / 100, param (fxId (k, "mix")) / 100, param (fxId (k, "build")) / 100 };
@@ -136,6 +137,41 @@ void BackdraftProcessor::setDots (int lane, std::vector<bd::Dot> d)
     std::sort (d.begin(), d.end(), [] (const bd::Dot& a, const bd::Dot& b) { return a.x < b.x; });
     { const juce::ScopedLock l (lock); extra[(size_t) lane] = std::move (d); }
     updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); requestRender();
+}
+
+// ---------------------------------------------------------------- the key
+bd::Key BackdraftProcessor::keyInName (const juce::String& name)     // "..._Fmin", "Vox (C# minor)", "..._F": a bare letter only at the very end
+{
+    bd::Key k; const auto t = juce::StringArray::fromTokens (name.replace ("minor", "min", true).replace ("major", "maj", true), " _-.()[]", ""); juce::StringArray w; for (auto& x : t) if (x.isNotEmpty()) w.add (x);
+    for (int i = w.size(); --i >= 0;)
+    {   const auto x = w[i]; const int at = juce::String ("C D EF G A B").indexOfChar (x[0]); if (at < 0) continue; int root = at; auto rest = x.substring (1); bool acc = false;
+        if (rest.startsWithChar ('#')) { ++root; acc = true; rest = rest.substring (1); } else if (rest.startsWithChar ('b')) { --root; acc = true; rest = rest.substring (1); }
+        int mode = -1; if (rest.isEmpty() && i + 1 < w.size() && (w[i + 1].equalsIgnoreCase ("min") || w[i + 1].equalsIgnoreCase ("maj"))) mode = w[i + 1].equalsIgnoreCase ("min") ? 1 : 0;
+        else if (rest == "m" || rest.equalsIgnoreCase ("min")) mode = 1; else if (rest == "M" || rest.equalsIgnoreCase ("maj")) mode = 0; else if (rest.isNotEmpty() || (! acc && i + 1 < w.size())) continue;
+        k.root = (root + 12) % 12; k.mode = mode; k.sure = 1; return k; }
+    return k;
+}
+juce::String BackdraftProcessor::keyText (int root, int mode) { static const char* n[] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" }; return root < 0 ? juce::String ("?") : juce::String (n[root % 12]) + (mode == 1 ? " min" : mode == 0 ? " maj" : ""); }
+BackdraftProcessor::KeyNow BackdraftProcessor::keyNow() const
+{
+    KeyNow r; const juce::ScopedLock l (lock); if (source == nullptr) return r; auto k = picked; r.from = KeyNow::Picked;
+    if (! k.found()) { k = keyInName (source->name); r.from = KeyNow::Named; } if (! k.found()) { k = heard; r.from = KeyNow::Heard; }
+    if (k.found()) { r.root = ((k.root + juce::roundToInt (param ("tune"))) % 12 + 12) % 12; r.mode = k.mode; } return r;
+}
+void BackdraftProcessor::pickKey (int root, int mode)
+{
+    { const juce::ScopedLock l (lock); picked = {}; if (root >= 0) { picked.root = ((root - juce::roundToInt (param ("tune"))) % 12 + 12) % 12; picked.mode = mode; } }
+    updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); requestRender();
+}
+float BackdraftProcessor::impactHz() const
+{
+    const float hz = param ("iPitch"); if (param ("iKey") < 0.5f) return hz; const auto k = keyNow(); if (k.root < 0) return hz;
+    const double st = 69 + 12 * std::log2 (hz / 440.0), n = k.root + 12 * std::round ((st - k.root) / 12); return (float) (440 * std::pow (2.0, (n - 69) / 12));
+}
+void BackdraftProcessor::listen()                                    // (the renderer's thread; again when the sample or its ends change)
+{
+    const auto s = sample(); const float a = param ("trimA") / 100, b = param ("trimB") / 100; if (s == heardIn && a == heardA && b == heardB) return;
+    const auto k = s != nullptr ? bd::findKey (s->audio, s->rate, a, b) : bd::Key(); const juce::ScopedLock l (lock); heard = k; heardIn = s; heardA = a; heardB = b;
 }
 
 // ---------------------------------------------------------------- the sample
@@ -152,7 +188,7 @@ bool BackdraftProcessor::loadSample (const juce::File& f)
 {
     std::unique_ptr<juce::AudioFormatReader> r (formats.createReaderFor (f)); if (r == nullptr) return false;
     auto s = readAll (*r, f.getFileNameWithoutExtension()); if (s == nullptr) return false;
-    { const juce::ScopedLock l (lock); source = s; }
+    { const juce::ScopedLock l (lock); source = s; picked = {}; heard = {}; }
     setParam ("trimA", 0); setParam ("trimB", 100); requestRender(); return true;
 }
 
@@ -161,7 +197,7 @@ void BackdraftProcessor::requestRender() { lastRequest.store (juce::Time::getMil
 void BackdraftProcessor::doRender()
 {
     busy.store (true); dirty.store (false);
-    const auto src = sample(); const auto p = settings(); madeAtBpm.store (p.bpm);
+    listen(); const auto src = sample(); const auto p = settings(); madeAtBpm.store (p.bpm);
     if (src != nullptr)
     {   auto r = std::make_shared<const bd::Result> (bd::render (src->audio, src->rate, p, hostRate.load()));
         { const juce::SpinLock::ScopedLockType sl (soundLock); keep.push_back (r); pending = r; }
@@ -278,6 +314,7 @@ void BackdraftProcessor::getStateInformation (juce::MemoryBlock& dest)
     for (int k = 0; k < 2 * bd::kLanes; ++k)
     {   juce::String t; for (auto& q : dots (k)) t << juce::String (q.x, 5) << "," << juce::String (q.v, 5) << "," << juce::String (q.bend, 5) << ";";
         const juce::Identifier key ("dots" + juce::String (k)); if (t.isEmpty()) st.removeProperty (key, nullptr); else st.setProperty (key, t, nullptr); }
+    { const juce::ScopedLock l (lock); if (picked.found()) st.setProperty ("key", juce::String (picked.root) + "," + juce::String (picked.mode), nullptr); else st.removeProperty ("key", nullptr); }
     if (const auto s = sample())
     {   juce::MemoryBlock mb; bool ok = false;                         // the sample itself, packed without loss
         juce::FlacAudioFormat flac; juce::WavAudioFormat wav;           // (WAV for a rate FLAC doesn't take)
@@ -292,7 +329,9 @@ void BackdraftProcessor::setStateInformation (const void* data, int size)
 {
     const auto xml = getXmlFromBinary (data, size); if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
     auto st = juce::ValueTree::fromXml (*xml); const auto t = st.getChildWithName ("SAMPLE").createCopy(); st.removeChild (st.getChildWithName ("SAMPLE"), nullptr);
-    apvts.replaceState (st); std::shared_ptr<Sample> s;
+    const bool older = ! st.getChildWithProperty ("id", "iKey").isValid(); apvts.replaceState (st); if (older) setParam ("iKey", 0);   // (made before the impact knew the key: it stays where it was)
+    { const auto v = juce::StringArray::fromTokens (st["key"].toString(), ",", ""); const juce::ScopedLock l (lock); picked = {}; heard = {}; if (v.size() == 2) { picked.root = juce::jlimit (0, 11, v[0].getIntValue()); picked.mode = juce::jlimit (-1, 1, v[1].getIntValue()); } }
+    std::shared_ptr<Sample> s;
     if (t.isValid()) { juce::MemoryBlock mb; if (mb.fromBase64Encoding (t["data"].toString())) { if (auto r = std::unique_ptr<juce::AudioFormatReader> (formats.createReaderFor (std::make_unique<juce::MemoryInputStream> (mb, false)))) s = readAll (*r, t["name"].toString()); } }
     for (int k = 0; k < 2 * bd::kLanes; ++k)
     {   std::vector<bd::Dot> d; for (auto& one : juce::StringArray::fromTokens (st["dots" + juce::String (k)].toString(), ";", "")) { const auto v = juce::StringArray::fromTokens (one, ",", ""); if (v.size() == 3) d.push_back ({ v[0].getFloatValue(), v[1].getFloatValue(), v[2].getFloatValue() }); }

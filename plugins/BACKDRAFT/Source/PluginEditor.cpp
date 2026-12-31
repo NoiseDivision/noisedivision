@@ -6,7 +6,7 @@ namespace
 using R = juce::Rectangle<float>;
 const juce::Colour kNight (0xff0d1820), kPanel (0xff14242f), kLine (0xff233a48), kText (0xfff3ece0), kMuted (0xff8ba3ae), kDim (0xff57707d), kCoral (0xffff6b45), kSun (0xffffc65c), kDeep (0xff2f6f8f);
 const R kDisplay (18, 104, 904, 220), kPreview (18, 594, 104, 32), kDrag (130, 594, 150, 32), kExport (288, 594, 112, 32), kAnother (806, 12, 116, 34), kBack (736, 12, 62, 34), kName (124, 12, 318, 34), kOut (450, 12, 124, 34), kTempo (582, 12, 144, 34),
-        kSample (18, 334, 188, 140), kSpace (216, 334, 242, 140), kEcho (468, 334, 212, 140), kFxCard (690, 334, 232, 140), kDropC (18, 484, 904, 98), kWave (28, 360, 168, 46), kEchoOn (636, 340, 36, 18), kFxOn (878, 340, 36, 18), kGate (560, 601, 32, 18), kLowCut (284, 437, 90, 4), kNoiseLvl (386, 448, 66, 20);
+        kSample (18, 334, 188, 140), kSpace (216, 334, 242, 140), kEcho (468, 334, 212, 140), kFxCard (690, 334, 232, 140), kDropC (18, 484, 904, 98), kWave (28, 360, 168, 46), kEchoOn (636, 340, 36, 18), kFxOn (878, 340, 36, 18), kGate (560, 601, 32, 18), kLowCut (284, 437, 90, 4), kNoiseLvl (386, 448, 66, 20), kKey (28, 446, 108, 20), kInKey (588, 491, 42, 15);
 const char* kLaneName[] = { "VOLUME", "FILTER", "PITCH", "WIDTH", "GRIT" };
 const juce::String kDot = juce::String::fromUTF8 (" \xc2\xb7 ");
 }
@@ -131,7 +131,8 @@ void BackdraftUI::drawKnob (juce::Graphics& g, const Knob& k)
     const juce::Point<float> c (k.r.getCentreX(), k.r.getY() + 24); const float rad = 15, a0 = -2.36f, a1 = 2.36f, v = p->getValue(), av = a0 + (a1 - a0) * v; const bool both = k.id == "tune";
     juce::Path t; t.addCentredArc (c.x, c.y, rad, rad, 0, a0, a1, true); g.setColour (kLine); g.strokePath (t, juce::PathStrokeType (4, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     juce::Path q; const float from = both ? 0.0f : a0; q.addCentredArc (c.x, c.y, rad, rad, 0, juce::jmin (from, av), juce::jmax (from + 0.01f, av), true); g.setColour (off ? kDim : both ? kSun : sky (0.35f + 0.65f * v)); g.strokePath (q, juce::PathStrokeType (4, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    const bool live = dragId == id || k.r.contains (hover); text (g, mono (10.5f), live ? p->getCurrentValueAsText() : juce::String (k.name), R (k.r.getX() - 6, k.r.getY() + 45, k.r.getWidth() + 12, 14), live ? kText : off ? kDim : kMuted, juce::Justification::centred);
+    const bool live = dragId == id || k.r.contains (hover); const bool keyed = k.id == "iPitch" && proc.param ("iKey") > 0.5f && proc.keyNow().root >= 0; const float hz = keyed ? proc.impactHz() : 0;
+    text (g, mono (10.5f), keyed && (live || ! off) ? juce::String (juce::roundToInt (hz)) + "Hz " + juce::MidiMessage::getMidiNoteName (juce::roundToInt (69 + 12 * std::log2 (hz / 440)), true, true, 4) : live ? p->getCurrentValueAsText() : juce::String (k.name), R (k.r.getX() - 6, k.r.getY() + 45, k.r.getWidth() + 12, 14), live ? kText : off ? kDim : kMuted, juce::Justification::centred);
 }
 void BackdraftUI::drawSeg (juce::Graphics& g, const Seg& s)
 {
@@ -185,7 +186,7 @@ void BackdraftUI::paint (juce::Graphics& g)
         for (int i : handles()) { const auto q = handle (i); const float r = i % kAfter >= 100 ? 3.6f : 6.5f; g.setColour (kNight); g.fillEllipse (q.x - r - 1.5f, q.y - r - 1.5f, 2 * r + 3, 2 * r + 3); g.setColour (hot == i ? kSun : kText); g.fillEllipse (q.x - r, q.y - r, 2 * r, 2 * r); }
         const bool af = after && (hot >= 0 ? hot >= kAfter : kDisplay.contains (hover) && hover.x > dx); const auto l = laneNow (af); const int dot = hot >= 0 ? hot % kAfter - 10 : -1; const R line (kDisplay.getX() + (dn ? 62.0f : 14.0f), kDisplay.getY() + 7, 370, 16);
         if (dot >= 0 && dot < l.dots) { const auto& d = l.dot[(size_t) dot]; const double away = af ? d.x / 4 : (1 - d.x) * bars; text (g, mono (11), juce::String (kLaneName[lane]) + ": " + laneText (d.v) + ", " + juce::String (away, 2) + (dn || af ? " bars after the drop" : " bars before the drop"), line, kSun); }
-        else text (g, mono (11), juce::String (kLaneName[lane]) + (af ? " AFTER THE DROP: " : ": ") + laneText (l.from) + juce::String::fromUTF8 (" \xe2\x86\x92 ") + laneText (l.to), line, kText);
+        else text (g, mono (11), juce::String (kLaneName[lane]) + (af ? " AFTER THE DROP: " : ": ") + laneText (dn ? l.to : l.from) + juce::String::fromUTF8 (" \xe2\x86\x92 ") + laneText (dn ? l.from : l.to), line, kText);   // (as it is heard: a downlifter begins at the drop)
         if (proc.rendering() && shownSample != nullptr) text (g, mono (10.5f), "MAKING IT", after ? R (kDisplay.getRight() - 134, kDisplay.getY() + 7, 120, 16) : R (kDisplay.getCentreX() - 60, kDisplay.getY() + 7, 120, 16), kSun, after ? juce::Justification::centredRight : juce::Justification::centred);
         if (shownSample == nullptr || fileOver)
         {   g.setColour (kNight.withAlpha (0.82f)); g.fillRect (kDisplay); g.setColour (fileOver ? kSun : kCoral); const float dl[] = { 6, 5 }; juce::Path b, d; b.addRoundedRectangle (kDisplay.reduced (14), 8); juce::PathStrokeType (1.5f).createDashedStroke (d, b, dl, 2); g.fillPath (d);
@@ -205,7 +206,9 @@ group (262, 312, "RISER", true); group (320, 370, "SAMPLE", dr == bd::TheSample 
     {   const float a = proc.param ("trimA") / 100, b = proc.param ("trimB") / 100; g.setColour (kNight); g.fillRoundedRectangle (kWave, 4);
         for (size_t i = 0; i < small.size(); ++i) { const float u = (i + 0.5f) / small.size(), h = juce::jmax (1.0f, small[i] * 40); g.setColour (u >= a && u <= b ? kSun : kLine); g.fillRect (R (kWave.getX() + u * kWave.getWidth() - 0.7f, kWave.getCentreY() - h / 2, 1.4f, h)); }
         for (float u : { a, b }) { g.setColour (kText); g.fillRect (R (kWave.getX() + u * kWave.getWidth() - 1, kWave.getY(), 2, kWave.getHeight())); }
-        const double secs = shownSample != nullptr ? (b - a) * shownSample->audio[0].size() / shownSample->rate : 0; text (g, mono (10.5f), "Drag the ends", R (28, 418, 110, 14), kMuted); text (g, mono (10.5f), juce::String (secs, 2) + " s used", R (28, 436, 110, 14), kText); }
+        const double secs = shownSample != nullptr ? (b - a) * shownSample->audio[0].size() / shownSample->rate : 0; text (g, mono (10.5f), "Drag the ends", R (28, 411, 110, 14), kMuted); text (g, mono (10.5f), juce::String (secs, 2) + " s used", R (28, 427, 110, 14), kText);
+        const auto key = proc.keyNow(); const bool hot = shownSample != nullptr && kKey.contains (hover); g.setColour (hot ? kLine : kNight); g.fillRoundedRectangle (kKey, 4); text (g, mono (10.5f), "KEY", kKey.reduced (8, 0), kMuted); text (g, bold (11.5f), shownSample == nullptr ? juce::String ("-") : BackdraftProcessor::keyText (key.root, key.mode), kKey.reduced (8, 0), key.root >= 0 ? kSun : kDim, juce::Justification::centredRight); }
+    {   const bool on = proc.param ("iKey") > 0.5f, lit = juce::roundToInt (proc.param ("drop")) >= bd::Impact; g.setColour (! on ? (kInKey.contains (hover) ? kLine : kNight) : lit ? kSun : kLine); g.fillRoundedRectangle (kInKey, 4); text (g, bold (9.5f), "IN KEY", kInKey, on ? (lit ? kNight : kMuted) : kDim, juce::Justification::centred); }
     { const bool on = proc.param ("echo") > 0.5f; g.setColour (on ? kSun : kLine); g.fillRoundedRectangle (kEchoOn, 9); g.setColour (kNight); g.fillEllipse (on ? kEchoOn.getRight() - 16 : kEchoOn.getX() + 2, kEchoOn.getY() + 2, 14, 14); text (g, mono (10.5f), "TOWARDS THE DROP", R (478, 396, 140, 14), on ? kMuted : kDim); }
     for (auto& s : segs) if (s.r.getY() > 100) drawSeg (g, s);
     for (auto& k : knobs) drawKnob (g, k);
@@ -230,6 +233,8 @@ juce::String BackdraftUI::tipAt (juce::Point<float> p) const
     if (kOut.contains (p)) return "The output level. Drag up or down; double-click for 0 dB."; if (kFxCard.withHeight (60).contains (p)) return "PHASER, CHORUS, FLANGER: click one to see its controls, click its dot to switch it on. They work on the riser; what hits at the drop stays clean.";
     if (kDrag.contains (p)) return "Drag this into the DAW: it lands as a WAV."; if (kTempo.contains (p)) return "The song's tempo. The sound is made again when it changes. Without a DAW, drag up or down to set it.";
     if (R (222, 436, 230, 24).contains (p)) return "LOW CUT: keeps the riser out of the bass."; if (kEchoOn.expanded (4).contains (p)) return "The echoes on or off."; if (kGate.expanded (140, 4).contains (p) && p.x > 416) return "On: it fades out when the MIDI note ends. Off: it always plays to its end.";
+    if (kKey.contains (p)) { const auto k = proc.keyNow(); return juce::String (k.root < 0 ? "KEY: no clear note in it. " : k.from == BackdraftProcessor::KeyNow::Named ? "KEY: from the file's name. " : k.from == BackdraftProcessor::KeyNow::Picked ? "KEY: picked by you. " : "KEY: heard in the sample. ") + "TUNE moves it. Click to pick another."; }
+    if (kInKey.contains (p)) return "IN KEY: the impact lands on the key's note. PITCH picks the octave.";
     if (kNoiseLvl.contains (p)) return "How loud the noise is. Drag up or down.";
     for (int k = 0; k < bd::kLanes; ++k) if (laneTab (k).contains (p)) return juce::StringArray { "VOLUME over the length, on top of RISE.", "FILTER: a low pass that opens (or closes).", "PITCH: a climb or a dive. The middle is the sample's own pitch.", "WIDTH: mono at the bottom, extra wide at the top.", "GRIT: distortion growing towards the drop." }[k];
     if (kDisplay.contains (p)) return "Double-click to add a dot, double-click a dot to delete it. Drag the small dots to bend the line."; return {};
@@ -258,6 +263,11 @@ void BackdraftUI::mouseDown (const juce::MouseEvent& e)
     if (auto* s = segAt (p)) { proc.setParam (s->id, (float) juce::jlimit (0, s->names.size() - 1, (int) ((p.x - s->r.getX()) / s->r.getWidth() * s->names.size()))); return; }
     if (kWave.expanded (6, 4).contains (p)) { const float u = (p.x - kWave.getX()) / kWave.getWidth() * 100; dragTrim = std::abs (u - proc.param ("trimA")) <= std::abs (u - proc.param ("trimB")) ? 0 : 1; grab (dragTrim == 0 ? "trimA" : "trimB"); mouseDrag (e); return; }
     if (kNoiseLvl.contains (p)) { grab ("nLevel"); return; }
+    if (kInKey.expanded (2).contains (p)) { flip ("iKey"); return; }
+    if (kKey.contains (p))
+    {   if (shownSample == nullptr) return; const auto now = proc.keyNow(); juce::PopupMenu m, mi, ma; m.addItem (1, "Automatic", true, now.from != BackdraftProcessor::KeyNow::Picked);
+        for (int i = 0; i < 12; ++i) { mi.addItem (100 + i, BackdraftProcessor::keyText (i, 1), true, now.root == i && now.mode == 1); ma.addItem (200 + i, BackdraftProcessor::keyText (i, 0), true, now.root == i && now.mode == 0); } m.addSubMenu ("Minor", mi); m.addSubMenu ("Major", ma);
+        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this).withTargetScreenArea (localAreaToGlobal (kKey.toNearestInt())), [safe = juce::Component::SafePointer<BackdraftUI> (this)] (int r) { if (safe == nullptr || r == 0) return; if (r == 1) safe->proc.pickKey (-1, -1); else safe->proc.pickKey (r % 100, r < 200 ? 1 : 0); }); return; }
     if (kLowCut.expanded (8, 9).contains (p)) { grab ("lowcut"); mouseDrag (e); return; }
     if (auto* k = knobAt (p)) grab (fxSwap (k->id));
 }

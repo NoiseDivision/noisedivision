@@ -1,7 +1,7 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_formats/juce_audio_formats.h>
-#include "BackdraftEngine.h"
+#include "KeyFinder.h"
 #include <atomic>
 #include <memory>
 
@@ -34,6 +34,14 @@ public:
     struct Sample { bd::Stereo audio; double rate = 44100; juce::String name; };
     bool loadSample (const juce::File&);
     std::shared_ptr<const Sample> sample() const { const juce::ScopedLock l (lock); return source; }
+
+    // ---- the sample's key: picked by hand, or written in the file's name, or heard in the part that is used. As it plays: TUNE moves it along.
+    struct KeyNow { int root = -1, mode = -1; enum From { Heard, Named, Picked } from = Heard; };
+    KeyNow keyNow() const;
+    void pickKey (int root, int mode);                             // as it plays (root -1: listen again)
+    static bd::Key keyInName (const juce::String&);
+    static juce::String keyText (int root, int mode);
+    float impactHz() const;                                        // PITCH, or the key's note nearest to it
 
     // ---- what the engine made
     std::shared_ptr<const bd::Result> latest() const { const juce::ScopedLock l (lock); return result; }
@@ -69,6 +77,7 @@ public:
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
     void parameterChanged (const juce::String&, float) override { requestRender(); }
+    void listen(); bd::Key heard, picked; std::shared_ptr<const Sample> heardIn; float heardA = -1, heardB = -1;
     void requestRender(); void fallAway (juce::Random&);
     void doRender();
     void tidy();
