@@ -18,3 +18,8 @@ DECANT.exe runs on its own, without a DAW. It can stay in the folder:
 it uses the same models.
 
 Needs Windows 10 or 11, 64-bit, and a processor with AVX2.
+
+REMOVE IT
+Delete the "DECANT" folder from the VST3 folder.
+
+Open source (GNU AGPL v3): https://github.com/noisedivision/noisedivision

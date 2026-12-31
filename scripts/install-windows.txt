@@ -11,3 +11,8 @@ STANDALONE APP
 {PRODUCT}.exe runs on its own, without a DAW. Put it anywhere you like.
 
 Needs Windows 10 or 11, 64-bit.
+
+REMOVE IT
+Delete the folder "{PRODUCT}.vst3" from the VST3 folder, and {PRODUCT}.exe.
+
+Open source (GNU AGPL v3): https://github.com/noisedivision/noisedivision

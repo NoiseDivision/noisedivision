@@ -18,3 +18,8 @@ Put them anywhere you like. (TRANSPLANT works inside a DAW only.)
 
 Manuals: https://noisedivision.net
 Needs Windows 10 or 11, 64-bit.
+
+REMOVE IT
+Delete the plugins' folders from the VST3 folder.
+
+Open source (GNU AGPL v3): https://github.com/noisedivision/noisedivision

@@ -118,3 +118,8 @@ The settings used for each plugin and clip are at the top of `demos.py`. CHAINR'
 `python tools/render/bounces.py chainr|flashover <folder with the bounces>` encodes them (the expected file names are at the top of that script), and `demos.py` keeps them. It writes the MP3s to
 `docs/audio/` and the player data to `scripts/site/demos.json`. (Needs `pip install numpy soundfile pyloudnorm`
 and ffmpeg.) Render again whenever a plugin's sound changes.
+
+## License
+
+The plugins are open source under the **GNU AGPL v3** (`LICENSE`). `NOTICE.md` says what that covers: the names, the logos
+and the website's contents are not part of it. Code signing policy: https://noisedivision.net/code-signing-policy/

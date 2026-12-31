@@ -12,3 +12,7 @@
 ## Checks (DECANT)
 - The plugin tests, with a new one for the model files put in the VST3 folder in six ways: all OK. pluginval, strictness 10: SUCCESS.
 - Linux only here: the Windows and macOS folders themselves were not tried.
+
+## Open source
+- The plugins are open source under the **GNU AGPL v3** (`LICENSE`; `NOTICE.md` says what it covers). The names, the logos and the website's contents are not part of it.
+- A code signing policy page on the website. The Windows install notes also say how to remove a plugin.

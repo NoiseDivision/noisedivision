@@ -24,6 +24,10 @@ DEMOS = json.loads(_demos_file.read_text()) if _demos_file.exists() else {"clips
 # the video demos (tools/render/video/videos.py): the plugin's window and its sound, with a slider through five passes
 _videos_file = pathlib.Path(__file__).resolve().parent / "videos.json"
 VIDEOS = json.loads(_videos_file.read_text()) if _videos_file.exists() else {}
+# the code signing policy's first box. Once SignPath Foundation has accepted the project, and the files are signed, use:
+#   Free code signing provided by <a href="https://about.signpath.io/">SignPath.io</a>, certificate by <a href="https://signpath.org/">SignPath Foundation</a>.
+SIGNING_STATUS = ('The Windows files are not signed yet, so Windows may warn about the standalone apps. We are applying for free code signing by '
+                  '<a href="https://about.signpath.io/">SignPath.io</a>, with a certificate by <a href="https://signpath.org/">SignPath Foundation</a>.')
 # a sample and what was made from it, one player each (BACKDRAFT)
 SAMPLES = json.loads((pathlib.Path(__file__).resolve().parent / "samples.json").read_text())
 
@@ -181,7 +185,7 @@ def footer(R):
   <div class="wrap">
     <div class="about">
       <a class="brand" href="{R or './'}">NOISE <b>DIVISION</b></a>
-      <p>Free VST3 and AU plugins for Windows and macOS. Free to use in commercial and personal music.</p>
+      <p>Free VST3 and AU plugins for Windows and macOS. Free to use in commercial and personal music. Open source under the GNU AGPL v3.</p>
       <p>© {SITE['year']} Noise Division</p>
     </div>
     <div class="f-plugins">
@@ -197,6 +201,8 @@ def footer(R):
         <li><a href="{R}contact/">Contact</a></li>
         <li><a href="{R}donate/">Donate</a></li>
         <li><a href="{R}legacy/">Legacy plugins</a></li>
+        <li><a href="https://github.com/noisedivision/noisedivision">Source code</a></li>
+        <li><a href="{R}code-signing-policy/">Code signing policy</a></li>
         <li><a href="mailto:{SITE['email']}">{SITE['email']}</a></li>
       </ul>
     </div>
@@ -1109,6 +1115,61 @@ def build_plugin(p):
 
 
 # ------------------------------------------------------------------ contact, donate, 404
+def build_signing():
+    R = "../"; e = SITE["email"]; gh = "https://github.com/noisedivision"
+    ld = {"@context": "https://schema.org", "@type": "WebPage", "url": f"{URL}/code-signing-policy/", "name": "Code signing policy"}
+    page = head(R, title="Code Signing Policy and Privacy | Noise Division", desc="How Noise Division's free, open-source plugins are built, who approves a release, how the Windows files get signed, and what the plugins send: nothing.",
+                path="code-signing-policy/", image="img/share.jpg", ld=ld)
+    page += header(R, "")
+    page += f"""
+<main id="main">
+  <section class="page-hero" aria-labelledby="c-title">
+    <div class="wrap">
+      <p class="label">Trust</p>
+      <h1 id="c-title">Code signing <span class="heat">policy</span></h1>
+      <p class="lede">Where the downloads come from, who approves them, and what the plugins do on your computer.</p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="t-title">
+    <div class="wrap">
+      <p class="label">How it works</p>
+      <h2 id="t-title">From source to download</h2>
+      <div class="topics">
+        <div class="topic">
+          <h3>Signing</h3>
+          <p>{SIGNING_STATUS}</p>
+        </div>
+        <div class="topic">
+          <h3>Builds</h3>
+          <p>Every file is built by GitHub, straight from the <a href="{gh}/noisedivision">public source code</a>. Nothing is built on a private computer or changed afterwards. The plugins are open source under the GNU AGPL v3.</p>
+        </div>
+        <div class="topic">
+          <h3>Team roles</h3>
+          <ul><li>Committers and reviewers: <a href="{gh}">noisedivision</a></li><li>Approvers: <a href="{gh}">noisedivision</a></li></ul>
+          <p>Changes from anyone else are reviewed before they go in. Every release is approved by hand.</p>
+        </div>
+        <div class="topic">
+          <h3>Privacy</h3>
+          <p>These programs will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating them. There is no account, no tracking and no update check.</p>
+        </div>
+        <div class="topic">
+          <h3>Removing a plugin</h3>
+          <p>Windows: delete it from <code>C:\\Program Files\\Common Files\\VST3</code>. macOS: delete it from <code>/Library/Audio/Plug-Ins</code> (Components and VST3) and Applications.</p>
+        </div>
+        <div class="topic">
+          <h3>Something wrong?</h3>
+          <p>If a file looks suspicious, write to <a href="mailto:{e}">{e}</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+"""
+    page += footer(R)
+    write("code-signing-policy/index.html", page)
+
+
 def build_contact():
     R = "../"
     e = SITE["email"]
@@ -1310,7 +1371,7 @@ def build_sitemap():
     entries = [("", "1.0", [("img/share.jpg", "Noise Division free audio plugins")])]
     for p in PLUGINS:
         entries.append((f"plugins/{p['slug']}/", "0.9", [(f"img/{p['img']}", strip_tags(p["alt"]))]))
-    entries += [("workflows/", "0.7", []), ("legacy/", "0.3", []), ("contact/", "0.4", []), ("donate/", "0.5", [])]
+    entries += [("workflows/", "0.7", []), ("legacy/", "0.3", []), ("contact/", "0.4", []), ("donate/", "0.5", []), ("code-signing-policy/", "0.3", [])]
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">']
     for path, prio, imgs in entries:
@@ -1330,6 +1391,7 @@ if __name__ == "__main__":
     for p in PLUGINS:
         build_plugin(p)
     build_contact()
+    build_signing()
     build_donate()
     build_workflows()
     build_404()

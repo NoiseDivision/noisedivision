@@ -17,7 +17,7 @@ for entry in $PLUGINS; do
   [ "$product" = "DECANT" ] && bash scripts/decant-models.sh "$dir/$product.vst3/Contents/Resources/Models"
   if [[ " $NO_STANDALONE " == *" $product "* ]]; then
     # no standalone app: leave its paragraph out of the notes
-    sed -e "s/{PRODUCT}/$product/g" -e '/^STANDALONE APP$/,/^$/d' scripts/install-windows.txt > "$dir/How to install.txt"
+    sed -e "s/, and {PRODUCT}.exe\././" -e "s/{PRODUCT}/$product/g" -e '/^STANDALONE APP$/,/^$/d' scripts/install-windows.txt > "$dir/How to install.txt"
   else
     cp "$art/Standalone/$product.exe" "$dir/"
     sed "s/{PRODUCT}/$product/g" scripts/install-windows.txt > "$dir/How to install.txt"
