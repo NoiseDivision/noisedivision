@@ -201,6 +201,7 @@ void BackdraftProcessor::another()
     { Before b { std::move (now), {} }; for (int k = 0; k < bd::kLanes; ++k) b.extra[(size_t) k] = dots (k); history.push_back (std::move (b)); } if (history.size() > 50) history.erase (history.begin());
     auto& r = juce::Random::getSystemRandom(); auto in = [&] (float a, float b) { return a + (b - a) * r.nextFloat(); }; auto odds = [&] (float p) { return r.nextFloat() < p; };
     setParam ("seed", (float) (1 + r.nextInt (9998)));
+    if (juce::roundToInt (param ("type")) == bd::Downlifter) { fallAway (r); return; }
     setParam ("rise", in (22, 50)); setParam ("tone", in (30, 100)); setParam ("grain", odds (0.6f) ? 0.0f : in (35, 85)); setParam ("shimmer", odds (0.4f) ? 0.0f : in (15, 75));
     setParam ("echo", odds (0.7f) ? 1.0f : 0.0f); { const int t[] = { 0, 2, 2, 3, 4, 4 }; setParam ("eTime", (float) t[r.nextInt (6)]); } setParam ("eSpeed", (float) (odds (0.3f) ? 0 : 1 + r.nextInt (2))); setParam ("eLevel", in (-14, -2)); setParam ("eFwd", odds (0.65f) ? 1.0f : 0.0f);
     setParam ("tune", odds (0.65f) ? 0.0f : odds (0.5f) ? -12.0f : 12.0f);
@@ -211,6 +212,23 @@ void BackdraftProcessor::another()
     lane (bd::Width, in (0, 0.4f), in (0.45f, 0.8f), in (-0.3f, 0.3f)); if (odds (0.6f)) lane (bd::Grit, 0, 0, 0); else lane (bd::Grit, 0, in (0.15f, 0.6f), in (0, 0.7f));
     const int pick = odds (0.5f) ? -1 : r.nextInt (bd::kFx);        // half of them with one of the effects
     for (int k = 0; k < bd::kFx; ++k) { setParam (fxId (k, "on"), k == pick ? 1.0f : 0.0f); if (k != pick) continue; setParam (fxId (k, "rate"), (float) (k == bd::Chorus ? 2 + r.nextInt (3) : 3 + r.nextInt (3))); setParam (fxId (k, "depth"), in (35, 90)); setParam (fxId (k, "feed"), k == bd::Chorus ? 0.0f : in (20, 75)); setParam (fxId (k, "mix"), in (40, 85)); setParam (fxId (k, "build"), odds (0.5f) ? 0.0f : 100.0f); }
+}
+// A downlifter's own dice: it starts bright and full on the drop, then falls: darker, lower, further apart. (The lines run
+// from its far end, 'a', to the drop, 'b'.)
+void BackdraftProcessor::fallAway (juce::Random& r)
+{
+    auto in = [&] (float a, float b) { return a + (b - a) * r.nextFloat(); }; auto odds = [&] (float p) { return r.nextFloat() < p; };
+    auto lane = [&] (int k, float a, float b, float c) { setParam (laneId (k, 'a'), a); setParam (laneId (k, 'b'), b); setParam (laneId (k, 'c'), c); if (! dots (k).empty()) setDots (k, {}); };
+    setParam ("rise", in (24, 44)); setParam ("tone", in (20, 75)); setParam ("grain", odds (0.7f) ? 0.0f : in (30, 70)); setParam ("shimmer", odds (0.6f) ? 0.0f : in (10, 45));
+    setParam ("echo", odds (0.5f) ? 1.0f : 0.0f); { const int t[] = { 2, 3, 4, 4, 5 }; setParam ("eTime", (float) t[r.nextInt (5)]); } setParam ("eSpeed", odds (0.7f) ? 0.0f : 1.0f); setParam ("eLevel", in (-16, -6)); setParam ("eFwd", odds (0.8f) ? 1.0f : 0.0f);
+    setParam ("tune", odds (0.6f) ? 0.0f : odds (0.75f) ? -12.0f : 12.0f);
+    setParam ("nType", (float) (odds (0.2f) ? bd::NoNoise : odds (0.6f) ? bd::White : bd::Pink)); setParam ("nLevel", in (-14, -2));
+    lane (bd::Volume, 1, 1, 0); lane (bd::Filter, in (0.15f, 0.45f), in (0.9f, 1.0f), in (-0.4f, 0.3f));
+    if (odds (0.2f)) lane (bd::Pitch, 0.5f, 0.5f, 0); else lane (bd::Pitch, 0.5f - (float) std::array<int, 4> { 7, 12, 12, 24 }[(size_t) r.nextInt (4)] / 48.0f, 0.5f, in (-0.4f, 0.5f));   // it starts in tune and falls
+    if (odds (0.6f)) lane (bd::Width, in (0.65f, 0.95f), in (0.35f, 0.55f), in (-0.3f, 0.3f)); else lane (bd::Width, in (0.1f, 0.35f), in (0.6f, 0.85f), in (-0.3f, 0.3f));   // opens out, or closes in
+    if (odds (0.7f)) lane (bd::Grit, 0, 0, 0); else lane (bd::Grit, 0, in (0.2f, 0.7f), in (0.2f, 0.8f));      // dirty on the drop, clean after
+    const int pick = odds (0.4f) ? -1 : odds (0.45f) ? bd::Phaser : odds (0.65f) ? bd::Flanger : bd::Chorus;   // slow sweeps
+    for (int k = 0; k < bd::kFx; ++k) { setParam (fxId (k, "on"), k == pick ? 1.0f : 0.0f); if (k != pick) continue; setParam (fxId (k, "rate"), (float) (3 + r.nextInt (4))); setParam (fxId (k, "depth"), in (50, 100)); setParam (fxId (k, "feed"), k == bd::Chorus ? 0.0f : in (30, 75)); setParam (fxId (k, "mix"), in (45, 90)); setParam (fxId (k, "build"), 0.0f); }
 }
 void BackdraftProcessor::back() { if (history.empty()) return; const auto h = history.back(); history.pop_back(); for (auto& [i, v] : h.values) setParam (i, v); for (int k = 0; k < bd::kLanes; ++k) setDots (k, h.extra[(size_t) k]); }
 

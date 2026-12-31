@@ -271,7 +271,7 @@ inline Result render (const Stereo& source, double sourceRate, const Params& p, 
             const double x = (double) at / L; res.echoAt.push_back (x);
             const long f = (long) std::llround (into[(size_t) at]); const float g = (float) std::pow (10.0, (p.echoDb - (drone ? 0.0 : 0.45 * p.rise * (1 - x))) / 20);
             // the word itself: forwards from its beat, or backwards into it
-            for (int c = 0; c < 2; ++c) for (long i = 0; i < D; ++i) { const long j = p.forward ? f - i : f + i; if (j >= 0 && j < need) tail[(size_t) c][(size_t) j] += g * chop[(size_t) c][(size_t) i]; }
+            for (int c = 0; c < 2; ++c) for (long i = 0; i < D; ++i) { const long j = p.forward != (p.type == Downlifter) ? f - i : f + i;   /* a downlifter is turned round once more */ if (j >= 0 && j < need) tail[(size_t) c][(size_t) j] += g * chop[(size_t) c][(size_t) i]; }
             // and its own small swell up to that beat
             const long sw = (long) (1.5 * p.echoBeats / beats * L0), on = (long) (0.004 * sr);
             for (int c = 0; c < 2; ++c) for (long i = 0; i < sw && f + i < need && top + i < irLen; ++i) tail[(size_t) c][(size_t) (f + i)] += wash * 0.6f * g * wet[(size_t) c][(size_t) (top + i)] * (1.0f - (float) i / sw) * (i < on ? (float) i / on : 1.0f); }

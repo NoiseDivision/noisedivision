@@ -69,7 +69,7 @@ public:
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout layout();
     void parameterChanged (const juce::String&, float) override { requestRender(); }
-    void requestRender();
+    void requestRender(); void fallAway (juce::Random&);
     void doRender();
     void tidy();
     class Renderer;
