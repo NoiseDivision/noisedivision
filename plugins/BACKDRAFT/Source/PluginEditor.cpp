@@ -17,9 +17,10 @@ BackdraftUI::BackdraftUI (BackdraftProcessor& p) : proc (p)
     headT = juce::Typeface::createSystemTypefaceFor (BinaryData::SpaceGroteskBold_ttf, BinaryData::SpaceGroteskBold_ttfSize); headM = juce::Typeface::createSystemTypefaceFor (BinaryData::SpaceGroteskMedium_ttf, BinaryData::SpaceGroteskMedium_ttfSize);
     if (auto xml = juce::parseXML (juce::String::fromUTF8 (BinaryData::logo_svg, BinaryData::logo_svgSize))) logo = juce::Drawable::createFromSVG (*xml);
     auto k = [] (const char* id, float x, float y, const char* n, const char* t, float w = 58) { return Knob { id, R (x, y, w, 60), n, t }; };
-    knobs = { k ("tune", 144, 410, "TUNE", "TUNE: the sample's pitch, in semitones. The sample at the drop is tuned alike."),
-              k ("rise", 220, 366, "RISE", "RISE: how far it climbs from the start to the drop. The reverb sets its own length to match."), k ("tone", 279, 366, "TONE", "TONE: dark, the highs come in late; bright, they are there from the start."),
-              k ("grain", 338, 366, "GRAIN", "GRAIN: from a smooth cloud to single pieces of the sample flying past."), k ("shimmer", 397, 366, "SHIMMER", "SHIMMER: the same cloud an octave up."),
+    knobs = { k ("wash", 219, 366, "REVERB", "REVERB: how much of the space there is. 0: only the echoes, the hit and the noise, dry. 100: as it always was. The reverb on what hits at the drop is its own, below.", 47),
+              k ("tune", 144, 410, "TUNE", "TUNE: the sample's pitch, in semitones. The sample at the drop is tuned alike."),
+              k ("rise", 266, 366, "RISE", "RISE: how far it climbs from the start to the drop. The reverb sets its own length to match.", 47), k ("tone", 313, 366, "TONE", "TONE: dark, the highs come in late; bright, they are there from the start.", 47),
+              k ("grain", 360, 366, "GRAIN", "GRAIN: from a smooth cloud to single pieces of the sample flying past.", 47), k ("shimmer", 407, 366, "SHIMMER", "SHIMMER: the same cloud an octave up.", 47),
               k ("eLevel", 622, 368, "LEVEL", "How loud the echoes are."),
               k ("fx?rate", 692, 398, "RATE", "How long one sweep takes. Every sweep is counted from the drop, so it always lands the same.", 46), k ("fx?depth", 737, 398, "DEPTH", "How far it sweeps.", 46), k ("fx?feed", 782, 398, "FEED", "Feedback: a sharper, more ringing sound.", 46),
               k ("fx?mix", 827, 398, "MIX", "How much of the effect.", 46), k ("fx?build", 872, 398, "BUILD", "BUILD: at 0 the effect is even all the way. Up: it grows from nothing to full at the drop.", 46),
@@ -56,43 +57,57 @@ static float share (const std::shared_ptr<const bd::Result>& r) { return r == nu
 float BackdraftUI::dropX() const { const bool dn = juce::roundToInt (proc.param ("type")) == bd::Downlifter; return dn ? kDisplay.getX() + 12 : kDisplay.getX() + 12 + (kDisplay.getWidth() - 24) * share (shown); }
 float BackdraftUI::laneX (float u) const { const float x0 = kDisplay.getX() + 12, w = (kDisplay.getWidth() - 24) * share (shown); return juce::roundToInt (proc.param ("type")) == bd::Downlifter ? x0 + w * (1 - u) : x0 + w * u; }
 float BackdraftUI::laneY (float v) const { return kDisplay.getBottom() - 26 - v * (kDisplay.getHeight() - 60); }
-float BackdraftUI::laneU (float x) const { const float a = laneX (0), b = laneX (1); return std::abs (b - a) < 1 ? 0.0f : juce::jlimit (0.0f, 1.0f, (x - a) / (b - a)); }
-bd::Lane BackdraftUI::laneNow() const
+bool BackdraftUI::hasAfter() const { return shown != nullptr && shown->tail > 64 && juce::roundToInt (proc.param ("type")) != bd::Downlifter && juce::roundToInt (proc.param ("drop")) != bd::Nothing; }
+static double beatsOf (const bd::Result& r, double bpm, double samples) { return samples * bpm / (60.0 * r.rate); }
+float BackdraftUI::span (bool after) const { return after && shown != nullptr ? (float) juce::jmax (0.01, beatsOf (*shown, proc.tempo(), (double) shown->tail)) : 1.0f; }
+float BackdraftUI::lineX (bool after, float u) const
 {
-    bd::Lane l; l.from = proc.param (BackdraftProcessor::laneId (lane, 'a')); l.to = proc.param (BackdraftProcessor::laneId (lane, 'b')); l.bend = proc.param (BackdraftProcessor::laneId (lane, 'c'));
-    for (auto& d : proc.dots (lane)) if (l.dots < bd::kMaxDots) l.dot[(size_t) l.dots++] = d; return l;
+    if (! after) return laneX (u); if (shown == nullptr) return dropX();
+    return dropX() + (float) (u / juce::jmax (0.01, beatsOf (*shown, proc.tempo(), (double) shown->audio[0].size()))) * (kDisplay.getWidth() - 24);
 }
-BackdraftUI::Stretch BackdraftUI::stretch (const bd::Lane& l, int s) const
+float BackdraftUI::laneU (bool after, float x) const { const float a = lineX (after, 0), b = lineX (after, span (after)); return std::abs (b - a) < 1 ? 0.0f : juce::jlimit (0.0f, 1.0f, (x - a) / (b - a)) * span (after); }
+juce::String BackdraftUI::endId (int which) const { const int w = which % kAfter; return BackdraftProcessor::laneId (lane, (which >= kAfter ? "def" : "abc")[w == 100 ? 2 : w]); }
+bd::Lane BackdraftUI::laneNow (bool after) const
+{
+    const int o = after ? kAfter : 0; bd::Lane l; l.from = proc.param (endId (o)); l.to = proc.param (endId (o + 1)); l.bend = proc.param (endId (o + 100));
+    for (auto& d : proc.dots (slot (after))) if (l.dots < bd::kMaxDots) l.dot[(size_t) l.dots++] = d; return l;
+}
+BackdraftUI::Stretch BackdraftUI::stretch (const bd::Lane& l, int s, float end) const
 {
     const auto* p = s > 0 ? &l.dot[(size_t) (s - 1)] : nullptr; const auto* q = s < l.dots ? &l.dot[(size_t) s] : nullptr;
-    return { p != nullptr ? p->x : 0.0f, p != nullptr ? p->v : l.from, q != nullptr ? q->x : 1.0f, q != nullptr ? q->v : l.to, p != nullptr ? p->bend : l.bend };
+    return { p != nullptr ? p->x : 0.0f, p != nullptr ? p->v : l.from, q != nullptr ? q->x : end, q != nullptr ? q->v : l.to, p != nullptr ? p->bend : l.bend };
 }
 std::vector<int> BackdraftUI::handles() const                       // bends first: the points are drawn over them
 {
-    const auto l = laneNow(); std::vector<int> h; for (int s = 0; s <= l.dots; ++s) { const auto t = stretch (l, s); if (std::abs (laneX (t.x1) - laneX (t.x0)) > 44) h.push_back (100 + s); }   // (no room for a bend in a short stretch)
-    h.push_back (0); h.push_back (1); for (int i = 0; i < l.dots; ++i) h.push_back (10 + i); return h;
+    std::vector<int> h;
+    for (int pass = 0; pass < 2; ++pass) for (bool af : { false, true })
+    {   if (af && ! hasAfter()) continue; const auto l = laneNow (af); const float end = span (af); const int o = af ? kAfter : 0; int in = 0; while (in < l.dots && l.dot[(size_t) in].x < end) ++in;   // (a dot past the end of a sound that got shorter waits out of sight)
+        if (pass == 0) { for (int s = 0; s <= in; ++s) { const auto t = stretch (l, s, end); if (t.x1 <= end + 1e-4f && std::abs (lineX (af, t.x1) - lineX (af, t.x0)) > 44) h.push_back (o + 100 + s); } continue; }   // (no room for a bend in a short stretch)
+        h.push_back (o); if (in == l.dots) h.push_back (o + 1); for (int i = 0; i < in; ++i) h.push_back (o + 10 + i); }
+    return h;
 }
 juce::Point<float> BackdraftUI::handle (int which) const
 {
-    const auto l = laneNow(); if (which == 0) return { laneX (0), laneY (l.from) }; if (which == 1) return { laneX (1), laneY (l.to) };
-    if (which >= 100) { const auto t = stretch (l, juce::jlimit (0, l.dots, which - 100)); const float u = 0.5f * (t.x0 + t.x1); return { laneX (u), laneY (bd::laneAt (l, u)) }; }
-    const auto& d = l.dot[(size_t) juce::jlimit (0, bd::kMaxDots - 1, which - 10)]; return { laneX (d.x), laneY (d.v) };
+    const bool af = which >= kAfter; const auto l = laneNow (af); const float end = span (af); which %= kAfter;
+    if (which == 0) return { lineX (af, 0) + (af ? juce::jmin (15.0f, 0.5f * (lineX (true, end) - dropX())) : 0.0f), laneY (l.from) }; if (which == 1) return { lineX (af, end), laneY (l.to) };   // (beside the point at the drop, not on it)
+    if (which >= 100) { const auto t = stretch (l, juce::jlimit (0, l.dots, which - 100), end); const float u = 0.5f * (t.x0 + t.x1); return { lineX (af, u), laneY (bd::laneAt (l, u, end)) }; }
+    const auto& d = l.dot[(size_t) juce::jlimit (0, bd::kMaxDots - 1, which - 10)]; return { lineX (af, d.x), laneY (d.v) };
 }
-int BackdraftUI::handleAt (juce::Point<float> p) const { int best = -1; float near = 14; for (int i : handles()) { const float d = handle (i).getDistanceFrom (p) + (i >= 100 ? 3.0f : 0.0f); if (d < near) { near = d; best = i; } } return best; }
+int BackdraftUI::handleAt (juce::Point<float> p) const { int best = -1; float near = 14; for (int i : handles()) { const float d = handle (i).getDistanceFrom (p) + (i % kAfter >= 100 ? 3.0f : 0.0f); if (d < near) { near = d; best = i; } } return best; }
 static float bendThrough (double half)                              // the bend whose middle lies at `half` (0..1)
 {
     half = juce::jlimit (0.004, 0.996, half); const double k = std::log (half <= 0.5 ? half : 1 - half) / std::log (0.5); const double b = juce::jlimit (0.0, 1.0, std::log2 (k) / 3); return (float) (half <= 0.5 ? b : -b);
 }
 void BackdraftUI::addDot (juce::Point<float> p)
 {
-    const auto l = laneNow(); if (l.dots >= bd::kMaxDots) return; const float u = juce::jlimit (0.01f, 0.99f, laneU (p.x)); int s = 0; while (s < l.dots && l.dot[(size_t) s].x <= u) ++s; const auto t = stretch (l, s);
-    float v = juce::jlimit (0.0f, 1.0f, (laneY (0) - p.y) / (laneY (0) - laneY (1))); const float on = bd::laneAt (l, u); if (std::abs (laneY (on) - p.y) < 9) v = on;   // (a click on the line keeps it as it is)
+    const bool af = hasAfter() && p.x > dropX(); const auto l = laneNow (af); if (l.dots >= bd::kMaxDots) return; const float end = span (af), u = juce::jlimit (0.01f * end, 0.99f * end, laneU (af, p.x)); int s = 0; while (s < l.dots && l.dot[(size_t) s].x <= u) ++s; const auto t = stretch (l, s, end);
+    float v = juce::jlimit (0.0f, 1.0f, (laneY (0) - p.y) / (laneY (0) - laneY (1))); const float on = bd::laneAt (l, u, end); if (std::abs (laneY (on) - p.y) < 9) v = on;   // (a click on the line keeps it as it is)
     // both halves keep the shape the line had
-    auto bendOf = [&] (float x0, float x1) { const float a = bd::laneAt (l, x0), b = bd::laneAt (l, x1 - 1e-6f), m = bd::laneAt (l, 0.5 * (x0 + x1)); return std::abs (b - a) < 1e-4f ? 0.0f : bendThrough ((m - a) / (b - a)); };
+    auto bendOf = [&] (float x0, float x1) { const float a = bd::laneAt (l, x0, end), b = bd::laneAt (l, x1 - 1e-6 * end, end), m = bd::laneAt (l, 0.5 * (x0 + x1), end); return std::abs (b - a) < 1e-4f ? 0.0f : bendThrough ((m - a) / (b - a)); };
     const bool straight = std::abs (t.bend) < 1e-4f; const float b0 = straight ? 0.0f : bendOf (t.x0, u), b1 = straight ? 0.0f : bendOf (u, t.x1);
-    auto d = proc.dots (lane); d.insert (d.begin() + s, bd::Dot { u, v, b1 }); if (s > 0) d[(size_t) (s - 1)].bend = b0; proc.setDots (lane, d); if (s == 0) proc.setParam (BackdraftProcessor::laneId (lane, 'c'), b0);
+    auto d = proc.dots (slot (af)); d.insert (d.begin() + s, bd::Dot { u, v, b1 }); if (s > 0) d[(size_t) (s - 1)].bend = b0; proc.setDots (slot (af), d); if (s == 0) proc.setParam (endId ((af ? kAfter : 0) + 100), b0);
 }
-void BackdraftUI::removeDot (int i) { auto d = proc.dots (lane); if (i >= 0 && i < (int) d.size()) { d.erase (d.begin() + i); proc.setDots (lane, d); } }
+void BackdraftUI::removeDot (int which) { const int k = slot (which >= kAfter), i = which % kAfter - 10; auto d = proc.dots (k); if (i >= 0 && i < (int) d.size()) { d.erase (d.begin() + i); proc.setDots (k, d); } }
 const BackdraftUI::Knob* BackdraftUI::knobAt (juce::Point<float> p) const { for (auto& k : knobs) if (k.r.contains (p)) return &k; return nullptr; }
 const BackdraftUI::Seg* BackdraftUI::segAt (juce::Point<float> p) const { for (auto& s : segs) if (s.r.contains (p)) return &s; return nullptr; }
 juce::String BackdraftUI::laneText (float v) const
@@ -149,22 +164,29 @@ void BackdraftUI::paint (juce::Graphics& g)
         const double bars = BackdraftProcessor::kBars[juce::jlimit (0, 5, juce::roundToInt (proc.param ("len")))]; const int beats = (int) std::round (bars * 4);
         for (int b = 0; b <= beats; ++b) { if (beats > 32 && b % 4) continue; const float x = laneX ((float) b / beats); const bool bar = (beats - b) % 4 == 0; g.setColour (kLine.withAlpha (bar ? 0.9f : 0.45f)); g.fillRect (R (x - 0.5f, kDisplay.getY() + 24, 1, kDisplay.getHeight() - 24)); 
             if (bar && b < beats && ! (dn && b == 0)) text (g, mono (10), (dn ? "+" : "-") + juce::String ((beats - b) / 4), R (x + 4, kDisplay.getY() + 26, 30, 12), kDim); }
+        const bool after = hasAfter(); if (after)                     // the grid goes on after the drop
+        {   const float beatW = lineX (true, 1) - dx, right = kDisplay.getRight() - 12; const int step = beatW * 4 < 7 ? 16 : beatW < 7 ? 4 : 1;
+            for (int b = step; dx + b * beatW < right; b += step) { const float x = dx + b * beatW; const bool bar = b % 4 == 0; g.setColour (kLine.withAlpha (bar ? 0.9f : 0.45f)); g.fillRect (R (x - 0.5f, kDisplay.getY() + 24, 1, kDisplay.getHeight() - 24)); if (bar && beatW * 4 > 26 && x + 24 < right) text (g, mono (10), "+" + juce::String (b / 4), R (x + 4, kDisplay.getY() + 26, 30, 12), kDim); } }
         if (! peaks.empty())
         {   const float x0 = kDisplay.getX() + 12, w = (kDisplay.getWidth() - 24) / (float) peaks.size(), mid = laneY (0.5f), hh = (kDisplay.getHeight() - 60) / 2; const float pp = proc.playing() >= 0 ? proc.playing() / (float) shown->audio[0].size() : -1;
             for (size_t i = 0; i < peaks.size(); ++i)
             {   const float u = (float) i / peaks.size(), sh = share (shown), h = juce::jmax (0.8f, peaks[i] * hh); const float near = dn ? 1 - u / sh : u / sh; g.setColour (sky (near).withAlpha (pp < 0 || u <= pp ? 0.95f : 0.45f)); g.fillRect (R (x0 + i * w, mid - h, w * 0.72f, 2 * h)); }
             if (shown != nullptr) for (double e : shown->echoAt) { g.setColour (kSun.withAlpha (0.9f)); const float x = dn ? laneX (1 - (float) e) : laneX ((float) e); g.fillEllipse (x - 1.8f, kDisplay.getBottom() - 15, 3.6f, 3.6f); }
             if (pp >= 0) { g.setColour (kText); g.fillRect (R (x0 + pp * (kDisplay.getWidth() - 24) - 0.75f, kDisplay.getY() + 24, 1.5f, kDisplay.getHeight() - 24)); } }
-        g.setColour (kSun); g.fillRect (R (dx - 1, kDisplay.getY() + 24, 2, kDisplay.getHeight() - 24)); text (g, bold (10.5f), "DROP", R (dn ? kDisplay.getX() + 14 : dx - 46, kDisplay.getY() + 8, 40, 14), kSun, dn ? juce::Justification::centredLeft : juce::Justification::centredRight);
+        g.setColour (kSun); g.fillRect (R (dx - 1, kDisplay.getY() + 24, 2, kDisplay.getHeight() - 24)); const bool left = dn || (after && dx < 450);
+        text (g, bold (10.5f), "DROP", R (dn ? kDisplay.getX() + 14 : left ? juce::jmax (dx + 6, kDisplay.getX() + 390) : dx - 46, kDisplay.getY() + 8, 40, 14), kSun, left ? juce::Justification::centredLeft : juce::Justification::centredRight);
         // the lane
-        const auto l = laneNow(); juce::Path line; std::vector<float> us; for (int i = 0; i <= 160; ++i) us.push_back (i / 160.0f); for (int i = 0; i < l.dots; ++i) us.push_back (l.dot[(size_t) i].x); std::sort (us.begin(), us.end());
-        for (size_t i = 0; i < us.size(); ++i) { const juce::Point<float> q (laneX (us[i]), laneY (bd::laneAt (l, us[i]))); if (i == 0) line.startNewSubPath (q); else line.lineTo (q); }
-        g.setColour (kNight.withAlpha (0.7f)); g.strokePath (line, juce::PathStrokeType (5)); g.setColour (kText); g.strokePath (line, juce::PathStrokeType (2));
+        for (bool af : { false, true })
+        {   if (af && ! after) continue; const auto q = laneNow (af); const float end = span (af); juce::Path line; std::vector<float> us; for (int i = 0; i <= 160; ++i) us.push_back (end * i / 160.0f); for (int i = 0; i < q.dots; ++i) if (q.dot[(size_t) i].x < end) us.push_back (q.dot[(size_t) i].x); std::sort (us.begin(), us.end());
+            for (size_t i = 0; i < us.size(); ++i) { const juce::Point<float> at (lineX (af, us[i]), laneY (bd::laneAt (q, us[i], end))); if (i == 0) line.startNewSubPath (at); else line.lineTo (at); }
+            if (af) line.lineTo (kDisplay.getRight() - 12, line.getCurrentPosition().y);
+            g.setColour (kNight.withAlpha (0.7f)); g.strokePath (line, juce::PathStrokeType (5)); g.setColour (kText); g.strokePath (line, juce::PathStrokeType (2)); }
         const int hot = dragHandle >= 0 ? dragHandle : handleAt (hover);
-        for (int i : handles()) { const auto q = handle (i); const float r = i >= 100 ? 3.6f : 6.5f; g.setColour (kNight); g.fillEllipse (q.x - r - 1.5f, q.y - r - 1.5f, 2 * r + 3, 2 * r + 3); g.setColour (hot == i ? kSun : kText); g.fillEllipse (q.x - r, q.y - r, 2 * r, 2 * r); }
-        if (hot >= 10 && hot < 10 + l.dots) { const auto& d = l.dot[(size_t) (hot - 10)]; const double away = (1 - d.x) * bars; text (g, mono (11), juce::String (kLaneName[lane]) + ": " + laneText (d.v) + ", " + juce::String (away, 2) + (dn ? " bars after the drop" : " bars before the drop"), R (kDisplay.getX() + (dn ? 62.0f : 14.0f), kDisplay.getY() + 7, 420, 16), kSun); }
-        else text (g, mono (11), juce::String (kLaneName[lane]) + ": " + laneText (l.from) + juce::String::fromUTF8 (" \xe2\x86\x92 ") + laneText (l.to), R (kDisplay.getX() + (dn ? 62.0f : 14.0f), kDisplay.getY() + 7, 420, 16), kText);
-        if (proc.rendering() && shownSample != nullptr) text (g, mono (10.5f), "MAKING IT", R (kDisplay.getCentreX() - 60, kDisplay.getY() + 7, 120, 16), kSun, juce::Justification::centred);
+        for (int i : handles()) { const auto q = handle (i); const float r = i % kAfter >= 100 ? 3.6f : 6.5f; g.setColour (kNight); g.fillEllipse (q.x - r - 1.5f, q.y - r - 1.5f, 2 * r + 3, 2 * r + 3); g.setColour (hot == i ? kSun : kText); g.fillEllipse (q.x - r, q.y - r, 2 * r, 2 * r); }
+        const bool af = after && (hot >= 0 ? hot >= kAfter : kDisplay.contains (hover) && hover.x > dx); const auto l = laneNow (af); const int dot = hot >= 0 ? hot % kAfter - 10 : -1; const R line (kDisplay.getX() + (dn ? 62.0f : 14.0f), kDisplay.getY() + 7, 370, 16);
+        if (dot >= 0 && dot < l.dots) { const auto& d = l.dot[(size_t) dot]; const double away = af ? d.x / 4 : (1 - d.x) * bars; text (g, mono (11), juce::String (kLaneName[lane]) + ": " + laneText (d.v) + ", " + juce::String (away, 2) + (dn || af ? " bars after the drop" : " bars before the drop"), line, kSun); }
+        else text (g, mono (11), juce::String (kLaneName[lane]) + (af ? " AFTER THE DROP: " : ": ") + laneText (l.from) + juce::String::fromUTF8 (" \xe2\x86\x92 ") + laneText (l.to), line, kText);
+        if (proc.rendering() && shownSample != nullptr) text (g, mono (10.5f), "MAKING IT", after ? R (kDisplay.getRight() - 134, kDisplay.getY() + 7, 120, 16) : R (kDisplay.getCentreX() - 60, kDisplay.getY() + 7, 120, 16), kSun, after ? juce::Justification::centredRight : juce::Justification::centred);
         if (shownSample == nullptr || fileOver)
         {   g.setColour (kNight.withAlpha (0.82f)); g.fillRect (kDisplay); g.setColour (fileOver ? kSun : kCoral); const float dl[] = { 6, 5 }; juce::Path b, d; b.addRoundedRectangle (kDisplay.reduced (14), 8); juce::PathStrokeType (1.5f).createDashedStroke (d, b, dl, 2); g.fillPath (d);
             text (g, head (24), "Drop a short sample here", kDisplay.withTrimmedBottom (26), kText, juce::Justification::centred); text (g, mono (12), "A vocal cut, a stab, a hit: up to 6 seconds. Or click to pick one.", kDisplay.withTrimmedTop (36), kMuted, juce::Justification::centred); } }
@@ -222,7 +244,7 @@ void BackdraftUI::mouseDown (const juce::MouseEvent& e)
     if (kName.contains (p)) { load(); return; }
     if (kDisplay.contains (p))
     {   if (shownSample == nullptr) { load(); return; } dragHandle = handleAt (p); if (dragHandle < 0) return;
-        if (dragHandle < 2) grab (BackdraftProcessor::laneId (lane, "ab"[dragHandle])); else if (dragHandle == 100) grab (BackdraftProcessor::laneId (lane, 'c')); else { dragDots = proc.dots (lane); dragStart = dragHandle > 100 ? dragDots[(size_t) (dragHandle - 101)].bend : 0.0f; } return; }
+        const int w = dragHandle % kAfter; if (w < 2 || w == 100) grab (endId (dragHandle)); else { dragDots = proc.dots (slot (dragHandle >= kAfter)); dragStart = w > 100 ? dragDots[(size_t) (w - 101)].bend : 0.0f; } return; }
     if (kOut.contains (p)) { grab ("out"); return; }
     if (kFxOn.expanded (4).contains (p)) { const auto id = BackdraftProcessor::fxId (fx, "on"); proc.setParam (id, proc.param (id) > 0.5f ? 0.0f : 1.0f); return; }
     if (R (698, 366, 216, 24).contains (p))                       // pick an effect; its dot (or a second click) switches it
@@ -243,15 +265,16 @@ void BackdraftUI::mouseDrag (const juce::MouseEvent& e)
 {
     hover = e.position;
     if (dragOut) { if (e.getDistanceFromDragStart() < 6) return; dragOut = false; const auto f = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile (proc.outName() + ".wav"); if (proc.exportWav (f)) juce::DragAndDropContainer::performExternalDragDropOfFiles ({ f.getFullPathName() }, false, this); return; }
-    if (dragHandle >= 10 && dragHandle != 100)                        // a dot of the user's own, or the bend after one
-    {   const float f = e.mods.isShiftDown() ? 0.2f : 1.0f, up = (down.y - e.position.y) * f; auto d = dragDots; const size_t i = (size_t) (dragHandle > 100 ? dragHandle - 101 : dragHandle - 10); if (i >= d.size()) return;
-        if (dragHandle > 100) { const auto t = stretch (laneNow(), dragHandle - 100); d[i].bend = juce::jlimit (-1.0f, 1.0f, dragStart + (t.b >= t.a ? -1.0f : 1.0f) * up / 90); }
-        else { const float lo = i > 0 ? d[i - 1].x + 0.008f : 0.008f, hi = i + 1 < d.size() ? d[i + 1].x - 0.008f : 0.992f; const float along = (laneU (e.position.x) - laneU (down.x)) * f; d[i].x = juce::jlimit (lo, juce::jmax (lo, hi), dragDots[i].x + along);
+    const bool af = dragHandle >= kAfter; const int w = dragHandle < 0 ? -1 : dragHandle % kAfter; const float end = span (af);
+    if (w >= 10 && w != 100)                                         // a dot of the user's own, or the bend after one
+    {   const float f = e.mods.isShiftDown() ? 0.2f : 1.0f, up = (down.y - e.position.y) * f, gap = 0.008f * end; auto d = dragDots; const size_t i = (size_t) (w > 100 ? w - 101 : w - 10); if (i >= d.size()) return;
+        if (w > 100) { const auto t = stretch (laneNow (af), w - 100, end); d[i].bend = juce::jlimit (-1.0f, 1.0f, dragStart + (t.b >= t.a ? -1.0f : 1.0f) * up / 90); }
+        else { const float lo = i > 0 ? d[i - 1].x + gap : gap, hi = juce::jmin (end - gap, i + 1 < d.size() ? d[i + 1].x - gap : end); const float along = (laneU (af, e.position.x) - laneU (af, down.x)) * f; d[i].x = juce::jlimit (lo, juce::jmax (lo, hi), dragDots[i].x + along);
                float v = juce::jlimit (0.0f, 1.0f, dragDots[i].v + up / (kDisplay.getHeight() - 60)); if (lane == bd::Pitch && f > 0.5f) v = std::round (v * 48) / 48; d[i].v = v; }
-        proc.setDots (lane, d); repaint(); return; }
+        proc.setDots (slot (af), d); repaint(); return; }
     if (dragId.isEmpty()) return; auto* q = proc.apvts.getParameter (dragId); const float fine = e.mods.isShiftDown() ? 0.2f : 1.0f, dy = (down.y - e.position.y) * fine;
-    if (dragHandle == 0 || dragHandle == 1) { float v = juce::jlimit (0.0f, 1.0f, dragStart + dy / (kDisplay.getHeight() - 60)); if (lane == bd::Pitch && fine > 0.5f) v = std::round (v * 48) / 48; q->setValueNotifyingHost (v); return; }   // (PITCH in whole semitones; Shift: between)
-    if (dragHandle == 100) { const auto t = stretch (laneNow(), 0); const bool up = t.b >= t.a; q->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, dragStart + (up ? -1.0f : 1.0f) * dy / 180)); return; }
+    if (w == 0 || w == 1) { float v = juce::jlimit (0.0f, 1.0f, dragStart + dy / (kDisplay.getHeight() - 60)); if (lane == bd::Pitch && fine > 0.5f) v = std::round (v * 48) / 48; q->setValueNotifyingHost (v); return; }   // (PITCH in whole semitones; Shift: between)
+    if (w == 100) { const auto t = stretch (laneNow (af), 0, end); const bool up = t.b >= t.a; q->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, dragStart + (up ? -1.0f : 1.0f) * dy / 180)); return; }
     if (dragTrim >= 0) { const float u = juce::jlimit (0.0f, 100.0f, (e.position.x - kWave.getX()) / kWave.getWidth() * 100); proc.setParam (dragId, dragTrim == 0 ? juce::jmin (u, proc.param ("trimB") - 2) : juce::jmax (u, proc.param ("trimA") + 2)); return; }
     if (dragId == "lowcut") { q->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, (e.position.x - kLowCut.getX()) / kLowCut.getWidth())); return; }
     q->setValueNotifyingHost (juce::jlimit (0.0f, 1.0f, dragStart + dy / 150));
@@ -261,8 +284,8 @@ void BackdraftUI::mouseDoubleClick (const juce::MouseEvent& e)
 {
     if (kDisplay.contains (e.position) && shownSample != nullptr)
     {   mouseUp (e); if (e.getNumberOfClicks() % 2) return; const int h = handleAt (e.position);             // a dot: gone; the start or the end: back to how it was; anywhere else: a new dot
-        if (h >= 10 && h < 100) removeDot (h - 10);
-        else if (h == 0 || h == 1) { auto* q = proc.apvts.getParameter (BackdraftProcessor::laneId (lane, "ab"[h])); q->setValueNotifyingHost (q->getDefaultValue()); } else addDot (h >= 100 ? handle (h) : e.position);
+        const int w = h < 0 ? -1 : h % kAfter; if (w >= 10 && w < 100) removeDot (h);
+        else if (w == 0 || w == 1) { auto* q = proc.apvts.getParameter (endId (h)); q->setValueNotifyingHost (q->getDefaultValue()); } else addDot (w >= 100 ? handle (h) : e.position);
         repaint(); return; }
     juce::String id; if (auto* k = knobAt (e.position)) id = fxSwap (k->id); else if (kOut.contains (e.position)) id = "out"; else if (kNoiseLvl.contains (e.position)) id = "nLevel"; else if (kLowCut.expanded (8, 9).contains (e.position)) id = "lowcut";
     if (id.isNotEmpty()) { auto* q = proc.apvts.getParameter (id); q->setValueNotifyingHost (q->getDefaultValue()); }

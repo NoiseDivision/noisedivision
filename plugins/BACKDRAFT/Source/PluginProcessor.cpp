@@ -38,6 +38,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout BackdraftProcessor::layout()
     l.add (std::make_unique<F> (id ("trimA"), "Sample start", R (0, 100, 0.1f), 0.0f, A().withStringFromValueFunction (pct)));
     l.add (std::make_unique<F> (id ("trimB"), "Sample end", R (0, 100, 0.1f), 100.0f, A().withStringFromValueFunction (pct)));
     l.add (std::make_unique<F> (id ("tune"), "Tune", R (-24, 24, 0.1f), 0.0f, A().withStringFromValueFunction (st)));
+    l.add (std::make_unique<F> (id ("wash"), "Space reverb", R (0, 200, 0.1f), 100 * d.wash, A().withStringFromValueFunction (pct)));
     l.add (std::make_unique<F> (id ("rise"), "Rise", R (6, 60, 0.5f), d.rise, A().withStringFromValueFunction (db)));
     l.add (std::make_unique<F> (id ("tone"), "Tone", R (0, 100, 0.1f), 100 * d.tone, A().withStringFromValueFunction (pct)));
     l.add (std::make_unique<F> (id ("grain"), "Grain", R (0, 100, 0.1f), 100 * d.grain, A().withStringFromValueFunction (pct)));
@@ -53,7 +54,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout BackdraftProcessor::layout()
     {   const auto& ln = d.lane[(size_t) k];
         l.add (std::make_unique<F> (id (laneId (k, 'a')), juce::String (nm[k]) + " start", R (0, 1), ln.from));
         l.add (std::make_unique<F> (id (laneId (k, 'b')), juce::String (nm[k]) + " drop", R (0, 1), ln.to));
-        l.add (std::make_unique<F> (id (laneId (k, 'c')), juce::String (nm[k]) + " bend", R (-1, 1), ln.bend)); }
+        l.add (std::make_unique<F> (id (laneId (k, 'c')), juce::String (nm[k]) + " bend", R (-1, 1), ln.bend));
+        const auto& af = d.after[(size_t) k];
+        l.add (std::make_unique<F> (id (laneId (k, 'd')), juce::String (nm[k]) + " after the drop", R (0, 1), af.from));
+        l.add (std::make_unique<F> (id (laneId (k, 'e')), juce::String (nm[k]) + " at the end", R (0, 1), af.to));
+        l.add (std::make_unique<F> (id (laneId (k, 'f')), juce::String (nm[k]) + " bend after the drop", R (-1, 1), af.bend)); }
     l.add (std::make_unique<C> (id ("drop"), "At the drop", juce::StringArray { "Nothing", "The sample", "Impact", "Both" }, 0));
     l.add (std::make_unique<F> (id ("dropLvl"), "Drop sample level", R (-24, 6, 0.1f), 0.0f, A().withStringFromValueFunction (db)));
     l.add (std::make_unique<F> (id ("iLvl"), "Impact level", R (-24, 6, 0.1f), 0.0f, A().withStringFromValueFunction (db)));
@@ -112,8 +117,9 @@ bd::Params BackdraftProcessor::settings() const
     p.trimA = param ("trimA") / 100; p.trimB = param ("trimB") / 100; p.tune = param ("tune");
     p.rise = param ("rise"); p.tone = param ("tone") / 100; p.grain = param ("grain") / 100; p.shimmer = param ("shimmer") / 100; p.hit = param ("hit") / 100;
     p.echo = param ("echo") > 0.5f; p.echoBeats = kEcho[juce::jlimit (0, 6, ix ("eTime"))]; p.speed = ix ("eSpeed"); p.echoDb = param ("eLevel"); p.forward = param ("eFwd") > 0.5f;
-    for (int k = 0; k < bd::kLanes; ++k) p.lane[(size_t) k] = { param (laneId (k, 'a')), param (laneId (k, 'b')), param (laneId (k, 'c')) };
-    { const juce::ScopedLock sl (lock); for (int k = 0; k < bd::kLanes; ++k) { auto& ln = p.lane[(size_t) k]; for (auto& q : extra[(size_t) k]) if (ln.dots < bd::kMaxDots) ln.dot[(size_t) ln.dots++] = q; } }
+    for (int k = 0; k < bd::kLanes; ++k) { p.lane[(size_t) k] = { param (laneId (k, 'a')), param (laneId (k, 'b')), param (laneId (k, 'c')) }; p.after[(size_t) k] = { param (laneId (k, 'd')), param (laneId (k, 'e')), param (laneId (k, 'f')) }; }
+    p.wash = param ("wash") / 100;
+    { const juce::ScopedLock sl (lock); for (int k = 0; k < 2 * bd::kLanes; ++k) { auto& ln = k < bd::kLanes ? p.lane[(size_t) k] : p.after[(size_t) (k - bd::kLanes)]; for (auto& q : extra[(size_t) k]) if (ln.dots < bd::kMaxDots) ln.dot[(size_t) ln.dots++] = q; } }
     p.noiseType = ix ("nType"); p.noiseDb = param ("nLevel");
     p.drop = ix ("drop"); p.dropDb = param ("dropLvl"); p.lowCut = param ("lowcut"); p.outDb = param ("out"); p.seed = (std::uint32_t) ix ("seed");
     p.hitDb = param ("iLvl"); p.hitHz = param ("iPitch"); p.punch = param ("iPunch") / 100; p.hitSecs = param ("iLen"); p.noise = param ("iNoise") / 100;
@@ -126,7 +132,7 @@ bd::Params BackdraftProcessor::settings() const
 void BackdraftProcessor::setDots (int lane, std::vector<bd::Dot> d)
 {
     if (d.size() > (size_t) bd::kMaxDots) d.resize ((size_t) bd::kMaxDots);
-    for (auto& q : d) { q.x = juce::jlimit (0.001f, 0.999f, q.x); q.v = juce::jlimit (0.0f, 1.0f, q.v); q.bend = juce::jlimit (-1.0f, 1.0f, q.bend); }
+    for (auto& q : d) { q.x = lane < bd::kLanes ? juce::jlimit (0.001f, 0.999f, q.x) : juce::jlimit (0.001f, 200.0f, q.x); q.v = juce::jlimit (0.0f, 1.0f, q.v); q.bend = juce::jlimit (-1.0f, 1.0f, q.bend); }
     std::sort (d.begin(), d.end(), [] (const bd::Dot& a, const bd::Dot& b) { return a.x < b.x; });
     { const juce::ScopedLock l (lock); extra[(size_t) lane] = std::move (d); }
     updateHostDisplay (ChangeDetails().withNonParameterStateChanged (true)); requestRender();
@@ -188,7 +194,7 @@ bool BackdraftProcessor::exportWav (const juce::File& f) const
 // ---------------------------------------------------------------- ANOTHER
 void BackdraftProcessor::another()
 {
-    std::vector<std::pair<juce::String, float>> now; juce::StringArray ids { "rise", "tone", "grain", "shimmer", "echo", "eTime", "eSpeed", "eLevel", "eFwd", "tune", "seed" };
+    std::vector<std::pair<juce::String, float>> now; juce::StringArray ids { "rise", "tone", "grain", "shimmer", "echo", "eTime", "eSpeed", "eLevel", "eFwd", "tune", "seed", "nType", "nLevel" };
     for (int k = 0; k < bd::kLanes; ++k) for (char c : { 'a', 'b', 'c' }) ids.add (laneId (k, c));
     for (int k = 0; k < bd::kFx; ++k) for (const char* w : { "on", "rate", "depth", "feed", "mix", "build" }) ids.add (fxId (k, w));
     for (auto& i : ids) now.push_back ({ i, param (i) });
@@ -198,6 +204,7 @@ void BackdraftProcessor::another()
     setParam ("rise", in (22, 50)); setParam ("tone", in (30, 100)); setParam ("grain", odds (0.6f) ? 0.0f : in (35, 85)); setParam ("shimmer", odds (0.4f) ? 0.0f : in (15, 75));
     setParam ("echo", odds (0.7f) ? 1.0f : 0.0f); { const int t[] = { 0, 2, 2, 3, 4, 4 }; setParam ("eTime", (float) t[r.nextInt (6)]); } setParam ("eSpeed", (float) (odds (0.3f) ? 0 : 1 + r.nextInt (2))); setParam ("eLevel", in (-14, -2)); setParam ("eFwd", odds (0.65f) ? 1.0f : 0.0f);
     setParam ("tune", odds (0.65f) ? 0.0f : odds (0.5f) ? -12.0f : 12.0f);
+    setParam ("nType", (float) (odds (0.4f) ? bd::NoNoise : odds (0.5f) ? bd::White : bd::Pink)); setParam ("nLevel", in (-20, -5));   // most of them with noise under
     auto lane = [&] (int k, float a, float b, float c) { setParam (laneId (k, 'a'), a); setParam (laneId (k, 'b'), b); setParam (laneId (k, 'c'), c); if (! dots (k).empty()) setDots (k, {}); };
     lane (bd::Volume, 1, 1, 0); lane (bd::Filter, in (0.3f, 0.75f), 1, in (-0.3f, 0.5f));
     if (odds (0.5f)) lane (bd::Pitch, 0.5f, 0.5f, 0); else lane (bd::Pitch, 0.5f + (odds (0.75f) ? -1.0f : 1.0f) * (float) std::array<int, 3> { 7, 12, 24 }[(size_t) r.nextInt (3)] / 48.0f, 0.5f, in (-0.2f, 0.6f));   // ends in tune
@@ -250,7 +257,7 @@ void BackdraftProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
 void BackdraftProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
     auto st = apvts.copyState(); st.removeChild (st.getChildWithName ("SAMPLE"), nullptr);
-    for (int k = 0; k < bd::kLanes; ++k)
+    for (int k = 0; k < 2 * bd::kLanes; ++k)
     {   juce::String t; for (auto& q : dots (k)) t << juce::String (q.x, 5) << "," << juce::String (q.v, 5) << "," << juce::String (q.bend, 5) << ";";
         const juce::Identifier key ("dots" + juce::String (k)); if (t.isEmpty()) st.removeProperty (key, nullptr); else st.setProperty (key, t, nullptr); }
     if (const auto s = sample())
@@ -269,7 +276,7 @@ void BackdraftProcessor::setStateInformation (const void* data, int size)
     auto st = juce::ValueTree::fromXml (*xml); const auto t = st.getChildWithName ("SAMPLE").createCopy(); st.removeChild (st.getChildWithName ("SAMPLE"), nullptr);
     apvts.replaceState (st); std::shared_ptr<Sample> s;
     if (t.isValid()) { juce::MemoryBlock mb; if (mb.fromBase64Encoding (t["data"].toString())) { if (auto r = std::unique_ptr<juce::AudioFormatReader> (formats.createReaderFor (std::make_unique<juce::MemoryInputStream> (mb, false)))) s = readAll (*r, t["name"].toString()); } }
-    for (int k = 0; k < bd::kLanes; ++k)
+    for (int k = 0; k < 2 * bd::kLanes; ++k)
     {   std::vector<bd::Dot> d; for (auto& one : juce::StringArray::fromTokens (st["dots" + juce::String (k)].toString(), ";", "")) { const auto v = juce::StringArray::fromTokens (one, ",", ""); if (v.size() == 3) d.push_back ({ v[0].getFloatValue(), v[1].getFloatValue(), v[2].getFloatValue() }); }
         if (d.size() > (size_t) bd::kMaxDots) d.resize ((size_t) bd::kMaxDots); std::sort (d.begin(), d.end(), [] (const bd::Dot& a, const bd::Dot& b) { return a.x < b.x; }); const juce::ScopedLock l (lock); extra[(size_t) k] = std::move (d); }
     { const juce::ScopedLock l (lock); source = s; if (s == nullptr) result = nullptr; }

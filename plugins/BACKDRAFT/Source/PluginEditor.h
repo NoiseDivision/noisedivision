@@ -33,10 +33,12 @@ private:
     void drawKnob (juce::Graphics&, const Knob&); void drawSeg (juce::Graphics&, const Seg&);
     void button (juce::Graphics&, R, const juce::String&, bool strong, bool enabled = true);
     float dropX() const; float laneX (float u) const; float laneY (float v) const;   // u: 0 start of the riser, 1 the drop
-    // what can be grabbed on the line: 0 start, 1 drop, 10 + i a dot of the user's own, 100 + s the bend of stretch s
-    bd::Lane laneNow() const; float laneU (float x) const; std::vector<int> handles() const;
-    struct Stretch { float x0, a, x1, b, bend; }; Stretch stretch (const bd::Lane&, int s) const;
-    void addDot (juce::Point<float>); void removeDot (int i);
+    // what can be grabbed on the line: 0 start, 1 drop, 10 + i a dot of the user's own, 100 + s the bend of stretch s; + kAfter: the same on the line after the drop
+    static constexpr int kAfter = 1000; bool hasAfter() const; float span (bool after) const; float lineX (bool after, float u) const;   // u: 0..1 before the drop, beats after it
+    int slot (bool after) const { return lane + (after ? bd::kLanes : 0); } juce::String endId (int which) const;
+    bd::Lane laneNow (bool after) const; float laneU (bool after, float x) const; std::vector<int> handles() const;
+    struct Stretch { float x0, a, x1, b, bend; }; Stretch stretch (const bd::Lane&, int s, float end) const;
+    void addDot (juce::Point<float>); void removeDot (int which);
     juce::Point<float> handle (int which) const;
     int handleAt (juce::Point<float>) const;
     juce::String laneText (float v) const; juce::String tipAt (juce::Point<float>) const;
