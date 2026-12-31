@@ -1,18 +1,13 @@
 VITALS AND DECANT IN THE MICROSOFT STORE
 
-STEP 1: YOU
-1. Sign up as an individual at https://storedeveloper.microsoft.com (free). Microsoft checks your ID.
-   Publisher display name: Noise Division
-2. In Partner Center: Apps and games > New product > MSIX or PWA app. Reserve the name VITALS, then the same for DECANT.
-3. In each app open "Product identity" and send Claude these three lines (they are not secret):
-     Package/Identity/Name
-     Package/Identity/Publisher
-     Package/Properties/PublisherDisplayName
+DONE: the names are reserved (VITALS Audio Meters, DECANT Stem Balancer) and the packages are made with them.
 
-STEP 2: CLAUDE
-Makes the final packages with those names.
+STEP 1: GET THE PACKAGES (on a computer, signed in to GitHub)
+https://github.com/noisedivision/noisedivision/actions/runs/53010892056
+Scroll down to "Artifacts" and download "store-packages" (about 530 MB). Unzip it: VITALS.msix and DECANT.msix are inside.
+Don't open them: they aren't signed until the Store signs them.
 
-STEP 3: YOU, FOR EACH APP
+STEP 2: FOR EACH APP, IN PARTNER CENTER
 Start a submission and fill in:
   Pricing            Free, all markets
   Category           Music. VITALS can also be Multimedia design, if you prefer it

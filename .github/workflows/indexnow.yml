@@ -8,6 +8,9 @@ on:
     paths: ["docs/**"]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   notify:
     runs-on: ubuntu-latest
@@ -15,6 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
+          persist-credentials: false
       - name: Wait for the site to go live
         run: sleep 120
       - name: Send the changed pages

@@ -36,7 +36,7 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read   # only the jobs that must change a release get more
 
 env:
   RECIPE: "2"   # raise this when the build steps change, to rebuild every plugin once
@@ -50,6 +50,7 @@ jobs:
     name: Keep the download links working
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    permissions: { contents: write }
     steps:
       - name: Point "latest" at the previous release while this one has no files
         env:
@@ -83,8 +84,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     # a macOS build from scratch compiles twice (Intel and Apple Silicon) and can take over an hour
     timeout-minutes: 120
+    permissions: { contents: write }   # (to keep the saved builds)
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }   # (the code that gets compiled never sees a key to the repository)
 
       - name: Reuse the saved build if this plugin hasn't changed
         id: saved
@@ -172,6 +175,7 @@ jobs:
     timeout-minutes: 45   # (DECANT's models: about 560 MB in its downloads)
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }   # (the code that gets compiled never sees a key to the repository)
 
       - uses: actions/download-artifact@v4
         with:
@@ -223,6 +227,7 @@ jobs:
     needs: package
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    permissions: { contents: write }
     steps:
       - uses: actions/download-artifact@v4
         with:

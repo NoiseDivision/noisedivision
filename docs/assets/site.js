@@ -73,7 +73,8 @@ for (const a of document.querySelectorAll("[data-download]")) {
 // ---- visitor statistics: page views, plus an event for each download, manual, donate click and first play on a page
 if (STATS && location.hostname === "noisedivision.net") {
   const el = document.createElement("script");
-  el.async = true; el.src = "https://gc.zgo.at/count.js"; el.dataset.goatcounter = `https://${STATS}.goatcounter.com/count`;
+  el.async = true; el.src = "/assets/count.js";   // (our own copy of GoatCounter's script, so no other site can change what runs here)
+  el.dataset.goatcounter = `https://${STATS}.goatcounter.com/count`;
   document.head.appendChild(el);
   let played = false;
   const event = (name) => { try { window.goatcounter.count({ path: name, title: name, event: true }); } catch (e) {} };
