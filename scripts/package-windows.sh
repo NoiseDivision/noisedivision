@@ -22,6 +22,7 @@ for entry in $PLUGINS; do
     cp "$art/Standalone/$product.exe" "$dir/"
     sed "s/{PRODUCT}/$product/g" scripts/install-windows.txt > "$dir/How to install.txt"
   fi
+  [ "$product" = "DECANT" ] && cp scripts/install-windows-decant.txt "$dir/How to install.txt"   # (its whole folder goes in, with the models)
   (cd stage && 7z a -tzip "../dist/$product-Windows.zip" "$product" > /dev/null)
   echo "made dist/$product-Windows.zip"
 done

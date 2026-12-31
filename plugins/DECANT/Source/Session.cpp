@@ -59,6 +59,21 @@ juce::File Session::modelsFolder()
     return d;
 }
 
+juce::Array<juce::File> Session::vst3Folders()
+{
+    juce::Array<juce::File> v; const auto home = juce::File::getSpecialLocation (juce::File::userHomeDirectory);
+   #if JUCE_MAC
+    v.add (juce::File ("/Library/Audio/Plug-Ins/VST3")); v.add (home.getChildFile ("Library/Audio/Plug-Ins/VST3"));
+   #elif JUCE_WINDOWS
+    v.add (juce::File::getSpecialLocation (juce::File::globalApplicationsDirectory).getChildFile ("Common Files/VST3"));
+    v.add (juce::File::getSpecialLocation (juce::File::windowsLocalAppData).getChildFile ("Programs/Common/VST3"));
+   #else
+    v.add (home.getChildFile (".vst3")); v.add (juce::File ("/usr/lib/vst3")); v.add (juce::File ("/usr/local/lib/vst3"));
+   #endif
+    return v;
+}
+juce::File Session::installFolder() { for (const auto& v : vst3Folders()) if (v.isDirectory()) return v; return modelsFolder(); }
+
 // how long decanting takes, per second of song: measured on this computer after a song, else a typical computer
 // (about 5 minutes for a 4-minute song with 4-SOURCE, about 20 with FINE-TUNED)
 double Session::secondsPerSongSecond (int kind)
@@ -84,7 +99,8 @@ Session::Found Session::findModels()
         juce::Array<juce::File> sub;
         for (const auto& e : juce::RangedDirectoryIterator (dir, false, "*", juce::File::findFilesAndDirectories | juce::File::ignoreHiddenFiles))
         {   const auto x = e.getFile();
-            if (e.isDirectory()) { const auto n = x.getFileName(); if (depth > 0 && ! n.endsWith (".app") && ! n.endsWith (".bundle") && n != "Library" && n != "node_modules" && n != "AppData") sub.add (x); continue; }
+            if (e.isDirectory()) { const auto n = x.getFileName(); if (n.endsWithIgnoreCase (".vst3") && ! n.startsWithIgnoreCase ("DECANT")) continue;   // (another plug-in's own files)
+                if (depth > 0 && ! n.endsWith (".app") && ! n.endsWith (".bundle") && n != "Library" && n != "node_modules" && n != "AppData") sub.add (x); continue; }
             const auto ext = x.getFileExtension().toLowerCase();
             if (ext == ".bin" && x.getSize() > 10'000'000)
             {   if (! f.four.existsAsFile() && isFour (x)) f.four = x;
@@ -106,18 +122,17 @@ Session::Found Session::findModels()
         const auto beside = me.getParentDirectory();
         roots.addIfNotAlreadyThere (beside.getChildFile ("DECANT.vst3/Contents/Resources/Models"));
         roots.addIfNotAlreadyThere (beside.getChildFile ("Models"));
-        juce::Array<juce::File> vst3;
-       #if JUCE_MAC
-        vst3.add (juce::File ("/Library/Audio/Plug-Ins/VST3")); vst3.add (home.getChildFile ("Library/Audio/Plug-Ins/VST3"));
-       #elif JUCE_WINDOWS
-        vst3.add (juce::File::getSpecialLocation (juce::File::globalApplicationsDirectory).getChildFile ("Common Files/VST3"));
-       #else
-        vst3.add (home.getChildFile (".vst3")); vst3.add (juce::File ("/usr/lib/vst3")); vst3.add (juce::File ("/usr/local/lib/vst3"));
-       #endif
-        for (const auto& v : vst3) roots.addIfNotAlreadyThere (v.getChildFile ("DECANT.vst3/Contents/Resources/Models")); }
+        for (const auto& v : vst3Folders()) roots.addIfNotAlreadyThere (v.getChildFile ("DECANT.vst3/Contents/Resources/Models")); }
+    int personal = roots.size();
     for (auto d : { home.getChildFile ("Downloads"), juce::File::getSpecialLocation (juce::File::userDesktopDirectory), juce::File::getSpecialLocation (juce::File::userDocumentsDirectory),
                     juce::File::getSpecialLocation (juce::File::userMusicDirectory) }) roots.addIfNotAlreadyThere (d);
-    for (const auto& r : roots) if (r.isDirectory()) walk (r, 3);
+    personal = roots.size() - personal;
+    // the models are bundled with the download, so before the personal folders: anywhere inside the VST3 folder, however the
+    // zip was put there (its whole folder, the suite's, DECANT.vst3 alone, or the model files loose)
+    const int own = roots.size() - personal;
+    for (int i = 0; i <= roots.size(); ++i)
+    {   if (i == own) for (const auto& v : vst3Folders()) if (v.isDirectory()) { seen = 0; walk (v, 7); }
+        if (i < roots.size() && roots[i].isDirectory()) { if (i == own) seen = 0; walk (roots[i], 3); } }
     if (home.isDirectory()) walk (home, 0);                         // and the home folder itself, without going in
     return f;
 }

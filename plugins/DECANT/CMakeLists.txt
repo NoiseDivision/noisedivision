@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 # for macOS 10.15 and newer (the separator needs C++17 file and thread support). Must be set before project().
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Mac architectures")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.15" CACHE STRING "Oldest macOS supported")
-project(DECANT VERSION 1.0.0)
+project(DECANT VERSION 1.0.1)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)

@@ -98,7 +98,9 @@ void UI::timerCallback()
     proc.session.watchStem (page == Page::eq ? eqFor : liveMode() && page == Page::main ? focus() : -1);
     if (! fixedView && ++modelTick >= 60)                         // every 2 s: new files in the Models folder are picked up by themselves
     {   modelTick = 0;
-        const int n = dc::Session::modelsFolder().getNumberOfChildFiles (juce::File::findFiles, "*.bin;*.pth");
+        int n = dc::Session::modelsFolder().getNumberOfChildFiles (juce::File::findFiles, "*.bin;*.pth");
+        if (! view.haveFour || ! view.haveFine || ! view.haveLiveFiles) for (const auto& v : dc::Session::vst3Folders())   // (and something new in the VST3 folder, as long as any are missing)
+            n = (n * 31 + (int) (v.getLastModificationTime().toMilliseconds() / 1000)) & 0x3fffffff;
         if (n != modelFiles && modelFiles >= 0 && ! view.lookingForModels) proc.session.lookForModels();
         modelFiles = n; }
     if (page == Page::eq) updateSpectrum();
@@ -342,7 +344,7 @@ void UI::drawLiveOverview (juce::Graphics& g, R ov)
         text (g, fonts.monoBold (12), view.liveLoading ? juce::String ("LOADING THE LIVE MODEL") : juce::String ("LIVE NEEDS ITS MODEL"), R (ov.getX() + 14, ov.getY() + 12, 400, 18), pal.text, juce::Justification::centredLeft, 0.1f);
         g.setFont (fonts.mono (10.5f)); g.setColour (view.liveModelDetail.isNotEmpty() ? pal.rose : pal.muted);
         g.drawFittedText (view.liveModelDetail.isNotEmpty() ? view.liveModelDetail
-                          : juce::String ("Its four files (drums, bass, other, vocals .pth) aren't in DECANT's Models folder. Click here to open it and put them in: DECANT sees them as soon as they're there. LIVE is lighter than ACCURATE: rougher stems, nothing to capture or load first."),
+                          : juce::String ("It comes in the download. Put the whole unzipped DECANT folder in your VST3 folder (click here to open it): DECANT finds it there by itself. LIVE is lighter than ACCURATE: rougher stems, nothing to capture or load first."),
                           R (ov.getX() + 14, ov.getY() + 38, ov.getWidth() - 28, 50).toNearestInt(), juce::Justification::topLeft, 3, 1.0f);
         return; }
     text (g, fonts.mono (11), juce::String ("LIVE ") + kDot + " BALANCING WHAT PLAYS", R (ov.getX() + 12, ov.getY() + 8, 300, 16), pal.muted, juce::Justification::centredLeft, 0.08f);
@@ -722,8 +724,8 @@ void UI::drawFirstRun (juce::Graphics& g)
             g.setColour (on ? juce::Colours::transparentBlack : pal.edge); g.drawRoundedRectangle (b.reduced (0.5f), 6, 1);
             text (g, fonts.mono (10.5f), nm[k], b, on ? pal.glass : have[k] ? pal.text : pal.dim, juce::Justification::centred, 0.04f); }
         juce::String body;
-        if (none) body = view.lookingForModels ? juce::String ("Looking in Downloads, Desktop, Documents, Music and DECANT's Models folder.")
-                                               : juce::String ("Not found. Put the model files in DECANT's Models folder: OPEN FOLDER. DECANT sees them as soon as they're there.");
+        if (none) body = view.lookingForModels ? juce::String ("Looking in the VST3 folder, DECANT's Models folder, Downloads, Desktop, Documents and Music.")
+                                               : juce::String ("Not found. Put the whole unzipped DECANT folder in the VST3 folder (OPEN FOLDER). DECANT finds them there.");
         else
         {   // how long decanting takes with each: for this song if there is one, else for a 4-minute song
             const double len = view.songSeconds > 20 ? view.songSeconds : 240.0;
@@ -731,7 +733,7 @@ void UI::drawFirstRun (juce::Graphics& g)
                                            return m < 1.5 ? juce::String ("about 1 min") : "about " + juce::String (juce::roundToInt (m)) + " min"; };
             body = "4-SOURCE " + mins (0) + ", the usual\nFINE-TUNED " + mins (2) + ", the best\n"
                  + (view.songSeconds > 20 ? juce::String ("for this song") : juce::String ("for a 4-minute song"));
-            if (! view.haveFine) body = "4-SOURCE " + mins (0) + (view.songSeconds > 20 ? " for this song" : " for a 4-min song") + "\nFINE-TUNED: its four files go in the Models folder"; }
+            if (! view.haveFine) body = "4-SOURCE " + mins (0) + (view.songSeconds > 20 ? " for this song" : " for a 4-min song") + "\nFINE-TUNED not found: put the whole unzipped DECANT folder in the VST3 folder"; }
         g.setFont (fonts.mono (10.5f)); g.setColour (none ? pal.rose : pal.muted);
         g.drawFittedText (body, juce::Rectangle<int> ((int) r.getX() + 14, 344, (int) r.getWidth() - 28, 42), juce::Justification::topLeft, 3, 1.0f);
         text (g, fonts.mono (10.5f), "LIVE", R (r.getX() + 14, 390, 60, 16), pal.muted);
@@ -1145,7 +1147,7 @@ void UI::mouseDown (const juce::MouseEvent& e)
     if (rModeLive().contains (p)) { proc.setParam ("live", 1); page = Page::main; return; }
     if (liveMode())
     {   if (rLiveModel().contains (p) && ! view.haveLiveModel)
-        {   if (view.haveLiveFiles) proc.session.setLiveModel (dc::Session::liveModelFile()); else dc::Session::modelsFolder().startAsProcess();
+        {   if (view.haveLiveFiles) proc.session.setLiveModel (dc::Session::liveModelFile()); else dc::Session::installFolder().startAsProcess();
             return; }
         if (rLiveChange().contains (p)) { chooseLiveModel(); return; }
         if (rSongBtn().contains (p)) { songMenu(); return; }
@@ -1184,10 +1186,10 @@ void UI::mouseDown (const juce::MouseEvent& e)
     {   if (rCapture().contains (p)) proc.session.armCapture();
         if (rLoad().contains (p)) chooseFile ("Load the song", "*.wav;*.aif;*.aiff;*.flac;*.mp3;*.ogg", [this] (const juce::File& f) { proc.session.loadSong (f); });
         for (int k = 0; k < 2; ++k) if (rPick (k).contains (p))
-        {   if (k == 0 ? view.haveFour : view.haveFine) proc.session.pickModel (k == 0 ? 0 : 2); else dc::Session::modelsFolder().startAsProcess();   // missing: where to put it
+        {   if (k == 0 ? view.haveFour : view.haveFine) proc.session.pickModel (k == 0 ? 0 : 2); else dc::Session::installFolder().startAsProcess();   // missing: where to put it
             return; }
         if (rLookAgain().contains (p)) { proc.session.lookForModels(); return; }
-        if (rOpenModels().contains (p)) { dc::Session::modelsFolder().startAsProcess(); return; }
+        if (rOpenModels().contains (p)) { dc::Session::installFolder().startAsProcess(); return; }
         if (rStop().contains (p)) { proc.session.stopCapture(); proc.session.cancelWork(); }
         return; }
     for (int k = 0; k < dc::kStems; ++k)

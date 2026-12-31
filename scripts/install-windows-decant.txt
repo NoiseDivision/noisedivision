@@ -1,0 +1,20 @@
+DECANT by Noise Division - free
+
+INSTALL THE PLUGIN (VST3) AND ITS MODELS
+1. Unzip the download. You get one folder, "DECANT".
+2. Copy that whole "DECANT" folder to:
+       C:\Program Files\Common Files\VST3
+3. Open your DAW and scan for new plugins.
+   FL Studio: Options > Manage plugins > Find installed plugins.
+   It is listed under the vendor "Noise Division".
+
+WHERE THE MODEL FILES ARE
+They are inside "DECANT.vst3" (Contents\Resources\Models), about 500 MB.
+DECANT looks through the whole VST3 folder and finds them by itself.
+Leave the folder as it is: don't take single files out of "DECANT.vst3".
+
+STANDALONE APP
+DECANT.exe runs on its own, without a DAW. It can stay in the folder:
+it uses the same models.
+
+Needs Windows 10 or 11, 64-bit, and a processor with AVX2.

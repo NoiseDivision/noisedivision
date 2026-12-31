@@ -44,6 +44,8 @@ def for_plugin(p, rows):
     """The shared install, requirement and troubleshooting rows, without the standalone app for plugins that have none."""
     if rows is REQUIREMENTS and "requirements" in p:      # (a plugin that needs more than the usual)
         rows = p["requirements"]
+    if rows is INSTALL_WIN: rows = p.get("install_win", rows)      # (a plugin that is put in place its own way)
+    if rows is INSTALL_MAC: rows = p.get("install_mac", rows)
     rows = [r for r in rows if r[0] not in p.get("skip_common", ())]
     if p.get("standalone", True):
         return rows
@@ -5220,7 +5222,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "decant", "name": "DECANT", "title": "Decant", "kind": "Stem balancer", "tagline": "Rebalance a finished mix",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "badge": "New plugin",
     "accent": "#e0677c",
     "img": "decant.webp", "w": 1800, "h": 1120, "shape": "xwide",
@@ -5270,6 +5272,18 @@ PLUGINS = [
     ],
     "uses": ["A mix with no project left", "Mastering for clients", "Vocals up or down in a bounce", "Matching a mix to a reference", "Stems for remixes and edits of your own songs"],
     "latency": "Zero in ACCURATE. 0.5 s in LIVE, compensated by your DAW",
+    "install_win": [
+        ("Unzip", "Open the downloaded <code>.zip</code>. You get one folder, <code>DECANT</code>, with the plugin, its models and the standalone app."),
+        ("Copy the whole folder", "Put the <code>DECANT</code> folder in <code>C:\\Program Files\\Common Files\\VST3</code>, as it is."),
+        ("Where the models are", "Inside <code>DECANT.vst3</code>, in <code>Contents\\Resources\\Models</code>, about 500 MB. DECANT searches the VST3 folder and finds them by itself. Don't take single files out."),
+        ("Rescan", "Let your DAW scan for new plugins. The plugin shows up under <b>Noise Division</b>."),
+    ],
+    "install_mac": [
+        ("Open the installer", "Double-click the <code>.pkg</code>. It installs the Audio Unit, the VST3 with the models, and the standalone app."),
+        ("Where the models are", "In <code>/Library/Audio/Plug-Ins/VST3/DECANT.vst3</code>, about 500 MB. The installer puts them there. The Audio Unit and the app use them too, so keep the VST3."),
+        ("If macOS blocks it", "Open System Settings, Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. This shows once, because the installers aren't from the App Store."),
+        ("Open your DAW", "Logic and GarageBand find the AU on their next start. Ableton Live, FL Studio, Reaper, Bitwig and Studio One use the VST3."),
+    ],
     "requirements": [
         ("Windows", "Windows 10 or 11, 64-bit, a processor with AVX2 (most since 2013), 8 GB of memory or more. VST3 host or the standalone app. The models are in the download, about 500 MB."),
         ("macOS", "macOS 10.15 or newer, Apple Silicon or an Intel Mac with AVX2, 8 GB of memory or more. AU or VST3 host, or the standalone app. The models are in the download, about 500 MB."),
@@ -5360,7 +5374,7 @@ PLUGINS = [
     "trouble": [
         ("It says the track plays it differently", "The clip is stretched, processed or another version of the file. Turn stretching off, take other plugins off before DECANT, or CAPTURE the song from the track instead."),
         ("It isn't in sync after I moved the clip", "Press RESYNC and play a loud part for a few seconds."),
-        ("The models are not found", "They sit inside DECANT.vst3. Copy the whole DECANT.vst3 folder, not only the file inside it. The app and the Audio Unit read them from the installed VST3; OPEN FOLDER shows another place you can put them."),
+        ("The models are not found", "On Windows, copy the whole unzipped <code>DECANT</code> folder to <code>C:\\Program Files\\Common Files\\VST3</code>, not only the file inside <code>DECANT.vst3</code>, then press LOOK AGAIN. On a Mac, run the installer again. DECANT searches the whole VST3 folder; OPEN FOLDER opens it."),
         ("Decanting is slow", "It uses the processor and a lot of memory. Close other heavy programs, use 4-SOURCE, and let it finish: it runs once per song."),
         ("LIVE says PASSED THROUGH", "The computer couldn't keep up for a moment. Raise the DAW's buffer size, or decant the song and use ACCURATE."),
         ("I hear watery sounds", "That is the separation. Use FINE-TUNED, lower AMOUNT or RANGE, and lift less."),

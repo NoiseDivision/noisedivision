@@ -348,6 +348,16 @@ int main()
         }
         else std::printf ("skip the bundled-models check (no DECANT.vst3 with models beside the test)\n");
     }
+    {   // the whole unzipped download in the VST3 folder, however it was put there. (With HOME an empty folder: DECANT_FIND_TEST=1)
+        if (juce::SystemStats::getEnvironmentVariable ("DECANT_FIND_TEST", {}) == "1")
+        {   const std::string up = "/mnt/user-data/uploads/"; const auto v = juce::File::getSpecialLocation (juce::File::userHomeDirectory).getChildFile (".vst3");
+            for (const char* where : { "DECANT.vst3/Contents/Resources/Models", "DECANT/DECANT.vst3/Contents/Resources/Models", "DECANT-Windows/DECANT/DECANT.vst3/Contents/Resources/Models", "Noise Division Suite/DECANT/DECANT.vst3/Contents/Resources/Models", "Models", "" })
+            {   v.deleteRecursively(); const auto d = juce::String (where).isEmpty() ? v : v.getChildFile (where); d.createDirectory(); const auto other = v.getChildFile ("Other.vst3/Contents/Resources/Models"); other.createDirectory();
+                for (const char* n : { "ggml-model-htdemucs-4s-f16.bin", "drums-9619578f.pth", "bass-8d85a5bd.pth", "other-b52fbbf7.pth", "vocals-b62c91ce.pth" }) { juce::File (up + n).createSymbolicLink (d.getChildFile (n), false); juce::File (up + n).createSymbolicLink (other.getChildFile (n), false); }
+                const auto t0 = juce::Time::getMillisecondCounterHiRes(); const auto f = dc::Session::findModels(); const auto label = "MODELS: found in the VST3 folder, put there as \"" + juce::String (where) + "\" (ms)";
+                check (f.four.getParentDirectory() == d && f.live.getParentDirectory() == d, label.toRawUTF8(), juce::Time::getMillisecondCounterHiRes() - t0); }
+            v.deleteRecursively(); check (! dc::Session::findModels().four.existsAsFile(), "MODELS: none there, none found"); return fails != 0; }
+    }
     {   // the models found by themselves: the files put in DECANT's Models folder (here as links to the uploads)
         const auto dir = dc::Session::modelsFolder(); const std::string up = "/mnt/user-data/uploads/";
         juce::StringArray made;

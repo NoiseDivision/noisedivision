@@ -57,7 +57,7 @@
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Stem balancer)",
    "operatingSystem": "Windows, macOS",
-   "softwareVersion": "1.0.0",
+   "softwareVersion": "1.0.1",
    "image": "https://noisedivision.net/img/decant.webp",
    "author": {
     "@id": "https://noisedivision.net/#org"
@@ -182,7 +182,7 @@
         <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>Zero in ACCURATE. 0.5 s in LIVE, compensated by your DAW</dd></div>
-        <div><dt>Version · Price</dt><dd>1.0.0 · Free</dd></div>
+        <div><dt>Version · Price</dt><dd>1.0.1 · Free</dd></div>
       </dl>
     </div>
   </section>
@@ -322,8 +322,9 @@
         <div class="os-col">
           <h3 class="os-title">Windows</h3>
           <ol class="steps">
-            <li><h3>Unzip</h3><p>Open the downloaded <code>.zip</code>. Inside is the plugin (<code>.vst3</code>) and a standalone app.</p></li>
-            <li><h3>Copy the .vst3</h3><p>Move the <code>.vst3</code> to <code>C:\Program Files\Common Files\VST3</code>. Every Windows DAW looks there.</p></li>
+            <li><h3>Unzip</h3><p>Open the downloaded <code>.zip</code>. You get one folder, <code>DECANT</code>, with the plugin, its models and the standalone app.</p></li>
+            <li><h3>Copy the whole folder</h3><p>Put the <code>DECANT</code> folder in <code>C:\Program Files\Common Files\VST3</code>, as it is.</p></li>
+            <li><h3>Where the models are</h3><p>Inside <code>DECANT.vst3</code>, in <code>Contents\Resources\Models</code>, about 500 MB. DECANT searches the VST3 folder and finds them by itself. Don't take single files out.</p></li>
             <li><h3>Rescan</h3><p>Let your DAW scan for new plugins. The plugin shows up under <b>Noise Division</b>.</p></li>
           </ol>
           <p class="reqs">Windows 10 or 11, 64-bit, a processor with AVX2 (most since 2013), 8 GB of memory or more. VST3 host or the standalone app. The models are in the download, about 500 MB.</p>
@@ -331,7 +332,8 @@
         <div class="os-col">
           <h3 class="os-title"><span class="kc">macOS</span></h3>
           <ol class="steps">
-            <li><h3>Open the installer</h3><p>Double-click the <code>.pkg</code>. It installs the Audio Unit, the VST3 and the standalone app.</p></li>
+            <li><h3>Open the installer</h3><p>Double-click the <code>.pkg</code>. It installs the Audio Unit, the VST3 with the models, and the standalone app.</p></li>
+            <li><h3>Where the models are</h3><p>In <code>/Library/Audio/Plug-Ins/VST3/DECANT.vst3</code>, about 500 MB. The installer puts them there. The Audio Unit and the app use them too, so keep the VST3.</p></li>
             <li><h3>If macOS blocks it</h3><p>Open System Settings, Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. This shows once, because the installers aren't from the App Store.</p></li>
             <li><h3>Open your DAW</h3><p>Logic and GarageBand find the AU on their next start. Ableton Live, FL Studio, Reaper, Bitwig and Studio One use the VST3.</p></li>
           </ol>
@@ -353,7 +355,7 @@
       <div class="faq">
       <details><summary>It says the track plays it differently</summary><p>The clip is stretched, processed or another version of the file. Turn stretching off, take other plugins off before DECANT, or CAPTURE the song from the track instead.</p></details>
       <details><summary>It isn't in sync after I moved the clip</summary><p>Press RESYNC and play a loud part for a few seconds.</p></details>
-      <details><summary>The models are not found</summary><p>They sit inside DECANT.vst3. Copy the whole DECANT.vst3 folder, not only the file inside it. The app and the Audio Unit read them from the installed VST3; OPEN FOLDER shows another place you can put them.</p></details>
+      <details><summary>The models are not found</summary><p>On Windows, copy the whole unzipped <code>DECANT</code> folder to <code>C:\Program Files\Common Files\VST3</code>, not only the file inside <code>DECANT.vst3</code>, then press LOOK AGAIN. On a Mac, run the installer again. DECANT searches the whole VST3 folder; OPEN FOLDER opens it.</p></details>
       <details><summary>Decanting is slow</summary><p>It uses the processor and a lot of memory. Close other heavy programs, use 4-SOURCE, and let it finish: it runs once per song.</p></details>
       <details><summary>LIVE says PASSED THROUGH</summary><p>The computer couldn't keep up for a moment. Raise the DAW's buffer size, or decant the song and use ACCURATE.</p></details>
       <details><summary>I hear watery sounds</summary><p>That is the separation. Use FINE-TUNED, lower AMOUNT or RANGE, and lift less.</p></details>
