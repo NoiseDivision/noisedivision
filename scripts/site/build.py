@@ -1263,7 +1263,7 @@ def build_contact():
   <section class="sec" id="faq" aria-labelledby="q-title">
     <div class="wrap">
       <p class="label">FAQ</p>
-      <h2 id="q-title">Common problems</h2>
+      <h2 id="q-title">Common questions</h2>
       <div class="faq">
       {faq}
       </div>

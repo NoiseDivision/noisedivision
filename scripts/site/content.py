@@ -42,6 +42,7 @@ TROUBLE_COMMON = [
 
 # the contact page's questions (the answers in the downloads' README.txt say the same)
 FAQ = [
+    ("Can I use the plugins for commercial music?", "<b>Yes, all of them, for free.</b> Releases, client work, mixing and mastering for others, film, games and ads are all fine. There is no account, no registration and no license key, and you don't have to credit us. The music you make is yours."),
     ("Windows warns me when I open the VITALS or DECANT app", "<b>Expected for now.</b> The apps aren't digitally signed, so Windows can show &ldquo;Windows protected your PC&rdquo;. The easy way: get the free app from the Microsoft Store (<a href=\"https://apps.microsoft.com/detail/9PDMM2K5XJ02\">VITALS</a>, <a href=\"https://apps.microsoft.com/detail/9PD68QB6WDDM\">DECANT</a>), which opens without a warning. Or click <b>More info</b>, then <b>Run anyway</b>. Only do this with files from this website or our GitHub page. The plugins themselves open in your DAW as usual."),
     ("There is no &ldquo;Run anyway&rdquo; button", "Then Smart App Control is on, which some Windows 11 computers have. It blocks apps that aren't signed and has no exception for single apps. Get <a href=\"https://apps.microsoft.com/detail/9PDMM2K5XJ02\">VITALS</a> or <a href=\"https://apps.microsoft.com/detail/9PD68QB6WDDM\">DECANT</a> from the Microsoft Store instead: those are signed."),
     ("Where did the standalone apps go?", "Only <b>VITALS</b> and <b>DECANT</b> have one now, because they are useful without a DAW. The other plugins work inside a DAW. An app you installed earlier keeps working, but it won't get updates: you can delete it."),
@@ -53,7 +54,6 @@ FAQ = [
     ("The DECANT app doesn't hear my input", "It mutes its input at first, so a microphone can't feed back. Click <b>Options</b>, <b>Audio/MIDI Settings</b>, choose your devices and untick <b>Mute audio input</b>."),
     ("The sound crackles or the CPU is high", "Raise the buffer size in your DAW's audio settings, and lower the plugin's quality or oversampling if it has that setting."),
     ("DECANT can't find its models", "Copy the whole unzipped <code>DECANT</code> folder to <code>C:\\Program Files\\Common Files\\VST3</code>. The models are inside it, so don't take single files out."),
-    ("Can I use the plugins in music I sell?", "Yes. They are free for commercial and personal music, and what you make is yours."),
 ]
 
 def for_plugin(p, rows):
