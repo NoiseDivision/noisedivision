@@ -10,7 +10,7 @@ const DONATE = {
   stripe: "https://donate.stripe.com/aFacN69Ps6FJeaZ1RPdUY00",   // while this is "", the button stays hidden
 };
 // Visitor statistics (GoatCounter: no cookies). The code you chose at goatcounter.com, e.g. "noisedivision"; "" = off.
-const STATS = "";
+const STATS = "noisedivision";
 const FILES = {
   peakslayer:  { win: "PEAKSLAYER-Windows.zip",  mac: "PEAKSLAYER-macOS.pkg" },
   shear:       { win: "SHEAR-Windows.zip",       mac: "SHEAR-macOS.pkg" },

@@ -1153,6 +1153,7 @@ def build_signing():
         <div class="topic">
           <h3>Privacy</h3>
           <p>These programs will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating them. There is no account, no tracking and no update check.</p>
+          <p>This website counts visits, downloads and clicks with <a href="https://www.goatcounter.com/">GoatCounter</a>, to see what people use. It sets no cookies and doesn't follow you to other sites.</p>
         </div>
         <div class="topic">
           <h3>Removing a plugin</h3>
