@@ -1172,6 +1172,38 @@ def build_signing():
     write("code-signing-policy/index.html", page)
 
 
+def build_stats():
+    """The owner's statistics page (docs/stats/, its own .css and .js beside it). Not linked and not for search."""
+    d = DOCS / "stats"; v = lambda f: hashlib.sha1((d / f).read_bytes()).hexdigest()[:8]
+    names = [{"slug": p["slug"], "name": p["name"], "file": "T-MINUS" if p["slug"] == "tminus" else p["name"]} for p in PLUGINS]
+    write("stats/index.html", f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; connect-src https://noisedivision.goatcounter.com https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0c0d0f">
+<title>Stats | Noise Division</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="stats.webmanifest">
+<link rel="stylesheet" href="stats.css?v={v("stats.css")}">
+</head>
+<body>
+<div id="app"></div>
+<noscript><p style="padding:24px">This page needs JavaScript.</p></noscript>
+<template id="logo">{LOGO}</template>
+<script type="application/json" id="plugins">{json.dumps(names)}</script>
+<script type="module" src="stats.js?v={v("stats.js")}"></script>
+</body>
+</html>
+""")
+    write("stats/stats.webmanifest", json.dumps({"name": "Noise Division Stats", "short_name": "ND Stats", "start_url": "/stats/", "scope": "/stats/", "display": "standalone", "background_color": "#0c0d0f", "theme_color": "#0c0d0f",
+          "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}]}, indent=1) + "\n")
+
+
 def build_contact():
     R = "../"
     faq = "\n      ".join(f"<details><summary>{q}</summary><p>{a}</p></details>" for q, a in FAQ)
@@ -1405,6 +1437,7 @@ if __name__ == "__main__":
         build_plugin(p)
     build_contact()
     build_signing()
+    build_stats()
     build_donate()
     build_workflows()
     build_404()
