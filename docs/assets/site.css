@@ -326,6 +326,7 @@ nav.links > a.hot:hover { color: var(--amber); }
 .donate .txt p { margin-top: 18px; color: var(--silver); max-width: 48ch; }
 .donate-options { display: grid; gap: 12px; }
 .donate-option { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 18px 20px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; text-decoration: none; cursor: pointer; transition: border-color .15s, box-shadow .2s, filter .15s; font: inherit; color: inherit; text-align: left; width: 100%; }
+.donate-option[hidden] { display: none; }
 .donate-option strong { display: block; font-family: var(--display); font-weight: 700; font-size: var(--step-1); letter-spacing: 0.06em; color: #fff; }
 .donate-option span { color: var(--steel); font-size: 0.9rem; }
 .donate-option .go { font-family: var(--display); font-weight: 700; letter-spacing: 0.14em; font-size: 0.8rem; color: var(--orange); white-space: nowrap; }

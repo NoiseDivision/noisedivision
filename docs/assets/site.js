@@ -7,6 +7,7 @@ const GITHUB_REPO = "NoiseDivision/noisedivision";
 const DONATE = {
   bmc: "https://buymeacoffee.com/noisedivision",
   paypal: "https://www.paypal.com/ncp/payment/PBA2MTR9843BS",
+  stripe: "",   // a Stripe payment link (https://buy.stripe.com/...); while it is "", the button stays hidden
 };
 const FILES = {
   peakslayer:  { win: "PEAKSLAYER-Windows.zip",  mac: "PEAKSLAYER-macOS.pkg" },
@@ -84,6 +85,7 @@ function thanks(href, file, suite) {
       <div class="donate-options">
         ${DONATE.bmc ? `<a class="donate-option beer" href="${DONATE.bmc}" target="_blank" rel="noopener"><span><strong>Buy me a beer <span class="emoji" aria-hidden="true">🍺</span></strong><span>On Buy Me a Coffee</span></span><span class="go">Cheers →</span></a>` : ""}
         ${DONATE.paypal ? `<a class="donate-option paypal" href="${DONATE.paypal}" target="_blank" rel="noopener"><span><strong>PayPal</strong><span>Any amount</span></span><span class="go">Donate →</span></a>` : ""}
+        ${DONATE.stripe ? `<a class="donate-option paypal" href="${DONATE.stripe}" target="_blank" rel="noopener"><span><strong>Card or SEPA</strong><span>No account needed</span></span><span class="go">Tip →</span></a>` : ""}
       </div>
       <div class="foot"><button class="no" type="button">No thanks</button><span class="again">Download didn't start? <a href="#"></a></span></div>`;
     document.body.appendChild(d);
@@ -103,7 +105,7 @@ function thanks(href, file, suite) {
 const donateMsg = document.getElementById("donate-msg");
 for (const a of document.querySelectorAll("[data-donate]")) {
   const url = DONATE[a.dataset.donate];
-  if (url) { a.href = url; a.target = "_blank"; a.rel = "noopener"; continue; }
+  if (url) { a.href = url; a.target = "_blank"; a.rel = "noopener"; a.hidden = false; continue; }
   a.addEventListener("click", (e) => {
     e.preventDefault();
     if (donateMsg) donateMsg.textContent = a.querySelector("strong").textContent + " isn't set up yet. Thanks for wanting to help!";

@@ -259,6 +259,7 @@ def donate_block(R, slim=False, heading="h2"):
         <div class="donate-options">
           <a class="donate-option beer" href="#" data-donate="bmc"><span><strong>Buy me a beer <span class="emoji" aria-hidden="true">🍺</span></strong><span>On Buy Me a Coffee: one beer, a round, or monthly</span></span><span class="go">Cheers →</span></a>
           <a class="donate-option paypal" href="#" data-donate="paypal"><span><strong>PayPal</strong><span>Send any amount directly</span></span><span class="go">Donate →</span></a>
+          <a class="donate-option paypal" href="#" data-donate="stripe" hidden><span><strong>Card or SEPA</strong><span>A tip for the plugins, by card or from your bank account. No account needed</span></span><span class="go">Tip →</span></a>
         </div>
         <p class="donate-msg" id="donate-msg" role="status" aria-live="polite"></p>
       </div>
