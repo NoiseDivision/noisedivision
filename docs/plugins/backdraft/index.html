@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BACKDRAFT: Free Riser &amp; Downlifter Plugin | Noise Division</title>
+<meta name="description" content="Free riser plugin (VST3/AU) for Windows and macOS: turns a vocal cut, stab or cymbal from your song into a riser, downlifter or drone that lands on the drop.">
+<link rel="canonical" href="https://noisedivision.net/plugins/backdraft/">
+<meta name="robots" content="max-image-preview:large">
+<meta name="theme-color" content="#0c0d0f">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Noise Division">
+<meta property="og:title" content="BACKDRAFT: Free Riser &amp; Downlifter Plugin | Noise Division">
+<meta property="og:description" content="Free riser plugin (VST3/AU) for Windows and macOS: turns a vocal cut, stab or cymbal from your song into a riser, downlifter or drone that lands on the drop.">
+<meta property="og:url" content="https://noisedivision.net/plugins/backdraft/">
+<meta property="og:image" content="https://noisedivision.net/img/og/backdraft.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="BACKDRAFT: Free Riser &amp; Downlifter Plugin | Noise Division">
+<meta name="twitter:description" content="Free riser plugin (VST3/AU) for Windows and macOS: turns a vocal cut, stab or cymbal from your song into a riser, downlifter or drone that lands on the drop.">
+<meta name="twitter:image" content="https://noisedivision.net/img/og/backdraft.jpg">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="../../assets/fonts/chakra-petch-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/montserrat-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=e28e637c">
+<style>:root { --accent: #ff6b45; --on-accent: #0c0d0f; }</style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://noisedivision.net/#org",
+   "name": "Noise Division",
+   "url": "https://noisedivision.net/",
+   "email": "noisedivision@proton.me",
+   "logo": {
+    "@type": "ImageObject",
+    "url": "https://noisedivision.net/icon-512.png",
+    "width": 512,
+    "height": 512
+   },
+   "sameAs": [
+    "https://github.com/NoiseDivision/noisedivision"
+   ]
+  },
+  {
+   "@type": "SoftwareApplication",
+   "name": "BACKDRAFT",
+   "url": "https://noisedivision.net/plugins/backdraft/",
+   "description": "BACKDRAFT, a free riser maker (VST3, AU and standalone instrument) for Windows and macOS: it turns a short sample from your own song into a riser, a downlifter or a drone, 1/2 to 16 bars long at the song's tempo, with echoes, lines for volume, filter, pitch, width and grit, and an impact in the sample's key. Play it from MIDI or drag it out as a WAV.",
+   "applicationCategory": "MultimediaApplication",
+   "applicationSubCategory": "Audio plugin (Riser maker)",
+   "operatingSystem": "Windows, macOS",
+   "softwareVersion": "1.0.0",
+   "image": "https://noisedivision.net/img/backdraft.webp",
+   "author": {
+    "@id": "https://noisedivision.net/#org"
+   },
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+   },
+   "@id": "https://noisedivision.net/plugins/backdraft/#app",
+   "downloadUrl": "https://noisedivision.net/plugins/backdraft/",
+   "softwareHelp": {
+    "@type": "CreativeWork",
+    "url": "https://noisedivision.net/manuals/BACKDRAFT-User-Manual.pdf"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Noise Division",
+     "item": "https://noisedivision.net/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Plugins",
+     "item": "https://noisedivision.net/#plugins"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "BACKDRAFT",
+     "item": "https://noisedivision.net/plugins/backdraft/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body data-page="backdraft">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Noise Division home"><svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true"><line x1="0" y1="7" x2="9" y2="7" stroke="#777a82" stroke-width="1.6"/><rect x="9" y="1.5" width="16" height="11" fill="none" stroke="#c6c8cc" stroke-width="1.6"/><line x1="9" y1="7" x2="25" y2="7" stroke="#ff3038" stroke-width="1.8"/><line x1="25" y1="7" x2="34" y2="7" stroke="#777a82" stroke-width="1.6"/></svg> NOISE <b>DIVISION</b></a>
+    <nav class="links" aria-label="Main">
+      <div class="dd">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-controls="dd-plugins" data-current>Plugins <svg width="10" height="7" viewBox="0 0 10 7" aria-hidden="true"><path d="M1 1.5 5 5.5l4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <div class="dd-panel" id="dd-plugins">
+          <div class="dd-cols"><div class="dd-col"><div class="dd-sec" style="--jc:#46f08f"><p class="dd-h">Loudness</p><a href="../../plugins/peakslayer/" style="--c:#ff3038"><span class="n">PEAKSLAYER</span><span class="k">Clipper</span></a><a href="../../plugins/snapline/" style="--c:#46f08f"><span class="n">SNAPLINE</span><span class="k">Loudness limiter</span></a><a href="../../plugins/stitch/" style="--c:#e8e2d4"><span class="n">STITCH</span><span class="k">Inter-sample peak repair</span></a></div><div class="dd-sec" style="--jc:#ffd9a8"><p class="dd-h">One knob</p><a href="../../plugins/spotlight/" style="--c:#ffd9a8"><span class="n">SPOTLIGHT</span><span class="k">One-knob vocal chain</span></a><a href="../../plugins/tarnish/" style="--c:#62c4a4"><span class="n">TARNISH</span><span class="k">The sound of a medium</span></a><a href="../../plugins/masterfuse/" style="--c:#ffa648"><span class="n">MASTERFUSE</span><span class="k">One-knob mastering</span></a></div><div class="dd-sec" style="--jc:#fff200"><p class="dd-h">Drums</p><a href="../../plugins/merge/" style="--c:#c8ff1f"><span class="n">MERGE</span><span class="k">Drum layering instrument</span></a><a href="../../plugins/hazmat/" style="--c:#fff200"><span class="n">HAZMAT</span><span class="k">Drum bus enhancer</span></a><a href="../../plugins/brunt/" style="--c:#ffd23f"><span class="n">BRUNT</span><span class="k">Transient shaper you draw</span></a></div></div><div class="dd-col"><div class="dd-sec" style="--jc:#ff4fd8"><p class="dd-h">Heat</p><a href="../../plugins/shear/" style="--c:#4aa8ff"><span class="n">SHEAR</span><span class="k">Split distortion</span></a><a href="../../plugins/flashover/" style="--c:#ff6a1a"><span class="n">FLASHOVER</span><span class="k">Harmonic loudness for leads</span></a></div><div class="dd-sec" style="--jc:#2ee6d6"><p class="dd-h">Balance</p><a href="../../plugins/tare/" style="--c:#ff7a4d"><span class="n">TARE</span><span class="k">Gain and stereo utility</span></a><a href="../../plugins/sauce/" style="--c:#f64438"><span class="n">SAUCE</span><span class="k">Mix balancer</span></a><a href="../../plugins/decant/" style="--c:#e0677c"><span class="n">DECANT</span><span class="k">Stem balancer</span></a><a href="../../plugins/quench/" style="--c:#ff9a3c"><span class="n">QUENCH</span><span class="k">Track compressor that sets itself</span></a><a href="../../plugins/solid/" style="--c:#e65a48"><span class="n">SOLID</span><span class="k">Bus compressor</span></a></div><div class="dd-sec" style="--jc:#a58bff"><p class="dd-h">Tone</p><a href="../../plugins/alloy/" style="--c:#ff9a3c"><span class="n">ALLOY</span><span class="k">Analog-digital EQ</span></a><a href="../../plugins/spectrakill/" style="--c:#e6dcc8"><span class="n">SPECTRAKILL</span><span class="k">Spectral compressor</span></a><a href="../../plugins/verdict/" style="--c:#ff7466"><span class="n">VERDICT</span><span class="k">Resonance and tone balancer</span></a><a href="../../plugins/transplant/" style="--c:#2ee6d6"><span class="n">TRANSPLANT</span><span class="k">Match EQ</span></a></div></div><div class="dd-col"><div class="dd-sec" style="--jc:#3d9bff"><p class="dd-h">Low end</p><a href="../../plugins/chainr/" style="--c:#2fd0ff"><span class="n">CHAINR</span><span class="k">Sidechain ducking</span></a><a href="../../plugins/bassyncer/" style="--c:#3d9bff"><span class="n">BASSYNCER</span><span class="k">Bass layering</span></a></div><div class="dd-sec" style="--jc:#ffc56b"><p class="dd-h">Space</p><a href="../../plugins/azimoth/" style="--c:#ffc56b"><span class="n">AZIMOTH</span><span class="k">Spatial reverb</span></a><a href="../../plugins/recall/" style="--c:#f3dcb4"><span class="n">RECALL</span><span class="k">Character delay</span></a></div><div class="dd-sec" style="--jc:#ff3d8b"><p class="dd-h">Metering</p><a href="../../plugins/vitals/" style="--c:#ff3d8b"><span class="n">VITALS</span><span class="k">Metering suite</span></a></div><div class="dd-sec" style="--jc:#8fb04f"><p class="dd-h">Rhythm</p><a href="../../plugins/alligater/" style="--c:#8fb04f"><span class="n">ALLIGATER</span><span class="k">LFO tool and rhythm shaper</span></a></div><div class="dd-sec" style="--jc:#5ee6b0"><p class="dd-h">Movement</p><a href="../../plugins/waver/" style="--c:#5ee6b0"><span class="n">WAVER</span><span class="k">Modulation effects</span></a><a href="../../plugins/tminus/" style="--c:#ff6a1a"><span class="n">T-MINUS</span><span class="k">Build-up and drop effects</span></a><a href="../../plugins/backdraft/" style="--c:#ff6b45" aria-current="page"><span class="n">BACKDRAFT</span><span class="k">Riser maker</span></a></div></div></div>
+          <a class="all" href="../../#plugins">All plugins <span aria-hidden="true">→</span></a>
+          <a class="all wf-dd" href="../../workflows/">Mastering workflows <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <a class="wf" href="../../workflows/">Workflows</a>
+      <a href="../../contact/">Contact</a>
+      <a class="hot" href="../../donate/">Donate</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="p-hero xwide" aria-labelledby="p-title">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Home</a></li><li><a href="../../#plugins">Plugins</a></li><li aria-current="page">BACKDRAFT</li></ol></nav>
+      <div class="info">
+        <p class="label kind">Risers from your own samples</p>
+        <h1 id="p-title">BACKDRAFT</h1>
+        
+        <p class="pitch">White noise risers sound like everyone else's. BACKDRAFT makes yours out of what is already in the song: drop in a vocal cut, a stab or a cymbal, and it becomes a riser, a downlifter or a drone that is exactly as long as your build and lands on the drop.</p>
+        <div class="ctas">
+          <a class="btn primary" href="#" data-download="backdraft" data-os="win"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.6 6.6 1.8v5.5H1zM7.4 1.7 15 .6v6.7H7.4zM1 8.1h5.6v5.5L1 12.8zM7.4 8.1H15v6.8l-7.6-1.1z" fill="currentColor"/></svg> Backdraft for Windows</a>
+          <a class="btn mac" href="#" data-download="backdraft" data-os="mac"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M11.6 8.5c0-2 1.6-2.9 1.7-3-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7s-1.6-.7-2.6-.7C3.4 4 2.1 4.8 1.4 6c-1.5 2.6-.4 6.4 1.1 8.5.7 1 1.5 2.2 2.6 2.1 1-.1 1.4-.7 2.7-.7s1.6.7 2.7.6c1.1 0 1.8-1 2.5-2.1.8-1.2 1.1-2.3 1.1-2.4 0 0-2.5-.9-2.5-3.5zM9.6 2.5c.6-.7 1-1.6.9-2.5-.8 0-1.8.5-2.4 1.2-.5.6-1 1.6-.9 2.5.9.1 1.8-.5 2.4-1.2z" fill="currentColor"/></svg> Backdraft for <span class="kc">macOS</span></a>
+        </div>
+        <p class="dl-note" data-note="backdraft">Free · Windows: .zip with the VST3 and the app · macOS: installer with AU, VST3 and the app, for Apple Silicon and Intel</p>
+        <a class="manual-link" href="../../manuals/BACKDRAFT-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> User manual (PDF)</a>
+        <a class="suite-link" href="../../#suite">Want them all? Get the full suite of 29 <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="shot"><img src="../../img/backdraft.webp" alt="BACKDRAFT, a dark blue interface with coral and yellow accents. At the top the loaded sample, the tempo and a big ANOTHER button; under it RISER, DOWNLIFTER and DRONE, the length in bars and the five lines VOLUME, FILTER, PITCH, WIDTH and GRIT. The display shows a riser growing from blue to yellow up to the DROP, with the filter line rising over it, and what plays after the drop. Below, the cards SAMPLE with its KEY, SPACE, ECHO, EFFECTS and AT THE DROP, and the buttons PLAY, DRAG TO DAW and SAVE WAV." width="1880" height="1280" fetchpriority="high"></figure>
+    </div>
+  </section>
+
+  <nav class="toc" aria-label="On this page">
+    <div class="wrap">
+      <a href="#listen">Listen</a>
+      <a href="#overview">Overview</a>
+      <a href="#screens">Screens</a>
+      <a href="#how">How it works</a>
+      <a href="#start">Quick start</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#controls">Controls</a>
+      <a href="#tips">Tips</a>
+      <a href="#install">Install</a>
+      <a href="#help">Help</a>
+    </div>
+  </nav>
+
+
+  <section class="sec listen" id="listen" aria-labelledby="ls-title">
+    <div class="wrap">
+      <p class="label">Hear it</p>
+      <h2 id="ls-title">One sample in, a whole build out</h2>
+      <p class="lead">Straight out of BACKDRAFT, at 140 BPM. Play the sample first, then what it turned into.</p>
+      <div class="mk">
+        <div class="mk-group">
+          <h3>Vocal</h3>
+          <p>A single word, cut out of a vocal.</p>
+          <ol class="mk-list">
+          <li class="mk-row src" data-dur="0.28">
+            <button class="mk-play" type="button" aria-label="Play vocal: the sample"><svg class="i-play" width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="currentColor"/></svg><svg class="i-pause" width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg></button>
+            <div class="mk-txt"><b>The sample</b><span>0.3 s</span></div>
+            <div class="mk-wave" data-src="../../audio/backdraft/vocal.mp3"><svg viewBox="0 0 384 60" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 16.3V43.7M5.5 2.8V57.2M9.5 4.8V55.2M13.5 5.9V54.1M17.5 2.0V58.0M21.5 2.0V58.0M25.5 4.2V55.8M29.5 10.4V49.6M33.5 14.6V45.4M37.5 15.4V44.6M41.5 12.4V47.6M45.5 17.1V42.9M49.5 18.8V41.2M53.5 17.4V42.6M57.5 12.1V47.9M61.5 11.2V48.8M65.5 10.7V49.3M69.5 9.3V50.7M73.5 8.4V51.6M77.5 10.7V49.3M81.5 11.5V48.5M85.5 8.7V51.3M89.5 9.3V50.7M93.5 8.7V51.3M97.5 7.6V52.4M101.5 8.7V51.3M105.5 9.0V51.0M109.5 9.6V50.4M113.5 9.0V51.0M117.5 10.4V49.6M121.5 11.5V48.5M125.5 11.0V49.0M129.5 10.4V49.6M133.5 11.0V49.0M137.5 11.0V49.0M141.5 9.3V50.7M145.5 10.1V49.9M149.5 10.7V49.3M153.5 11.8V48.2M157.5 12.6V47.4M161.5 13.8V46.2M165.5 13.8V46.2M169.5 14.9V45.1M173.5 14.3V45.7M177.5 15.2V44.8M181.5 14.6V45.4M185.5 15.2V44.8M189.5 15.7V44.3M193.5 16.6V43.4M197.5 17.1V42.9M201.5 16.8V43.2M205.5 17.4V42.6M209.5 17.7V42.3M213.5 17.7V42.3M217.5 16.8V43.2M221.5 16.6V43.4M225.5 16.8V43.2M229.5 15.4V44.6M233.5 15.2V44.8M237.5 15.7V44.3M241.5 16.3V43.7M245.5 17.1V42.9M249.5 17.1V42.9M253.5 17.4V42.6M257.5 17.7V42.3M261.5 18.0V42.0M265.5 18.8V41.2M269.5 18.5V41.5M273.5 19.1V40.9M277.5 19.6V40.4M281.5 20.2V39.8M285.5 21.0V39.0M289.5 21.6V38.4M293.5 23.0V37.0M297.5 23.8V36.2M301.5 23.0V37.0M305.5 23.3V36.7M309.5 23.6V36.4M313.5 24.4V35.6M317.5 24.7V35.3M321.5 24.4V35.6M325.5 24.4V35.6M329.5 24.4V35.6M333.5 24.7V35.3M337.5 25.5V34.5M341.5 25.8V34.2M345.5 26.9V33.1M349.5 27.5V32.5M353.5 28.0V32.0M357.5 28.6V31.4M361.5 28.9V31.1M365.5 29.0V31.0M369.5 29.0V31.0M373.5 29.0V31.0M377.5 29.0V31.0M381.5 29.0V31.0"/></svg><div class="mk-on"><svg viewBox="0 0 384 60" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 16.3V43.7M5.5 2.8V57.2M9.5 4.8V55.2M13.5 5.9V54.1M17.5 2.0V58.0M21.5 2.0V58.0M25.5 4.2V55.8M29.5 10.4V49.6M33.5 14.6V45.4M37.5 15.4V44.6M41.5 12.4V47.6M45.5 17.1V42.9M49.5 18.8V41.2M53.5 17.4V42.6M57.5 12.1V47.9M61.5 11.2V48.8M65.5 10.7V49.3M69.5 9.3V50.7M73.5 8.4V51.6M77.5 10.7V49.3M81.5 11.5V48.5M85.5 8.7V51.3M89.5 9.3V50.7M93.5 8.7V51.3M97.5 7.6V52.4M101.5 8.7V51.3M105.5 9.0V51.0M109.5 9.6V50.4M113.5 9.0V51.0M117.5 10.4V49.6M121.5 11.5V48.5M125.5 11.0V49.0M129.5 10.4V49.6M133.5 11.0V49.0M137.5 11.0V49.0M141.5 9.3V50.7M145.5 10.1V49.9M149.5 10.7V49.3M153.5 11.8V48.2M157.5 12.6V47.4M161.5 13.8V46.2M165.5 13.8V46.2M169.5 14.9V45.1M173.5 14.3V45.7M177.5 15.2V44.8M181.5 14.6V45.4M185.5 15.2V44.8M189.5 15.7V44.3M193.5 16.6V43.4M197.5 17.1V42.9M201.5 16.8V43.2M205.5 17.4V42.6M209.5 17.7V42.3M213.5 17.7V42.3M217.5 16.8V43.2M221.5 16.6V43.4M225.5 16.8V43.2M229.5 15.4V44.6M233.5 15.2V44.8M237.5 15.7V44.3M241.5 16.3V43.7M245.5 17.1V42.9M249.5 17.1V42.9M253.5 17.4V42.6M257.5 17.7V42.3M261.5 18.0V42.0M265.5 18.8V41.2M269.5 18.5V41.5M273.5 19.1V40.9M277.5 19.6V40.4M281.5 20.2V39.8M285.5 21.0V39.0M289.5 21.6V38.4M293.5 23.0V37.0M297.5 23.8V36.2M301.5 23.0V37.0M305.5 23.3V36.7M309.5 23.6V36.4M313.5 24.4V35.6M317.5 24.7V35.3M321.5 24.4V35.6M325.5 24.4V35.6M329.5 24.4V35.6M333.5 24.7V35.3M337.5 25.5V34.5M341.5 25.8V34.2M345.5 26.9V33.1M349.5 27.5V32.5M353.5 28.0V32.0M357.5 28.6V31.4M361.5 28.9V31.1M365.5 29.0V31.0M369.5 29.0V31.0M373.5 29.0V31.0M377.5 29.0V31.0M381.5 29.0V31.0"/></svg></div></div>
+          </li>
+          <li class="mk-row" data-dur="3.43">
+            <button class="mk-play" type="button" aria-label="Play vocal: riser"><svg class="i-play" width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="currentColor"/></svg><svg class="i-pause" width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg></button>
+            <div class="mk-txt"><b>Riser</b><span>3.4 s</span></div>
+            <div class="mk-wave" data-src="../../audio/backdraft/vocal-riser.mp3"><svg viewBox="0 0 384 60" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 29.0V31.0M5.5 29.0V31.0M9.5 29.0V31.0M13.5 29.0V31.0M17.5 29.0V31.0M21.5 29.0V31.0M25.5 29.0V31.0M29.5 29.0V31.0M33.5 29.0V31.0M37.5 29.0V31.0M41.5 29.0V31.0M45.5 29.0V31.0M49.5 29.0V31.0M53.5 28.9V31.1M57.5 28.9V31.1M61.5 28.9V31.1M65.5 29.0V31.0M69.5 28.9V31.1M73.5 28.9V31.1M77.5 28.6V31.4M81.5 28.9V31.1M85.5 28.9V31.1M89.5 28.3V31.7M93.5 28.6V31.4M97.5 27.8V32.2M101.5 28.3V31.7M105.5 27.5V32.5M109.5 28.0V32.0M113.5 27.8V32.2M117.5 28.0V32.0M121.5 27.8V32.2M125.5 28.3V31.7M129.5 28.3V31.7M133.5 27.5V32.5M137.5 27.5V32.5M141.5 26.9V33.1M145.5 25.5V34.5M149.5 27.2V32.8M153.5 26.4V33.6M157.5 26.6V33.4M161.5 26.1V33.9M165.5 26.9V33.1M169.5 26.1V33.9M173.5 26.9V33.1M177.5 26.1V33.9M181.5 24.7V35.3M185.5 24.4V35.6M189.5 25.2V34.8M193.5 23.6V36.4M197.5 25.0V35.0M201.5 23.3V36.7M205.5 23.3V36.7M209.5 23.8V36.2M213.5 24.4V35.6M217.5 24.7V35.3M221.5 24.4V35.6M225.5 25.0V35.0M229.5 24.4V35.6M233.5 22.2V37.8M237.5 24.4V35.6M241.5 21.0V39.0M245.5 22.4V37.6M249.5 22.4V37.6M253.5 19.6V40.4M257.5 22.2V37.8M261.5 21.6V38.4M265.5 18.0V42.0M269.5 21.9V38.1M273.5 20.5V39.5M277.5 20.5V39.5M281.5 21.0V39.0M285.5 20.2V39.8M289.5 15.4V44.6M293.5 15.4V44.6M297.5 15.2V44.8M301.5 12.1V47.9M305.5 16.6V43.4M309.5 17.4V42.6M313.5 13.5V46.5M317.5 17.1V42.9M321.5 10.1V49.9M325.5 12.6V47.4M329.5 11.8V48.2M333.5 11.5V48.5M337.5 4.8V55.2M341.5 7.3V52.7M345.5 9.6V50.4M349.5 2.3V57.7M353.5 2.3V57.7M357.5 4.8V55.2M361.5 7.6V52.4M365.5 2.0V58.0M369.5 3.1V56.9M373.5 8.7V51.3M377.5 5.1V54.9M381.5 8.2V51.8"/></svg><div class="mk-on"><svg viewBox="0 0 384 60" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 29.0V31.0M5.5 29.0V31.0M9.5 29.0V31.0M13.5 29.0V31.0M17.5 29.0V31.0M21.5 29.0V31.0M25.5 29.0V31.0M29.5 29.0V31.0M33.5 29.0V31.0M37.5 29.0V31.0M41.5 29.0V31.0M45.5 29.0V31.0M49.5 29.0V31.0M53.5 28.9V31.1M57.5 28.9V31.1M61.5 28.9V31.1M65.5 29.0V31.0M69.5 28.9V31.1M73.5 28.9V31.1M77.5 28.6V31.4M81.5 28.9V31.1M85.5 28.9V31.1M89.5 28.3V31.7M93.5 28.6V31.4M97.5 27.8V32.2M101.5 28.3V31.7M105.5 27.5V32.5M109.5 28.0V32.0M113.5 27.8V32.2M117.5 28.0V32.0M121.5 27.8V32.2M125.5 28.3V31.7M129.5 28.3V31.7M133.5 27.5V32.5M137.5 27.5V32.5M141.5 26.9V33.1M145.5 25.5V34.5M149.5 27.2V32.8M153.5 26.4V33.6M157.5 26.6V33.4M161.5 26.1V33.9M165.5 26.9V33.1M169.5 26.1V33.9M173.5 26.9V33.1M177.5 26.1V33.9M181.5 24.7V35.3M185.5 24.4V35.6M189.5 25.2V34.8M193.5 23.6V36.4M197.5 25.0V35.0M201.5 23.3V36.7M205.5 23.3V36.7M209.5 23.8V36.2M213.5 24.4V35.6M217.5 24.7V35.3M221.5 24.4V35.6M225.5 25.0V35.0M229.5 24.4V35.6M233.5 22.2V37.8M237.5 24.4V35.6M241.5 21.0V39.0M245.5 22.4V37.6M249.5 22.4V37.6M253.5 19.6V40.4M257.5 22.2V37.8M261.5 21.6V38.4M265.5 18.0V42.0M269.5 21.9V38.1M273.5 20.5V39.5M277.5 20.5V39.5M281.5 21.0V39.0M285.5 20.2V39.8M289.5 15.4V44.6M293.5 15.4V44.6M297.5 15.2V44.8M301.5 12.1V47.9M305.5 16.6V43.4M309.5 17.4V42.6M313.5 13.5V46.5M317.5 17.1V42.9M321.5 10.1V49.9M325.5 12.6V47.4M329.5 11.8V48.2M333.5 11.5V48.5M337.5 4.8V55.2M341.5 7.3V52.7M345.5 9.6V50.4M349.5 2.3V57.7M353.5 2.3V57.7M357.5 4.8V55.2M361.5 7.6V52.4M365.5 2.0V58.0M369.5 3.1V56.9M373.5 8.7V51.3M377.5 5.1V54.9M381.5 8.2V51.8"/></svg></div></div>
+          </li>
+          <li class="mk-row" data-dur="8.12">
+            <button class="mk-play" type="button" aria-label="Play vocal: riser, then the sample and an impact"><svg class="i-play" width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="currentColor"/></svg><svg class="i-pause" width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg></button>
+            <div class="mk-txt"><b>Riser, then the sample and an impact</b><span>8.1 s</span></div>
+            <div class="mk-wave" data-src="../../audio/backdraft/vocal-riser-drop.mp3"><svg viewBox="0 0 384 60" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 29.0V31.0M5.5 29.0V31.0M9.5 29.0V31.0M13.5 29.0V31.0M17.5 29.0V31.0M21.5 28.9V31.1M25.5 28.9V31.1M29.5 28.9V31.1M33.5 28.6V31.4M37.5 28.3V31.7M41.5 27.8V32.2M45.5 27.5V32.5M49.5 27.8V32.2M53.5 28.3V31.7M57.5 27.5V32.5M61.5 25.5V34.5M65.5 26.1V33.9M69.5 26.1V33.9M73.5 26.1V33.9M77.5 24.4V35.6M81.5 23.6V36.4M85.5 23.3V36.7M89.5 23.8V36.2M93.5 24.4V35.6M97.5 22.2V37.8M101.5 21.0V39.0M105.5 19.6V40.4M109.5 21.3V38.7M113.5 18.0V42.0M117.5 20.5V39.5M121.5 15.4V44.6M125.5 12.1V47.9M129.5 16.6V43.4M133.5 10.1V49.9M137.5 10.4V49.6M141.5 4.8V55.2M145.5 7.3V52.7M149.5 2.3V57.7M153.5 2.0V58.0M157.5 3.4V56.6M161.5 5.1V54.9M165.5 2.0V58.0M169.5 7.3V52.7M173.5 11.8V48.2M177.5 10.4V49.6M181.5 15.4V44.6M185.5 20.8V39.2M189.5 19.9V40.1M193.5 20.2V39.8M197.5 23.6V36.4M201.5 25.0V35.0M205.5 24.7V35.3M209.5 22.7V37.3M213.5 25.5V34.5M217.5 27.2V32.8M221.5 26.4V33.6M225.5 27.2V32.8M229.5 28.3V31.7M233.5 28.6V31.4M237.5 28.0V32.0M241.5 28.6V31.4M245.5 29.0V31.0M249.5 29.0V31.0M253.5 29.0V31.0M257.5 29.0V31.0M261.5 29.0V31.0M265.5 29.0V31.0M269.5 29.0V31.0M273.5 29.0V31.0M277.5 29.0V31.0M281.5 29.0V31.0M285.5 29.0V31.0M289.5 29.0V31.0M293.5 29.0V31.0M297.5 29.0V31.0M301.5 29.0V31.0M305.5 29.0V31.0M309.5 29.0V31.0M313.5 29.0V31.0M317.5 29.0V31.0M321.5 29.0V31.0M325.5 29.0V31.0M329.5 29.0V31.0M333.5 29.0V31.0M337.5 29.0V31.0M341.5 29.0V31.0M345.5 29.0V31.0M349.5 29.0V31.0M353.5 29.0V31.0M357.5 29.0V31.0M361.5 29.0V31.0M365.5 29.0V31.0M369.5 29.0V31.0M373.5 29.0V31.0M377.5 29.0V31.0M381.5 29.0V31.0"/></svg><div class="mk-on"><svg viewBox="0 0 384 60" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 29.0V31.0M5.5 29.0V31.0M9.5 29.0V31.0M13.5 29.0V31.0M17.5 29.0V31.0M21.5 28.9V31.1M25.5 28.9V31.1M29.5 28.9V31.1M33.5 28.6V31.4M37.5 28.3V31.7M41.5 27.8V32.2M45.5 27.5V32.5M49.5 27.8V32.2M53.5 28.3V31.7M57.5 27.5V32.5M61.5 25.5V34.5M65.5 26.1V33.9M69.5 26.1V33.9M73.5 26.1V33.9M77.5 24.4V35.6M81.5 23.6V36.4M85.5 23.3V36.7M89.5 23.8V36.2M93.5 24.4V35.6M97.5 22.2V37.8M101.5 21.0V39.0M105.5 19.6V40.4M109.5 21.3V38.7M113.5 18.0V42.0M117.5 20.5V39.5M121.5 15.4V44.6M125.5 12.1V47.9M129.5 16.6V43.4M133.5 10.1V49.9M137.5 10.4V49.6M141.5 4.8V55.2M145.5 7.3V52.7M149.5 2.3V57.7M153.5 2.0V58.0M157.5 3.4V56.6M161.5 5.1V54.9M165.5 2.0V58.0M169.5 7.3V52.7M173.5 11.8V48.2M177.5 10.4V49.6M181.5 15.4V44.6M185.5 20.8V39.2M189.5 19.9V40.1M193.5 20.2V39.8M197.5 23.6V36.4M201.5 25.0V35.0M205.5 24.7V35.3M209.5 22.7V37.3M213.5 25.5V34.5M217.5 27.2V32.8M221.5 26.4V33.6M225.5 27.2V32.8M229.5 28.3V31.7M233.5 28.6V31.4M237.5 28.0V32.0M241.5 28.6V31.4M245.5 29.0V31.0M249.5 29.0V31.0M253.5 29.0V31.0M257.5 29.0V31.0M261.5 29.0V31.0M265.5 29.0V31.0M269.5 29.0V31.0M273.5 29.0V31.0M277.5 29.0V31.0M281.5 29.0V31.0M285.5 29.0V31.0M289.5 29.0V31.0M293.5 29.0V31.0M297.5 29.0V31.0M301.5 29.0V31.0M305.5 29.0V31.0M309.5 29.0V31.0M313.5 29.0V31.0M317.5 29.0V31.0M321.5 29.0V31.0M325.5 29.0V31.0M329.5 29.0V31.0M333.5 29.0V31.0M337.5 29.0V31.0M341.5 29.0V31.0M345.5 29.0V31.0M349.5 29.0V31.0M353.5 29.0V31.0M357.5 29.0V31.0M361.5 29.0V31.0M365.5 29.0V31.0M369.5 29.0V31.0M373.5 29.0V31.0M377.5 29.0V31.0M381.5 29.0V31.0"/></svg></div><i class="mk-drop" style="left:42.22%"><span>Drop</span></i></div>
+          </li>
+          <li class="mk-row" data-dur="3.43">
+            <button class="mk-play" type="button" aria-label="Play vocal: downlifter"><svg class="i-play" width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="currentColor"/></svg><svg class="i-pause" width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg></button>
+            <div class="mk-txt"><b>Downlifter</b><span>3.4 s</span></div>
+            <div class="mk-wave" data-src="../../audio/backdraft/vocal-downlifter.mp3"><svg viewBox="0 0 384 60" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 4.8V55.2M5.5 6.2V53.8M9.5 2.0V58.0M13.5 11.5V48.5M17.5 11.0V49.0M21.5 11.5V48.5M25.5 14.6V45.4M29.5 14.0V46.0M33.5 10.4V49.6M37.5 16.0V44.0M41.5 15.2V44.8M45.5 16.3V43.7M49.5 15.7V44.3M53.5 18.0V42.0M57.5 13.8V46.2M61.5 19.6V40.4M65.5 21.3V38.7M69.5 18.5V41.5M73.5 22.7V37.3M77.5 21.9V38.1M81.5 23.0V37.0M85.5 21.3V38.7M89.5 20.8V39.2M93.5 20.8V39.2M97.5 23.3V36.7M101.5 23.3V36.7M105.5 23.6V36.4M109.5 25.0V35.0M113.5 24.7V35.3M117.5 24.1V35.9M121.5 24.7V35.3M125.5 25.2V34.8M129.5 24.7V35.3M133.5 25.5V34.5M137.5 25.8V34.2M141.5 24.7V35.3M145.5 26.6V33.4M149.5 26.6V33.4M153.5 25.2V34.8M157.5 24.4V35.6M161.5 26.9V33.1M165.5 27.2V32.8M169.5 26.1V33.9M173.5 26.6V33.4M177.5 26.1V33.9M181.5 28.0V32.0M185.5 27.5V32.5M189.5 26.6V33.4M193.5 27.5V32.5M197.5 27.8V32.2M201.5 28.0V32.0M205.5 28.0V32.0M209.5 27.8V32.2M213.5 27.8V32.2M217.5 28.0V32.0M221.5 27.8V32.2M225.5 28.0V32.0M229.5 28.0V32.0M233.5 28.6V31.4M237.5 28.0V32.0M241.5 28.3V31.7M245.5 28.6V31.4M249.5 28.6V31.4M253.5 28.9V31.1M257.5 28.9V31.1M261.5 28.6V31.4M265.5 28.9V31.1M269.5 28.6V31.4M273.5 28.6V31.4M277.5 28.6V31.4M281.5 29.0V31.0M285.5 28.9V31.1M289.5 29.0V31.0M293.5 29.0V31.0M297.5 28.9V31.1M301.5 29.0V31.0M305.5 29.0V31.0M309.5 29.0V31.0M313.5 29.0V31.0M317.5 29.0V31.0M321.5 29.0V31.0M325.5 29.0V31.0M329.5 29.0V31.0M333.5 29.0V31.0M337.5 29.0V31.0M341.5 29.0V31.0M345.5 29.0V31.0M349.5 29.0V31.0M353.5 29.0V31.0M357.5 29.0V31.0M361.5 29.0V31.0M365.5 29.0V31.0M369.5 29.0V31.0M373.5 29.0V31.0M377.5 29.0V31.0M381.5 29.0V31.0"/></svg><div class="mk-on"><svg viewBox="0 0 384 60" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 4.8V55.2M5.5 6.2V53.8M9.5 2.0V58.0M13.5 11.5V48.5M17.5 11.0V49.0M21.5 11.5V48.5M25.5 14.6V45.4M29.5 14.0V46.0M33.5 10.4V49.6M37.5 16.0V44.0M41.5 15.2V44.8M45.5 16.3V43.7M49.5 15.7V44.3M53.5 18.0V42.0M57.5 13.8V46.2M61.5 19.6V40.4M65.5 21.3V38.7M69.5 18.5V41.5M73.5 22.7V37.3M77.5 21.9V38.1M81.5 23.0V37.0M85.5 21.3V38.7M89.5 20.8V39.2M93.5 20.8V39.2M97.5 23.3V36.7M101.5 23.3V36.7M105.5 23.6V36.4M109.5 25.0V35.0M113.5 24.7V35.3M117.5 24.1V35.9M121.5 24.7V35.3M125.5 25.2V34.8M129.5 24.7V35.3M133.5 25.5V34.5M137.5 25.8V34.2M141.5 24.7V35.3M145.5 26.6V33.4M149.5 26.6V33.4M153.5 25.2V34.8M157.5 24.4V35.6M161.5 26.9V33.1M165.5 27.2V32.8M169.5 26.1V33.9M173.5 26.6V33.4M177.5 26.1V33.9M181.5 28.0V32.0M185.5 27.5V32.5M189.5 26.6V33.4M193.5 27.5V32.5M197.5 27.8V32.2M201.5 28.0V32.0M205.5 28.0V32.0M209.5 27.8V32.2M213.5 27.8V32.2M217.5 28.0V32.0M221.5 27.8V32.2M225.5 28.0V32.0M229.5 28.0V32.0M233.5 28.6V31.4M237.5 28.0V32.0M241.5 28.3V31.7M245.5 28.6V31.4M249.5 28.6V31.4M253.5 28.9V31.1M257.5 28.9V31.1M261.5 28.6V31.4M265.5 28.9V31.1M269.5 28.6V31.4M273.5 28.6V31.4M277.5 28.6V31.4M281.5 29.0V31.0M285.5 28.9V31.1M289.5 29.0V31.0M293.5 29.0V31.0M297.5 28.9V31.1M301.5 29.0V31.0M305.5 29.0V31.0M309.5 29.0V31.0M313.5 29.0V31.0M317.5 29.0V31.0M321.5 29.0V31.0M325.5 29.0V31.0M329.5 29.0V31.0M333.5 29.0V31.0M337.5 29.0V31.0M341.5 29.0V31.0M345.5 29.0V31.0M349.5 29.0V31.0M353.5 29.0V31.0M357.5 29.0V31.0M361.5 29.0V31.0M365.5 29.0V31.0M369.5 29.0V31.0M373.5 29.0V31.0M377.5 29.0V31.0M381.5 29.0V31.0"/></svg></div></div>
+          </li>
+          <li class="mk-row" data-dur="6.86">
+            <button class="mk-play" type="button" aria-label="Play vocal: drone"><svg class="i-play" width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="currentColor"/></svg><svg class="i-pause" width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg></button>
+            <div class="mk-txt"><b>Drone</b><span>6.9 s</span></div>
+            <div class="mk-wave" data-src="../../audio/backdraft/vocal-drone.mp3"><svg viewBox="0 0 384 60" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 29.0V31.0M5.5 28.0V32.0M9.5 26.6V33.4M13.5 25.0V35.0M17.5 25.2V34.8M21.5 22.4V37.6M25.5 23.0V37.0M29.5 23.3V36.7M33.5 21.0V39.0M37.5 19.9V40.1M41.5 22.2V37.8M45.5 20.2V39.8M49.5 22.7V37.3M53.5 21.0V39.0M57.5 21.3V38.7M61.5 20.2V39.8M65.5 21.9V38.1M69.5 22.7V37.3M73.5 20.5V39.5M77.5 21.9V38.1M81.5 20.2V39.8M85.5 21.3V38.7M89.5 18.0V42.0M93.5 14.9V45.1M97.5 18.0V42.0M101.5 17.4V42.6M105.5 14.9V45.1M109.5 17.4V42.6M113.5 18.2V41.8M117.5 20.5V39.5M121.5 13.8V46.2M125.5 14.3V45.7M129.5 14.9V45.1M133.5 18.2V41.8M137.5 18.0V42.0M141.5 12.4V47.6M145.5 17.4V42.6M149.5 13.8V46.2M153.5 14.0V46.0M157.5 11.0V49.0M161.5 15.4V44.6M165.5 13.8V46.2M169.5 11.2V48.8M173.5 12.1V47.9M177.5 9.8V50.2M181.5 13.8V46.2M185.5 12.6V47.4M189.5 12.9V47.1M193.5 14.6V45.4M197.5 13.5V46.5M201.5 13.5V46.5M205.5 9.6V50.4M209.5 8.7V51.3M213.5 11.5V48.5M217.5 14.3V45.7M221.5 13.5V46.5M225.5 13.8V46.2M229.5 12.9V47.1M233.5 10.7V49.3M237.5 8.4V51.6M241.5 11.2V48.8M245.5 8.4V51.6M249.5 9.6V50.4M253.5 7.0V53.0M257.5 8.2V51.8M261.5 12.9V47.1M265.5 9.0V51.0M269.5 12.9V47.1M273.5 2.3V57.7M277.5 9.0V51.0M281.5 8.7V51.3M285.5 7.9V52.1M289.5 12.1V47.9M293.5 12.6V47.4M297.5 9.0V51.0M301.5 8.2V51.8M305.5 8.2V51.8M309.5 5.4V54.6M313.5 7.0V53.0M317.5 9.0V51.0M321.5 7.0V53.0M325.5 5.9V54.1M329.5 2.0V58.0M333.5 7.0V53.0M337.5 11.2V48.8M341.5 7.6V52.4M345.5 9.3V50.7M349.5 11.5V48.5M353.5 11.5V48.5M357.5 12.4V47.6M361.5 14.6V45.4M365.5 16.0V44.0M369.5 19.4V40.6M373.5 22.4V37.6M377.5 25.5V34.5M381.5 28.0V32.0"/></svg><div class="mk-on"><svg viewBox="0 0 384 60" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 29.0V31.0M5.5 28.0V32.0M9.5 26.6V33.4M13.5 25.0V35.0M17.5 25.2V34.8M21.5 22.4V37.6M25.5 23.0V37.0M29.5 23.3V36.7M33.5 21.0V39.0M37.5 19.9V40.1M41.5 22.2V37.8M45.5 20.2V39.8M49.5 22.7V37.3M53.5 21.0V39.0M57.5 21.3V38.7M61.5 20.2V39.8M65.5 21.9V38.1M69.5 22.7V37.3M73.5 20.5V39.5M77.5 21.9V38.1M81.5 20.2V39.8M85.5 21.3V38.7M89.5 18.0V42.0M93.5 14.9V45.1M97.5 18.0V42.0M101.5 17.4V42.6M105.5 14.9V45.1M109.5 17.4V42.6M113.5 18.2V41.8M117.5 20.5V39.5M121.5 13.8V46.2M125.5 14.3V45.7M129.5 14.9V45.1M133.5 18.2V41.8M137.5 18.0V42.0M141.5 12.4V47.6M145.5 17.4V42.6M149.5 13.8V46.2M153.5 14.0V46.0M157.5 11.0V49.0M161.5 15.4V44.6M165.5 13.8V46.2M169.5 11.2V48.8M173.5 12.1V47.9M177.5 9.8V50.2M181.5 13.8V46.2M185.5 12.6V47.4M189.5 12.9V47.1M193.5 14.6V45.4M197.5 13.5V46.5M201.5 13.5V46.5M205.5 9.6V50.4M209.5 8.7V51.3M213.5 11.5V48.5M217.5 14.3V45.7M221.5 13.5V46.5M225.5 13.8V46.2M229.5 12.9V47.1M233.5 10.7V49.3M237.5 8.4V51.6M241.5 11.2V48.8M245.5 8.4V51.6M249.5 9.6V50.4M253.5 7.0V53.0M257.5 8.2V51.8M261.5 12.9V47.1M265.5 9.0V51.0M269.5 12.9V47.1M273.5 2.3V57.7M277.5 9.0V51.0M281.5 8.7V51.3M285.5 7.9V52.1M289.5 12.1V47.9M293.5 12.6V47.4M297.5 9.0V51.0M301.5 8.2V51.8M305.5 8.2V51.8M309.5 5.4V54.6M313.5 7.0V53.0M317.5 9.0V51.0M321.5 7.0V53.0M325.5 5.9V54.1M329.5 2.0V58.0M333.5 7.0V53.0M337.5 11.2V48.8M341.5 7.6V52.4M345.5 9.3V50.7M349.5 11.5V48.5M353.5 11.5V48.5M357.5 12.4V47.6M361.5 14.6V45.4M365.5 16.0V44.0M369.5 19.4V40.6M373.5 22.4V37.6M377.5 25.5V34.5M381.5 28.0V32.0"/></svg></div></div>
+          </li>
+          </ol>
+        </div>
+        <div class="mk-group">
+          <h3>Cymbal</h3>
+          <p>One crash cymbal.</p>
+          <ol class="mk-list">
+          <li class="mk-row src" data-dur="4.18">
+            <button class="mk-play" type="button" aria-label="Play cymbal: the sample"><svg class="i-play" width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="currentColor"/></svg><svg class="i-pause" width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg></button>
+            <div class="mk-txt"><b>The sample</b><span>4.2 s</span></div>
+            <div class="mk-wave" data-src="../../audio/backdraft/cymbal.mp3"><svg viewBox="0 0 384 60" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 2.0V58.0M5.5 4.8V55.2M9.5 4.0V56.0M13.5 5.9V54.1M17.5 5.9V54.1M21.5 7.6V52.4M25.5 7.9V52.1M29.5 7.3V52.7M33.5 8.7V51.3M37.5 7.0V53.0M41.5 11.8V48.2M45.5 9.6V50.4M49.5 9.8V50.2M53.5 12.9V47.1M57.5 11.5V48.5M61.5 12.4V47.6M65.5 12.6V47.4M69.5 15.2V44.8M73.5 12.1V47.9M77.5 14.9V45.1M81.5 16.0V44.0M85.5 16.6V43.4M89.5 17.7V42.3M93.5 19.1V40.9M97.5 18.2V41.8M101.5 13.5V46.5M105.5 19.1V40.9M109.5 19.6V40.4M113.5 18.2V41.8M117.5 19.4V40.6M121.5 19.1V40.9M125.5 19.4V40.6M129.5 19.4V40.6M133.5 19.9V40.1M137.5 21.0V39.0M141.5 21.6V38.4M145.5 21.6V38.4M149.5 23.0V37.0M153.5 22.2V37.8M157.5 22.4V37.6M161.5 23.6V36.4M165.5 23.6V36.4M169.5 23.3V36.7M173.5 24.1V35.9M177.5 24.1V35.9M181.5 25.0V35.0M185.5 25.2V34.8M189.5 24.7V35.3M193.5 25.2V34.8M197.5 25.8V34.2M201.5 25.2V34.8M205.5 25.5V34.5M209.5 25.8V34.2M213.5 26.6V33.4M217.5 26.4V33.6M221.5 26.9V33.1M225.5 27.5V32.5M229.5 26.9V33.1M233.5 27.5V32.5M237.5 27.5V32.5M241.5 28.0V32.0M245.5 27.8V32.2M249.5 28.0V32.0M253.5 28.3V31.7M257.5 28.3V31.7M261.5 28.3V31.7M265.5 28.3V31.7M269.5 28.9V31.1M273.5 28.6V31.4M277.5 28.9V31.1M281.5 28.9V31.1M285.5 29.0V31.0M289.5 29.0V31.0M293.5 29.0V31.0M297.5 29.0V31.0M301.5 29.0V31.0M305.5 29.0V31.0M309.5 29.0V31.0M313.5 29.0V31.0M317.5 29.0V31.0M321.5 29.0V31.0M325.5 29.0V31.0M329.5 29.0V31.0M333.5 29.0V31.0M337.5 29.0V31.0M341.5 29.0V31.0M345.5 29.0V31.0M349.5 29.0V31.0M353.5 29.0V31.0M357.5 29.0V31.0M361.5 29.0V31.0M365.5 29.0V31.0M369.5 29.0V31.0M373.5 29.0V31.0M377.5 29.0V31.0M381.5 29.0V31.0"/></svg><div class="mk-on"><svg viewBox="0 0 384 60" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 2.0V58.0M5.5 4.8V55.2M9.5 4.0V56.0M13.5 5.9V54.1M17.5 5.9V54.1M21.5 7.6V52.4M25.5 7.9V52.1M29.5 7.3V52.7M33.5 8.7V51.3M37.5 7.0V53.0M41.5 11.8V48.2M45.5 9.6V50.4M49.5 9.8V50.2M53.5 12.9V47.1M57.5 11.5V48.5M61.5 12.4V47.6M65.5 12.6V47.4M69.5 15.2V44.8M73.5 12.1V47.9M77.5 14.9V45.1M81.5 16.0V44.0M85.5 16.6V43.4M89.5 17.7V42.3M93.5 19.1V40.9M97.5 18.2V41.8M101.5 13.5V46.5M105.5 19.1V40.9M109.5 19.6V40.4M113.5 18.2V41.8M117.5 19.4V40.6M121.5 19.1V40.9M125.5 19.4V40.6M129.5 19.4V40.6M133.5 19.9V40.1M137.5 21.0V39.0M141.5 21.6V38.4M145.5 21.6V38.4M149.5 23.0V37.0M153.5 22.2V37.8M157.5 22.4V37.6M161.5 23.6V36.4M165.5 23.6V36.4M169.5 23.3V36.7M173.5 24.1V35.9M177.5 24.1V35.9M181.5 25.0V35.0M185.5 25.2V34.8M189.5 24.7V35.3M193.5 25.2V34.8M197.5 25.8V34.2M201.5 25.2V34.8M205.5 25.5V34.5M209.5 25.8V34.2M213.5 26.6V33.4M217.5 26.4V33.6M221.5 26.9V33.1M225.5 27.5V32.5M229.5 26.9V33.1M233.5 27.5V32.5M237.5 27.5V32.5M241.5 28.0V32.0M245.5 27.8V32.2M249.5 28.0V32.0M253.5 28.3V31.7M257.5 28.3V31.7M261.5 28.3V31.7M265.5 28.3V31.7M269.5 28.9V31.1M273.5 28.6V31.4M277.5 28.9V31.1M281.5 28.9V31.1M285.5 29.0V31.0M289.5 29.0V31.0M293.5 29.0V31.0M297.5 29.0V31.0M301.5 29.0V31.0M305.5 29.0V31.0M309.5 29.0V31.0M313.5 29.0V31.0M317.5 29.0V31.0M321.5 29.0V31.0M325.5 29.0V31.0M329.5 29.0V31.0M333.5 29.0V31.0M337.5 29.0V31.0M341.5 29.0V31.0M345.5 29.0V31.0M349.5 29.0V31.0M353.5 29.0V31.0M357.5 29.0V31.0M361.5 29.0V31.0M365.5 29.0V31.0M369.5 29.0V31.0M373.5 29.0V31.0M377.5 29.0V31.0M381.5 29.0V31.0"/></svg></div></div>
+          </li>
+          <li class="mk-row" data-dur="9.48">
+            <button class="mk-play" type="button" aria-label="Play cymbal: riser, then the sample"><svg class="i-play" width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="currentColor"/></svg><svg class="i-pause" width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg></button>
+            <div class="mk-txt"><b>Riser, then the sample</b><span>9.5 s</span></div>
+            <div class="mk-wave" data-src="../../audio/backdraft/cymbal-riser-drop.mp3"><svg viewBox="0 0 384 60" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 29.0V31.0M5.5 29.0V31.0M9.5 29.0V31.0M13.5 29.0V31.0M17.5 29.0V31.0M21.5 29.0V31.0M25.5 29.0V31.0M29.5 29.0V31.0M33.5 29.0V31.0M37.5 29.0V31.0M41.5 29.0V31.0M45.5 29.0V31.0M49.5 29.0V31.0M53.5 29.0V31.0M57.5 29.0V31.0M61.5 29.0V31.0M65.5 28.3V31.7M69.5 28.3V31.7M73.5 27.8V32.2M77.5 26.9V33.1M81.5 26.4V33.6M85.5 25.5V34.5M89.5 23.6V36.4M93.5 18.8V41.2M97.5 19.4V40.6M101.5 17.1V42.9M105.5 15.2V44.8M109.5 12.9V47.1M113.5 9.0V51.0M117.5 7.0V53.0M121.5 8.2V51.8M125.5 2.8V57.2M129.5 2.8V57.2M133.5 2.0V58.0M137.5 3.1V56.9M141.5 4.8V55.2M145.5 4.8V55.2M149.5 8.2V51.8M153.5 5.4V54.6M157.5 9.0V51.0M161.5 9.8V50.2M165.5 10.1V49.9M169.5 11.8V48.2M173.5 12.4V47.6M177.5 12.9V47.1M181.5 16.8V43.2M185.5 16.0V44.0M189.5 18.2V41.8M193.5 18.5V41.5M197.5 17.7V42.3M201.5 20.2V39.8M205.5 21.0V39.0M209.5 23.0V37.0M213.5 23.8V36.2M217.5 25.0V35.0M221.5 24.7V35.3M225.5 25.8V34.2M229.5 25.8V34.2M233.5 26.9V33.1M237.5 26.9V33.1M241.5 27.5V32.5M245.5 28.0V32.0M249.5 28.3V31.7M253.5 28.6V31.4M257.5 28.9V31.1M261.5 28.9V31.1M265.5 29.0V31.0M269.5 29.0V31.0M273.5 29.0V31.0M277.5 29.0V31.0M281.5 29.0V31.0M285.5 29.0V31.0M289.5 29.0V31.0M293.5 29.0V31.0M297.5 29.0V31.0M301.5 29.0V31.0M305.5 29.0V31.0M309.5 29.0V31.0M313.5 29.0V31.0M317.5 29.0V31.0M321.5 29.0V31.0M325.5 29.0V31.0M329.5 29.0V31.0M333.5 29.0V31.0M337.5 29.0V31.0M341.5 29.0V31.0M345.5 29.0V31.0M349.5 29.0V31.0M353.5 29.0V31.0M357.5 29.0V31.0M361.5 29.0V31.0M365.5 29.0V31.0M369.5 29.0V31.0M373.5 29.0V31.0M377.5 29.0V31.0M381.5 29.0V31.0"/></svg><div class="mk-on"><svg viewBox="0 0 384 60" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 29.0V31.0M5.5 29.0V31.0M9.5 29.0V31.0M13.5 29.0V31.0M17.5 29.0V31.0M21.5 29.0V31.0M25.5 29.0V31.0M29.5 29.0V31.0M33.5 29.0V31.0M37.5 29.0V31.0M41.5 29.0V31.0M45.5 29.0V31.0M49.5 29.0V31.0M53.5 29.0V31.0M57.5 29.0V31.0M61.5 29.0V31.0M65.5 28.3V31.7M69.5 28.3V31.7M73.5 27.8V32.2M77.5 26.9V33.1M81.5 26.4V33.6M85.5 25.5V34.5M89.5 23.6V36.4M93.5 18.8V41.2M97.5 19.4V40.6M101.5 17.1V42.9M105.5 15.2V44.8M109.5 12.9V47.1M113.5 9.0V51.0M117.5 7.0V53.0M121.5 8.2V51.8M125.5 2.8V57.2M129.5 2.8V57.2M133.5 2.0V58.0M137.5 3.1V56.9M141.5 4.8V55.2M145.5 4.8V55.2M149.5 8.2V51.8M153.5 5.4V54.6M157.5 9.0V51.0M161.5 9.8V50.2M165.5 10.1V49.9M169.5 11.8V48.2M173.5 12.4V47.6M177.5 12.9V47.1M181.5 16.8V43.2M185.5 16.0V44.0M189.5 18.2V41.8M193.5 18.5V41.5M197.5 17.7V42.3M201.5 20.2V39.8M205.5 21.0V39.0M209.5 23.0V37.0M213.5 23.8V36.2M217.5 25.0V35.0M221.5 24.7V35.3M225.5 25.8V34.2M229.5 25.8V34.2M233.5 26.9V33.1M237.5 26.9V33.1M241.5 27.5V32.5M245.5 28.0V32.0M249.5 28.3V31.7M253.5 28.6V31.4M257.5 28.9V31.1M261.5 28.9V31.1M265.5 29.0V31.0M269.5 29.0V31.0M273.5 29.0V31.0M277.5 29.0V31.0M281.5 29.0V31.0M285.5 29.0V31.0M289.5 29.0V31.0M293.5 29.0V31.0M297.5 29.0V31.0M301.5 29.0V31.0M305.5 29.0V31.0M309.5 29.0V31.0M313.5 29.0V31.0M317.5 29.0V31.0M321.5 29.0V31.0M325.5 29.0V31.0M329.5 29.0V31.0M333.5 29.0V31.0M337.5 29.0V31.0M341.5 29.0V31.0M345.5 29.0V31.0M349.5 29.0V31.0M353.5 29.0V31.0M357.5 29.0V31.0M361.5 29.0V31.0M365.5 29.0V31.0M369.5 29.0V31.0M373.5 29.0V31.0M377.5 29.0V31.0M381.5 29.0V31.0"/></svg></div><i class="mk-drop" style="left:36.17%"><span>Drop</span></i></div>
+          </li>
+          <li class="mk-row" data-dur="6.86">
+            <button class="mk-play" type="button" aria-label="Play cymbal: downlifter"><svg class="i-play" width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="currentColor"/></svg><svg class="i-pause" width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h4v16H2zM10 1h4v16h-4z" fill="currentColor"/></svg></button>
+            <div class="mk-txt"><b>Downlifter</b><span>6.9 s</span></div>
+            <div class="mk-wave" data-src="../../audio/backdraft/cymbal-downlifter.mp3"><svg viewBox="0 0 384 60" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 7.0V53.0M5.5 5.4V54.6M9.5 5.1V54.9M13.5 2.0V58.0M17.5 4.5V55.5M21.5 6.8V53.2M25.5 5.9V54.1M29.5 2.0V58.0M33.5 7.6V52.4M37.5 6.5V53.5M41.5 9.0V51.0M45.5 10.7V49.3M49.5 8.4V51.6M53.5 9.8V50.2M57.5 11.2V48.8M61.5 10.7V49.3M65.5 12.1V47.9M69.5 14.9V45.1M73.5 15.7V44.3M77.5 15.7V44.3M81.5 15.7V44.3M85.5 18.8V41.2M89.5 17.7V42.3M93.5 16.6V43.4M97.5 19.1V40.9M101.5 20.2V39.8M105.5 21.0V39.0M109.5 20.5V39.5M113.5 22.4V37.6M117.5 22.4V37.6M121.5 24.1V35.9M125.5 23.8V36.2M129.5 23.6V36.4M133.5 25.5V34.5M137.5 25.2V34.8M141.5 26.4V33.6M145.5 26.1V33.9M149.5 26.6V33.4M153.5 26.9V33.1M157.5 27.2V32.8M161.5 27.8V32.2M165.5 28.0V32.0M169.5 28.3V31.7M173.5 28.0V32.0M177.5 28.6V31.4M181.5 28.3V31.7M185.5 29.0V31.0M189.5 28.9V31.1M193.5 28.9V31.1M197.5 28.9V31.1M201.5 29.0V31.0M205.5 29.0V31.0M209.5 29.0V31.0M213.5 29.0V31.0M217.5 29.0V31.0M221.5 29.0V31.0M225.5 29.0V31.0M229.5 29.0V31.0M233.5 29.0V31.0M237.5 29.0V31.0M241.5 29.0V31.0M245.5 29.0V31.0M249.5 29.0V31.0M253.5 29.0V31.0M257.5 29.0V31.0M261.5 29.0V31.0M265.5 29.0V31.0M269.5 29.0V31.0M273.5 29.0V31.0M277.5 29.0V31.0M281.5 29.0V31.0M285.5 29.0V31.0M289.5 29.0V31.0M293.5 29.0V31.0M297.5 29.0V31.0M301.5 29.0V31.0M305.5 29.0V31.0M309.5 29.0V31.0M313.5 29.0V31.0M317.5 29.0V31.0M321.5 29.0V31.0M325.5 29.0V31.0M329.5 29.0V31.0M333.5 29.0V31.0M337.5 29.0V31.0M341.5 29.0V31.0M345.5 29.0V31.0M349.5 29.0V31.0M353.5 29.0V31.0M357.5 29.0V31.0M361.5 29.0V31.0M365.5 29.0V31.0M369.5 29.0V31.0M373.5 29.0V31.0M377.5 29.0V31.0M381.5 29.0V31.0"/></svg><div class="mk-on"><svg viewBox="0 0 384 60" preserveAspectRatio="none" aria-hidden="true"><path d="M1.5 7.0V53.0M5.5 5.4V54.6M9.5 5.1V54.9M13.5 2.0V58.0M17.5 4.5V55.5M21.5 6.8V53.2M25.5 5.9V54.1M29.5 2.0V58.0M33.5 7.6V52.4M37.5 6.5V53.5M41.5 9.0V51.0M45.5 10.7V49.3M49.5 8.4V51.6M53.5 9.8V50.2M57.5 11.2V48.8M61.5 10.7V49.3M65.5 12.1V47.9M69.5 14.9V45.1M73.5 15.7V44.3M77.5 15.7V44.3M81.5 15.7V44.3M85.5 18.8V41.2M89.5 17.7V42.3M93.5 16.6V43.4M97.5 19.1V40.9M101.5 20.2V39.8M105.5 21.0V39.0M109.5 20.5V39.5M113.5 22.4V37.6M117.5 22.4V37.6M121.5 24.1V35.9M125.5 23.8V36.2M129.5 23.6V36.4M133.5 25.5V34.5M137.5 25.2V34.8M141.5 26.4V33.6M145.5 26.1V33.9M149.5 26.6V33.4M153.5 26.9V33.1M157.5 27.2V32.8M161.5 27.8V32.2M165.5 28.0V32.0M169.5 28.3V31.7M173.5 28.0V32.0M177.5 28.6V31.4M181.5 28.3V31.7M185.5 29.0V31.0M189.5 28.9V31.1M193.5 28.9V31.1M197.5 28.9V31.1M201.5 29.0V31.0M205.5 29.0V31.0M209.5 29.0V31.0M213.5 29.0V31.0M217.5 29.0V31.0M221.5 29.0V31.0M225.5 29.0V31.0M229.5 29.0V31.0M233.5 29.0V31.0M237.5 29.0V31.0M241.5 29.0V31.0M245.5 29.0V31.0M249.5 29.0V31.0M253.5 29.0V31.0M257.5 29.0V31.0M261.5 29.0V31.0M265.5 29.0V31.0M269.5 29.0V31.0M273.5 29.0V31.0M277.5 29.0V31.0M281.5 29.0V31.0M285.5 29.0V31.0M289.5 29.0V31.0M293.5 29.0V31.0M297.5 29.0V31.0M301.5 29.0V31.0M305.5 29.0V31.0M309.5 29.0V31.0M313.5 29.0V31.0M317.5 29.0V31.0M321.5 29.0V31.0M325.5 29.0V31.0M329.5 29.0V31.0M333.5 29.0V31.0M337.5 29.0V31.0M341.5 29.0V31.0M345.5 29.0V31.0M349.5 29.0V31.0M353.5 29.0V31.0M357.5 29.0V31.0M361.5 29.0V31.0M365.5 29.0V31.0M369.5 29.0V31.0M373.5 29.0V31.0M377.5 29.0V31.0M381.5 29.0V31.0"/></svg></div></div>
+          </li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="overview" aria-labelledby="ov-title">
+    <div class="wrap">
+      <p class="label">Overview</p>
+      <h2 id="ov-title">What it does</h2>
+      <div class="two">
+        <div class="prose">
+            <p>Drop in a short sample from your song. BACKDRAFT makes the build out of it, at your song's tempo, ending on the drop.</p>
+        </div>
+        <div style="display:grid;gap:28px;align-content:start">
+          <ul class="features">
+            <li><span><b>RISER · DOWNLIFTER · DRONE</b>, 1/2 to 16 bars, at the song's tempo</span></li>
+            <li><span><b>ANOTHER</b>: a new variation with every click, BACK to return</span></li>
+            <li><span><b>Five lines to draw</b>: volume, filter, pitch, width and grit, before and after the drop</span></li>
+            <li><span><b>ECHO</b>: the sample itself on the grid, closer together towards the drop</span></li>
+            <li><span><b>AT THE DROP</b>: the sample, an impact in its key, or both, with delay and reverb</span></li>
+            <li><span><b>DRAG TO DAW</b>, save a WAV, or play it from MIDI</span></li>
+          </ul>
+          <div class="uses"><p class="label">Good for</p><div class="chips"><span class="chip">Risers from a vocal cut</span><span class="chip">Reversed-cymbal style swells</span><span class="chip">Downlifters after the drop</span><span class="chip">Drones under a breakdown</span><span class="chip">Impacts in the song&#x27;s key</span></div></div>
+        </div>
+      </div>
+      <dl class="specs">
+        <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
+        <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
+        <div><dt>Latency</dt><dd>None: the sound is made ahead of time and played like a sample</dd></div>
+        <div><dt>Version · Price</dt><dd>1.0.0 · Free</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec" id="screens" aria-labelledby="gl-title">
+    <div class="wrap">
+      <p class="label">Screens</p>
+      <h2 id="gl-title">More than risers</h2>
+      <p class="lead">What BACKDRAFT looks like as you switch it around. Use the arrows to flip through, click a picture to see it full size.</p>
+      <div class="flip" aria-roledescription="carousel" aria-label="BACKDRAFT screens">
+        <div class="flip-stage">
+          <figure class="gal-item on"><a href="../../img/gallery/backdraft-downlifter.webp" aria-label="DOWNLIFTER: full size"><img src="../../img/gallery/backdraft-downlifter.webp" alt="BACKDRAFT: DOWNLIFTER. A cymbal falling away from the drop, darker as it goes." width="1880" height="1280" loading="eager" decoding="async"></a>
+            <figcaption><h3>DOWNLIFTER</h3><p>A cymbal falling away from the drop, darker as it goes.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/backdraft-drone.webp" aria-label="DRONE: full size"><img src="../../img/gallery/backdraft-drone.webp" alt="BACKDRAFT: DRONE. The same vocal cut, held as an even bed for a breakdown." width="1880" height="1280" loading="lazy" decoding="async"></a>
+            <figcaption><h3>DRONE</h3><p>The same vocal cut, held as an even bed for a breakdown.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/backdraft-after.webp" aria-label="AFTER THE DROP: full size"><img src="../../img/gallery/backdraft-after.webp" alt="BACKDRAFT: AFTER THE DROP. The lines go on after the drop: here FILTER closes over the reverb." width="1880" height="1280" loading="lazy" decoding="async"></a>
+            <figcaption><h3>AFTER THE DROP</h3><p>The lines go on after the drop: here FILTER closes over the reverb.</p></figcaption></figure>
+          <figure class="gal-item"><a href="../../img/gallery/backdraft-pitch.webp" aria-label="PITCH: full size"><img src="../../img/gallery/backdraft-pitch.webp" alt="BACKDRAFT: PITCH. Climbing an octave into the drop, with echoes that speed up towards it." width="1880" height="1280" loading="lazy" decoding="async"></a>
+            <figcaption><h3>PITCH</h3><p>Climbing an octave into the drop, with echoes that speed up towards it.</p></figcaption></figure>
+        </div>
+        <div class="flip-ui">
+          <button type="button" class="flip-prev" aria-label="Previous screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <span class="flip-count" aria-live="polite"><b>1</b> / 4</span>
+          <button type="button" class="flip-next" aria-label="Next screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+          <span class="flip-dots"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <p class="label">Under the hood</p>
+      <h2 id="how-title">How it works</h2>
+      <p class="lead">How the sample becomes a riser. It's done ahead of time, whenever something changes, and then played like a sample.</p>
+      <ol class="chain">
+        <li><h3>Sample</h3><p>The part you picked, tuned.</p></li>
+        <li><h3>Space</h3><p>Spread over the whole length, growing towards the drop. SHIMMER, the echoes and the noise join it.</p></li>
+        <li><h3>Lines · Effects</h3><p>Pitch, volume, filter, width and grit, then phaser, chorus and flanger.</p></li>
+        <li><h3>Drop</h3><p>The sample, the impact or both, with delay and reverb, shaped by the lines after the drop.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="start" aria-labelledby="qs-title">
+    <div class="wrap">
+      <p class="label">Quick start</p>
+      <h2 id="qs-title">Up and running</h2>
+      <ol class="steps">
+          <li><span>Put BACKDRAFT on an <b>instrument</b> track, or open the app.</span></li>
+          <li><span>Drop a short sample on it: a vocal cut, a stab, a cymbal.</span></li>
+          <li><span>Pick <b>RISER, DOWNLIFTER or DRONE</b> and the length in bars.</span></li>
+          <li><span>Click <b>ANOTHER</b> until you like it, then <b>PLAY</b>.</span></li>
+          <li><span><b>DRAG TO DAW</b>, or put a MIDI note that long before the drop.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="workflow" aria-labelledby="wf-title">
+    <div class="wrap">
+      <p class="label">Workflow</p>
+      <h2 id="wf-title">A riser from your own vocal</h2>
+      <p class="lead">From one word of the vocal to a build that lands on the drop.</p>
+      <ol class="steps">
+          <li><span><b>Cut one word</b> out of the vocal and drop it on BACKDRAFT.</span></li>
+          <li><span><b>Choose RISER, 4 BARS.</b></span></li>
+          <li><span><b>Click ANOTHER</b> until it grabs you.</span></li>
+          <li><span><b>Set AT THE DROP to BOTH</b>: the word and an impact in its key.</span></li>
+          <li><span><b>DRAG TO DAW</b> and line up the drop with the downbeat.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="controls" aria-labelledby="ct-title">
+    <div class="wrap">
+      <p class="label">Reference</p>
+      <h2 id="ct-title">Every control</h2>
+      <div class="ctls">
+          <div class="ctl-group"><h3>THE TOP</h3>
+            <div class="ctl"><span class="n">LOAD</span><span class="r">up to 6 s</span><p class="d">Pick a sample, or drop one anywhere on the window: WAV, AIFF, FLAC, MP3 or OGG.</p></div>
+            <div class="ctl"><span class="n">OUT · BPM</span><span class="r">−24 – +12 dB</span><p class="d">The output level; the tempo, from the DAW, or set by dragging in the app.</p></div>
+            <div class="ctl"><span class="n">BACK · ANOTHER</span><span class="r"></span><p class="d">ANOTHER: a new variation (the sample, the type, the length, REVERB and what happens at the drop stay). BACK: the one before.</p></div>
+            <div class="ctl"><span class="n">RISER · DOWNLIFTER · DRONE</span><span class="r"></span><p class="d">Growing towards the drop, dying away from it, or even all the way.</p></div>
+            <div class="ctl"><span class="n">BARS</span><span class="r">1/2 – 16</span><p class="d">How long it is.</p></div>
+          </div>
+          <div class="ctl-group"><h3>THE DISPLAY AND ITS LINES</h3>
+            <div class="ctl"><span class="n">VOLUME · FILTER · PITCH · WIDTH · GRIT</span><span class="r"></span><p class="d">Which line you see and draw: loudness, a low-pass, semitones, mono to extra wide, distortion.</p></div>
+            <div class="ctl"><span class="n">Dots</span><span class="r">up to 12</span><p class="d">Drag the ends. Double-click: a new dot. Double-click a dot: gone. The small dots bend each stretch. Shift: finer.</p></div>
+            <div class="ctl"><span class="n">After the drop</span><span class="r">RISER · DRONE</span><p class="d">When something plays at the drop, every line goes on after it, with dots of its own.</p></div>
+          </div>
+          <div class="ctl-group"><h3>SAMPLE AND SPACE</h3>
+            <div class="ctl"><span class="n">Drag the ends · TUNE</span><span class="r">−24 – +24 st</span><p class="d">Which part of the sample is used, and its pitch.</p></div>
+            <div class="ctl"><span class="n">KEY</span><span class="r"></span><p class="d">From the file's name, or heard in the sample. Click it to pick another. TUNE moves it along. A question mark: no clear note, as in a cymbal.</p></div>
+            <div class="ctl"><span class="n">REVERB</span><span class="r">0 – 200 %</span><p class="d">How much of the space there is. At 0 only the echoes, the hit and the noise are left.</p></div>
+            <div class="ctl"><span class="n">RISE · TONE</span><span class="r">6 – 60 dB</span><p class="d">How far it climbs; whether the highs come in late or are there from the start.</p></div>
+            <div class="ctl"><span class="n">GRAIN · SHIMMER</span><span class="r">0 – 100 %</span><p class="d">From a smooth cloud to single pieces of the sample; the same cloud an octave up.</p></div>
+            <div class="ctl"><span class="n">LOW CUT · NOISE</span><span class="r">Off · White · Pink</span><p class="d">Keeps the lows out; a layer of noise that climbs along, with its level.</p></div>
+          </div>
+          <div class="ctl-group"><h3>ECHO AND EFFECTS</h3>
+            <div class="ctl"><span class="n">ECHO</span><span class="r">1/16 – 1/2</span><p class="d">The sample repeated on the grid, with its LEVEL. EVEN, x2 or x4: faster towards the drop. REVERSED or FORWARDS.</p></div>
+            <div class="ctl"><span class="n">PHASER · CHORUS · FLANGER</span><span class="r"></span><p class="d">RATE (one sweep, 1/8 to 8 bars), DEPTH, FEED, MIX, and BUILD: from even to growing towards the drop. The dot next to a name switches it on.</p></div>
+          </div>
+          <div class="ctl-group"><h3>AT THE DROP</h3>
+            <div class="ctl"><span class="n">NOTHING · SAMPLE · IMPACT · BOTH</span><span class="r"></span><p class="d">What plays on the drop.</p></div>
+            <div class="ctl"><span class="n">HIT · LEVEL</span><span class="r"></span><p class="d">HIT: how much of the sample's own hit stays at the end of the riser. LEVEL: how loud the sample on the drop is.</p></div>
+            <div class="ctl"><span class="n">IMPACT</span><span class="r"></span><p class="d">LEVEL, PITCH, PUNCH, LENGTH and NOISE. IN KEY: it lands on the key's note, and PITCH picks the octave.</p></div>
+            <div class="ctl"><span class="n">DELAY · REVERB</span><span class="r"></span><p class="d">Echoes on the grid and a reverb for what plays on the drop.</p></div>
+          </div>
+          <div class="ctl-group"><h3>THE BOTTOM</h3>
+            <div class="ctl"><span class="n">PLAY · DRAG TO DAW · SAVE WAV</span><span class="r"></span><p class="d">Hear it; drag it into the DAW as a WAV; save it.</p></div>
+            <div class="ctl"><span class="n">STOP WITH THE NOTE</span><span class="r">On / Off</span><p class="d">Off: a note plays it to the end. On: it stops when the note does.</p></div>
+          </div>
+      </div>
+      <p class="note">Double-click a knob to reset it. Drag the bottom-right corner to resize the window.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="tips" aria-labelledby="tp-title">
+    <div class="wrap">
+      <p class="label">Tips</p>
+      <h2 id="tp-title">Getting the most out of it</h2>
+      <ul class="tips">
+        <li>Short, dry samples work best. The space comes from BACKDRAFT.</li>
+        <li>Riser before, downlifter after, both from one sample.</li>
+        <li>GRAIN up: you hear pieces of the word flying past.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="install" aria-labelledby="in-title">
+    <div class="wrap">
+      <p class="label">Install</p>
+      <h2 id="in-title">Up and running in a minute</h2>
+      <div class="os-cols">
+        <div class="os-col">
+          <h3 class="os-title">Windows</h3>
+          <ol class="steps">
+            <li><h3>Unzip</h3><p>Open the downloaded <code>.zip</code>. Inside is the plugin (<code>.vst3</code>) and a standalone app.</p></li>
+            <li><h3>Copy the .vst3</h3><p>Move the <code>.vst3</code> to <code>C:\Program Files\Common Files\VST3</code>. Every Windows DAW looks there.</p></li>
+            <li><h3>Rescan</h3><p>Let your DAW scan for new plugins. The plugin shows up under <b>Noise Division</b>.</p></li>
+          </ol>
+          <p class="reqs">Windows 10 or 11, 64-bit. VST3 host or the standalone app.</p>
+        </div>
+        <div class="os-col">
+          <h3 class="os-title"><span class="kc">macOS</span></h3>
+          <ol class="steps">
+            <li><h3>Open the installer</h3><p>Double-click the <code>.pkg</code>. It installs the Audio Unit, the VST3 and the standalone app.</p></li>
+            <li><h3>If macOS blocks it</h3><p>Open System Settings, Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. This shows once, because the installers aren't from the App Store.</p></li>
+            <li><h3>Open your DAW</h3><p>Logic and GarageBand find the AU on their next start. Ableton Live, FL Studio, Reaper, Bitwig and Studio One use the VST3.</p></li>
+          </ol>
+          <p class="reqs">macOS 10.13 or newer, Apple Silicon or Intel. AU or VST3 host, or the standalone app.</p>
+        </div>
+      </div>
+      <div class="manual-box">
+        <div class="ico" aria-hidden="true">PDF</div>
+        <div><h3>BACKDRAFT user manual</h3><p>Installation, every control, tips and troubleshooting in one PDF to keep next to your DAW.</p></div>
+        <a class="btn ghost" href="../../manuals/BACKDRAFT-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> Download PDF</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="help" aria-labelledby="hp-title">
+    <div class="wrap">
+      <p class="label">Help</p>
+      <h2 id="hp-title">Troubleshooting</h2>
+      <div class="faq">
+      <details><summary>No sound from MIDI</summary><p>BACKDRAFT is an instrument: put it on an instrument (MIDI) track and drop a sample on it first.</p></details>
+      <details><summary>The riser is silent</summary><p>REVERB is at 0 with ECHO, HIT and NOISE off, so nothing is left. Turn one of them up.</p></details>
+      <details><summary>It doesn't land on the drop</summary><p>Start the note, or the file, exactly as many bars before the drop as BARS says. A DOWNLIFTER starts on the drop.</p></details>
+      <details><summary>The KEY is wrong</summary><p>Click it and pick the right one. A key in the file's name (like Vox_Fmin) is used first.</p></details>
+      <details><summary>The line after the drop is missing</summary><p>It shows in RISER and DRONE when AT THE DROP is on SAMPLE, IMPACT or BOTH.</p></details>
+      <details><summary>The plugin doesn't show up</summary><p>Check the <code>.vst3</code> is in <code>C:\Program Files\Common Files\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW.</p></details>
+      <details><summary>No name, maker or category in FL Studio</summary><p>Rescan with <b>Verify plugins</b> ticked in the plugin manager.</p></details>
+      <details><summary>macOS says the installer can't be opened</summary><p>System Settings, Privacy &amp; Security, <b>Open Anyway</b>. The installers aren't signed with an Apple developer certificate yet.</p></details>
+      <details><summary>Windows SmartScreen warns about the app</summary><p>Click <b>More info</b>, then <b>Run anyway</b>. This only concerns the standalone app.</p></details>
+      <details><summary>The window is too big or too small</summary><p>Drag the bottom-right corner. Every plugin scales from 60% to 200% and remembers the size.</p></details>
+      <details><summary>Something else is wrong</summary><p>E-mail <a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a> with the plugin name, version, your DAW and your operating system.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec others" aria-labelledby="ot-title">
+    <div class="wrap">
+      <p class="label">More from Noise Division</p>
+      <h2 id="ot-title">The rest of the arsenal</h2>
+      <div class="cards">
+        <article class="card" style="--c:#ff7a4d">
+          <div class="stage"><img src="../../img/tare.webp" alt="" width="1920" height="1336" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Weigh it, then set it</p>
+            <h3><a href="../../plugins/tare/">TARE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#f3dcb4">
+          <div class="stage"><img src="../../img/recall.webp" alt="" width="1700" height="786" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Echoes with a past</p>
+            <h3><a href="../../plugins/recall/">RECALL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffd9a8">
+          <div class="stage"><img src="../../img/spotlight.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Put the voice in the light</p>
+            <h3><a href="../../plugins/spotlight/">SPOTLIGHT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#62c4a4">
+          <div class="stage"><img src="../../img/tarnish.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Give it a past</p>
+            <h3><a href="../../plugins/tarnish/">TARNISH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffc56b">
+          <div class="stage"><img src="../../img/azimoth.webp" alt="" width="2200" height="1409" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Every track in one room</p>
+            <h3><a href="../../plugins/azimoth/">AZIMOTH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#c8ff1f">
+          <div class="stage"><img src="../../img/merge.webp" alt="" width="2200" height="1513" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Layer fusion lab</p>
+            <h3><a href="../../plugins/merge/">MERGE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffd23f">
+          <div class="stage"><img src="../../img/brunt.webp" alt="" width="1760" height="880" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Draw the hit you want</p>
+            <h3><a href="../../plugins/brunt/">BRUNT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#fff200">
+          <div class="stage"><img src="../../img/hazmat.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Handle your drums with care</p>
+            <h3><a href="../../plugins/hazmat/">HAZMAT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff6a1a">
+          <div class="stage"><img src="../../img/flashover.webp" alt="" width="1840" height="1240" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Harmonic loudness</p>
+            <h3><a href="../../plugins/flashover/">FLASHOVER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#4aa8ff">
+          <div class="stage"><img src="../../img/shear.webp" alt="" width="2000" height="1433" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Split distortion</p>
+            <h3><a href="../../plugins/shear/">SHEAR</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff9a3c">
+          <div class="stage"><img src="../../img/alloy.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Old iron, new tricks</p>
+            <h3><a href="../../plugins/alloy/">ALLOY</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff9a3c">
+          <div class="stage"><img src="../../img/quench.webp" alt="" width="2000" height="880" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Pick the job, turn one knob</p>
+            <h3><a href="../../plugins/quench/">QUENCH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e65a48">
+          <div class="stage"><img src="../../img/solid.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The glue, made smarter</p>
+            <h3><a href="../../plugins/solid/">SOLID</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#3d9bff">
+          <div class="stage"><img src="../../img/bassyncer.webp" alt="" width="2560" height="1600" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Basses as one</p>
+            <h3><a href="../../plugins/bassyncer/">BASSYNCER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2fd0ff">
+          <div class="stage"><img src="../../img/chainr.webp" alt="" width="2200" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Precision sidechain</p>
+            <h3><a href="../../plugins/chainr/">CHAINR</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#8fb04f">
+          <div class="stage"><img src="../../img/alligater.webp" alt="" width="2000" height="1300" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Draw the movement</p>
+            <h3><a href="../../plugins/alligater/">ALLIGATER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#5ee6b0">
+          <div class="stage"><img src="../../img/waver.webp" alt="" width="2000" height="1300" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Movement that stays solid</p>
+            <h3><a href="../../plugins/waver/">WAVER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff6a1a">
+          <div class="stage"><img src="../../img/tminus.webp" alt="" width="1600" height="907" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Launch control for build-ups</p>
+            <h3><a href="../../plugins/tminus/">T-MINUS</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#f64438">
+          <div class="stage"><img src="../../img/sauce.webp" alt="" width="2200" height="1393" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Mix balancer</p>
+            <h3><a href="../../plugins/sauce/">SAUCE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e6dcc8">
+          <div class="stage"><img src="../../img/spectrakill.webp" alt="" width="2080" height="1400" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Spectral compressor</p>
+            <h3><a href="../../plugins/spectrakill/">SPECTRAKILL</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff7466">
+          <div class="stage"><img src="../../img/verdict.webp" alt="" width="2200" height="1493" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Only what it can prove</p>
+            <h3><a href="../../plugins/verdict/">VERDICT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e0677c">
+          <div class="stage"><img src="../../img/decant.webp" alt="" width="1800" height="1120" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Rebalance a finished mix</p>
+            <h3><a href="../../plugins/decant/">DECANT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3038">
+          <div class="stage"><img src="../../img/peakslayer.webp" alt="" width="2000" height="1320" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clipper</p>
+            <h3><a href="../../plugins/peakslayer/">PEAKSLAYER</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#2ee6d6">
+          <div class="stage"><img src="../../img/transplant.webp" alt="" width="2200" height="1430" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Section-aware match EQ</p>
+            <h3><a href="../../plugins/transplant/">TRANSPLANT</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ffa648">
+          <div class="stage"><img src="../../img/masterfuse.webp" alt="" width="1040" height="1360" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">One-knob mastering</p>
+            <h3><a href="../../plugins/masterfuse/">MASTERFUSE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#46f08f">
+          <div class="stage"><img src="../../img/snapline.webp" alt="" width="2780" height="1440" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Clean loudness</p>
+            <h3><a href="../../plugins/snapline/">SNAPLINE</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#e8e2d4">
+          <div class="stage"><img src="../../img/stitch.webp" alt="" width="1640" height="940" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">Only the peaks between the samples</p>
+            <h3><a href="../../plugins/stitch/">STITCH</a></h3>
+            
+            
+          </div>
+        </article>
+        <article class="card" style="--c:#ff3d8b">
+          <div class="stage"><img src="../../img/vitals.webp" alt="" width="2200" height="1375" loading="lazy" decoding="async"></div>
+          <div class="body">
+            <p class="label kind">The vital signs of your mix</p>
+            <h3><a href="../../plugins/vitals/">VITALS</a></h3>
+            
+            
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="donate slim" aria-labelledby="do-title">
+    <div class="wrap">
+      <div class="txt">
+        <p class="label" style="color:var(--orange)">Support</p>
+        <h2 id="do-title">Keep the plugins free</h2>
+        <p>Everything here is free and stays free. If a plugin made it into your tracks and you want to say thanks, a donation pays for the time that goes into new plugins and updates.</p>
+      </div>
+      <div>
+        <div class="donate-options">
+          <a class="donate-option beer" href="#" data-donate="bmc"><span><strong>Buy me a beer <span class="emoji" aria-hidden="true">🍺</span></strong><span>On Buy Me a Coffee: one beer, a round, or monthly</span></span><span class="go">Cheers →</span></a>
+          <a class="donate-option paypal" href="#" data-donate="paypal"><span><strong>PayPal</strong><span>Send any amount directly</span></span><span class="go">Donate →</span></a>
+        </div>
+        <p class="donate-msg" id="donate-msg" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="about">
+      <a class="brand" href="../../">NOISE <b>DIVISION</b></a>
+      <p>Free VST3 and AU plugins for Windows and macOS. Free to use in commercial and personal music.</p>
+      <p>© 2026 Noise Division</p>
+    </div>
+    <div class="f-plugins">
+      <h2>Plugins</h2>
+      <div class="f-secs">
+        <div class="f-col"><div class="f-sec" style="--jc:#46f08f"><h3>Loudness</h3><ul><li><a href="../../plugins/peakslayer/" style="--c:#ff3038">PEAKSLAYER</a></li><li><a href="../../plugins/snapline/" style="--c:#46f08f">SNAPLINE</a></li><li><a href="../../plugins/stitch/" style="--c:#e8e2d4">STITCH</a></li></ul></div><div class="f-sec" style="--jc:#ffd9a8"><h3>One knob</h3><ul><li><a href="../../plugins/spotlight/" style="--c:#ffd9a8">SPOTLIGHT</a></li><li><a href="../../plugins/tarnish/" style="--c:#62c4a4">TARNISH</a></li><li><a href="../../plugins/masterfuse/" style="--c:#ffa648">MASTERFUSE</a></li></ul></div></div><div class="f-col"><div class="f-sec" style="--jc:#fff200"><h3>Drums</h3><ul><li><a href="../../plugins/merge/" style="--c:#c8ff1f">MERGE</a></li><li><a href="../../plugins/hazmat/" style="--c:#fff200">HAZMAT</a></li><li><a href="../../plugins/brunt/" style="--c:#ffd23f">BRUNT</a></li></ul></div><div class="f-sec" style="--jc:#ff4fd8"><h3>Heat</h3><ul><li><a href="../../plugins/shear/" style="--c:#4aa8ff">SHEAR</a></li><li><a href="../../plugins/flashover/" style="--c:#ff6a1a">FLASHOVER</a></li></ul></div></div><div class="f-col"><div class="f-sec" style="--jc:#2ee6d6"><h3>Balance</h3><ul><li><a href="../../plugins/tare/" style="--c:#ff7a4d">TARE</a></li><li><a href="../../plugins/sauce/" style="--c:#f64438">SAUCE</a></li><li><a href="../../plugins/decant/" style="--c:#e0677c">DECANT</a></li><li><a href="../../plugins/quench/" style="--c:#ff9a3c">QUENCH</a></li><li><a href="../../plugins/solid/" style="--c:#e65a48">SOLID</a></li></ul></div><div class="f-sec" style="--jc:#a58bff"><h3>Tone</h3><ul><li><a href="../../plugins/alloy/" style="--c:#ff9a3c">ALLOY</a></li><li><a href="../../plugins/spectrakill/" style="--c:#e6dcc8">SPECTRAKILL</a></li><li><a href="../../plugins/verdict/" style="--c:#ff7466">VERDICT</a></li><li><a href="../../plugins/transplant/" style="--c:#2ee6d6">TRANSPLANT</a></li></ul></div></div><div class="f-col"><div class="f-sec" style="--jc:#3d9bff"><h3>Low end</h3><ul><li><a href="../../plugins/chainr/" style="--c:#2fd0ff">CHAINR</a></li><li><a href="../../plugins/bassyncer/" style="--c:#3d9bff">BASSYNCER</a></li></ul></div><div class="f-sec" style="--jc:#ffc56b"><h3>Space</h3><ul><li><a href="../../plugins/azimoth/" style="--c:#ffc56b">AZIMOTH</a></li><li><a href="../../plugins/recall/" style="--c:#f3dcb4">RECALL</a></li></ul></div><div class="f-sec" style="--jc:#ff3d8b"><h3>Metering</h3><ul><li><a href="../../plugins/vitals/" style="--c:#ff3d8b">VITALS</a></li></ul></div><div class="f-sec" style="--jc:#8fb04f"><h3>Rhythm</h3><ul><li><a href="../../plugins/alligater/" style="--c:#8fb04f">ALLIGATER</a></li></ul></div><div class="f-sec" style="--jc:#5ee6b0"><h3>Movement</h3><ul><li><a href="../../plugins/waver/" style="--c:#5ee6b0">WAVER</a></li><li><a href="../../plugins/tminus/" style="--c:#ff6a1a">T-MINUS</a></li><li><a href="../../plugins/backdraft/" style="--c:#ff6b45">BACKDRAFT</a></li></ul></div></div>
+      </div>
+    </div>
+    <div>
+      <h2>Noise Division</h2>
+      <ul>
+        <li><a href="../../workflows/">Mastering workflows</a></li>
+        <li><a href="../../contact/">Contact</a></li>
+        <li><a href="../../donate/">Donate</a></li>
+        <li><a href="../../legacy/">Legacy plugins</a></li>
+        <li><a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+<script src="../../assets/site.js?v=50170744" defer></script>
+</body>
+</html>

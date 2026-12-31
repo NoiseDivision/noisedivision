@@ -19,6 +19,7 @@ public:
     void fileDragEnter (const juce::StringArray&, int, int) override { fileOver = true; repaint(); }
     void fileDragExit (const juce::StringArray&) override { fileOver = false; repaint(); }
     void filesDropped (const juce::StringArray&, int, int) override;
+    void keepSize (double k) { proc.apvts.state.setProperty ("size", k, nullptr); }   // (saved with the project)
     void showLane (int k) { lane = k; repaint(); }
     void showFx (int k) { fx = k; repaint(); }
     void pullNow() { timerCallback(); }
@@ -67,5 +68,5 @@ public:
     void resized() override;
     BackdraftUI& ui() { return view; }
 private:
-    BackdraftUI view; juce::TooltipWindow tips { this, 600 };
+    bool ready = false; BackdraftUI view; juce::TooltipWindow tips { this, 600 };
 };

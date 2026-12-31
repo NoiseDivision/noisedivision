@@ -24,6 +24,8 @@ DEMOS = json.loads(_demos_file.read_text()) if _demos_file.exists() else {"clips
 # the video demos (tools/render/video/videos.py): the plugin's window and its sound, with a slider through five passes
 _videos_file = pathlib.Path(__file__).resolve().parent / "videos.json"
 VIDEOS = json.loads(_videos_file.read_text()) if _videos_file.exists() else {}
+# a sample and what was made from it, one player each (BACKDRAFT)
+SAMPLES = json.loads((pathlib.Path(__file__).resolve().parent / "samples.json").read_text())
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
@@ -502,6 +504,42 @@ def listen_section(R, p, demo):
 """
 
 
+def samples_section(R, p, groups):
+    """A sample and what the plugin made from it, each with its own play button (BACKDRAFT). Data: samples.json"""
+    out = ""
+    for g in groups:
+        rows = ""
+        for i, x in enumerate(g["rows"]):
+            n = len(x["peaks"])
+            d = "".join(f"M{k * 4 + 1.5:g} {30 - max(1, v * 28):.1f}V{30 + max(1, v * 28):.1f}" for k, v in enumerate(x["peaks"]))
+            wave = f'<svg viewBox="0 0 {n * 4} 60" preserveAspectRatio="none" aria-hidden="true"><path d="{d}"/></svg>'
+            drop = f'<i class="mk-drop" style="left:{100 * x["drop"]:.2f}%"><span>Drop</span></i>' if x.get("drop") else ""
+            rows += f"""
+          <li class="mk-row{' src' if i == 0 else ''}" data-dur="{x["dur"]}">
+            <button class="mk-play" type="button" aria-label="Play {esc(g["name"].lower())}: {esc(x["label"].lower())}">{ICON_PLAY}</button>
+            <div class="mk-txt"><b>{esc(x["label"])}</b><span>{x["dur"]:.1f} s</span></div>
+            <div class="mk-wave" data-src="{R}audio/{p["slug"]}/{x["file"]}">{wave}<div class="mk-on">{wave}</div>{drop}</div>
+          </li>"""
+        out += f"""
+        <div class="mk-group">
+          <h3>{esc(g["name"])}</h3>
+          <p>{esc(g["what"])}</p>
+          <ol class="mk-list">{rows}
+          </ol>
+        </div>"""
+    return f"""
+  <section class="sec listen" id="listen" aria-labelledby="ls-title">
+    <div class="wrap">
+      <p class="label">Hear it</p>
+      <h2 id="ls-title">One sample in, a whole build out</h2>
+      <p class="lead">{esc(p["listen_lead"])}</p>
+      <div class="mk">{out}
+      </div>
+    </div>
+  </section>
+"""
+
+
 def video_section(R, p, v):
     """BEFORE / AFTER with the plugin's own window playing along, and a slider through the passes it was bounced at."""
     tabs = "".join(
@@ -773,7 +811,8 @@ def build_plugin(p):
     s = p["slug"]
     demo = DEMOS["plugins"].get(p["slug"])
     video = VIDEOS.get(p["slug"])
-    sections = ([("listen", "Listen")] if demo or video else []) + [("overview", "Overview")]
+    made = SAMPLES.get(p["slug"])
+    sections = ([("listen", "Listen")] if demo or video or made else []) + [("overview", "Overview")]
     if p.get("showcase"): sections.append(("modes", "Modes"))
     for x in p.get("spotlights", []): sections.append((x["id"], x["nav"]))
     if p.get("spotlight"): sections.append((p["spotlight"]["id"], p["spotlight"]["nav"]))
@@ -835,7 +874,7 @@ def build_plugin(p):
     </div>
   </nav>
 
-{video_section(R, p, video) if video else listen_section(R, p, demo)}
+{samples_section(R, p, made) if made else video_section(R, p, video) if video else listen_section(R, p, demo)}
   <section class="sec" id="overview" aria-labelledby="ov-title">
     <div class="wrap">
       <p class="label">Overview</p>

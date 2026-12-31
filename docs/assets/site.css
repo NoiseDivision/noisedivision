@@ -743,3 +743,29 @@ html:not(.m) .ch .ch-stage img ~ img { display: none; }
 .dl-thanks .no { padding: 8px 0; border: 0; background: none; color: var(--silver); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .dl-thanks .no:hover { color: #fff; }
 .dl-thanks .again a { color: var(--orange); }
+
+/* a sample and what was made from it (BACKDRAFT): one row and one play button each */
+.mk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.mk-group { background: var(--panel); border: 1px solid var(--line); border-top: 2px solid var(--accent); border-radius: 6px; padding: 20px 22px; }
+.mk-group h3 { margin: 0; }
+.mk-group > p { margin: 4px 0 14px; color: var(--steel); font-size: 0.92rem; }
+.mk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.mk-row { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 4px 14px; align-items: center; margin: 0; padding: 10px; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); }
+.mk-row.src { background: none; border-style: dashed; border-color: var(--line-2); }
+.mk-play { grid-row: span 2; width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--accent); color: var(--on-accent, #0d1820); display: grid; place-items: center; cursor: pointer; }
+.mk-row.src .mk-play { background: var(--charcoal); color: #fff; }
+.mk-play svg { width: 15px; height: 17px; }
+.mk-play .i-play { margin-left: 3px; }
+.mk-play .i-pause, .mk-row.playing .i-play { display: none; }
+.mk-row.playing .i-pause { display: block; }
+.mk-txt { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.mk-txt b { font-family: var(--display); font-weight: 600; letter-spacing: 0.04em; color: #fff; font-size: 0.95rem; }
+.mk-txt span { color: var(--steel); font-size: 0.8rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mk-wave { --p: 0; position: relative; height: 46px; cursor: pointer; touch-action: manipulation; }
+.mk-wave svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mk-wave path { stroke: #4b5058; stroke-width: 2.4; fill: none; }
+.mk-on { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--p) * 100%) 0 0); }
+.mk-on path { stroke: var(--accent); }
+.mk-drop { position: absolute; top: 0; bottom: 0; width: 1px; background: #ffc65c; pointer-events: none; }
+.mk-drop span { position: absolute; top: -2px; left: 6px; font: 600 0.66rem/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: #ffc65c; }
+@media (max-width: 860px) { .mk { grid-template-columns: minmax(0, 1fr); } .mk-group { padding: 16px 14px; } }

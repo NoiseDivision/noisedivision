@@ -174,19 +174,23 @@ void BackdraftUI::paint (juce::Graphics& g)
             {   const float u = (float) i / peaks.size(), sh = share (shown), h = juce::jmax (0.8f, peaks[i] * hh); const float near = dn ? 1 - u / sh : u / sh; g.setColour (sky (near).withAlpha (pp < 0 || u <= pp ? 0.95f : 0.45f)); g.fillRect (R (x0 + i * w, mid - h, w * 0.72f, 2 * h)); }
             if (shown != nullptr) for (double e : shown->echoAt) { g.setColour (kSun.withAlpha (0.9f)); const float x = dn ? laneX (1 - (float) e) : laneX ((float) e); g.fillEllipse (x - 1.8f, kDisplay.getBottom() - 15, 3.6f, 3.6f); }
             if (pp >= 0) { g.setColour (kText); g.fillRect (R (x0 + pp * (kDisplay.getWidth() - 24) - 0.75f, kDisplay.getY() + 24, 1.5f, kDisplay.getHeight() - 24)); } }
-        g.setColour (kSun); g.fillRect (R (dx - 1, kDisplay.getY() + 24, 2, kDisplay.getHeight() - 24)); const bool left = dn || (after && dx < 450);
-        text (g, bold (10.5f), "DROP", R (dn ? kDisplay.getX() + 14 : left ? juce::jmax (dx + 6, kDisplay.getX() + 390) : dx - 46, kDisplay.getY() + 8, 40, 14), kSun, left ? juce::Justification::centredLeft : juce::Justification::centredRight);
-        // the lane
+        g.setColour (kSun); g.fillRect (R (dx - 1, kDisplay.getY() + 24, 2, kDisplay.getHeight() - 24));        // the lane
+        // the line after the drop, as long as nobody has touched it: faint and without its dots, until the mouse is over it
+        const float rest = lane == bd::Volume || lane == bd::Filter ? 1.0f : lane == bd::Grit ? 0.0f : 0.5f; const bool idle = after && dragHandle < kAfter && ! (kDisplay.contains (hover) && hover.x > dx) && bd::plain (laneNow (true), rest);
         for (bool af : { false, true })
         {   if (af && ! after) continue; const auto q = laneNow (af); const float end = span (af); juce::Path line; std::vector<float> us; for (int i = 0; i <= 160; ++i) us.push_back (end * i / 160.0f); for (int i = 0; i < q.dots; ++i) if (q.dot[(size_t) i].x < end) us.push_back (q.dot[(size_t) i].x); std::sort (us.begin(), us.end());
             for (size_t i = 0; i < us.size(); ++i) { const juce::Point<float> at (lineX (af, us[i]), laneY (bd::laneAt (q, us[i], end))); if (i == 0) line.startNewSubPath (at); else line.lineTo (at); }
             if (af) line.lineTo (kDisplay.getRight() - 12, line.getCurrentPosition().y);
-            g.setColour (kNight.withAlpha (0.7f)); g.strokePath (line, juce::PathStrokeType (5)); g.setColour (kText); g.strokePath (line, juce::PathStrokeType (2)); }
+            g.setColour (kNight.withAlpha (0.7f)); g.strokePath (line, juce::PathStrokeType (5)); g.setColour (kText.withAlpha (af && idle ? 0.35f : 1.0f)); g.strokePath (line, juce::PathStrokeType (2)); }
         const int hot = dragHandle >= 0 ? dragHandle : handleAt (hover);
-        for (int i : handles()) { const auto q = handle (i); const float r = i % kAfter >= 100 ? 3.6f : 6.5f; g.setColour (kNight); g.fillEllipse (q.x - r - 1.5f, q.y - r - 1.5f, 2 * r + 3, 2 * r + 3); g.setColour (hot == i ? kSun : kText); g.fillEllipse (q.x - r, q.y - r, 2 * r, 2 * r); }
+        for (int i : handles()) { if (idle && i >= kAfter) continue; const auto q = handle (i); const float r = i % kAfter >= 100 ? 3.6f : 6.5f; g.setColour (kNight); g.fillEllipse (q.x - r - 1.5f, q.y - r - 1.5f, 2 * r + 3, 2 * r + 3); g.setColour (hot == i ? kSun : kText); g.fillEllipse (q.x - r, q.y - r, 2 * r, 2 * r); }
         const bool af = after && (hot >= 0 ? hot >= kAfter : kDisplay.contains (hover) && hover.x > dx); const auto l = laneNow (af); const int dot = hot >= 0 ? hot % kAfter - 10 : -1; const R line (kDisplay.getX() + (dn ? 62.0f : 14.0f), kDisplay.getY() + 7, 370, 16);
-        if (dot >= 0 && dot < l.dots) { const auto& d = l.dot[(size_t) dot]; const double away = af ? d.x / 4 : (1 - d.x) * bars; text (g, mono (11), juce::String (kLaneName[lane]) + ": " + laneText (d.v) + ", " + juce::String (away, 2) + (dn || af ? " bars after the drop" : " bars before the drop"), line, kSun); }
-        else text (g, mono (11), juce::String (kLaneName[lane]) + (af ? " AFTER THE DROP: " : ": ") + laneText (dn ? l.to : l.from) + juce::String::fromUTF8 (" \xe2\x86\x92 ") + laneText (dn ? l.from : l.to), line, kText);   // (as it is heard: a downlifter begins at the drop)
+        const bool onDot = dot >= 0 && dot < l.dots; juce::String top = juce::String (kLaneName[lane]);
+        if (onDot) { const auto& d = l.dot[(size_t) dot]; const double away = af ? d.x / 4 : (1 - d.x) * bars; top << ": " << laneText (d.v) << ", " << juce::String (away, 2) << (dn || af ? " bars after the drop" : " bars before the drop"); }
+        else top << (af ? " AFTER THE DROP: " : ": ") << laneText (dn ? l.to : l.from) << juce::String::fromUTF8 (" \xe2\x86\x92 ") << laneText (dn ? l.from : l.to);   // (as it is heard: a downlifter begins at the drop)
+        text (g, mono (11), top, line, onDot ? kSun : kText);
+        const float topEnd = line.getX() + juce::GlyphArrangement::getStringWidth (mono (11), top) + 14; const bool left = dn || dx - 46 < topEnd;   // DROP beside its line, clear of the text
+        text (g, bold (10.5f), "DROP", R (dn ? kDisplay.getX() + 14 : left ? juce::jmax (dx + 6, topEnd) : dx - 46, kDisplay.getY() + 8, 40, 14), kSun, left ? juce::Justification::centredLeft : juce::Justification::centredRight);
         if (proc.rendering() && shownSample != nullptr) text (g, mono (10.5f), "MAKING IT", after ? R (kDisplay.getRight() - 134, kDisplay.getY() + 7, 120, 16) : R (kDisplay.getCentreX() - 60, kDisplay.getY() + 7, 120, 16), kSun, after ? juce::Justification::centredRight : juce::Justification::centred);
         if (shownSample == nullptr || fileOver)
         {   g.setColour (kNight.withAlpha (0.82f)); g.fillRect (kDisplay); g.setColour (fileOver ? kSun : kCoral); const float dl[] = { 6, 5 }; juce::Path b, d; b.addRoundedRectangle (kDisplay.reduced (14), 8); juce::PathStrokeType (1.5f).createDashedStroke (d, b, dl, 2); g.fillPath (d);
@@ -306,7 +310,7 @@ void BackdraftUI::filesDropped (const juce::StringArray& f, int, int) { fileOver
 
 BackdraftEditor::BackdraftEditor (BackdraftProcessor& p) : AudioProcessorEditor (p), view (p)
 {
-    addAndMakeVisible (view); setResizable (true, true); setResizeLimits (BackdraftUI::kW * 2 / 3, BackdraftUI::kH * 2 / 3, BackdraftUI::kW * 2, BackdraftUI::kH * 2);
-    if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) BackdraftUI::kW / BackdraftUI::kH); setSize (BackdraftUI::kW, BackdraftUI::kH);
+    addAndMakeVisible (view); setResizable (true, true); setResizeLimits (BackdraftUI::kW * 3 / 5, BackdraftUI::kH * 3 / 5, BackdraftUI::kW * 2, BackdraftUI::kH * 2); const double size = juce::jlimit (0.6, 2.0, (double) p.apvts.state.getProperty ("size", 1.0));
+    if (auto* c = getConstrainer()) c->setFixedAspectRatio ((double) BackdraftUI::kW / BackdraftUI::kH); setSize (juce::roundToInt (BackdraftUI::kW * size), juce::roundToInt (BackdraftUI::kH * size)); ready = true;
 }
-void BackdraftEditor::resized() { view.setTransform (juce::AffineTransform::scale ((float) getWidth() / BackdraftUI::kW)); view.setBounds (0, 0, BackdraftUI::kW, BackdraftUI::kH); }
+void BackdraftEditor::resized() { view.setTransform (juce::AffineTransform::scale ((float) getWidth() / BackdraftUI::kW)); view.setBounds (0, 0, BackdraftUI::kW, BackdraftUI::kH); if (ready) view.keepSize ((double) getWidth() / BackdraftUI::kW); }

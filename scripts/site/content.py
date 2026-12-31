@@ -5077,6 +5077,148 @@ PLUGINS = [
 },
 # ---------------------------------------------------------------------------------------------
 {
+    "slug": "backdraft", "name": "BACKDRAFT", "title": "Backdraft", "kind": "Riser maker", "tagline": "Risers from your own samples",
+    "version": "1.0.0",
+    "badge": "New plugin",
+    "accent": "#ff6b45",
+    "img": "backdraft.webp", "w": 1880, "h": 1280, "shape": "xwide",
+    "alt": "BACKDRAFT, a dark blue interface with coral and yellow accents. At the top the loaded sample, the tempo and a big ANOTHER button; under it RISER, DOWNLIFTER and DRONE, the length in bars and the five lines VOLUME, FILTER, PITCH, WIDTH and GRIT. The display shows a riser growing from blue to yellow up to the DROP, with the filter line rising over it, and what plays after the drop. Below, the cards SAMPLE with its KEY, SPACE, ECHO, EFFECTS and AT THE DROP, and the buttons PLAY, DRAG TO DAW and SAVE WAV.",
+    "card": "Drop in a vocal cut, a stab or a cymbal and get a riser, a downlifter or a drone made from it, exactly as long as your build and landing on the drop.",
+    "tags": ["From your sample", "Lands on the drop", "Drag to DAW"],
+    "meta": "BACKDRAFT, a free riser maker (VST3, AU and standalone instrument) for Windows and macOS: it turns a short sample from your own song into a riser, a downlifter or a drone, 1/2 to 16 bars long at the song's tempo, with echoes, lines for volume, filter, pitch, width and grit, and an impact in the sample's key. Play it from MIDI or drag it out as a WAV.",
+    "pitch": "White noise risers sound like everyone else's. BACKDRAFT makes yours out of what is already in the song: drop in a vocal cut, a stab or a cymbal, and it becomes a riser, a downlifter or a drone that is exactly as long as your build and lands on the drop.",
+    "listen_lead": "Straight out of BACKDRAFT, at 140 BPM. Play the sample first, then what it turned into.",
+    "gallery_title": "More than risers",
+    "gallery": [
+        ("backdraft-downlifter.webp", 1880, 1280, "DOWNLIFTER", "A cymbal falling away from the drop, darker as it goes."),
+        ("backdraft-drone.webp", 1880, 1280, "DRONE", "The same vocal cut, held as an even bed for a breakdown."),
+        ("backdraft-after.webp", 1880, 1280, "AFTER THE DROP", "The lines go on after the drop: here FILTER closes over the reverb."),
+        ("backdraft-pitch.webp", 1880, 1280, "PITCH", "Climbing an octave into the drop, with echoes that speed up towards it."),
+    ],
+    "site_intro": [
+        "Drop in a short sample from your song. BACKDRAFT makes the build out of it, at your song's tempo, ending on the drop.",
+    ],
+    "intro": [
+        "BACKDRAFT is an instrument that makes transitions out of a short sample: up to 6 seconds of a vocal, a stab, a chord, a hit or a cymbal. It spreads the sample into a space that grows towards the drop (RISER), dies away from it (DOWNLIFTER) or stays even (DRONE), from half a bar to 16 bars long at your song's tempo. Because it is made from your own sound, it already fits the song.",
+        "The sound is made ahead of time in the background and then played like a sample, so it ends on the drop to the sample. Play it with any MIDI note, drag it into your DAW or save it as a WAV. The sample is kept inside your project.",
+    ],
+    "site_features": [
+        "<b>RISER · DOWNLIFTER · DRONE</b>, 1/2 to 16 bars, at the song's tempo",
+        "<b>ANOTHER</b>: a new variation with every click, BACK to return",
+        "<b>Five lines to draw</b>: volume, filter, pitch, width and grit, before and after the drop",
+        "<b>ECHO</b>: the sample itself on the grid, closer together towards the drop",
+        "<b>AT THE DROP</b>: the sample, an impact in its key, or both, with delay and reverb",
+        "<b>DRAG TO DAW</b>, save a WAV, or play it from MIDI",
+    ],
+    "features": [
+        "<b>RISER, DOWNLIFTER or DRONE</b> from a sample of up to 6 seconds (WAV, AIFF, FLAC, MP3 or OGG), 1/2, 1, 2, 4, 8 or 16 bars long at the DAW's tempo; it is made again when the tempo changes",
+        "<b>ANOTHER</b>: a new variation with one click, with its own settings for downlifters; BACK goes back up to 50 steps",
+        "<b>Lines</b> for VOLUME, FILTER, PITCH, WIDTH and GRIT over the length: double-click adds a dot (up to 12 per line), double-click a dot deletes it, the small dots bend the line. A second set of lines shapes what plays after the drop",
+        "<b>SPACE</b>: REVERB (how much of the space there is), RISE (how far it climbs, 6 to 60 dB), TONE, GRAIN (from a smooth cloud to single pieces of the sample), SHIMMER (an octave up), LOW CUT, and NOISE, white or pink, under it",
+        "<b>ECHO</b>: the sample repeated on the grid, 1/16 to 1/2, even or twice or four times as fast towards the drop, forwards or reversed",
+        "<b>EFFECTS</b>: PHASER, CHORUS and FLANGER, their sweeps counted from the drop so they always meet it at the same point",
+        "<b>AT THE DROP</b>: nothing, the sample, an impact or both, with a delay on the grid and a reverb. IN KEY puts the impact on the sample's key",
+        "<b>KEY</b>: read from the file's name, or heard in the sample; click it to pick another",
+        "<b>PLAY, DRAG TO DAW, SAVE WAV</b> (24-bit), or any MIDI note; the sample is saved inside the project",
+    ],
+    "uses": ["Risers from a vocal cut", "Reversed-cymbal style swells", "Downlifters after the drop", "Drones under a breakdown", "Impacts in the song's key"],
+    "latency": "None: the sound is made ahead of time and played like a sample",
+    "latency_text": "BACKDRAFT makes the sound in the background whenever you change something and then plays it like a sampler, so nothing is added to your DAW's latency.",
+    "standalone": True,
+    "quick": [
+        "Put BACKDRAFT on an <b>instrument</b> track, or open the app.",
+        "Drop a short sample on it: a vocal cut, a stab, a cymbal.",
+        "Pick <b>RISER, DOWNLIFTER or DRONE</b> and the length in bars.",
+        "Click <b>ANOTHER</b> until you like it, then <b>PLAY</b>.",
+        "<b>DRAG TO DAW</b>, or put a MIDI note that long before the drop.",
+    ],
+    "workflow_title": "A riser from your own vocal",
+    "workflow_lead": "From one word of the vocal to a build that lands on the drop.",
+    "site_workflow": [
+        "<b>Cut one word</b> out of the vocal and drop it on BACKDRAFT.",
+        "<b>Choose RISER, 4 BARS.</b>",
+        "<b>Click ANOTHER</b> until it grabs you.",
+        "<b>Set AT THE DROP to BOTH</b>: the word and an impact in its key.",
+        "<b>DRAG TO DAW</b> and line up the drop with the downbeat.",
+    ],
+    "workflow": [
+        "<b>Cut one word or stab</b> out of a track in your song, export it and drop it on BACKDRAFT. Drag the ends in the SAMPLE card to use only a part.",
+        "<b>Choose RISER and 4 bars.</b> The tempo comes from the DAW.",
+        "<b>Click ANOTHER</b> a few times. Every click is a new variation; BACK returns to the ones before.",
+        "<b>Draw the filter.</b> With FILTER open, drag the start and the end; double-click the line for more dots.",
+        "<b>Set AT THE DROP to BOTH.</b> The sample comes back whole on the drop, with an impact on its key. Turn up REVERB's AMOUNT for a longer landing.",
+        "<b>Shape the landing.</b> The lines go on after the drop: pull VOLUME down at the end or close the FILTER.",
+        "<b>DRAG TO DAW.</b> Put the file so its drop is on the downbeat: a 4-bar riser starts 4 bars before it. Or put a MIDI note there and let BACKDRAFT play.",
+        "<b>Make its downlifter</b> from the same sample: DOWNLIFTER, a note on the drop, and the way in and the way out match.",
+    ],
+    "controls": [
+        ("THE TOP", [
+            ("LOAD", "up to 6 s", "Pick a sample, or drop one anywhere on the window: WAV, AIFF, FLAC, MP3 or OGG."),
+            ("OUT · BPM", "−24 – +12 dB", "The output level; the tempo, from the DAW, or set by dragging in the app."),
+            ("BACK · ANOTHER", "", "ANOTHER: a new variation (the sample, the type, the length, REVERB and what happens at the drop stay). BACK: the one before."),
+            ("RISER · DOWNLIFTER · DRONE", "", "Growing towards the drop, dying away from it, or even all the way."),
+            ("BARS", "1/2 – 16", "How long it is."),
+        ]),
+        ("THE DISPLAY AND ITS LINES", [
+            ("VOLUME · FILTER · PITCH · WIDTH · GRIT", "", "Which line you see and draw: loudness, a low-pass, semitones, mono to extra wide, distortion."),
+            ("Dots", "up to 12", "Drag the ends. Double-click: a new dot. Double-click a dot: gone. The small dots bend each stretch. Shift: finer."),
+            ("After the drop", "RISER · DRONE", "When something plays at the drop, every line goes on after it, with dots of its own."),
+        ]),
+        ("SAMPLE AND SPACE", [
+            ("Drag the ends · TUNE", "−24 – +24 st", "Which part of the sample is used, and its pitch."),
+            ("KEY", "", "From the file's name, or heard in the sample. Click it to pick another. TUNE moves it along. A question mark: no clear note, as in a cymbal."),
+            ("REVERB", "0 – 200 %", "How much of the space there is. At 0 only the echoes, the hit and the noise are left."),
+            ("RISE · TONE", "6 – 60 dB", "How far it climbs; whether the highs come in late or are there from the start."),
+            ("GRAIN · SHIMMER", "0 – 100 %", "From a smooth cloud to single pieces of the sample; the same cloud an octave up."),
+            ("LOW CUT · NOISE", "Off · White · Pink", "Keeps the lows out; a layer of noise that climbs along, with its level."),
+        ]),
+        ("ECHO AND EFFECTS", [
+            ("ECHO", "1/16 – 1/2", "The sample repeated on the grid, with its LEVEL. EVEN, x2 or x4: faster towards the drop. REVERSED or FORWARDS."),
+            ("PHASER · CHORUS · FLANGER", "", "RATE (one sweep, 1/8 to 8 bars), DEPTH, FEED, MIX, and BUILD: from even to growing towards the drop. The dot next to a name switches it on."),
+        ]),
+        ("AT THE DROP", [
+            ("NOTHING · SAMPLE · IMPACT · BOTH", "", "What plays on the drop."),
+            ("HIT · LEVEL", "", "HIT: how much of the sample's own hit stays at the end of the riser. LEVEL: how loud the sample on the drop is."),
+            ("IMPACT", "", "LEVEL, PITCH, PUNCH, LENGTH and NOISE. IN KEY: it lands on the key's note, and PITCH picks the octave."),
+            ("DELAY · REVERB", "", "Echoes on the grid and a reverb for what plays on the drop."),
+        ]),
+        ("THE BOTTOM", [
+            ("PLAY · DRAG TO DAW · SAVE WAV", "", "Hear it; drag it into the DAW as a WAV; save it."),
+            ("STOP WITH THE NOTE", "On / Off", "Off: a note plays it to the end. On: it stops when the note does."),
+        ]),
+    ],
+    "interface_notes": "<ul><li><b>Resize:</b> drag the bottom-right corner. The window scales from 60% to 200%; its size is saved with the project.</li><li><b>Reset:</b> double-click a knob, or an end of a line.</li><li><b>Help:</b> hover a control to see a short explanation.</li><li><b>Automation:</b> every knob and switch can be automated; the dots you add to a line are saved with the project but can't be. The sound is made again after each change, so automation is for changes between builds, not during one.</li></ul>",
+    "controls_note": "Double-click a knob to reset it. Drag the bottom-right corner to resize the window.",
+    "chain_lead": "How the sample becomes a riser. It's done ahead of time, whenever something changes, and then played like a sample.",
+    "chain": [
+        ("Sample", "The part you picked, tuned."),
+        ("Space", "Spread over the whole length, growing towards the drop. SHIMMER, the echoes and the noise join it."),
+        ("Lines · Effects", "Pitch, volume, filter, width and grit, then phaser, chorus and flanger."),
+        ("Drop", "The sample, the impact or both, with delay and reverb, shaped by the lines after the drop."),
+    ],
+    "site_tips": [
+        "Short, dry samples work best. The space comes from BACKDRAFT.",
+        "Riser before, downlifter after, both from one sample.",
+        "GRAIN up: you hear pieces of the word flying past.",
+    ],
+    "tips": [
+        "Short, dry samples work best: the space comes from BACKDRAFT.",
+        "Make the riser and the downlifter from the same sample, so the way into the drop and the way out of it belong together.",
+        "Turn GRAIN up to hear single pieces of the sample flying past, down for a smooth swell.",
+        "ECHO at x4 turns the last bar into a roll of your own sample.",
+        "Set WIDTH narrow at the start and wide at the drop, or the other way round so the drop itself opens up.",
+        "A sung cut can slide between notes: if the KEY looks wrong, click it and pick the song's key.",
+    ],
+    "trouble": [
+        ("No sound from MIDI", "BACKDRAFT is an instrument: put it on an instrument (MIDI) track and drop a sample on it first."),
+        ("The riser is silent", "REVERB is at 0 with ECHO, HIT and NOISE off, so nothing is left. Turn one of them up."),
+        ("It doesn't land on the drop", "Start the note, or the file, exactly as many bars before the drop as BARS says. A DOWNLIFTER starts on the drop."),
+        ("The KEY is wrong", "Click it and pick the right one. A key in the file's name (like Vox_Fmin) is used first."),
+        ("The line after the drop is missing", "It shows in RISER and DRONE when AT THE DROP is on SAMPLE, IMPACT or BOTH."),
+    ],
+},
+# ---------------------------------------------------------------------------------------------
+{
     "slug": "decant", "name": "DECANT", "title": "Decant", "kind": "Stem balancer", "tagline": "Rebalance a finished mix",
     "version": "1.0.0",
     "badge": "New plugin",
@@ -5916,7 +6058,7 @@ PLUGINS = [
 
 # site order = a sensible signal chain in a DAW, IN -> OUT: sound sources and tone first, then the bass bus and the
 # mix buses, the master last. The home page's chain and the plugin grid both follow it.
-ORDER = ["tare", "recall", "spotlight", "tarnish", "azimoth", "merge", "brunt", "hazmat", "flashover", "shear", "alloy", "quench", "solid", "bassyncer", "chainr", "alligater", "waver", "tminus", "sauce", "spectrakill", "verdict", "decant", "peakslayer", "transplant", "masterfuse", "snapline", "stitch", "vitals"]
+ORDER = ["tare", "recall", "spotlight", "tarnish", "azimoth", "merge", "brunt", "hazmat", "flashover", "shear", "alloy", "quench", "solid", "bassyncer", "chainr", "alligater", "waver", "tminus", "backdraft", "sauce", "spectrakill", "verdict", "decant", "peakslayer", "transplant", "masterfuse", "snapline", "stitch", "vitals"]
 # retired plugins: replaced by SHEAR (KRUSH, SHRAPNEL, FEVER) or retired (DARK). They live on the legacy page, with their
 # manuals and their last downloads; their old pages redirect there.
 LEGACY_ORDER = ["krush", "shrapnel", "fever", "dark"]
@@ -5960,6 +6102,7 @@ JOBS = [
     ("Movement", "Movement and build-ups", "Make sounds move, and make the drops land.", "#5ee6b0", [
         ("waver", "Chorus, flanger, phaser and more, with guards that keep the bass solid and the mono sum full."),
         ("tminus", "One fader for the whole build-up: everything climbs with THRUST and lands on the drop."),
+        ("backdraft", "Risers, downlifters and drones made from a sample of your own song."),
     ]),
     ("Heat", "Saturation and distortion", "From warm tape to torn speakers.", "#ff4fd8", [
         ("shear", "Cuts the sound into slices, by frequency, texture, polarity, time or mid/side, and distorts each one its own way."),
@@ -6011,6 +6154,7 @@ SEO = {
  "alligater": ("LFO Tool & Gate", "Free LFO tool and rhythm gate plugin (VST3/AU) for Windows and macOS: draw gate, duck, filter, width and crush curves in time, on three bands. Zero latency."),
  "waver": ("Chorus, Flanger & Phaser", "Free modulation plugin (VST3/AU) for Windows and macOS: chorus, dimension, flanger, phaser, tremolo and auto-pan, with low and mono guards. Zero latency."),
  "tminus": ("Build-Up & Riser", "Free build-up and drop plugin (VST3/AU) for Windows and macOS: one fader climbs filter, beat rolls, riser, reverb and width into the drop. Zero latency."),
+ "backdraft": ("Riser & Downlifter", "Free riser plugin (VST3/AU) for Windows and macOS: turns a vocal cut, stab or cymbal from your song into a riser, downlifter or drone that lands on the drop."),
  "sauce": ("Mix Balancer", "Free mix balancer plugin (VST3/AU) for Windows and macOS: give each track a role and the rest make room only where and while they clash. No sidechain routing."),
  "spectrakill": ("Spectral Dynamics", "Free spectral compressor plugin (VST3/AU) for Windows and macOS: pushes down harsh peaks and resonances frequency by frequency, lifts quiet detail."),
  "verdict": ("Resonance Suppressor", "Free resonance suppressor plugin (VST3/AU) for Windows and macOS: hears the whole song, finds the rings and cuts only where they ring. Zero latency."),

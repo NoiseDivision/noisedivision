@@ -1,5 +1,6 @@
 #pragma once
 #include "BackdraftEngine.h"
+#include <functional>
 
 // The key of a short sample: which notes ring in it (their overtones taken out one note at a time), and which key they fit best.
 namespace bd
@@ -23,12 +24,15 @@ inline Key findKey (const Stereo& s, double rate, float from = 0, float to = 1, 
 {
     Key k; const long total = (long) s[0].size(); long a = (long) (std::clamp (from, 0.0f, 1.0f) * total), b = (long) (std::clamp (to, 0.0f, 1.0f) * total); if (b - a < (long) (0.03 * rate)) return k;
     const int order = rate > 50000 ? 16 : 15; const Fft fft (order); const long N = fft.n, W = std::min (b - a, (long) (0.37 * rate)), hop = std::max (1L, W / 3);
-    const int lo = 36, notes = 60; std::array<double, 12> chroma {}; double weight = 0;                        // (C2 to B6)
+    const int lo = 36, notes = 60; std::array<double, 12> chroma {}; double weight = 0, clear = 0, loud = 0;                        // (C2 to B6)
     std::vector<std::complex<float>> x ((size_t) N); std::vector<double> m ((size_t) N / 2);
     for (long at = a; at + W <= b; at += hop)
     {   std::fill (x.begin(), x.end(), std::complex<float>()); double e = 0;
         for (long i = 0; i < W; ++i) { const float v = 0.5f * (s[0][(size_t) (at + i)] + s[1][(size_t) (at + i)]); e += v * v; x[(size_t) i] = v * (float) (0.5 - 0.5 * std::cos (2 * kPi * (i + 0.5) / W)); }
         if (e < 1e-9) continue; fft.run (x.data(), false);
+        {   // how much of the sound lies on its few strongest lines: a voice or a chord nearly all, a cymbal or a hat well under half
+            std::vector<float> p; double whole = 0, lines = 0; for (long i = (long) (50 * N / rate); i < (long) (5000 * N / rate); ++i) { p.push_back (std::norm (x[(size_t) i])); whole += p.back(); }
+            const size_t few = p.size() / 50; std::nth_element (p.begin(), p.begin() + (long) few, p.end(), std::greater<float>()); for (size_t i = 0; i < few; ++i) lines += p[i]; if (whole > 0) clear += e * lines / whole; loud += e; }
         double sum = 0; for (long i = 0; i < N / 2; ++i) { m[(size_t) i] = std::sqrt (std::abs (x[(size_t) i])); }          // (square root: a loud overtone doesn't drown a quiet note)
         // peaks only: noise and breath have none worth the name
         {   const long w = std::max (4L, (long) (90.0 * N / rate)); std::vector<double> run ((size_t) N / 2 + 1); for (long i = 0; i < N / 2; ++i) run[(size_t) i + 1] = run[(size_t) i] + m[(size_t) i];
@@ -44,7 +48,7 @@ inline Key findKey (const Stereo& s, double rate, float from = 0, float to = 1, 
             chroma[(size_t) ((lo + best) % 12)] += most / first * std::sqrt (e); weight += std::sqrt (e);
             const double f = 440 * std::pow (2.0, (lo + best - 69) / 12.0); for (int h = 1; h <= 16 && f * h < 0.49 * rate; ++h) { const long p = std::max (0L, (long) std::floor (f * h * 0.972 * N / rate)), q = std::min (N / 2 - 1, (long) std::ceil (f * h * 1.028 * N / rate)); for (long i = p; i <= q; ++i) m[(size_t) i] *= 0.12; } }
         if (W == b - a) break; }
-    if (weight <= 0) return k; if (show != nullptr) *show = chroma;
+    if (weight <= 0 || clear < 0.47 * loud) return k; if (show != nullptr) *show = chroma;
     {   // one note only, however it slides: nearly everything lies within three neighbours
         double whole = 0, best = 0; for (double c : chroma) whole += c; for (int i = 0; i < 12; ++i) best = std::max (best, chroma[(size_t) i] + chroma[(size_t) ((i + 1) % 12)] + chroma[(size_t) ((i + 2) % 12)]);
         if (best > 0.85 * whole) { std::vector<float> one; for (long i = a; i < b; ++i) one.push_back (0.5f * (s[0][(size_t) i] + s[1][(size_t) i])); const double p = heldPitch (one, rate); if (p > 0) { k.root = ((int) std::lround (p) % 12 + 12) % 12; k.sure = (float) (1 - std::abs (p - std::round (p))); return k; } } }

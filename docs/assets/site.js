@@ -42,6 +42,7 @@ const FILES = {
   waver:       { win: "WAVER-Windows.zip",       mac: "WAVER-macOS.pkg" },
   tminus:      { win: "T-MINUS-Windows.zip",     mac: "T-MINUS-macOS.pkg" },
   decant:      { win: "DECANT-Windows.zip",      mac: "DECANT-macOS.pkg" },
+  backdraft:   { win: "BACKDRAFT-Windows.zip",   mac: "BACKDRAFT-macOS.pkg" },
   // every plugin in one download
   suite:       { win: "NoiseDivision-Suite-Windows.zip", mac: "NoiseDivision-Suite-macOS.pkg" },
 };
@@ -163,6 +164,23 @@ if (document.body.dataset.page === "home") {
   const h = location.hash.slice(1).toLowerCase();
   if (FILES[h] && h !== "suite") location.replace(`plugins/${h}/`);
   else if (h === "donate") location.replace("donate/");
+}
+
+// ---- a sample and what was made from it (BACKDRAFT): one plays at a time; click the wave to jump
+{ let now = null;
+  for (const row of document.querySelectorAll(".mk-row")) {
+    const wave = row.querySelector(".mk-wave"), btn = row.querySelector(".mk-play"); let au = null, raf = 0;
+    const draw = () => { wave.style.setProperty("--p", au.duration ? au.currentTime / au.duration : 0); if (!au.paused) raf = requestAnimationFrame(draw); };
+    const stop = () => { au.pause(); row.classList.remove("playing"); cancelAnimationFrame(raf); };
+    const start = (at) => {
+      if (!au) { au = new Audio(wave.dataset.src); au.addEventListener("ended", () => { stop(); au.currentTime = 0; wave.style.setProperty("--p", 0); }); }
+      if (now && now !== stop) now(); now = stop;
+      if (at != null) { const dur = au.duration || +row.dataset.dur; au.currentTime = at * dur; }
+      au.play().then(() => { row.classList.add("playing"); cancelAnimationFrame(raf); draw(); }).catch(() => row.classList.remove("playing"));
+    };
+    btn.addEventListener("click", () => (row.classList.contains("playing") ? stop() : start()));
+    wave.addEventListener("click", (e) => { const r = wave.getBoundingClientRect(); start(Math.min(0.99, Math.max(0, (e.clientX - r.left) / r.width))); });
+  }
 }
 
 // ---- before / after player (plugin pages)
