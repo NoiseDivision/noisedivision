@@ -1227,7 +1227,7 @@ def build_contact():
 
 def build_donate():
     R = "../"
-    page = head(R, title="Donate to Noise Division: Keep the Plugins Free", desc="Noise Division plugins are free and stay free. Support new plugins and updates with a beer on Buy Me a Coffee or a PayPal donation.",
+    page = head(R, title="Donate to Noise Division: Keep the Plugins Free", desc="Noise Division plugins are free and stay free. Support new plugins and updates with a beer on Buy Me a Coffee, PayPal, card or SEPA.",
                 path="donate/", image="img/share.jpg", ld={"@context": "https://schema.org", "@type": "WebPage", "url": f"{URL}/donate/", "name": "Donate to Noise Division", "publisher": {"@id": f"{URL}/#org"}})
     page += header(R, "donate")
     page += f"""

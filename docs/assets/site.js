@@ -7,7 +7,7 @@ const GITHUB_REPO = "NoiseDivision/noisedivision";
 const DONATE = {
   bmc: "https://buymeacoffee.com/noisedivision",
   paypal: "https://www.paypal.com/ncp/payment/PBA2MTR9843BS",
-  stripe: "",   // a Stripe payment link (https://buy.stripe.com/...); while it is "", the button stays hidden
+  stripe: "https://donate.stripe.com/aFacN69Ps6FJeaZ1RPdUY00",   // while this is "", the button stays hidden
 };
 const FILES = {
   peakslayer:  { win: "PEAKSLAYER-Windows.zip",  mac: "PEAKSLAYER-macOS.pkg" },
