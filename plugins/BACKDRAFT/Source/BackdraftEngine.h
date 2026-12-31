@@ -21,16 +21,24 @@ constexpr double kPi = 3.14159265358979323846;
 enum LaneId { Volume, Filter, Pitch, Width, Grit, kLanes };
 enum Type { Riser, Downlifter, Drone };
 enum Drop { Nothing, TheSample, Impact, Both };
+enum Noise { NoNoise, White, Pink };
 enum FxId { Phaser, Chorus, Flanger, kFx };
 
 using Stereo = std::array<std::vector<float>, 2>;
 
-struct Lane { float from = 0, to = 1, bend = 0; };                 // 0..1 at the start and at the drop; bend -1..1
+struct Dot { float x = 0.5f, v = 0.5f, bend = 0; };                // a point on the line: where, how high, and how the stretch after it bends
+constexpr int kMaxDots = 12;
+struct Lane { float from = 0, to = 1, bend = 0; std::array<Dot, kMaxDots> dot {}; int dots = 0; };   // 0..1 at the start and at the drop; bend -1..1 (of the first stretch); dots in order
+inline double bent (double x, double bend)                          // 0..1 to 0..1. Up: late and steep; down: early
+{
+    x = std::clamp (x, 0.0, 1.0); const double k = std::pow (2.0, 3.0 * std::abs (bend));
+    return bend >= 0 ? std::pow (x, k) : 1.0 - std::pow (1.0 - x, k);
+}
 inline float laneAt (const Lane& l, double x)
 {
-    x = std::clamp (x, 0.0, 1.0); const double k = std::pow (2.0, 3.0 * std::abs (l.bend));
-    const double s = l.bend >= 0 ? std::pow (x, k) : 1.0 - std::pow (1.0 - x, k);      // up: late and steep; down: early
-    return (float) (l.from + (l.to - l.from) * s);
+    x = std::clamp (x, 0.0, 1.0); double x0 = 0, x1 = 1; float a = l.from, b = l.to, c = l.bend;
+    for (int i = 0; i < l.dots; ++i) { const auto& d = l.dot[(size_t) i]; if (x < d.x) { x1 = d.x; b = d.v; break; } x0 = d.x; a = d.v; c = d.bend; }
+    return (float) (a + (b - a) * bent (x1 - x0 > 1e-9 ? (x - x0) / (x1 - x0) : 1.0, c));
 }
 inline double volumeDb (float v) { return -48.0 + 48.0 * v; }       // (0: silent)
 inline double filterHz (float v) { return 20.0 * std::pow (1000.0, (double) v); }
@@ -50,6 +58,7 @@ struct Params
     float hitDb = 0, hitHz = 45, punch = 0.5f, hitSecs = 1.6f, noise = 0.35f;                          // the impact: its level, note, pitch drop and click, length, noise
     float verb = 0.4f, verbSecs = 2.2f;                             // reverb on what hits at the drop: how much, how long (to -60 dB)
     float delay = 0.35f, delayBeats = 0.75f, delayFeed = 0.35f;     // and echoes of it, on the song's grid; they ring in the reverb too
+    int noiseType = NoNoise; float noiseDb = -12;                    // a layer of noise under the riser: it climbs with RISE and goes through the lanes and the effects
     std::array<Fx, kFx> fx;
 };
 
@@ -248,6 +257,16 @@ inline Result render (const Stereo& source, double sourceRate, const Params& p, 
     {   const double at = into[(size_t) i], rate = i > 0 ? into[(size_t) (i - 1)] - at : 1.0;
         for (int c = 0; c < 2; ++c) y[(size_t) c][(size_t) i] = std::abs (rate - 1.0) < 1e-9 && std::abs (at - std::round (at)) < 1e-6 ? tail[(size_t) c][(size_t) std::llround (at)] : readSinc (tail[(size_t) c], at, rate); }
     { const double pk = peakOf (y); if (pk > 1e-9) for (auto& c : y) for (auto& v : c) v = (float) (v / pk); }
+    if (p.noiseType != NoNoise)
+    {   // as loud in all as each other: white, or pink (three poles that follow -3 dB an octave within a fraction of a dB); at 0 dB its peaks are about as high as the riser's
+        Rng r (p.seed + 104729); double b[2][3] {}; const double up = drone ? 0.0 : p.rise / 20 * std::log (10.0), g0 = 0.25 * std::pow (10.0, p.noiseDb / 20);
+        const double wr = 48000 / sr, k0 = std::pow (0.99765, wr), k1 = std::pow (0.96300, wr), k2 = std::pow (0.57000, wr);
+        double e = 0; std::vector<float> n[2]; for (int c = 0; c < 2; ++c) { n[c].resize ((size_t) L); for (long i = -(long) (0.5 * sr); i < L; ++i)
+        {   double w = r.gauss(); if (p.noiseType == Pink) { auto* z = b[c]; z[0] = k0 * z[0] + 0.0990460 * wr * w; z[1] = k1 * z[1] + 0.2965164 * wr * w; z[2] = k2 * z[2] + 1.0526913 * wr * w; w = z[0] + z[1] + z[2] + 0.1848 * w; }
+            if (i >= 0) { n[c][(size_t) i] = (float) w; e += w * w; } } }
+        const double g = g0 / std::sqrt (std::max (1e-12, e / (2.0 * L)));
+        for (int c = 0; c < 2; ++c) for (long i = 0; i < L; ++i) y[(size_t) c][(size_t) i] += (float) (g * n[c][(size_t) i] * std::exp (-up * (1 - (double) i / L)));
+    }
     {   std::array<Svf, 2> f1, f2, h1, h2; for (auto* f : { &h1, &h2 }) for (auto& s : *f) s.set (std::max (10.0f, p.lowCut), sr, f == &h1 ? 0.541 : 1.307);
         double vol = 0, wid = 1, drv = 0, x1[2] {}; bool open = false;
         for (long i = 0; i < L; ++i)

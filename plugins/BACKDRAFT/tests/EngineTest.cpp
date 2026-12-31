@@ -29,6 +29,7 @@ int main (int argc, char** argv)
             for (auto& l : q.lane) { l = { (float) rng.uni(), (float) rng.uni(), (float) rng.bi() }; }
             q.drop = (int) (rng.next() % 4); q.hitDb = (float) (6 * rng.bi()); q.hitHz = (float) (25 + 75 * rng.uni()); q.punch = (float) rng.uni(); q.hitSecs = (float) (0.2 + 5 * rng.uni()); q.noise = (float) rng.uni(); q.verb = (float) rng.uni(); q.verbSecs = (float) (0.2 + 9 * rng.uni()); q.delay = (float) rng.uni(); q.delayBeats = (float) (0.25 + 1.75 * rng.uni()); q.delayFeed = (float) (0.95 * rng.uni());
             for (auto& f : q.fx) { f = { rng.uni() < 0.5, std::array<double, 4> { 0.5, 2, 8, 32 }[(size_t) (rng.next() % 4)], (float) rng.uni(), (float) rng.uni(), (float) rng.uni(), (float) rng.uni() }; }
+            q.noiseType = i % 3; q.noiseDb = (float) (-15 + 21 * rng.uni()); for (auto& l : q.lane) { l.dots = (int) (rng.next() % (bd::kMaxDots + 1)); float at = 0; for (int d = 0; d < l.dots; ++d) { at += (float) (rng.uni() / (l.dots + 1)); l.dot[(size_t) d] = { at, (float) rng.uni(), (float) rng.bi() }; } }
             q.dropDb = (float) (6 * rng.bi()); q.outDb = (float) (12 * rng.bi()); q.seed = (std::uint32_t) i;
             const auto s0 = std::chrono::steady_clock::now(); const auto x = bd::render (c, 44100, q, sr); slow = std::max (slow, std::chrono::duration<double, std::milli> (std::chrono::steady_clock::now() - s0).count());
             for (auto& ch : x.audio) for (float v : ch) { if (! std::isfinite (v)) fine = false; worst = std::max (worst, (double) std::abs (v)); } }
@@ -57,6 +58,20 @@ int main (int argc, char** argv)
                 auto apart = [&] (double from, double to) { double e = 0, d = 1e-20, g = 0, gg = 1e-20; const long A = (long) (from * plain.length), B = (long) (to * plain.length); for (long i = A; i < B; ++i) { g += r1.audio[0][(size_t) i] * plain.audio[0][(size_t) i]; gg += std::pow (plain.audio[0][(size_t) i], 2); } const double m = g / gg;
                     for (long i = A; i < B; ++i) { e += std::pow (r1.audio[0][(size_t) i] - m * plain.audio[0][(size_t) i], 2); d += std::pow (m * plain.audio[0][(size_t) i], 2); } return e / d; };
                 check (r1.audio[0].size() == plain.audio[0].size() && apart (0.85, 1) > 4 * apart (0.05, 0.2), x == 0 ? "PHASER with BUILD: little at the start, strong at the drop" : x == 1 ? "CHORUS with BUILD" : "FLANGER with BUILD", apart (0.05, 0.2), apart (0.85, 1)); } }
+        {   // the noise layer, on its own: (with noise) - (without) at the same gain, by its spectrum slope
+            bd::Params q; q.echo = false; q.bars = 4; q.rise = 6; q.lowCut = 20; q.lane[bd::Filter] = { 1, 1, 0 }; q.lane[bd::Width] = { 0.5f, 0.5f, 0 }; q.noiseDb = 6; bd::Stereo quiet; for (auto& ch : quiet) for (size_t i = 0; i < c[0].size(); ++i) ch.push_back (c[0][i]);
+            const auto none = bd::render (quiet, 44100, q, sr);
+            for (int t : { bd::White, bd::Pink })
+            {   q.noiseType = t; const auto x = bd::render (quiet, 44100, q, sr); auto band = [&] (const bd::Result& v, double hz) { bd::Svf h, l; h.set (hz / 1.2, sr, 0.7); l.set (hz * 1.2, sr, 0.7); double e = 1e-20; for (long i = 0; i < v.length; ++i) { const double z = l.low (h.high (v.audio[0][(size_t) i])); e += z * z; } return 10 * std::log10 (e / hz); };   // (level per Hz)
+                const double slope = band (x, 12000) - band (x, 6000); check (std::abs (slope - (t == bd::White ? 0.0 : -3.0)) < 1.5, t == bd::White ? "NOISE white: as much at 12 kHz as at 6 (dB)" : "NOISE pink: 3 dB less an octave (dB)", slope);
+                check (band (x, 9000) > band (none, 9000) + 10, "NOISE is there (with, without: dB)", band (x, 9000), band (none, 9000));
+                double lr = 0, ll = 1e-20, rr = 1e-20; for (long i = 0; i < x.length; ++i) { const double a = x.audio[0][(size_t) i], b = x.audio[1][(size_t) i]; lr += a * b; ll += a * a; rr += b * b; } check (lr / std::sqrt (ll * rr) < 0.9, "NOISE is wide (how alike left and right are)", lr / std::sqrt (ll * rr)); }
+            q.noiseType = bd::White; q.rise = 36; const auto x = bd::render (quiet, 44100, q, sr); check (db (x, 0.88, 0.98) - db (x, 0.05, 0.15) > 22, "NOISE climbs with RISE", db (x, 0.88, 0.98) - db (x, 0.05, 0.15)); }
+        {   // dots on a line: it goes through every one; a gate drawn on VOLUME is heard
+            bd::Lane l { 0, 1, 0.5f }; l.dot[0] = { 0.3f, 0.9f, 0 }; l.dot[1] = { 0.6f, 0.1f, -0.7f }; l.dots = 2;
+            check (std::abs (bd::laneAt (l, 0.3) - 0.9) < 1e-5 && std::abs (bd::laneAt (l, 0.6) - 0.1) < 1e-5 && std::abs (bd::laneAt (l, 0.45) - 0.5) < 1e-5 && bd::laneAt (l, 0) == 0 && bd::laneAt (l, 1) == 1, "DOTS: the line goes through each one");
+            bd::Params q; q.echo = false; q.rise = 6; q.lane[bd::Volume] = { 1, 1, 0 }; auto& v = q.lane[bd::Volume]; v.dot[0] = { 0.40f, 1, 0 }; v.dot[1] = { 0.41f, 0, 0 }; v.dot[2] = { 0.60f, 0, 0 }; v.dot[3] = { 0.61f, 1, 0 }; v.dots = 4; const auto x = bd::render (c, 44100, q, sr);
+            check (db (x, 0.45, 0.58) < db (x, 0.2, 0.38) - 40 && db (x, 0.65, 0.8) > db (x, 0.2, 0.38) - 3, "DOTS on VOLUME: a hole in the middle", db (x, 0.45, 0.58), db (x, 0.2, 0.38)); }
         p.type = bd::Drone; r = bd::render (c, 44100, p, sr); check (std::abs (db (r, 0.2, 0.4) - db (r, 0.6, 0.8)) < 3, "DRONE: level", db (r, 0.2, 0.4), db (r, 0.6, 0.8)); }
     std::printf (fails == 0 ? "ALL OK\n" : "%d FAILED\n", fails); return fails != 0;
 }

@@ -1,6 +1,7 @@
 // BACKDRAFT as a host sees it. PluginTest <pictures folder> <sample.wav> [more samples: a few sounds are written beside the pictures]
 #include "PluginEditor.h"
 #include <cstdio>
+#include <map>
 static int fails = 0;
 static void check (bool ok, const char* what, double a = 0, double b = 0) { std::printf ("%s %s  (%.3f, %.3f)\n", ok ? "ok  " : "FAIL", what, a, b); if (! ok) ++fails; }
 static void pump (int ms) { juce::MessageManager::getInstance()->runDispatchLoopUntil (ms); }
@@ -29,8 +30,29 @@ int main (int argc, char** argv)
       const auto a = p.latest(), b = q.latest(); double d = 1; if (a && b && a->audio[0].size() == b->audio[0].size()) { d = 0; for (size_t i = 0; i < a->audio[0].size(); ++i) d = std::max (d, (double) std::abs (a->audio[0][i] - b->audio[0][i])); } check (d < 1e-4 && q.sample()->name == p.sample()->name, "the project opened again: the sample is inside it, the same sound (biggest difference, project kB)", d, mb.getSize() / 1024.0); p.setParam ("rise", 36); p.setParam ("drop", 0); p.setParam ("seed", 1); }
     { const auto before = p.settings(); bool sound = true; for (int i = 0; i < 25; ++i) { p.another(); p.renderNow(); const auto x = p.latest(); sound = sound && bd::peakOf (x->audio) > 0.5 && bd::peakOf (x->audio) <= 0.981; } check (sound, "ANOTHER 25 times: every one has sound and none is over"); while (p.canGoBack()) p.back(); const auto a = p.settings(); check (a.seed == before.seed && std::abs (a.rise - before.rise) < 0.01 && std::abs (a.lane[1].from - before.lane[1].from) < 1e-4, "BACK 25 times: the first sound again"); }
     { juce::AudioBuffer<float> x (2, 256); for (int i = 0; i < 400; ++i) { juce::MidiBuffer m; if (i % 3 == 0) m.addEvent (juce::MidiMessage::noteOn (1, 40 + i % 40, 0.7f), i % 200); if (i % 11 == 0) p.setParam ("seed", (float) (1 + i)); p.processBlock (x, m); if (i % 20 == 0) pump (15); if (! std::isfinite (x.getMagnitude (0, 256)) || x.getMagnitude (0, 256) > 2) { check (false, "played hard while it is being made again"); break; } } p.setParam ("seed", 1); p.stop(); play (p, 4800, 512, -1); check (true, "played hard while it is being made again: fine"); }
+    { std::map<int, juce::String> seen; bool one = true; for (auto* q : p.getParameters()) if (auto* w = dynamic_cast<juce::AudioProcessorParameterWithID*> (q)) { const int n = w->paramID.hashCode() & 0x7fffffff; if (seen.count (n)) { one = false; std::printf ("     %s = %s\n", w->paramID.toRawUTF8(), seen[n].toRawUTF8()); } seen[n] = w->paramID; } check (one, "every parameter has its own number in the DAW", (double) seen.size()); }
     settle (p); std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); auto& ui = dynamic_cast<BackdraftEditor*> (ed.get())->ui();
     ui.pullNow(); shot (*ed, dir.getChildFile ("riser.png"));
+    {   // the lines by mouse, as the window gets it
+        auto ev = [&] (juce::Point<float> at, juce::Point<float> from, int clicks) { return juce::MouseEvent (juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, &ui, &ui, juce::Time::getCurrentTime(), from, juce::Time::getCurrentTime(), clicks, at != from); };
+        auto click = [&] (juce::Point<float> at, int n) { ui.mouseDown (ev (at, at, n)); ui.mouseUp (ev (at, at, n)); if (n > 1) ui.mouseDoubleClick (ev (at, at, n)); };
+        auto twice = [&] (juce::Point<float> at) { click (at, 1); click (at, 2); };
+        auto drag = [&] (juce::Point<float> a, juce::Point<float> b) { ui.mouseDown (ev (a, a, 1)); ui.mouseDrag (ev (b, a, 1)); ui.mouseUp (ev (b, a, 1)); };
+        const int F = bd::Filter; const auto was = p.settings().lane[F]; ui.showLane (F);
+        twice ({ 300, 150 }); check (p.dots (F).size() == 1, "double-click on the empty part: a dot", p.dots (F).empty() ? 0 : p.dots (F)[0].x, p.dots (F).empty() ? 0 : p.dots (F)[0].v);
+        click ({ 300, 150 }, 3); check (p.dots (F).size() == 1, "a third fast click doesn't take it away again");
+        twice ({ 600, 270 }); twice ({ 750, 140 }); check (p.dots (F).size() == 3, "three dots"); settle (p); check (p.settings().lane[F].dots == 3, "the sound has them");
+        drag ({ 600, 270 }, { 640, 240 }); check (std::abs (p.dots (F)[1].x - (640 - 30) / 880.0) < 0.004 && p.dots (F)[1].v > 0.35f, "dragged there", p.dots (F)[1].x, p.dots (F)[1].v);
+        drag ({ 640, 240 }, { 900, 240 }); check (p.dots (F)[1].x < p.dots (F)[2].x, "it can't pass the next one"); drag ({ 742, 240 }, { 560, 250 });
+        ui.pullNow(); shot (*ed, dir.getChildFile ("dots.png"));
+        p.setParam ("nType", 2); juce::MemoryBlock mb; p.getStateInformation (mb); BackdraftProcessor q; q.setStateInformation (mb.getData(), (int) mb.getSize()); const auto a = p.dots (F), b = q.dots (F); bool same = a.size() == b.size() && q.param ("nType") == 2; for (size_t i = 0; same && i < a.size(); ++i) same = std::abs (a[i].x - b[i].x) < 1e-4f && std::abs (a[i].v - b[i].v) < 1e-4f && std::abs (a[i].bend - b[i].bend) < 1e-4f; check (same, "the project opened again: the dots and the noise are back"); p.setParam ("nType", 0);
+        p.another(); check (p.dots (F).empty(), "ANOTHER: new lines"); p.back(); check (p.dots (F).size() == 3, "BACK: the dots are back");
+        const auto d = p.dots (F); for (size_t i = d.size(); i-- > 0;) { const float x = 30 + 880 * d[i].x, y = 298 - d[i].v * 160; twice ({ x, y }); } check (p.dots (F).empty(), "double-click on each dot: gone", (double) p.dots (F).size());
+        // a dot on a curved line keeps its shape
+        p.setParam ("l1a", 0.1f); p.setParam ("l1b", 0.9f); p.setParam ("l1c", 0.6f); const auto l0 = p.settings().lane[F]; twice ({ 30 + 880 * 0.7f, 298 - 160 * bd::laneAt (l0, 0.7) }); const auto l1 = p.settings().lane[F]; double off = 0; for (int i = 0; i <= 100; ++i) off = std::max (off, (double) std::abs (bd::laneAt (l0, i / 100.0) - bd::laneAt (l1, i / 100.0))); check (l1.dots == 1 && off < 0.06, "a dot put on a curve leaves it nearly as it was (biggest difference, 0..1)", off);
+        p.setDots (F, {}); p.setParam ("l1a", was.from); p.setParam ("l1b", was.to); p.setParam ("l1c", was.bend);
+        for (int i = 0; i < 40; ++i) twice ({ 60 + i * 21.0f, 150 }); check ((int) p.dots (F).size() <= bd::kMaxDots, "never more than twelve", (double) p.dots (F).size()); p.setDots (F, {});
+        twice ({ 200, 298 - 160 * 0.2f }); twice ({ 420, 150 }); twice ({ 425 + 220, 260 }); p.setParam ("nType", 1); settle (p); ui.pullNow(); shot (*ed, dir.getChildFile ("noise.png")); }
     p.setParam ("drop", 3); p.setParam ("fx0on", 1); p.setParam ("fx2on", 1); p.setParam ("len", 3); p.setParam ("eSpeed", 2); p.setParam ("l2a", 0.25f); p.setParam ("l2c", 0.4f); settle (p); p.preview(); play (p, 200000, 512, -1); ui.showLane (bd::Pitch); ui.pullNow(); shot (*ed, dir.getChildFile ("impact.png")); p.stop(); play (p, 4800, 512, -1);
     p.setParam ("type", 1); p.setParam ("drop", 1); p.setParam ("len", 2); ui.showLane (bd::Filter); settle (p); ui.pullNow(); shot (*ed, dir.getChildFile ("down.png")); check (true, "the window draws in every state");
     std::printf (fails == 0 ? "ALL OK\n" : "%d FAILED\n", fails); return fails != 0;

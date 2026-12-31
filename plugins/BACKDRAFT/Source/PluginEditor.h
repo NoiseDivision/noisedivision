@@ -33,7 +33,11 @@ private:
     void drawKnob (juce::Graphics&, const Knob&); void drawSeg (juce::Graphics&, const Seg&);
     void button (juce::Graphics&, R, const juce::String&, bool strong, bool enabled = true);
     float dropX() const; float laneX (float u) const; float laneY (float v) const;   // u: 0 start of the riser, 1 the drop
-    juce::Point<float> handle (int which) const;                   // 0 start, 1 drop, 2 bend
+    // what can be grabbed on the line: 0 start, 1 drop, 10 + i a dot of the user's own, 100 + s the bend of stretch s
+    bd::Lane laneNow() const; float laneU (float x) const; std::vector<int> handles() const;
+    struct Stretch { float x0, a, x1, b, bend; }; Stretch stretch (const bd::Lane&, int s) const;
+    void addDot (juce::Point<float>); void removeDot (int i);
+    juce::Point<float> handle (int which) const;
     int handleAt (juce::Point<float>) const;
     juce::String laneText (float v) const; juce::String tipAt (juce::Point<float>) const;
     void load(); void exportFile();
@@ -49,6 +53,7 @@ private:
     juce::String fxSwap (const juce::String& id) const { return id.startsWith ("fx?") ? BackdraftProcessor::fxId (fx, id.substring (3).toRawUTF8()) : id; }
     int lane = bd::Filter, seen = -1; std::shared_ptr<const bd::Result> shown; std::shared_ptr<const BackdraftProcessor::Sample> shownSample;
     std::vector<float> peaks, small; bool fileOver = false, dragOut = false;
+    std::vector<bd::Dot> dragDots;
     juce::String dragId; float dragStart = 0; int dragHandle = -1, dragTrim = -1; juce::Point<float> down, hover { -1, -1 };
     std::unique_ptr<juce::FileChooser> chooser; std::unique_ptr<juce::Drawable> logo;                           // shapes, sharp at any size
 };

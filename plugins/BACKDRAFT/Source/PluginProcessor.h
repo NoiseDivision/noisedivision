@@ -57,6 +57,9 @@ public:
     juce::AudioFormatManager formats;
     float param (const juce::String& id) const { return apvts.getRawParameterValue (id)->load(); }
     void setParam (const juce::String& id, float v);
+    // the dots added to a lane's line, beside its start and end (message thread; kept in the project)
+    std::vector<bd::Dot> dots (int lane) const { const juce::ScopedLock l (lock); return extra[(size_t) lane]; }
+    void setDots (int lane, std::vector<bd::Dot>);
     static juce::String laneId (int lane, char which) { return "l" + juce::String (lane) + juce::String::charToString (which); }   // which: a (start), b (drop), c (bend)
     static juce::String fxId (int k, const char* what) { return "fx" + juce::String (k) + what; }   // what: on, rate, depth, feed, mix, build
     bd::Params settings() const;
@@ -77,7 +80,9 @@ private:
     mutable juce::CriticalSection lock;
     std::shared_ptr<const Sample> source;
     std::shared_ptr<const bd::Result> result;
-    std::vector<std::vector<std::pair<juce::String, float>>> history;
+    using Extra = std::array<std::vector<bd::Dot>, bd::kLanes>; Extra extra;
+    struct Before { std::vector<std::pair<juce::String, float>> values; Extra extra; };
+    std::vector<Before> history;
 
     // the audio side: a finished sound swapped in without waiting; the renderer thread frees the old ones
     using Sound = std::shared_ptr<const bd::Result>;
