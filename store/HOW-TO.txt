@@ -1,0 +1,36 @@
+VITALS AND DECANT IN THE MICROSOFT STORE
+
+STEP 1: YOU
+1. Sign up as an individual at https://storedeveloper.microsoft.com (free). Microsoft checks your ID.
+   Publisher display name: Noise Division
+2. In Partner Center: Apps and games > New product > MSIX or PWA app. Reserve the name VITALS, then the same for DECANT.
+3. In each app open "Product identity" and send Claude these three lines (they are not secret):
+     Package/Identity/Name
+     Package/Identity/Publisher
+     Package/Properties/PublisherDisplayName
+
+STEP 2: CLAUDE
+Makes the final packages with those names.
+
+STEP 3: YOU, FOR EACH APP
+Start a submission and fill in:
+  Pricing            Free, all markets
+  Category           Music. VITALS can also be Multimedia design, if you prefer it
+  Privacy policy     https://noisedivision.net/code-signing-policy/
+  Website            https://noisedivision.net
+  Support contact    noisedivision@proton.me
+  Age rating         answer the questions: no violence, no chat, no purchases, no location
+  Packages           the .msix file
+  Store listing      the text file and the pictures in the app's folder
+
+If it asks why the app uses "runFullTrust", paste:
+  This is a classic Win32 desktop app (C++ and JUCE) packaged as MSIX. It needs full trust to run as a normal desktop program. It does not run as administrator, installs no drivers or services, and makes no network connections.
+
+If it asks about the microphone, paste:
+  VITALS:  Optional. The user can meter an audio input they choose instead of the computer's sound. Audio is analysed on this computer and never sent. It is saved only when the user saves a clip.
+  DECANT:  Optional. The user can record a song from an audio input. The audio stays on the user's computer.
+
+Notes for the testers, VITALS:
+  Play any music on the computer. VITALS meters it. If nothing moves, choose "Computer audio" under LISTENING TO.
+Notes for the testers, DECANT:
+  Press LOAD FILE and choose a song (a short one is faster). It is split into stems, which takes a few minutes. Then press PLAY and drag a stem's bar. "Audio input is muted" at the top is normal: the app only needs the input for recording.

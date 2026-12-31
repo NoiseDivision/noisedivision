@@ -1,0 +1,46 @@
+DECANT: TEXT FOR THE MICROSOFT STORE
+
+APP NAME TO RESERVE
+DECANT
+(If it is taken: DECANT Stem Balancer)
+
+SHORT DESCRIPTION
+Turn the vocal up in a finished song. DECANT splits it into four stems on your computer and rebalances them.
+
+DESCRIPTION
+The song is finished, but the vocal is too quiet and the project is gone. DECANT splits the song into drums, bass, vocals and everything else, right on your computer, and lets you change the balance.
+
+- Load a WAV, AIFF, FLAC, MP3 or OGG file, wait while it is split, and press PLAY
+- Drag a bar to turn a stem up or down
+- Follow the balance of a song you like, or one of 11 styles
+- MAKE ROOM: the other parts step back before anything is boosted
+- Give the verse and the chorus their own balance
+- An EQ for each stem
+- Save the stems or the new mix as 24-bit WAV
+
+Splitting takes about 5 minutes for a 4-minute song on a typical computer, or about 20 with the best model. It runs once per song.
+
+Free. No account, no ads, and your music never leaves your computer. Open source (GNU AGPL v3). Please use it on music you have the right to work on.
+
+Needs a processor with AVX2 (most since 2013) and 8 GB of memory. The download is about 500 MB.
+
+This is the app. The VST3 plugin for your music software is a separate free download at noisedivision.net.
+
+WHAT'S NEW
+First release in the Microsoft Store.
+
+FEATURES (one per line)
+Splits a song into four stems
+Runs on your own computer
+Changes the balance of a finished mix
+Exports stems as 24-bit WAV
+Follows a reference song or a style
+
+SEARCH TERMS (one per line)
+stem splitter
+stem separation
+vocal remover
+karaoke
+remix
+mixing
+mastering

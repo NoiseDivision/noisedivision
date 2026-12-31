@@ -1,0 +1,45 @@
+VITALS: TEXT FOR THE MICROSOFT STORE
+
+APP NAME TO RESERVE
+VITALS
+(If it is taken: VITALS Audio Meters)
+
+SHORT DESCRIPTION
+See what your computer plays: loudness, true peak, spectrum, stereo, key and tempo on one screen.
+
+DESCRIPTION
+VITALS shows the vital signs of your sound. It meters everything your computer plays, from your own mix to a song on a streaming service, with no virtual cable and no setup.
+
+- Loudness (LUFS) and true peak, measured to the broadcast standards
+- Spectrum, spectrogram, waveform and stereo image
+- Key with its Camelot code, and tempo as a heartbeat
+- More than 30 meters: arrange them as you like, or pick a ready layout
+- Load a finished track and see its curves beside yours
+- THE STRIP: a thin row of visuals along the edge of your screen, always in view
+- PEAKMAP: find out which hits use up your headroom
+- SHOT: a tall 9:16 view for your videos
+
+Made for producers, mixing and mastering engineers, DJs and anyone who likes to see music.
+
+Free. No account, no ads, and nothing is sent anywhere. Open source (GNU AGPL v3).
+
+This is the app. The VST3 plugin for your music software is a separate free download at noisedivision.net.
+
+WHAT'S NEW
+First release in the Microsoft Store.
+
+FEATURES (one per line)
+Loudness (LUFS) and true peak
+Spectrum and spectrogram
+Stereo image, key and tempo
+A strip of visuals on your screen's edge
+Compare with a reference track
+
+SEARCH TERMS (one per line)
+audio meter
+loudness meter
+LUFS
+spectrum analyzer
+true peak
+key detector
+visualizer
