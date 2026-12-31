@@ -38,6 +38,13 @@ int main (int argc, char** argv)
         for (int k = 0; k < 4; ++k) { long m = 0; readWav (juce::File (argv[3 + k]), song->stem[(size_t) k], sr, m); song->n = std::min (song->n, m); } }
     else return 1;
     const double sr = song->sr;
+    {   // the standalone app: its own player
+        DecantProcessor p; p.session.usePlayer (true); p.prepareToPlay (sr, 512); juce::MidiBuffer m;
+        { std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); auto* de = dynamic_cast<DecantEditor*> (ed.get()); pump (300); de->ui().pullNow(); save (*ed, out.getChildFile ("decant-app-first.png")); }
+        p.session.adoptSong (song, 0, "my song"); pump (300); p.setParam ("target", 1); p.setParam ("trim3", 2); p.session.settingsChanged (p.settingsNow(), false); pump (600);
+        p.session.seek (0.3 * song->n / sr); p.session.play (true); for (int i = 0; i < 100; ++i) { juce::AudioBuffer<float> b (2, 512); b.clear(); p.processBlock (b, m); }
+        std::unique_ptr<juce::AudioProcessorEditor> ed (p.createEditor()); auto* de = dynamic_cast<DecantEditor*> (ed.get()); de->ui().pullNow(); save (*ed, out.getChildFile ("decant-app-play.png"));
+    }
     {
         DecantProcessor p; Head head; p.setPlayHead (&head); p.prepareToPlay (sr, 512);
         p.session.adoptSong (song, 0, "my song (rough mix)"); pump (300);

@@ -13,8 +13,8 @@ INSTALL THE PLUGINS (VST3)
    They are listed under the vendor "Noise Division".
 
 STANDALONE APPS
-Most folders also have the plugin as a standalone .exe that runs without a DAW.
-Put them anywhere you like. (TRANSPLANT works inside a DAW only.)
+VITALS and DECANT also come as an .exe that runs without a DAW. Keep
+DECANT.exe in its folder, beside its models. VITALS.exe can go anywhere.
 Windows can warn about them the first time: see README.txt.
 
 Manuals: https://noisedivision.net

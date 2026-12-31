@@ -65,6 +65,7 @@ R UI::rEqReset() const   { return { 237, 452, 110, 36 }; }
 R UI::rModeLive() const  { return { 340, 12, 52, 28 }; }
 R UI::rLiveModel() const { return { 18, 66, 614, 96 }; }
 R UI::rResync() const    { return { 270, 71, 72, 20 }; }
+R UI::rPlay() const      { return liveMode() ? R (30, 335, 72, 18) : rResync(); }
 R UI::rLiveChange() const { return { 676, 340, 198, 26 }; }
 R UI::rLivePlot() const  { return { 30, 92, 590, 226 }; }
 R UI::rWave() const      { return { 30, 96, 590, 56 }; }
@@ -86,8 +87,15 @@ UI::UI (DecantProcessor& p) : proc (p)
 {
     if (auto xml = juce::parseXML (juce::String::fromUTF8 (BinaryData::logo_svg, BinaryData::logo_svgSize))) logo = juce::Drawable::createFromSVG (*xml);
     setSize (kW, kH); startTimerHz (30);
+    if (player()) setWantsKeyboardFocus (true);
     view = proc.session.view();
     makePaper();
+}
+
+bool UI::keyPressed (const juce::KeyPress& k)
+{
+    if (! player() || ! hasSong() || k != juce::KeyPress::spaceKey) return false;
+    playStop(); return true;
 }
 
 void UI::timerCallback()
@@ -310,7 +318,7 @@ void UI::drawHeader (juce::Graphics& g)
     juce::String st; juce::Colour dot = pal.dim;
     if (view.stage == dc::Stage::separating) { st = "DECANTING " + juce::String ((int) (view.progress * 100)) + "%"; dot = pal.gold; }
     else if (proc.session.capturing()) { st = "CAPTURING " + clock (proc.session.capturedSeconds()); dot = pal.rose; }
-    else if (hasSong()) { st = synced ? juce::String ("IN SYNC") : juce::String ("PASSING THROUGH"); dot = synced ? pal.ok : pal.dim; if (view.planning) st = "UPDATING"; }
+    else if (hasSong()) { st = player() ? juce::String (proc.session.playing() ? "PLAYING" : "STOPPED") : synced ? juce::String ("IN SYNC") : juce::String ("PASSING THROUGH"); dot = (player() ? proc.session.playing() : synced) ? pal.ok : pal.dim; if (view.planning) st = "UPDATING"; }
     else st = "NO SONG YET";
     if (liveMode())
     {   if (view.liveLoading) { st = "LOADING THE MODEL"; dot = pal.gold; }
@@ -351,8 +359,8 @@ void UI::drawLiveOverview (juce::Graphics& g, R ov)
     text (g, fonts.mono (11), "DELAY " + juce::String (view.liveDelay, 1) + " s " + kDot + " LOAD " + juce::String (juce::roundToInt (view.liveLoad * 100)) + "%",
           R (ov.getRight() - 312, ov.getY() + 8, 300, 16), pal.muted, juce::Justification::centredRight, 0.06f);
     g.setFont (fonts.mono (10.5f)); g.setColour (pal.text);
-    g.drawFittedText (view.liveSettled ? juce::String ("The balance of the last 20 s of sound, moving slowly as the song moves. The DAW lines the delay up.")
-                                       : juce::String ("Listening: it moves after 4 s of sound. The DAW lines the delay up."),
+    g.drawFittedText (view.liveSettled ? juce::String ("The balance of the last 20 s of sound, moving slowly as the song moves.") + (player() ? "" : " The DAW lines the delay up.")
+                                       : juce::String ("Listening: it moves after 4 s of sound.") + (player() ? "" : " The DAW lines the delay up."),
                       R (ov.getX() + 12, ov.getY() + 34, ov.getWidth() - 24, 30).toNearestInt(), juce::Justification::topLeft, 2, 1.0f);
     if (view.liveMisses > 0)
         text (g, fonts.monoBold (10.5f), "FELL BEHIND " + juce::String (view.liveMisses) + (view.liveMisses == 1 ? " TIME" : " TIMES") + ": THE SONG PASSED THROUGH UNTOUCHED THERE",
@@ -411,7 +419,8 @@ void UI::drawLive (juce::Graphics& g)
         if (specInOn)
         {   curve (specIn, pal.dim.withAlpha (0.9f), 0.16f, 1.2f);
             curve (specFocus, pal.stem[fk], 0.22f, 1.8f); }
-        else text (g, fonts.mono (10.5f), "Play something on this track: the spectrum shows here.", plot, pal.muted, juce::Justification::centred); }
+        if (player() && hasSong()) button (g, rPlay(), proc.session.playing() ? "STOP" : "PLAY", proc.session.playing());
+        if (! specInOn) text (g, fonts.mono (10.5f), player() ? (hasSong() ? "Press PLAY: the spectrum shows here." : "Load a song with SONG, or unmute the input in the audio settings.") : "Play something on this track: the spectrum shows here.", plot, pal.muted, juce::Justification::centred); }
 
     // the focus and its gain
     const R fc (18, 366, 614, 184);
@@ -514,7 +523,8 @@ void UI::drawMain (juce::Graphics& g)
         else text (g, fonts.mono (11), view.songName.toUpperCase(), R (ov.getRight() - 148, ov.getY() + 8, 136, 16), pal.muted, juce::Justification::centredRight, 0.04f);
         button (g, rAddLine(), "+ LINE", false);                     // a section line at the playhead
         if (proc.session.sectionsByHand()) button (g, rAutoLines(), "AUTO", false);
-        button (g, rResync(), "RESYNC", false);                    // where the song plays: found again
+        if (player()) button (g, rPlay(), proc.session.playing() ? "STOP" : "PLAY", proc.session.playing());
+        else button (g, rResync(), "RESYNC", false);               // where the song plays: found again
     }
     const R wave (ov.getX() + 12, ov.getY() + 30, ov.getWidth() - 24, 56);
     const float ph = view.songSeconds > 0 ? (float) (playhead / view.songSeconds) : 0;
@@ -709,8 +719,9 @@ void UI::drawFirstRun (juce::Graphics& g)
         g.setFont (fonts.mono (10.5f)); g.setColour (pal.muted);
         g.drawFittedText (body, R (r.getX() + 14, r.getY() + 36, r.getWidth() - 28, r.getHeight() - 42).toNearestInt(), juce::Justification::topLeft, 3, 1.0f); };
     const bool cap = proc.session.capturing();
-    card (rCapture(), cap ? "CAPTURING " + clock (proc.session.capturedSeconds()) : "CAPTURE", cap ? "Playing it through once. Stop the host (or press STOP) to finish." : "Play the song through once. DECANT records it at the host's position.", cap || ! view.hasSong);
-    card (rLoad(), "LOAD FILE", "Pick the bounce. It lines itself up with the track when it plays.", false);
+    card (rCapture(), cap ? "CAPTURING " + clock (proc.session.capturedSeconds()) : "CAPTURE", cap ? (player() ? "Recording the audio input. Press STOP to finish." : "Playing it through once. Stop the host (or press STOP) to finish.")
+                       : player() ? "Record a song from the audio input. Choose it, and unmute it, in the audio settings." : "Play the song through once. DECANT records it at the host's position.", cap || (! player() && ! view.hasSong));
+    card (rLoad(), "LOAD FILE", player() ? "Pick a song: WAV, AIFF, FLAC, MP3 or OGG. Then press PLAY." : "Pick the bounce. It lines itself up with the track when it plays.", player() && ! cap && ! view.hasSong);
     {   // the models: found by themselves; two buttons to pick the separation, LIVE takes the light one when it's on
         const R r = rModel(); const bool none = ! view.haveFour && ! view.haveFine;
         g.setColour (pal.panel); g.fillRoundedRectangle (r, 8);
@@ -973,7 +984,7 @@ void UI::chooseFile (const juce::String& title, const juce::String& pattern, std
 void UI::songMenu()
 {
     juce::PopupMenu m;
-    m.addItem (1, "Capture the song (play it through)");
+    m.addItem (1, player() ? "Record a song from the audio input" : "Capture the song (play it through)");
     m.addItem (2, "Load the song from a file...");
     m.addSeparator();
     m.addItem (3, "Load a reference song...");
@@ -981,7 +992,7 @@ void UI::songMenu()
     m.addSeparator();
     m.addItem (7, "Model: 4-SOURCE", view.haveFour, view.haveModel && view.modelPick == 0);
     m.addItem (8, "Model: FINE-TUNED (best, slower)", view.haveFine, view.haveModel && view.modelPick == 2);
-    m.addItem (12, "Resync (find where the song plays again)", view.hasSong);
+    if (! player()) m.addItem (12, "Resync (find where the song plays again)", view.hasSong);
     m.addItem (9, "Look for the models again");
     m.addItem (5, "Choose a model file yourself...");
     m.addItem (6, "Stop", view.stage == dc::Stage::separating || proc.session.capturing());
@@ -1143,6 +1154,7 @@ void UI::mouseDown (const juce::MouseEvent& e)
     {   for (int k = 0; k < dc::kStems; ++k) if (rRoomTab (k).contains (p)) roomFor = k;
         if (rBack().contains (p)) page = Page::main;
         return; }
+    if (player() && page == Page::main && hasSong() && view.stage != dc::Stage::separating && rPlay().contains (p)) { playStop(); return; }
     if (rModeAcc().contains (p)) { proc.setParam ("live", 0); return; }
     if (rModeLive().contains (p)) { proc.setParam ("live", 1); page = Page::main; return; }
     if (liveMode())
@@ -1171,6 +1183,8 @@ void UI::mouseDown (const juce::MouseEvent& e)
         {   if ((e.mods.isCtrlDown() || e.mods.isCommandDown()) && proc.param ("sections") > 0.5f) { copyFrom = secAt (p.x); copyTo = copyFrom; repaint(); return; }
             const int ln = secLineAt (p);
             if (ln > 0) { secDrag = ln; secDragFrame = secStarts()[(size_t) ln - 1]; return; }
+            if (player())                                           // jump there (and show that section)
+            {   proc.session.seek (secFrame (p.x) / juce::jmax (1.0, view.songRate)); if (proc.param ("sections") > 0.5f) pickSection (secAt (p.x)); return; }
             if (proc.param ("sections") > 0.5f) { const int at = secAt (p.x); pickSection (selSec == at ? -1 : at); }   // pick a section (again: the whole song)
             return; }
         if (proc.param ("sections") > 0.5f && view.plan.sections.size() > 1 && rSecTag().contains (p)) { pickSection (wholeSong ? juce::jmax (0, playSec) : -1); return; } }

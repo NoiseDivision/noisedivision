@@ -42,14 +42,15 @@ TROUBLE_COMMON = [
 
 # the contact page's questions (the answers in the downloads' README.txt say the same)
 FAQ = [
-    ("Windows warns me when I open a standalone app", "<b>Expected for now.</b> The apps aren't digitally signed yet, so Windows can show &ldquo;Windows protected your PC&rdquo;. Click <b>More info</b>, then <b>Run anyway</b>. We have applied for signing, and until it is in use the warning can appear. Only do this with files from this website or our GitHub page."),
-    ("There is no &ldquo;Run anyway&rdquo; button", "Then Smart App Control is on, which some Windows 11 computers have. It blocks apps that aren't signed and has no exception for single apps. Please wait for the signed versions."),
+    ("Windows warns me when I open the VITALS or DECANT app", "<b>Expected for now.</b> The apps aren't digitally signed, so Windows can show &ldquo;Windows protected your PC&rdquo;. Click <b>More info</b>, then <b>Run anyway</b>. Only do this with files from this website or our GitHub page. The plugins themselves open in your DAW as usual."),
+    ("There is no &ldquo;Run anyway&rdquo; button", "Then Smart App Control is on, which some Windows 11 computers have. It blocks apps that aren't signed and has no exception for single apps. Use the plugin in your DAW instead, if it loads there."),
+    ("Where did the standalone apps go?", "Only <b>VITALS</b> and <b>DECANT</b> have one now, because they are useful without a DAW. The other plugins work inside a DAW. An app you installed earlier keeps working, but it won't get updates: you can delete it."),
     ("My antivirus complains about a file", "If it only says the file is unknown or unsigned, that is the missing signature. If it names a virus, don't open the file and send us an e-mail with the name it shows."),
     ("macOS says the installer can't be opened", "Open System Settings, Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. The installers don't have an Apple developer certificate yet."),
     ("The plugin doesn't show up in my DAW", "<b>Windows:</b> check the <code>.vst3</code> is in <code>C:\\Program Files\\Common Files\\VST3</code>, then scan again. <b>Mac:</b> run the installer again and restart the DAW. In Logic, open the Plug-in Manager and click <b>Reset &amp; Rescan Selection</b>."),
     ("Windows won't let me copy or replace the plugin", "Close the DAW first, then copy again. If Windows asks for administrator permission, click <b>Continue</b>."),
     ("I updated, but still see the old version", "Close the DAW, replace the old <code>.vst3</code> and scan again. Also look for a second copy in another plugin folder."),
-    ("The standalone app makes no sound", "It mutes its input at first, so a microphone can't feed back. Click <b>Options</b>, <b>Audio/MIDI Settings</b>, choose your devices and untick <b>Mute audio input</b>."),
+    ("The DECANT app doesn't hear my input", "It mutes its input at first, so a microphone can't feed back. Click <b>Options</b>, <b>Audio/MIDI Settings</b>, choose your devices and untick <b>Mute audio input</b>."),
     ("The sound crackles or the CPU is high", "Raise the buffer size in your DAW's audio settings, and lower the plugin's quality or oversampling if it has that setting."),
     ("DECANT can't find its models", "Copy the whole unzipped <code>DECANT</code> folder to <code>C:\\Program Files\\Common Files\\VST3</code>. The models are inside it, so don't take single files out."),
     ("Can I use the plugins in music I sell?", "Yes. They are free for commercial and personal music, and what you make is yours."),
@@ -62,7 +63,7 @@ def for_plugin(p, rows):
     if rows is INSTALL_WIN: rows = p.get("install_win", rows)      # (a plugin that is put in place its own way)
     if rows is INSTALL_MAC: rows = p.get("install_mac", rows)
     rows = [r for r in rows if r[0] not in p.get("skip_common", ())]
-    if p.get("standalone", True):
+    if p.get("standalone", False):
         return rows
     swap = [(" and a standalone app.", "."), (", the VST3 and the standalone app.", " and the VST3."),
             (" VST3 host or the standalone app.", " VST3 host."), (" AU or VST3 host, or the standalone app.", " AU or VST3 host.")]
@@ -1494,7 +1495,7 @@ PLUGINS = [
     "alt": "SAUCE: a brushed steel mix balancer with the name in black letters and a red drop. On the left an INGREDIENTS list of every track in the group: KICK, SNARE and LEAD VOX as red HERO, KEYS and BASS as amber BODY, PADS as green BASE, each with its weight or how much it is giving way. A dark screen shows this track's spectrum in grey, the heroes it listens to in white and the cut it makes in red between LOW 150 Hz and HIGH 6 kHz, with M and S meters. Below, chrome knobs REDUCE, TASTE, ATTACK, RELEASE, DEPTH and BLEND, a STEREO FIELD panel, ROLE, PREP and COOK switches, and AUTO SEASON, PLATE MATCH, TASTE SC, STRAINED, MONO CHECK and a red IN button",
     "card": "Tell SAUCE which tracks must be heard. The others make room for them only where and when they actually clash, with no sidechain routing.",
     "tags": ["No routing", "Spectral ducking", "Mid / side"],
-    "meta": "SAUCE, a free mix balancer (VST3, AU and standalone) for Windows and macOS. Put it on your tracks and give each a role: HERO (must be heard), BODY or BASE. The others make room for the heroes only in the frequencies where they clash, only while they clash, with no sidechain routing; mid/side, ALIGN for the low end, AUTO SEASON, PLATE MATCH and 24 recipes.",
+    "meta": "SAUCE, a free mix balancer (VST3 and AU) for Windows and macOS. Put it on your tracks and give each a role: HERO (must be heard), BODY or BASE. The others make room for the heroes only in the frequencies where they clash, only while they clash, with no sidechain routing; mid/side, ALIGN for the low end, AUTO SEASON, PLATE MATCH and 24 recipes.",
     "pitch": "A mix where every ingredient can be tasted. Put SAUCE on your tracks and tell it which ones are the HEROES: the kick, the snare, the lead vocal. Every other SAUCE in the group hears them, with no sidechain routing, and makes room only in the frequencies where it covers them, only while it does. The bass steps aside for the kick's low end, the keys for the vocal's presence, the pads for everything, and the rest of the time they stay full.",
     "gallery": [
         ('sauce-body.webp', 1600, 1013, "BODY", "This track (KEYS) makes room for every HERO in its group, only where and while it covers one: the red line is the cut right now. INGREDIENTS lists the linked tracks."),
@@ -2253,7 +2254,6 @@ PLUGINS = [
     "slug": "transplant", "name": "TRANSPLANT", "title": "Transplant", "kind": "Match EQ", "tagline": "Section-aware match EQ",
     "version": "1.10.0",
     "badge": "New: TREE for the side",
-    "standalone": False,
     "accent": "#2ee6d6",
     "img": "transplant.webp", "w": 2200, "h": 1430, "shape": "xwide",
     "alt": "TRANSPLANT: a dark surgical interface with a large display showing your track's spectrum in grey, a reference track in coral and a cyan match curve with editable points, a timeline of the song's sections under it, and an open METERS drawer comparing loudness, true peak, stereo width and correlation, the tonal balance of both tracks inside a shaded EDM range, and their stereo width across the spectrum",
@@ -2857,7 +2857,7 @@ PLUGINS = [
     "alt": "MERGE: a black chemical-lab interface with a toxic lime accent. On the left four drum samples (two snares, a noise burst and a clap) as specimen tiles, each with EDIT and ALL / FRONT / BODY buttons, and a + SUB button under them; in the middle a reaction chamber with the layers' waveforms in grey and the merged hit in lime; on the right the compound tile, a coherence bar from 40 to 55 percent and the REACT button. Along the bottom a spectral assay with four bands and their owners, attack and sustain per band, a master transient shaper with a clipper, and the CATALYST, FOCUS, TAIL and OUTPUT knobs with TUNE TO LEAD, HAND and VEL under them",
     "card": "Layer up to 8 drum samples into one hit that doesn't fight itself: the attacks lined up to a fraction of a sample, the phases matched, each band given to the layer that does it best. Play it from MIDI or drag it into your DAW.",
     "tags": ["Up to 8 layers", "Phase-matched", "Edit every layer"],
-    "meta": "MERGE, a free drum layering instrument for Windows and macOS (VST3, AU and standalone). It merges up to 8 drum samples into one hit: attacks aligned to a fraction of a sample, polarity and phase matched, each band owned by the layers you pick, every layer shaped on its own (drawn envelopes for level, pitch, filter and drive, EQ, pan, a transient shaper), a generated sub, a transient shaper per band and for the whole hit, a clipper and KEY to tune it. Play it from MIDI or drag it into your DAW as a WAV.",
+    "meta": "MERGE, a free drum layering instrument for Windows and macOS (VST3 and AU). It merges up to 8 drum samples into one hit: attacks aligned to a fraction of a sample, polarity and phase matched, each band owned by the layers you pick, every layer shaped on its own (drawn envelopes for level, pitch, filter and drive, EQ, pan, a transient shaper), a generated sub, a transient shaper per band and for the whole hit, a clipper and KEY to tune it. Play it from MIDI or drag it into your DAW as a WAV.",
     "pitch": "Stack three snares and you usually get one smeared hit: the attacks land a few samples apart, the bodies cancel each other, and the sum sounds smaller than the best layer alone. MERGE lines the layers up, matches their phase and lets each band come from the layers that do it best, so they hit as one. Then it plays the result from MIDI, or you drag it into your DAW as a sample.",
     "site_intro": [   # (the page; the manual has the full intro)
         "MERGE is a lab for layered drums. Drop in up to 8 samples and press REACT: their attacks are lined up to a fraction of a sample, and their phases turned to add up instead of cancelling.",
@@ -2895,9 +2895,8 @@ PLUGINS = [
     "uses": ["Snare and clap layers", "Kick and sub", "Toms and percussion", "Making your own one-shots", "Tuning drums to the key"],
     "latency": "None: the compound is made ahead of time and played like a sample",
     "latency_text": "MERGE makes the compound in the background whenever you change something (a few tens of milliseconds) and then plays it like a sampler, so nothing is added to your DAW's latency.",
-    "standalone": True,
     "quick": [
-        "Put MERGE on an <b>instrument</b> track (it's a VST3 or AU instrument), or open the standalone app.",
+        "Put MERGE on an <b>instrument</b> track (it's a VST3 or AU instrument).",
         "Drop 2 to 8 drum samples on it, or click <b>+ ADD SPECIMEN</b>. The first one is the <b>LEAD</b>; click another tile to make it the lead.",
         "Make sure <b>REACT</b> is on (lime) and press <b>TEST HIT</b>, or play <b>C3</b> on your keyboard. Click REACT off and on to compare with a plain stack.",
         "Click a band in the <b>SPECTRAL ASSAY</b> and tick the layers that should own it; raise <b>FOCUS</b> to let them have it.",
@@ -3084,7 +3083,7 @@ PLUGINS = [
     "alt": "HAZMAT: a black hazard-themed drum plugin with the name in yellow tape letters and yellow and black warning stripes. MODE tabs BUS, KICK, SNARE, HATS and TOMS; a CORE panel with PUNCH, CRISP and AIR knobs, GLUE, BOOM with its key E1 41 Hz, DECAY and DARKNESS, and KICK, SNARE and HATS balance faders; a waveform screen with the input in grey and the processed drums in yellow, K and H tags on the hits and a red clip mark; COMP and DIST parallel panels with blends; four macro cards named SMASH, SNAP, GRIT and THROW; and an OUTPUT panel with CLIP, MIX and meters",
     "card": "A fatter low end, a crisp top and air for a drum bus, with zero latency. It hears the kick, snare and hats apart, maps each drum's parts, and shapes them only while that drum hits.",
     "tags": ["Drum bus", "Zero latency", "Kit map"],
-    "meta": "HAZMAT, a free zero-latency drum bus enhancer (VST3, AU and standalone) for Windows and macOS: PUNCH, CRISP and a dynamic AIR per drum, a KIT MAP that finds each drum's parts and shapes them only while that drum hits, per-drum level, attack and sustain, ghost notes and rims, BOOM, glue, and parallel compression and distortion with four macros.",
+    "meta": "HAZMAT, a free zero-latency drum bus enhancer (VST3 and AU) for Windows and macOS: PUNCH, CRISP and a dynamic AIR per drum, a KIT MAP that finds each drum's parts and shapes them only while that drum hits, per-drum level, attack and sustain, ghost notes and rims, BOOM, glue, and parallel compression and distortion with four macros.",
     "pitch": "One plugin for the drum bus. HAZMAT hears the kick, the snare and the hats apart, so PUNCH, CRISP and AIR go where each drum needs them, with zero latency. Its KIT MAP finds every drum's parts (the kick's body and box, the snare's ring and crack, the hats' air) and lets you turn each one up or down only while that drum hits. Then BOOM, glue, and parallel compression and distortion finish the kit.",
     "gallery": [
         ("hazmat-bus.webp", 1600, 1013, "BUS", "The kit is split in three at the SPLIT points; the kick, the snare and the hats each get a detector, and BALANCE sets how much of PUNCH and CRISP each one gets. Ghost notes and rims are told apart from the snare's accents."),
@@ -3274,7 +3273,7 @@ PLUGINS = [
     "alt": "SPOTLIGHT: a black interface with one large lens in the middle, glowing warm white, at 100 percent. Around it a ring with eight segments named GATE, TUNE, COMP, TONE, DE-ESS, HEAT, WIDTH and SPACE, each lit as far as its stage is working. Above: the preset MODERN POP AIR with arrows, A / B and a help button. Below: IN and OUT meters and the LIVE, LEVEL MATCH and ADVANCED buttons",
     "card": "A whole vocal chain behind one knob: gate, tune, clean-up, compression, tone, de-essing, heat, width and space, with 44 presets by genre.",
     "tags": ["One knob", "Vocals", "44 presets"],
-    "meta": "SPOTLIGHT, a free one-knob vocal chain (VST3, AU and standalone) for Windows and macOS: gate, pitch correction, clean-up, compression, tone, a de-esser that learns the singer, saturation, a doubler, reverb, a delay with eight machines (tape, analogue chips, early digital) and six real studio rooms, in 44 presets by genre, with level match and a zero-latency LIVE mode.",
+    "meta": "SPOTLIGHT, a free one-knob vocal chain (VST3 and AU) for Windows and macOS: gate, pitch correction, clean-up, compression, tone, a de-esser that learns the singer, saturation, a doubler, reverb, a delay with eight machines (tape, analogue chips, early digital) and six real studio rooms, in 44 presets by genre, with level match and a zero-latency LIVE mode.",
     "pitch": "A finished vocal from one knob. SPOTLIGHT is a whole vocal chain in the order an engineer would build it: gate, tune, clean-up, compression, tone, de-essing, heat, width and space. Pick a preset for the kind of song, turn the lens up, and every stage comes in as far as that sound needs. The ring around the lens shows which stage is doing what.",
     "gallery": [
         ("spotlight-main.webp", 1600, 1040, "The lens", "One knob for the whole chain. The eight segments of the ring light up as far as each stage is working on the voice right now."),
@@ -3428,7 +3427,7 @@ PLUGINS = [
     "alt": "TARNISH: a black interface with a large copper coin in the middle, part of it covered by green and brown tarnish creeping in from the rim. Around the coin a ring with eight segments named DRIVE, DRIFT, BAND, CRUSH, WEAR, NOISE, ECHO and ROOM. Above it six buttons for the medium: CASSETTE, REEL, VINYL, VHS, SAMPLER and PHONE, and the preset WORN TAPE, REAL ROOM. Below: the amount 60, IN and OUT meters and the NEW TAKE, LEVEL MATCH and ADVANCED buttons",
     "card": "Cassette, reel tape, vinyl, VHS, an old sampler or a phone line: the whole sound of a medium behind one knob, with zero latency.",
     "tags": ["One knob", "Lo-fi", "Zero latency"],
-    "meta": "TARNISH, a free one-knob lo-fi and tape plugin (VST3, AU and standalone) for Windows and macOS: six media (cassette, reel, vinyl, VHS, sampler, phone) with saturation, wow and flutter, band limits, bit crushing, dropouts, generated noise, a tape echo and real rooms, all on one transport, with zero latency and 34 presets.",
+    "meta": "TARNISH, a free one-knob lo-fi and tape plugin (VST3 and AU) for Windows and macOS: six media (cassette, reel, vinyl, VHS, sampler, phone) with saturation, wow and flutter, band limits, bit crushing, dropouts, generated noise, a tape echo and real rooms, all on one transport, with zero latency and 34 presets.",
     "pitch": "Make it sound like it has been somewhere. TARNISH puts a track on a medium: a cassette, a reel of tape, a record, a video tape, an early sampler or a phone line. One knob brings in everything that medium does to a sound, and the coin in the middle tarnishes as it works. All eight stages share one transport, so the hiss wobbles with the music and a dropout dulls the sound as it dips, the way the real thing does.",
     "gallery": [
         ("tarnish-main.webp", 1600, 1040, "CASSETTE", "The coin tarnishes from the rim as each stage works harder. Every stage owns a sector, and the medium sets the colours."),
@@ -3579,7 +3578,7 @@ PLUGINS = [
     "alt": "AZIMOTH: a dark interface with a moth in the logo. On the left a stage seen from above: a large scoring room with a Decca tree of microphones, this track as a glowing moth and three linked tracks as blue lights around the listener. On the right THIS TRACK (azimuth, elevation, distance, send), the shared ROOM with its modes, materials and a big DECAY knob, the REVERB EQ curves, and the output knobs with a large MIX",
     "card": "Puts every track in one shared room: around your head on headphones, across your speakers, or through a classic stereo mic setup. Eleven room modes, 86 presets.",
     "tags": ["Spatial reverb", "Shared room", "Headphones · speakers · mics"],
-    "meta": "AZIMOTH, a free spatial reverb (VST3, AU and standalone) for Windows and macOS: place each track in one shared room around the listener, on headphones (3D ear cues), speakers (up to 7.1.4) or through stereo mic setups (XY, ORTF, NOS, AB, Blumlein, Decca tree). Real reflections from wall materials and room shapes, eleven modes from ROOM and HALL to PLATE, SPRING, SWELL, REVERSE and IR, a reverb EQ, delay, duck and gate.",
+    "meta": "AZIMOTH, a free spatial reverb (VST3 and AU) for Windows and macOS: place each track in one shared room around the listener, on headphones (3D ear cues), speakers (up to 7.1.4) or through stereo mic setups (XY, ORTF, NOS, AB, Blumlein, Decca tree). Real reflections from wall materials and room shapes, eleven modes from ROOM and HALL to PLATE, SPRING, SWELL, REVERSE and IR, a reverb EQ, delay, duck and gate.",
     "pitch": "A reverb on every track makes ten different rooms. AZIMOTH makes one: every copy you link shares the same room, and each track stands in its own place in it, near or far, left or right, up or down. You hear where everything sits, the way a real recording does.",
     "gallery": [
         ("azimoth-place.webp", 1600, 1025, "PLACE: the stage", "This track is the moth; the blue lights are the other tracks in the same room. Drag them around the listener: the direct sound, every reflection and the tail follow."),
@@ -3948,7 +3947,7 @@ PLUGINS = [
     "alt": "ALLOY: a vintage rack-mount equalizer in dark brushed metal with the name engraved into the faceplate. An amber CRT screen shows the music's spectrum, the EQ curve with four numbered band points and a notch, and beside it two cream VU meters, INPUT and OUTPUT. Below, five sections of black fluted knobs with brass caps: LOW, LOW MID, HIGH MID, AIR and CIRCUIT (INPUT, TYPE, DRIVE, OUTPUT), each band with DYN, ST and LIN buttons, and PEAK GUARD and LOW GUARD above the CIRCUIT switches. Along the top a glowing preset display, FIND, A / B, UNDO, help and a POWER lamp",
     "card": "The curves and colour of the classic tube, British and American EQs, with what only digital can do: linear-phase, dynamic and mid/side bands, notches that cut only when a frequency rings, and guards for the peaks and the low end.",
     "tags": ["Analog curves", "Linear phase", "Dynamic & M/S"],
-    "meta": "ALLOY, a free analog-digital program equalizer (VST3, AU and standalone) for Windows and macOS. Tube-style low-end trick, proportional-Q mids and air shelves, IRON and VALVE colour, with linear-phase, dynamic and mid/side bands per band, four notches that can cut only when a frequency rings, a resonance finder that shows how sure it is, a peak guard and a low guard, VU meters and 45 presets.",
+    "meta": "ALLOY, a free analog-digital program equalizer (VST3 and AU) for Windows and macOS. Tube-style low-end trick, proportional-Q mids and air shelves, IRON and VALVE colour, with linear-phase, dynamic and mid/side bands per band, four notches that can cut only when a frequency rings, a resonance finder that shows how sure it is, a peak guard and a low guard, VU meters and 45 presets.",
     "pitch": "The best of both worlds in one rack unit. ALLOY's four bands have the curves people love analog EQs for: the tube-style boost-and-cut low end, punchy proportional-Q mids and silky air shelves, through a transformer or a valve if you want the colour. Then each band can do what no analog EQ can: work in linear phase, cut only when a frequency jumps out, or touch only the middle or the sides. FIND shows you the resonances and how sure it is of each; one click puts a notch on one that cuts only while it rings. PEAK GUARD keeps the peaks where they were, so the limiter after ALLOY works no harder, and LOW GUARD keeps the low end tight.",
     "gallery": [
         ("alloy-find.webp", 1600, 1000, "FIND", "ALLOY listens to the song and marks the frequencies that ring, each with how sure it is: solid when it's sure enough to cut, faint when it's worth a listen. Click one for a notch that cuts only while that frequency rings (the hollow dot)."),
@@ -4139,7 +4138,7 @@ PLUGINS = [
     "alt": "SOLID: a cream enamel bus compressor with the name in raised black letters. A glowing amber gain reduction meter with a needle, and below it PUNCH and ANTI-PUMP readouts and square backlit switches (LINK, M/S, ANALOG, LUFS MATCH, TONE LOCK, EXT SC), the AUTO release choices CLASSIC, SMOOTH and PUNCH, TEMPO, TARGET GR and LEARN. On the right, eight 3D knobs with knurled metal skirts and glossy black caps: THRESHOLD, RATIO, ATTACK, RELEASE, MAKEUP, RANGE, SC HPF and MIX, then PEAK CLIP, LOOKAHEAD, MIX LOCK and a glowing red IN button",
     "card": "The console bus compressor's glue, measured and matched, with what it never had: a level-matched IN / OUT, a punch meter, a pumping warning and a song map.",
     "tags": ["Console glue", "LUFS matched", "Anti-pump"],
-    "meta": "SOLID, a free bus compressor (VST3, AU and standalone) for Windows and macOS, matched to the classic console bus compressor: 2:1 to 10:1, attack 0.1 to 30 ms, AUTO release, with sidechain HPF, MIX, RANGE, PEAK CLIP, LUFS MATCH, TONE LOCK, a PUNCH meter, ANTI-PUMP, a song map and LEARN.",
+    "meta": "SOLID, a free bus compressor (VST3 and AU) for Windows and macOS, matched to the classic console bus compressor: 2:1 to 10:1, attack 0.1 to 30 ms, AUTO release, with sidechain HPF, MIX, RANGE, PEAK CLIP, LUFS MATCH, TONE LOCK, a PUNCH meter, ANTI-PUMP, a song map and LEARN.",
     "pitch": "The bus compressor everyone reaches for: the few dB of glue that make a mix sound finished. SOLID's core is matched to it by measurement, AUTO release and all, so your favourite settings feel the same. Around it are the things it never had: LUFS MATCH and TONE LOCK so IN / OUT is a fair comparison, a PUNCH meter, a meter that glows red when the compression pumps, a map of the whole song, and LEARN to set the threshold for you.",
     "gallery": [
         ('solid-needle.webp', 1600, 1040, "NEEDLE", "The meter as a needle: gain reduction with VU ballistics. Here MIX · LOUD MASTER BUS on a full mix, a few dB of glue; PUNCH and ANTI-PUMP report beside it."),
@@ -4496,7 +4495,7 @@ PLUGINS = [
     "alt": "TARE: a light interface in three columns. WEIGH on the left: PEAK, VU and LUFS, a dial with TARGET at the top, a dark display with the level and how far it is from TARGET, a framed TARGET of -18.0 and the orange TARE button, with a PEAK readout and IN and OUT meters and TRIM IN and GAIN OUT under them. BALANCE in the middle: a pair of scales for left and right with BANDS beside BALANCE and STEREO PAN, PAN, WIDTH and the IN PHASE spirit level, the polarity, SWAP, MONO, MUTE and DC buttons, then BASS MONO with SUM, LEFT, RIGHT, ALIGNED and HEAR, and LOW CUT, HIGH CUT and DELAY. MONITOR on the right: LEFT, RIGHT, MONO, SIDE and DIM, FLIP CHECK with APPLY, MATCH PAIR with OFF, BEFORE and AFTER, HOLD and HEAR DIFF, DIFFERENCE reading LOUDER +2.1 dB with LOWS, MIDS and TOP and how much else changed, and MUTE ON STOP.",
     "card": "The utility for the start of a chain: press TARE, play the loudest part, and the track sits on your target. Plus balance, width, bass mono, polarity and timing checks, and monitor switches.",
     "tags": ["One-click gain staging", "Width by band, never out of phase", "Equal-loudness A/B"],
-    "meta": "TARE, a free gain and stereo utility (VST3, AU and standalone) for Windows and macOS: press TARE and it weighs the loudest part of your track and sets the trim to your target in peak, VU or LUFS. With balance and stereo pan, width, bass mono that keeps the bass's level, polarity and swap, a check for polarity and timing against another track, monitor switches and an equal-loudness A/B for a chain.",
+    "meta": "TARE, a free gain and stereo utility (VST3 and AU) for Windows and macOS: press TARE and it weighs the loudest part of your track and sets the trim to your target in peak, VU or LUFS. With balance and stereo pan, width, bass mono that keeps the bass's level, polarity and swap, a check for polarity and timing against another track, monitor switches and an equal-loudness A/B for a chain.",
     "pitch": "The first plugin on a track. Press TARE, play the loudest part, and the trim is set so the track sits where you want it, in peak, VU or LUFS. Then everything a track needs before the real work starts: balance and width, bass in the middle, width by band, polarity, timing, and switches to hear left, right, mono or side.",
     "gallery_title": "Three views",
     "gallery": [
@@ -4676,7 +4675,7 @@ PLUGINS = [
     "alt": "ALLIGATER, a near-black interface with bone-coloured curves and green accents. Along the top PATTERN A to D, PLAYS FROM SONG, MIDI or NOTES, and BAND ALL, LOW, MID, HIGH or BANDS; under them the tools POINT, DRAW, STEP, LINE, SHAPES and ERASE, with GRID, SNAP, SWING and LENGTH. A row of six lane tiles, GATE, DUCK, FILTER, TIME, WIDTH and CRUSH, each with its small curve and its average. The big editor below: a 1/16 trance gate drawn as points over the music, what goes in in grey and what comes out in cream, the playhead in the second beat. Under it a row of sixteen quick shapes. On the right the GATE LANE card with DEPTH, SMOOTH and MIX, FOLLOW THE NOTES and GHOST, the GUARDS, and OUTPUT with the pattern chain, MIX and OUT.",
     "card": "Six lanes of drawn curves, gate, duck, filter, time, width and crush, in time with the song, on the whole sound or on three bands, with the music drawn behind them.",
     "tags": ["Six lanes", "The sound behind the curve", "Zero latency"],
-    "meta": "ALLIGATER, a free LFO tool and rhythm shaper (VST3, AU and standalone) for Windows and macOS: draw curves for GATE, DUCK, FILTER, TIME, WIDTH and CRUSH, in time with the song, on the whole sound or on three bands, with the music drawn behind them. Four patterns, MIDI and note triggers, follow the notes, ghost echoes, a level guard and zero latency.",
+    "meta": "ALLIGATER, a free LFO tool and rhythm shaper (VST3 and AU) for Windows and macOS: draw curves for GATE, DUCK, FILTER, TIME, WIDTH and CRUSH, in time with the song, on the whole sound or on three bands, with the music drawn behind them. Four patterns, MIDI and note triggers, follow the notes, ghost echoes, a level guard and zero latency.",
     "pitch": "Trance gates, sidechain pumps, filter sweeps, stutters, tape stops, stereo swings and bit-crush accents are all the same idea: a curve in time with the song. ALLIGATER gives each its own lane, lets you draw them over the music itself, on the whole sound or on the lows, mids and highs apart, and keeps the level where it was.",
     "gallery_title": "Every view",
     "gallery": [
@@ -4824,7 +4823,7 @@ PLUGINS = [
     "alt": "WAVER, a dark green interface with mint accents. Along the top the effects CHORUS, HYPER / DIM, FLANGER, PHASER (lit) and TREM / PAN, and the styles VINTAGE, SMOOTH, DEEP, SPIRAL and CLASSIC with FREQ. A large view shows the left and right phaser notches sweeping over the sound's spectrum from 20 Hz to 20 kHz, the lows under 150 Hz shaded as LOW GUARD. Under it the knobs RATE (with a BPM switch in its corner), DEPTH, WIDTH and MIX. On the right GUARDS: LOW GUARD 150 Hz, MONO GUARD with its bar, PEAK GUARD and DUCK ON HITS; SECOND EFFECT; and OUTPUT with the levels, STEREO and the LFO over one bar.",
     "card": "Chorus, hyper and dimension, flanger, phaser and trem / pan, with guards that keep the bass solid, the mono sum full and the peaks where they were.",
     "tags": ["Five effects", "CLASSIC sound", "Zero latency"],
-    "meta": "WAVER, a free modulation plugin (VST3, AU and standalone) for Windows and macOS: chorus, hyper and dimension, flanger, phaser and tremolo / auto-pan, each in several styles, a second effect after the first, and guards for the lows, the mono sum, the peaks and the drums. In time with the song or in Hz, zero latency.",
+    "meta": "WAVER, a free modulation plugin (VST3 and AU) for Windows and macOS: chorus, hyper and dimension, flanger, phaser and tremolo / auto-pan, each in several styles, a second effect after the first, and guards for the lows, the mono sum, the peaks and the drums. In time with the song or in Hz, zero latency.",
     "pitch": "Modulation makes a sound wide and alive, and just as easily makes the bass wobble, the mono sum hollow and the peaks jump. WAVER does the movement and watches for those: the lows can go round the effect, the width steps back where it would cost in mono, the peaks never rise above the input's, and the effect can duck under each hit.",
     "gallery_title": "Every effect",
     "gallery": [
@@ -4964,7 +4963,7 @@ PLUGINS = [
     "alt": "T-MINUS, a dark launch-control interface with orange and yellow accents. On the left a big countdown, T-01.3 (bars and beats to the drop), IGNITION SEQUENCE, THRUST 72 % and NEXT: BAR 33, BUILD, over a rocket on its launch pad with a THRUST slider and PREVIEW ZERO under it. On the right a big red SET DROP button with the DAW's cursor bar, three drop markers (BAR 33 BUILD, BAR 65 EXIT, BAR 81 FALL), each with HOLD and AT ZERO settings, and the riser's RISE, KEY, NOISE, PAN, SLOPE, TONE, WAVE and DETUNE, PEAK GUARD and LOW GUARD.",
     "card": "Build-ups in one fader: automate THRUST towards a drop, and the filter, rolls, riser, space, width and more climb with it, landing on the drop markers you set.",
     "tags": ["One fader", "Drop markers", "Silent on stop"],
-    "meta": "T-MINUS, a free build-up and drop plugin (VST3, AU and standalone) for Windows and macOS: automate THRUST towards a drop and eleven stages climb with it, a filter, beat rolls, a riser, space, width, grit, dry fade, phaser, flanger and dim, landing on drop markers set at the DAW's cursor. Peak and low guards, zero latency.",
+    "meta": "T-MINUS, a free build-up and drop plugin (VST3 and AU) for Windows and macOS: automate THRUST towards a drop and eleven stages climb with it, a filter, beat rolls, a riser, space, width, grit, dry fade, phaser, flanger and dim, landing on drop markers set at the DAW's cursor. Peak and low guards, zero latency.",
     "pitch": "A build-up is a dozen automation lanes rising together and landing on the drop. T-MINUS puts them behind one fader, THRUST: automate it up towards a drop and the filter climbs, the beat rolls, a riser comes up, the space opens and the track gets wider, then everything lands exactly on the downbeat you marked.",
     "gallery_title": "Every mission",
     "gallery": [
@@ -5102,7 +5101,7 @@ PLUGINS = [
     "alt": "BACKDRAFT, a dark blue interface with coral and yellow accents. At the top the loaded sample, the tempo and a big ANOTHER button; under it RISER, DOWNLIFTER and DRONE, the length in bars and the five lines VOLUME, FILTER, PITCH, WIDTH and GRIT. The display shows a riser growing from blue to yellow up to the DROP, with the filter line rising over it, and what plays after the drop. Below, the cards SAMPLE with its KEY, SPACE, ECHO, EFFECTS and AT THE DROP, and the buttons PLAY, DRAG TO DAW and SAVE WAV.",
     "card": "Drop in a vocal cut, a stab or a cymbal and get a riser, a downlifter or a drone made from it, exactly as long as your build and landing on the drop.",
     "tags": ["From your sample", "Lands on the drop", "Drag to DAW"],
-    "meta": "BACKDRAFT, a free riser maker (VST3, AU and standalone instrument) for Windows and macOS: it turns a short sample from your own song into a riser, a downlifter or a drone, 1/2 to 16 bars long at the song's tempo, with echoes, lines for volume, filter, pitch, width and grit, and an impact in the sample's key. Play it from MIDI or drag it out as a WAV.",
+    "meta": "BACKDRAFT, a free riser maker (VST3 and AU instrument) for Windows and macOS: it turns a short sample from your own song into a riser, a downlifter or a drone, 1/2 to 16 bars long at the song's tempo, with echoes, lines for volume, filter, pitch, width and grit, and an impact in the sample's key. Play it from MIDI or drag it out as a WAV.",
     "pitch": "White noise risers sound like everyone else's. BACKDRAFT makes yours out of what is already in the song: drop in a vocal cut, a stab or a cymbal, and it becomes a riser, a downlifter or a drone that is exactly as long as your build and lands on the drop.",
     "listen_lead": "Straight out of BACKDRAFT, at 140 BPM. Play the sample first, then what it turned into.",
     "gallery_title": "More than risers",
@@ -5141,9 +5140,8 @@ PLUGINS = [
     "uses": ["Risers from a vocal cut", "Reversed-cymbal style swells", "Downlifters after the drop", "Drones under a breakdown", "Impacts in the song's key"],
     "latency": "None: the sound is made ahead of time and played like a sample",
     "latency_text": "BACKDRAFT makes the sound in the background whenever you change something and then plays it like a sampler, so nothing is added to your DAW's latency.",
-    "standalone": True,
     "quick": [
-        "Put BACKDRAFT on an <b>instrument</b> track, or open the app.",
+        "Put BACKDRAFT on an <b>instrument</b> track.",
         "Drop a short sample on it: a vocal cut, a stab, a cymbal.",
         "Pick <b>RISER, DOWNLIFTER or DRONE</b> and the length in bars.",
         "Click <b>ANOTHER</b> until you like it, then <b>PLAY</b>.",
@@ -5171,7 +5169,7 @@ PLUGINS = [
     "controls": [
         ("THE TOP", [
             ("LOAD", "up to 6 s", "Pick a sample, or drop one anywhere on the window: WAV, AIFF, FLAC, MP3 or OGG."),
-            ("OUT · BPM", "−24 – +12 dB", "The output level; the tempo, from the DAW, or set by dragging in the app."),
+            ("OUT · BPM", "−24 – +12 dB", "The output level; the tempo, from the DAW."),
             ("BACK · ANOTHER", "", "ANOTHER: a new variation (the sample, the type, the length, REVERB and what happens at the drop stay). BACK: the one before."),
             ("RISER · DOWNLIFTER · DRONE", "", "Growing towards the drop, dying away from it, or even all the way."),
             ("BARS", "1/2 – 16", "How long it is."),
@@ -5237,7 +5235,7 @@ PLUGINS = [
 # ---------------------------------------------------------------------------------------------
 {
     "slug": "decant", "name": "DECANT", "title": "Decant", "kind": "Stem balancer", "tagline": "Rebalance a finished mix",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "badge": "New plugin",
     "accent": "#e0677c",
     "img": "decant.webp", "w": 1800, "h": 1120, "shape": "xwide",
@@ -5272,6 +5270,7 @@ PLUGINS = [
         "<b>EXPORT</b> the stems and the new mix as 24-bit WAV",
     ],
     "features": [
+        "<b>Standalone app</b>: load a song, press PLAY and hear the new balance, with no DAW. Space plays and stops, a click on the waveform jumps there",
         "<b>ACCURATE</b>: the whole song is separated once, in the background, with a neural network that runs on your processor. Two models come with it: <b>4-SOURCE</b> (about 5 minutes for a 4-minute song) and <b>FINE-TUNED</b> (about 20 minutes, the best). The times are then measured on your computer",
         "<b>LIVE</b>: a lighter model splits the sound as it plays, 0.5 s behind, which the DAW lines up. When the song has been decanted already, LIVE uses its clean stems instead",
         "<b>TARGET</b>: <b>REFERENCE</b> takes another song's balance, <b>STYLE</b> the range each stem usually sits in, <b>MANUAL</b> the song's own balance with your trims",
@@ -5305,7 +5304,7 @@ PLUGINS = [
     ],
     "quick": [
         "Put DECANT on the track with the finished song.",
-        "Press <b>LOAD FILE</b> and pick the bounce, or <b>CAPTURE</b> and play the song through once.",
+        "Press <b>LOAD FILE</b> and pick the bounce, or <b>CAPTURE</b> and play the song through once. In the standalone app: LOAD FILE, then <b>PLAY</b>.",
         "Wait while it decants: about as long as the song. It runs once per song.",
         "Pick a <b>TARGET</b>: a reference song, a style, or MANUAL.",
         "Turn <b>AMOUNT</b>, drag a stem's bar to trim it, and compare with <b>A / B</b>.",
@@ -5407,7 +5406,7 @@ PLUGINS = [
     "alt": "STITCH on a well-limited master: a paper-coloured interface with navy lettering. Across the top a strip, THE LAST 20 SECONDS: navy bars for the true peak going out under a dashed red seam at the ceiling, with a few small red stitch marks where peaks were repaired. Below, four readouts: IN and OUT true peak, FIXES and DEEPEST, and on the right SETTINGS with the CEILING and LENGTH knobs, LINK and DELTA and the latency.",
     "card": "The last plugin on the master. It repairs only the peaks that hide between the samples, with a short smooth dip just deep enough for each one, and lets every other sample through untouched.",
     "tags": ["Not a limiter", "Every other sample untouched", "Zero phase cost"],
-    "meta": "STITCH, a free inter-sample (true) peak repair plugin (VST3, AU and standalone) for Windows and macOS: the last plugin on the master, after your clipper and limiter. Every sample passes untouched, bit for bit, except where a peak between two samples would go over the ceiling; there a short, smooth dip turns down just that peak. No release, no gain riding, no phase turned.",
+    "meta": "STITCH, a free inter-sample (true) peak repair plugin (VST3 and AU) for Windows and macOS: the last plugin on the master, after your clipper and limiter. Every sample passes untouched, bit for bit, except where a peak between two samples would go over the ceiling; there a short, smooth dip turns down just that peak. No release, no gain riding, no phase turned.",
     "pitch": "A limiter holds the samples under 0 dB, but the waveform a converter draws between the samples can still go over, sometimes by more than a dB. A limiter's true-peak mode fixes that by limiting harder, all the time, and that dulls the transients. STITCH does only the repair: where a peak between two samples would go over CEILING, it turns the few samples around it down with a short, smooth dip, just deep enough for that one peak. Everywhere else the master comes out exactly as it went in.",
     "gallery_title": "Two views",
     "gallery": [
@@ -5491,7 +5490,7 @@ PLUGINS = [
     "alt": "VERDICT, a light case-file interface, on its SPECTRUM view. Along the top TRACK TYPE FULL MIX with arrows, A | b, UNDO, a light and dark switch and help. On the left the sound at the playhead as a spectrum, with a flag for every exhibit: A, at 4.56 kHz, is filled, ringing and being cut at this moment, and a thin red line at the top shows the cut. Under it HEAR THE SONG and a box to drop a bounce, then CUT WHEN AT LEAST 75 % SURE, WHAT THE CUTS COST at -1.1 dB, HEAR WHAT IS REMOVED, BYPASS LEVEL-MATCHED and PEAK GUARD. On the right the exhibits: A, a narrow tone that stays at 4.56 kHz for 16 seconds, at 69 % LIKELY and cut STEADY; the others below the line, each with its frequency, note, how sure it is and why.",
     "card": "Listens to the whole song first, then cuts only the resonances it is sure of, only where they ring, and says why. A slow tone balance follows the song's verdicts.",
     "tags": ["Hears the whole song", "A reason for every cut", "Zero latency"],
-    "meta": "VERDICT, a free resonance suppressor and tone balancer (VST3, AU and standalone) for Windows and macOS: it hears the whole song, or reads a bounce, finds the resonances and rings, says how sure it is of each and why, and cuts only what passes your line, only where in the song it rings. With a slow, broad balance stage, zero latency and a peak guard.",
+    "meta": "VERDICT, a free resonance suppressor and tone balancer (VST3 and AU) for Windows and macOS: it hears the whole song, or reads a bounce, finds the resonances and rings, says how sure it is of each and why, and cuts only what passes your line, only where in the song it rings. With a slow, broad balance stage, zero latency and a peak guard.",
     "pitch": "Most resonance plugins react to whatever is loud this instant, so they also bite into notes, vowels and the low end. VERDICT listens to the whole song first. It finds what rings, tells a resonance from a note, says how sure it is and why, and cuts only what passes the line you set, only in the parts of the song where it rings.",
     "gallery_title": "Every view",
     "gallery": [
@@ -5613,7 +5612,7 @@ PLUGINS = [
     "alt": "RECALL: a dark interface with a cream accent. Along the top the preset DUB: DOTTED AND DARK with arrows, SAVE, A, A > B, UNDO, REDO, DELTA, ECO and help. A wide strip shows the sound now and six repeats as copies of it that fade and blur as they age. Under it eight style buttons, CLEAN, STUDIO, LOOP, BUCKET, ENSEMBLE, RACK, DUST and DIFFUSE, five knobs, TIME, REPEATS, WET, CLEAR and AGE, and the switches SYNC, TAP, REVERSE, PING-PONG, FREEZE, SEND, THROW, LEARN, CUT, KILL and MORE.",
     "card": "A delay with eight machines inside, from clean digital to worn tape and analogue chips. Every repeat goes through the machine again, so echoes age as they fade.",
     "tags": ["Eight machines", "THROW with LEARN", "61 presets"],
-    "meta": "RECALL, a free character delay (VST3, AU and standalone) for Windows and macOS: eight machines (clean digital, two tapes, two kinds of analogue chips, two early digital units and a diffuser) in which every repeat ages again, THROW that echoes only the ends of phrases and can LEARN them from the track, CLEAR that keeps the echoes out of the way, REVERSE, FREEZE, PING-PONG, six repeats you can shape one by one, and 61 presets.",
+    "meta": "RECALL, a free character delay (VST3 and AU) for Windows and macOS: eight machines (clean digital, two tapes, two kinds of analogue chips, two early digital units and a diffuser) in which every repeat ages again, THROW that echoes only the ends of phrases and can LEARN them from the track, CLEAR that keeps the echoes out of the way, REVERSE, FREEZE, PING-PONG, six repeats you can shape one by one, and 61 presets.",
     "pitch": "A delay that remembers what machines did to an echo. Pick one of eight, from a clean digital line to a worn tape loop, and every repeat goes through it again: darker, softer, a little more worn each time. THROW sends only the ends of phrases into the delay, CLEAR keeps the echoes out of the way of what is playing, and the six copies on the screen are the first six repeats, yours to move.",
     "gallery_title": "Three views",
     "gallery": [
@@ -5793,7 +5792,7 @@ PLUGINS = [
     "alt": "QUENCH: a dark cast-iron interface with a molten orange accent. Along the top the preset SNARE, MORE CRACK with arrows, SAVE, A / b, QUALITY, UNDO, DELTA and help. Five job buttons, LEVEL, PUNCH, TAME, UP FRONT and GLUE, sit above a display that shows a drum loop's level over four seconds: dark coming in, glowing orange going out, blue from the top where it is held back, with a dashed threshold line. On the right a large crucible of molten metal is the AMOUNT knob, at 85. Below: CLEAN, WARM and GRIT, the ratio, attack, release and make-up QUENCH chose, and LOCK, SAFE and MORE",
     "card": "A track compressor that listens to the track and sets itself. Pick what you want done, turn one knob, and open MORE when you want the real controls.",
     "tags": ["One knob", "Sets itself", "Full compressor inside"],
-    "meta": "QUENCH, a free track compressor (VST3, AU and standalone) for Windows and macOS that sets itself: five jobs (LEVEL, PUNCH, TAME, UP FRONT, GLUE), one AMOUNT knob and three characters, with the threshold, ratio, attack, release and make-up worked out from your track. Under MORE: every setting by hand, look-ahead, range, hold, a sidechain filter, external sidechain, oversampling and a beat trigger.",
+    "meta": "QUENCH, a free track compressor (VST3 and AU) for Windows and macOS that sets itself: five jobs (LEVEL, PUNCH, TAME, UP FRONT, GLUE), one AMOUNT knob and three characters, with the threshold, ratio, attack, release and make-up worked out from your track. Under MORE: every setting by hand, look-ahead, range, hold, a sidechain filter, external sidechain, oversampling and a beat trigger.",
     "pitch": "Say what you want done and how much. QUENCH listens to the track, how loud it is, how fast its hits rise and how far apart they come, and sets the threshold, ratio, attack, release and make-up for the job you picked. One knob turns it up. When you want to drive, MORE opens the compressor itself, already set to what QUENCH chose.",
     "gallery_title": "Three views",
     "gallery": [
@@ -5945,7 +5944,7 @@ PLUGINS = [
     "alt": "BRUNT: a flat, light interface with black buttons and a yellow accent. A black screen shows one kick drum hit, 300 ms long, in grey before and yellow after, with two lines of dots drawn over it: an amber line for the low end and a blue line for the top. Above it FROZEN and LIVE, arrows through the kept hits, AVERAGE and RELEARN, the views FULL, LOW and HIGH and the SPLIT button. On the right the PUNCH and AIR knobs. Below: HITS all, loud or quiet, CLIP-SAFE off, soft or hard, the starting shapes SNAP, SOFTEN and LONGER, and MORE",
     "card": "A transient shaper where you see the hit and draw what should happen to it: more front, less ring, a longer body, with one line or one for the lows and one for the top.",
     "tags": ["Draw the shape", "One line or two", "2 ms or zero latency"],
-    "meta": "BRUNT, a free transient shaper (VST3, AU and standalone) for Windows and macOS that you draw: it shows one hit, before and after, and a line of dots sets how many dB louder or quieter the sound is at each moment after the hit starts. One line for the whole sound or two for the low end and the top, PUNCH and AIR from HAZMAT, loud or quiet hits only, a clip-safe ceiling and 26 presets.",
+    "meta": "BRUNT, a free transient shaper (VST3 and AU) for Windows and macOS that you draw: it shows one hit, before and after, and a line of dots sets how many dB louder or quieter the sound is at each moment after the hit starts. One line for the whole sound or two for the low end and the top, PUNCH and AIR from HAZMAT, loud or quiet hits only, a clip-safe ceiling and 26 presets.",
     "pitch": "A transient shaper usually gives you two knobs and asks you to trust them. BRUNT shows you the hit. One drum hit, 300 ms long, sits on the screen, grey before and yellow after, and you draw a line over it: up where it should be louder, down where it should be quieter. More click, less ring, a body that lasts longer. What you draw is what every hit gets.",
     "gallery_title": "Every view",
     "gallery": [
@@ -6100,6 +6099,9 @@ LEGACY_TAG = "v2.27.2"
 LEGACY = sorted([p for p in PLUGINS if p["slug"] in LEGACY_ORDER], key=lambda p: LEGACY_ORDER.index(p["slug"]))
 PLUGINS = [p for p in PLUGINS if p["slug"] not in LEGACY_ORDER]
 PLUGINS.sort(key=lambda p: ORDER.index(p["slug"]))
+APPS = ("vitals", "decant")            # the plugins that also come as a standalone app (as in scripts/plugins.sh, NO_STANDALONE)
+for p in PLUGINS: p["standalone"] = p["slug"] in APPS
+for p in LEGACY: p["standalone"] = True      # (the old downloads still hold theirs)
 
 
 # ------------------------------------------------------------------ home page: the plugins by job

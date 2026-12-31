@@ -59,6 +59,7 @@ DecantProcessor::DecantProcessor()
                       .withOutput ("Other", juce::AudioChannelSet::stereo(), false).withOutput ("Vocals", juce::AudioChannelSet::stereo(), false)),
       apvts (*this, nullptr, "DECANT", layout())
 {
+    session.usePlayer (wrapperType == wrapperType_Standalone);       // no DAW there to play the song
     startTimerHz (30);
 }
 

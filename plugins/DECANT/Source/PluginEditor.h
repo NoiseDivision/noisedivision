@@ -34,6 +34,7 @@ public:
     void mouseDoubleClick (const juce::MouseEvent&) override;
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
     void mouseMove (const juce::MouseEvent& e) override;
+    bool keyPressed (const juce::KeyPress&) override;             // the standalone app: space plays and stops
     void pullNow() { timerCallback(); }
     void selectSection (int i) { pickSection (i); }                // (-1: the whole song)
     int shownSection() const { return selSec; }                     // which section the stem rows show (-1: the whole song)
@@ -53,7 +54,7 @@ private:
     R rPick (int k) const, rLookAgain() const, rOpenModels() const;
     R rEqBtn (int k) const, rEqPlot() const, rEqTile (int b) const, rEqOn() const, rEqReset() const;
     R rModeAcc() const, rModeLive() const, rLiveModel() const, rLiveChange() const, rResync() const;
-    R rLivePlot() const, rFocus (int k) const, rFader() const, rFocusBtn (int b) const, rLufs() const, rGuard() const, rSecTag() const;
+    R rLivePlot() const, rFocus (int k) const, rFader() const, rFocusBtn (int b) const, rPlay() const, rLufs() const, rGuard() const, rSecTag() const;
     R rWave() const, rAddLine() const, rAutoLines() const;
     // BY SECTION by hand: the lines (song frames after 0) as shown, where x falls, which line is near, which section holds x
     std::vector<long> secStarts() const; float secX (long frame) const; long secFrame (float x) const; int secLineAt (juce::Point<float>) const; int secAt (float x) const;
@@ -88,6 +89,8 @@ private:
     void styleMenu();
     void chooseFile (const juce::String& title, const juce::String& pattern, std::function<void (const juce::File&)> then, bool folder = false);
     float barX (double rel, const R& bar) const;
+    bool player() const { return proc.session.hasPlayer(); }       // the standalone app plays the song by itself
+    void playStop() { proc.session.play (! proc.session.playing()); }
     bool hasSong() const { return view.hasSong; }
     bool liveMode() const { return proc.param ("live") > 0.5f; }
     void adaptLive();                                              // LIVE: its numbers shown in the main page's places

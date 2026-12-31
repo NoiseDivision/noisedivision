@@ -14,5 +14,5 @@ cancelling. The main bass is never changed. FOCUS mode works on the low end of a
 - Pitch from MIDI (any instance of the group) or tracked from the lowest bass. LIVE: no look-ahead; HQ: 40 ms.
 - Latency: MIX 0 (HQ 40 ms); FOCUS 47 ms (HQ 87 ms).
 
-Plugin code `Bsyn`, manufacturer `Nsdv`; an Audio Unit music effect (it takes MIDI). VST3, AU and Standalone.
+Plugin code `Bsyn`, manufacturer `Nsdv`; an Audio Unit music effect (it takes MIDI). VST3 and AU.
 Presets: Windows %APPDATA%\BASSYNCER\Presets; macOS ~/Library/Application Support/BASSYNCER/Presets.

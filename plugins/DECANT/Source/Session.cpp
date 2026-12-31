@@ -202,6 +202,8 @@ juce::File Session::cacheFolder()
 void Session::prepare (double sampleRate, int maxBlock)
 {
     if (std::abs (sampleRate - rate) > 0.5 && song != nullptr) { const juce::ScopedLock l (reqLock); planDirty = true; }
+    if (rate > 0) playPos = (long long) std::llround ((double) playPos * sampleRate / rate);   // the app's player stays at the same moment
+    playGain = 0;
     rate = sampleRate; maxBlockSize = juce::jmax (1, maxBlock);
     renderer.prepare (rate); userEq.prepare (rate);
     { const juce::SpinLock::ScopedLockType l (songLock); if (analysis) renderer.setPlan (livePlan, analysis.get()); }
@@ -386,8 +388,27 @@ std::vector<float> Session::songSpectrum (int k, int order) const
 
 void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c, const std::array<float*, 2 * kStems>& stemOut)
 {
-    // the song as it came in, for the peak guard (LIVE puts the delayed song here instead, to match the same moments)
     const int n = buffer.getNumSamples();
+    // the standalone app's player: the song from its own memory in place of the input
+    struct PlayerHead : juce::AudioPlayHead
+    {   long long at = 0; bool on = false;
+        juce::Optional<PositionInfo> getPosition() const override { PositionInfo p; p.setTimeInSamples (at); p.setIsPlaying (on); return p; } } own;
+    bool ours = false;
+    if (playerOn.load() && ! capArmed.load() && channels >= 2 && n > 0)
+    {   const juce::SpinLock::ScopedTryLockType sl (songLock);
+        if (! sl.isLocked()) { buffer.clear(); return; }             // (a new song is being put in)
+        if (song != nullptr && song->ready())
+        {   const Song& s = *song; ours = true; head = &own;
+            const bool usable = std::abs (s.sr - rate) < 0.5;        // (just after the device's rate changed: not yet)
+            if (playGain <= 0.0f) if (const auto to = seekTo.exchange (-1); to >= 0) playPos = to;
+            if (playPos >= s.n) playPos = 0;
+            own.at = playPos; own.on = usable && (playWant.load() || playGain > 0.0f);
+            if (own.on || ! liveWanted.load())                       // (LIVE with the player stopped: the input is balanced)
+            {   buffer.clear();
+                if (own.on)
+                {   const int m = (int) juce::jmin ((long long) n, (long long) s.n - playPos);
+                    for (int ch = 0; ch < 2; ++ch) { float* d = buffer.getWritePointer (ch); for (int i = 0; i < m; ++i) d[i] = s.mix[(size_t) (2 * (playPos + i) + ch)]; } } } } }
+    // the song as it came in, for the peak guard (LIVE puts the delayed song here instead, to match the same moments)
     const bool canMatch = channels >= 2 && n > 0 && n <= (int) matchRef[0].size();
     if (canMatch) for (int ch = 0; ch < 2; ++ch) std::copy (buffer.getReadPointer (ch), buffer.getReadPointer (ch) + n, matchRef[ch].begin());
     processInner (buffer, channels, head, c, stemOut);
@@ -399,6 +420,14 @@ void Session::process (juce::AudioBuffer<float>& buffer, int channels, juce::Aud
         loud.process (matchRef[0].data(), matchRef[1].data(), buffer.getWritePointer (0), buffer.getWritePointer (1), n, c.peakGuard && working, apply, matchG.data());
         if (apply) for (auto* so : stemOut) if (so != nullptr) for (int i = 0; i < n; ++i) so[i] *= matchG[(size_t) i];   // the stem outputs alike, so they still add up
         matchGain.store ((float) loud.gainDb()); }
+    if (ours && own.on)
+    {   const float step = 1.0f / (float) juce::jmax (1.0, 0.01 * rate), to = playWant.load() && seekTo.load() < 0 ? 1.0f : 0.0f;
+        for (int i = 0; i < n; ++i)
+        {   playGain = to > playGain ? juce::jmin (to, playGain + step) : juce::jmax (to, playGain - step);
+            for (int ch = 0; ch < buffer.getNumChannels(); ++ch) buffer.getWritePointer (ch)[i] *= playGain; }
+        playPos += n;
+        const juce::SpinLock::ScopedTryLockType sl (songLock);
+        if (sl.isLocked() && song != nullptr && playPos >= song->n) { playPos = 0; playGain = 0; playWant.store (false); } }   // the end: back to the start
 }
 
 void Session::processInner (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c, const std::array<float*, 2 * kStems>& stemOut)
@@ -602,7 +631,7 @@ void Session::run()
             auto s = std::make_shared<Song>(); s->sr = rate; s->n = nf;
             capBuf.resize ((size_t) (2 * nf)); s->mix.swap (capBuf); capBuf.clear(); capBuf.shrink_to_fit();
             const long long start = capStart;
-            if (separate (s, "the song")) { { const juce::SpinLock::ScopedLockType l (songLock); songStart = start; } finishSong (s, "Captured song", true); }
+            if (separate (s, "the song")) { { const juce::SpinLock::ScopedLockType l (songLock); songStart = playerOn.load() ? 0 : start; } finishSong (s, "Captured song", true); newSongForPlayer(); }
             continue;
         }
         bool find = false;
@@ -653,6 +682,9 @@ void Session::run()
             if (separate (s, fSong.getFileName()))
             {   { const juce::SpinLock::ScopedLockType l (songLock); songStart = LLONG_MIN; }
                 finishSong (s, fSong.getFileNameWithoutExtension(), true);
+                if (playerOn.load())                                // (nothing to line up with: it plays from here)
+                {   { const juce::SpinLock::ScopedLockType l (songLock); songStart = 0; } newSongForPlayer();
+                    const juce::ScopedLock l (viewLock); shown.status = "Ready. Press PLAY."; continue; }
                 restartAlign();
                 const juce::ScopedLock l (viewLock); shown.status = "Ready. Play the song on this track to line it up."; }
             continue;
@@ -877,7 +909,7 @@ void Session::restartAlign()
 void Session::resync()
 {
     {   const juce::SpinLock::ScopedLockType l (songLock);
-        if (song == nullptr) return;
+        if (song == nullptr || playerOn.load()) return;
         avoidStart = songStart; songStart = LLONG_MIN; expectNext = -1; }
     alignLen.store ((long) (kAlignSeconds * rate)); restartAlign();
     setStatus (Stage::ready, "Lining up again: play the song on this track.", 1);
@@ -987,7 +1019,7 @@ void Session::restoreState (const juce::ValueTree& t)
     const juce::String id = t["cache"].toString();
     songName = t["name"].toString(); songRate = (double) t["rate"];
     const juce::String st = t["start"].toString();
-    { const juce::SpinLock::ScopedLockType l (songLock); songStart = st.isEmpty() ? LLONG_MIN : st.getLargeIntValue(); }
+    { const juce::SpinLock::ScopedLockType l (songLock); songStart = playerOn.load() ? 0 : st.isEmpty() ? LLONG_MIN : st.getLargeIntValue(); }
     {   const juce::ScopedLock l (reqLock);
         hasRef = (bool) t["hasRef"]; refName = t["refName"].toString();
         juce::StringArray v; v.addTokens (t["ref"].toString(), " ", {});

@@ -160,6 +160,36 @@ int main()
         const auto before = play (p, head, song->mix, 0, (long) sr, 512, 0);
         check (maxDiff (before, std::vector<float> (song->mix.begin(), song->mix.begin() + (long) (2 * sr)), 4096) < 1e-6, "lined up wrong (1000 samples off): steps aside within a block or two");
     }
+    {   // the standalone app's player: the song from memory, whatever comes in
+        DecantProcessor a; a.session.usePlayer (true); a.prepareToPlay (sr, 512);
+        a.setParam ("guard", 0); a.setParam ("amount", 0); juce::MidiBuffer m; juce::Random rnd (3);
+        auto run = [&] (long frames, int block, bool noise)
+        {   std::vector<float> o; for (long i = 0; i < frames; i += block)
+            {   juce::AudioBuffer<float> b (2, block); for (int c = 0; c < 2; ++c) for (int j = 0; j < block; ++j) b.setSample (c, j, noise ? rnd.nextFloat() * 0.2f - 0.1f : 0.0f);
+                a.processBlock (b, m); for (int j = 0; j < block; ++j) { o.push_back (b.getSample (0, j)); o.push_back (b.getSample (1, j)); } } return o; };
+        auto peak = [] (const std::vector<float>& v, size_t from = 0) { double x = 0; for (size_t i = from; i < v.size(); ++i) x = std::max (x, (double) std::abs (v[i])); return x; };
+        auto step = [] (const std::vector<float>& v) { double x = 0; for (size_t i = 2; i < v.size(); ++i) x = std::max (x, (double) std::abs (v[i] - v[i - 2])); return x; };
+        check (peak (run (4096, 512, true)) > 0.05, "PLAYER, no song: the input is heard");
+        a.session.adoptSong (song, 0, "Player"); pump (200); settle (a);
+        check (peak (run (4096, 512, true)) == 0.0, "PLAYER stopped: silence, the input is not heard");
+        a.session.play (true); const auto o = run ((long) (2 * sr), 512, true);
+        const size_t f = (size_t) (2 * 0.05 * sr); double d = 0; for (size_t i = f; i < o.size(); ++i) d = std::max (d, (double) std::abs (o[i] - song->mix[i]));
+        check (d < 1e-5 && a.session.inSync() && a.session.playing(), "PLAYER playing, nothing changed: the song exactly", d);
+        a.session.seek (10.0); const auto j = run ((long) sr, 480, true); const long at = (long) std::llround (10 * sr); double best = 1e9;
+        for (long lag = 0; lag <= 1440; lag += 480) { double e = 0; for (long i = (long) (0.3 * sr); i < (long) (0.6 * sr); ++i) e = std::max (e, (double) std::abs (j[(size_t) (2 * i)] - song->mix[(size_t) (2 * (at + i - lag))])); best = std::min (best, e); }
+        check (best < 1e-5, "PLAYER jumps to 10 s", best, a.session.playheadSeconds());
+        double songStep = 0; for (size_t i = 2; i < song->mix.size(); ++i) songStep = std::max (songStep, (double) std::abs (song->mix[i] - song->mix[i - 2]));
+        a.session.play (false); auto e = run (8192, 64, true); auto all = j; all.insert (all.end(), e.begin(), e.end());
+        check (peak (e, 4096) == 0.0 && step (all) <= songStep * 1.05 + 1e-4, "PLAYER jump and stop: no click, then silence", step (all), songStep);
+        const float held = a.session.playheadSeconds(); run (4096, 512, true); check (std::abs (a.session.playheadSeconds() - held) < 1e-4, "PLAYER stopped: it stays where it is", held);
+        a.setParam ("amount", 100); a.setParam ("target", 1); a.setParam ("room", 0); a.setParam ("eq", 0); a.setParam ("trim3", 3); settle (a);
+        a.session.seek (0); a.session.play (true); const auto c = run (n - (n % 512), 512, false); const auto g = landed (*song, c, (long) sr, n - 3 * (long) sr);
+        check (g[3] - g[0] > 2.7, "PLAYER: the new balance is heard (vocals +3)", g[3] - g[0]);
+        run (4096, 512, false); check (! a.session.playing() && a.session.playheadSeconds() < 0.01f, "PLAYER at the end: stops, back at the start", a.session.playheadSeconds());
+        a.session.play (true); run ((long) sr, 512, false); a.session.seek (1e6); run ((long) sr / 4, 512, false); check (a.session.playheadSeconds() < 2.0f, "PLAYER: a jump past the end starts over", a.session.playheadSeconds());
+        juce::MemoryBlock mb; a.getStateInformation (mb);
+        DecantProcessor plain; check (! plain.session.hasPlayer(), "in a DAW there is no player");
+    }
     {   // a project saved with a decanted song and opened again: the stems come back (state set before and after the host prepares)
         DecantProcessor a; Head ha; a.setPlayHead (&ha); a.prepareToPlay (sr, 512);
         a.session.adoptSong (song, 1000, "Saved song", true); pump (300);

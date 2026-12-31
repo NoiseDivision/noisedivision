@@ -67,6 +67,13 @@ public:
     int syncTrouble() const { return syncProblem.load(); }         // lined up but stepping aside: 1 the level is far off, 2 it plays differently
     float syncLevelDb() const { return syncLevel.load(); }         // how much louder (+) or quieter the track plays the song
     double hostBpm() const { return hostTempo.load(); }
+    // ---- the standalone app's own player (there is no DAW to play the song): the song goes in where the input would, on its
+    // own timeline from 0, so everything after it works as in a DAW. While capturing, or with no song, the input is heard instead.
+    void usePlayer (bool on) { playerOn.store (on); }               // (once, before the audio starts)
+    bool hasPlayer() const { return playerOn.load(); }
+    void play (bool on) { playWant.store (on); }
+    bool playing() const { return playWant.load(); }
+    void seek (double seconds) { seekTo.store ((long long) std::llround (juce::jmax (0.0, seconds) * rate)); }
     double capturedSeconds() const { return (double) capFrames.load() / rate; }
     bool capturing() const { return capArmed.load(); }
 
@@ -136,6 +143,9 @@ private:
     void processInner (juce::AudioBuffer<float>& buffer, int channels, juce::AudioPlayHead* head, const Controls& c, const std::array<float*, 2 * kStems>& stemOut);
     PeakGuard loud; bool liveRan = false; std::vector<float> matchRef[2], matchG; std::atomic<float> matchGain { 0.0f }; std::atomic<int> liveSource { 0 };
     void restartAlign();
+    void newSongForPlayer() { playWant.store (false); seekTo.store (0); }
+    std::atomic<bool> playerOn { false }, playWant { false }; std::atomic<long long> seekTo { -1 };
+    long long playPos = 0; float playGain = 0;                      // audio thread: where the player is, and its fade (10 ms at every start, stop and jump)
     bool byHand = false; std::vector<long> userStarts; std::vector<Settings::Copy> userCopies;   // (under reqLock)
     bool writeCache (const Song& s, const juce::String& id);
     bool readCache (const juce::String& id, Song& s);

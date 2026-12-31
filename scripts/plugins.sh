@@ -5,8 +5,9 @@ AU_MANUFACTURER="Nsdv"
 AU_MUSIC_EFFECTS="SHEAR CHAINR BASSYNCER ALLIGATER"
 # Plugins that are instruments (MERGE: MIDI plays the compound; BACKDRAFT: MIDI plays the riser) are Audio Unit "music devices" (aumu).
 AU_INSTRUMENTS="MERGE BACKDRAFT"
-# Plugins that are built without a standalone app (they only make sense inside a DAW).
-NO_STANDALONE="TRANSPLANT"
+# Plugins whose downloads have no standalone app: they only make sense inside a DAW. VITALS (meters what the computer plays)
+# and DECANT (works on a finished song file) have one.
+NO_STANDALONE="SHEAR PEAKSLAYER MASTERFUSE SPECTRAKILL CHAINR FLASHOVER SNAPLINE TRANSPLANT MERGE ALLOY SOLID SAUCE HAZMAT BASSYNCER AZIMOTH SPOTLIGHT TARNISH QUENCH BRUNT RECALL TARE VERDICT STITCH ALLIGATER WAVER T-MINUS BACKDRAFT"
 
 # readme <template> <name> <what the .vst3 is called in the text> <has an app: true/false>
 readme() {

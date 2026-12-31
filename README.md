@@ -1,7 +1,7 @@
 # Noise Division
 
-29 free, open-source audio plugins for producers. VST3 and standalone apps on Windows; AU, VST3 and standalone apps on macOS.
-(TRANSPLANT has no standalone app: it needs a DAW.)
+29 free, open-source audio plugins for producers. VST3 on Windows; AU and VST3 on macOS.
+VITALS and DECANT are standalone apps too.
 
 **[Download and manuals: noisedivision.net](https://noisedivision.net)** · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code signing policy](https://noisedivision.net/code-signing-policy/)
 
@@ -108,8 +108,8 @@ scripts/            packaging: Windows .zip and macOS .pkg installers
 
    The suite holds every plugin: on Windows one folder per plugin, on macOS one installer where
    Customize lets people untick any plugin. To add a plugin, add it to `scripts/plugins.sh` and the
-   workflow's build list; both suites pick it up automatically. A plugin without a standalone app
-   (TRANSPLANT) is also listed in `NO_STANDALONE` in `scripts/plugins.sh`.
+   workflow's build list; both suites pick it up automatically. A plugin whose download has no
+   standalone app (all but VITALS and DECANT) is also listed in `NO_STANDALONE` in `scripts/plugins.sh`.
 
    Only the plugins that changed are compiled, on Windows and macOS alike. Each plugin's finished
    build is kept on a hidden pre-release called **build-cache**, named after the fingerprint of its

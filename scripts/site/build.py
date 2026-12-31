@@ -26,8 +26,8 @@ _videos_file = pathlib.Path(__file__).resolve().parent / "videos.json"
 VIDEOS = json.loads(_videos_file.read_text()) if _videos_file.exists() else {}
 # the code signing policy's first box. Once SignPath Foundation has accepted the project, and the files are signed, use:
 #   Free code signing provided by <a href="https://about.signpath.io/">SignPath.io</a>, certificate by <a href="https://signpath.org/">SignPath Foundation</a>.
-SIGNING_STATUS = ('The Windows files are not signed yet, so Windows may warn about the standalone apps. We are applying for free code signing by '
-                  '<a href="https://about.signpath.io/">SignPath.io</a>, with a certificate by <a href="https://signpath.org/">SignPath Foundation</a>.')
+SIGNING_STATUS = ('The files are not signed with a certificate yet, so Windows can warn about the VITALS and DECANT apps, and macOS about the installers. '
+                  'What to do then is in the <a href="../contact/#faq">FAQ</a>.')
 # a sample and what was made from it, one player each (BACKDRAFT)
 SAMPLES = json.loads((pathlib.Path(__file__).resolve().parent / "samples.json").read_text())
 
@@ -392,7 +392,7 @@ def build_home():
         <h1><span class="line">Loud tools.</span><br><span class="line heat">Zero price.</span></h1>
         <p class="lede">{words} free VST3 and AU plugins for producers who push their mixes hard. For Windows and Mac, no account, no catch.</p>
         <div class="chips">
-          <span class="chip">VST3 · AU · Standalone</span>
+          <span class="chip">VST3 · AU</span>
           <span class="chip">Windows &amp; <span class="kc">macOS</span></span>
           <span class="chip free">Free</span>
         </div>
@@ -431,7 +431,7 @@ def build_home():
   <section class="facts" aria-label="What you get">
     <div class="wrap">
       <div class="f"><h3>Free, for real</h3><p>No account, no licence key, no trial. Use them in commercial and personal music.</p></div>
-      <div class="f"><h3>Windows &amp; <span class="kc">macOS</span></h3><p>VST3 on Windows; AU and VST3 on Mac, Apple Silicon and Intel. Most come as a standalone app too.</p></div>
+      <div class="f"><h3>Windows &amp; <span class="kc">macOS</span></h3><p>VST3 on Windows; AU and VST3 on Mac, Apple Silicon and Intel. VITALS and DECANT are standalone apps too.</p></div>
       <div class="f"><h3>Full manuals</h3><p>Every plugin comes with a PDF manual covering every control, mode and preset.</p></div>
     </div>
   </section>
@@ -867,7 +867,7 @@ def build_plugin(p):
         {(lambda hs: f'<a class="new-link" href="#{hs["id"]}">{esc(hs["label"])}: {esc(hs["nav_long"])} <span aria-hidden="true">→</span></a>')((p.get("spotlights") or [p["spotlight"]])[0]) if (p.get("spotlights") or p.get("spotlight")) else (f'<a class="new-link" href="#modes">{len(p["showcase"]["modes"])} clipping modes: {" · ".join(m[0] for m in p["showcase"]["modes"])} <span aria-hidden="true">→</span></a>' if p.get("showcase") else "")}
         <p class="pitch">{p['pitch']}</p>
         {download_buttons(p)}
-        <p class="dl-note" data-note="{s}">{DL_NOTE if p.get("standalone", True) else DL_NOTE.replace(" and the app", "").replace("AU, VST3", "AU and VST3")}</p>
+        <p class="dl-note" data-note="{s}">{DL_NOTE if p.get("standalone", False) else DL_NOTE.replace(" and the app", "").replace("AU, VST3", "AU and VST3")}</p>
         <a class="manual-link" href="{R}manuals/{manual_file(p)}">{ICON_PDF} User manual (PDF)</a>
         <a class="suite-link" href="{R}#suite">Want them all? Get the full suite of {len(PLUGINS)} <span aria-hidden="true">→</span></a>
       </div>
@@ -898,7 +898,7 @@ def build_plugin(p):
         </div>
       </div>
       <dl class="specs">
-        <div><dt>Format</dt><dd>{"VST3, AU, Standalone" if p.get("standalone", True) else "VST3, AU"}</dd></div>
+        <div><dt>Format</dt><dd>{"VST3, AU, Standalone" if p.get("standalone", False) else "VST3, AU"}</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>{esc(p['latency'])}</dd></div>
         <div><dt>Version · Price</dt><dd>{p.get('version', SITE['version'])} · Free</dd></div>

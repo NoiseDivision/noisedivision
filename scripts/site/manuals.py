@@ -79,7 +79,7 @@ h1 {{ font-family: "Chakra Petch"; font-weight: 700; font-size: 56pt; line-heigh
 <div class="top"><div>NOISE <b>DIVISION</b></div><span>Version {p.get('version', SITE['version'])}</span></div>
 <div class="title"><div class="kind">{esc(p['kind'])}</div><h1>{p['name']}</h1><div class="sub">User manual</div><div class="bar"></div></div>
 <div class="shot"><img src="{IMG}/{jpg(p)}"></div>
-<div class="foot"><span>{"VST3 · AU · Standalone" if p.get("standalone", True) else "VST3 · AU"} · Windows &amp; macOS</span><span>noisedivision.net</span></div>
+<div class="foot"><span>{"VST3 · AU · Standalone" if p.get("standalone", False) else "VST3 · AU"} · Windows &amp; macOS</span><span>noisedivision.net</span></div>
 </body></html>"""
 
 

@@ -1,6 +1,6 @@
 # CHAINR
 
-The sidechain weapon by Noise Division (formerly RECOIL): shape-based volume ducking with zero latency. VST3, AU and standalone, Windows and macOS.
+The sidechain weapon by Noise Division (formerly RECOIL): shape-based volume ducking with zero latency. VST3 and AU, Windows and macOS.
 
 - **Triggers:** SYNC (locked to the host's song position, rates 1/1 to 1/32, dotted and triplet, offset, swing, AUTO OFFSET),
   MIDI (every note-on restarts the shape; any note or one note; velocity into DYNAMIC) and AUDIO (the sidechain, listening to

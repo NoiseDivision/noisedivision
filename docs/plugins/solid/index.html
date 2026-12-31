@@ -53,7 +53,7 @@
    "@type": "SoftwareApplication",
    "name": "SOLID",
    "url": "https://noisedivision.net/plugins/solid/",
-   "description": "SOLID, a free bus compressor (VST3, AU and standalone) for Windows and macOS, matched to the classic console bus compressor: 2:1 to 10:1, attack 0.1 to 30 ms, AUTO release, with sidechain HPF, MIX, RANGE, PEAK CLIP, LUFS MATCH, TONE LOCK, a PUNCH meter, ANTI-PUMP, a song map and LEARN.",
+   "description": "SOLID, a free bus compressor (VST3 and AU) for Windows and macOS, matched to the classic console bus compressor: 2:1 to 10:1, attack 0.1 to 30 ms, AUTO release, with sidechain HPF, MIX, RANGE, PEAK CLIP, LUFS MATCH, TONE LOCK, a PUNCH meter, ANTI-PUMP, a song map and LEARN.",
    "applicationCategory": "MultimediaApplication",
    "applicationSubCategory": "Audio plugin (Bus compressor)",
    "operatingSystem": "Windows, macOS",
@@ -135,7 +135,7 @@
           <a class="btn primary" href="#" data-download="solid" data-os="win"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2.6 6.6 1.8v5.5H1zM7.4 1.7 15 .6v6.7H7.4zM1 8.1h5.6v5.5L1 12.8zM7.4 8.1H15v6.8l-7.6-1.1z" fill="currentColor"/></svg> Solid for Windows</a>
           <a class="btn mac" href="#" data-download="solid" data-os="mac"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M11.6 8.5c0-2 1.6-2.9 1.7-3-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7s-1.6-.7-2.6-.7C3.4 4 2.1 4.8 1.4 6c-1.5 2.6-.4 6.4 1.1 8.5.7 1 1.5 2.2 2.6 2.1 1-.1 1.4-.7 2.7-.7s1.6.7 2.7.6c1.1 0 1.8-1 2.5-2.1.8-1.2 1.1-2.3 1.1-2.4 0 0-2.5-.9-2.5-3.5zM9.6 2.5c.6-.7 1-1.6.9-2.5-.8 0-1.8.5-2.4 1.2-.5.6-1 1.6-.9 2.5.9.1 1.8-.5 2.4-1.2z" fill="currentColor"/></svg> Solid for <span class="kc">macOS</span></a>
         </div>
-        <p class="dl-note" data-note="solid">Free · Windows: .zip with the VST3 and the app · macOS: installer with AU, VST3 and the app, for Apple Silicon and Intel</p>
+        <p class="dl-note" data-note="solid">Free · Windows: .zip with the VST3 · macOS: installer with AU and VST3, for Apple Silicon and Intel</p>
         <a class="manual-link" href="../../manuals/SOLID-User-Manual.pdf"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><path d="M2 1h8l4 4v12H2z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 1v4h4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.5v6m-2.5-2.5L8 13.5l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg> User manual (PDF)</a>
         <a class="suite-link" href="../../#suite">Want them all? Get the full suite of 29 <span aria-hidden="true">→</span></a>
       </div>
@@ -221,7 +221,7 @@
         </div>
       </div>
       <dl class="specs">
-        <div><dt>Format</dt><dd>VST3, AU, Standalone</dd></div>
+        <div><dt>Format</dt><dd>VST3, AU</dd></div>
         <div><dt>System</dt><dd>Windows, <span class="kc">macOS</span></dd></div>
         <div><dt>Latency</dt><dd>None with OS OFF; 0.5 ms with oversampling (the default); plus 2 ms with LOOKAHEAD. Your DAW compensates</dd></div>
         <div><dt>Version · Price</dt><dd>1.0.1 · Free</dd></div>
@@ -399,20 +399,20 @@
         <div class="os-col">
           <h3 class="os-title">Windows</h3>
           <ol class="steps">
-            <li><h3>Unzip</h3><p>Open the downloaded <code>.zip</code>. Inside is the plugin (<code>.vst3</code>) and a standalone app.</p></li>
+            <li><h3>Unzip</h3><p>Open the downloaded <code>.zip</code>. Inside is the plugin (<code>.vst3</code>).</p></li>
             <li><h3>Copy the .vst3</h3><p>Move the <code>.vst3</code> to <code>C:\Program Files\Common Files\VST3</code>. Every Windows DAW looks there.</p></li>
             <li><h3>Rescan</h3><p>Let your DAW scan for new plugins. The plugin shows up under <b>Noise Division</b>.</p></li>
           </ol>
-          <p class="reqs">Windows 10 or 11, 64-bit. VST3 host or the standalone app.</p>
+          <p class="reqs">Windows 10 or 11, 64-bit. VST3 host.</p>
         </div>
         <div class="os-col">
           <h3 class="os-title"><span class="kc">macOS</span></h3>
           <ol class="steps">
-            <li><h3>Open the installer</h3><p>Double-click the <code>.pkg</code>. It installs the Audio Unit, the VST3 and the standalone app.</p></li>
+            <li><h3>Open the installer</h3><p>Double-click the <code>.pkg</code>. It installs the Audio Unit and the VST3.</p></li>
             <li><h3>If macOS blocks it</h3><p>Open System Settings, Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. This shows once, because the installers aren't from the App Store.</p></li>
             <li><h3>Open your DAW</h3><p>Logic and GarageBand find the AU on their next start. Ableton Live, FL Studio, Reaper, Bitwig and Studio One use the VST3.</p></li>
           </ol>
-          <p class="reqs">macOS 10.13 or newer, Apple Silicon or Intel. AU or VST3 host, or the standalone app.</p>
+          <p class="reqs">macOS 10.13 or newer, Apple Silicon or Intel. AU or VST3 host.</p>
         </div>
       </div>
       <div class="manual-box">
@@ -435,7 +435,6 @@
       <details><summary>The plugin doesn't show up</summary><p>Check the <code>.vst3</code> is in <code>C:\Program Files\Common Files\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW.</p></details>
       <details><summary>No name, maker or category in FL Studio</summary><p>Rescan with <b>Verify plugins</b> ticked in the plugin manager.</p></details>
       <details><summary>macOS says the installer can't be opened</summary><p>System Settings, Privacy &amp; Security, <b>Open Anyway</b>. The installers aren't signed with an Apple developer certificate yet.</p></details>
-      <details><summary>Windows SmartScreen warns about the app</summary><p>Click <b>More info</b>, then <b>Run anyway</b>. This only concerns the standalone app.</p></details>
       <details><summary>The window is too big or too small</summary><p>Drag the bottom-right corner. Every plugin scales from 60% to 200% and remembers the size.</p></details>
       <details><summary>Something else is wrong</summary><p>E-mail <a href="mailto:noisedivision@proton.me">noisedivision@proton.me</a> with the plugin name, version, your DAW and your operating system.</p></details>
       </div>

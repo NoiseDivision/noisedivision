@@ -60,7 +60,7 @@ body:
     id: daw
     attributes:
       label: DAW and its version
-      placeholder: "FL Studio 2025, or the standalone app"
+      placeholder: "FL Studio 2025, or the VITALS or DECANT app"
     validations:
       required: true
   - type: textarea
