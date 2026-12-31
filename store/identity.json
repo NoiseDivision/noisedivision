@@ -1,7 +1,7 @@
 {
-  "_": "From Partner Center > your app > Product identity. TEST values until the names are reserved there.",
-  "publisher": "CN=NoiseDivisionTest",
+  "_": "From Partner Center > the app > Product identity. The title is the name reserved there: the package must use exactly that.",
+  "publisher": "CN=28FD117B-834F-42FA-B17D-2C58CADEF4C1",
   "publisherDisplayName": "Noise Division",
-  "VITALS": { "name": "NoiseDivision.VITALS" },
-  "DECANT": { "name": "NoiseDivision.DECANT" }
+  "VITALS": { "name": "NoiseDivision.VITALSAudioMeters", "title": "VITALS Audio Meters", "family": "NoiseDivision.VITALSAudioMeters_z3xdbbdecgxpj" },
+  "DECANT": { "name": "NoiseDivision.DECANTStemBalancer", "title": "DECANT Stem Balancer", "family": "NoiseDivision.DECANTStemBalancer_z3xdbbdecgxpj" }
 }

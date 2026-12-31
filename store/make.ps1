@@ -9,7 +9,7 @@ Copy-Item "art/$Product.exe" $dir; Copy-Item -Recurse "store/$Product/Assets" $d
 Copy-Item LICENSE "$dir/LICENSE.txt"; Copy-Item NOTICE.md "$dir/NOTICE.txt"
 if ($Product -eq "DECANT") { Copy-Item -Recurse art/Models "$dir/Models" }
 $m = Get-Content store/AppxManifest.xml -Raw
-$map = @{ NAME = $id.$Product.name; PUBLISHER = $id.publisher; PUBLISHERNAME = $id.publisherDisplayName; VERSION = "$v.0"; TITLE = $Product; PRODUCT = $Product; DESCRIPTION = $Description }
+$map = @{ NAME = $id.$Product.name; PUBLISHER = $id.publisher; PUBLISHERNAME = $id.publisherDisplayName; VERSION = "$v.0"; TITLE = $id.$Product.title; PRODUCT = $Product; DESCRIPTION = $Description }
 foreach ($k in $map.Keys) { $m = $m.Replace("{$k}", [System.Security.SecurityElement]::Escape($map[$k])) }
 [IO.File]::WriteAllText("$PWD/$dir/AppxManifest.xml", $m)
 # the index of the icon sizes

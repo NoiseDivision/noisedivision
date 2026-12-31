@@ -12,6 +12,8 @@ Copy-Item "store/out/$Product.msix" store/signed
 Add-AppxPackage "store/signed/$Product.msix"
 $pkg = Get-AppxPackage $id.$Product.name
 Write-Host "installed: $($pkg.PackageFullName) in $($pkg.InstallLocation)"
+if ($pkg.PackageFamilyName -ne $id.$Product.family) { throw "family name $($pkg.PackageFamilyName), Partner Center says $($id.$Product.family)" }
+Write-Host "family name matches Partner Center: $($pkg.PackageFamilyName)"
 Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!App"
 Start-Sleep 25
 $p = Get-Process $Product -ErrorAction SilentlyContinue

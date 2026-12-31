@@ -1,8 +1,7 @@
 DECANT: TEXT FOR THE MICROSOFT STORE
 
-APP NAME TO RESERVE
-DECANT
-(If it is taken: DECANT Stem Balancer)
+APP NAME (RESERVED)
+DECANT Stem Balancer
 
 SHORT DESCRIPTION
 Turn the vocal up in a finished song. DECANT splits it into four stems on your computer and rebalances them.

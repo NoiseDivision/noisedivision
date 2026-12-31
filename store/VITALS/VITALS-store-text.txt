@@ -1,8 +1,7 @@
 VITALS: TEXT FOR THE MICROSOFT STORE
 
-APP NAME TO RESERVE
-VITALS
-(If it is taken: VITALS Audio Meters)
+APP NAME (RESERVED)
+VITALS Audio Meters
 
 SHORT DESCRIPTION
 See what your computer plays: loudness, true peak, spectrum, stereo, key and tempo on one screen.
