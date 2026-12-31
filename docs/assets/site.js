@@ -82,6 +82,7 @@ if (STATS && location.hostname === "noisedivision.net") {
     const a = e.target.closest("a, button"); if (!a) return;
     const href = a.getAttribute("href") || "";
     if (/\/releases\/.*\.(zip|pkg)$/.test(href)) event("download-" + href.split("/").pop().replace(/\.(zip|pkg)$/, ""));
+    else if (href.includes("apps.microsoft.com")) event("store-" + (href.includes("9PDMM2K5XJ02") ? "VITALS" : "DECANT"));
     else if (/\.pdf$/.test(href)) event("manual-" + href.split("/").pop().replace(/(-User-Manual)?\.pdf$/, ""));
     else if (href.includes("buymeacoffee.com")) event("donate-coffee");
     else if (href.includes("paypal.com")) event("donate-paypal");

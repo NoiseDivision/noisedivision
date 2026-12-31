@@ -65,17 +65,18 @@ const KINDS = { views: "Page visits", dl: "Download clicks", play: "Demo plays",
 const UNIT = { views: "visits", dl: "downloads", play: "plays", manual: "manuals", donate: "clicks" };
 function kind(h) {
   const p = h.path;
-  if (h.event) { const m = /^(download|listen|manual|donate)-(.+)$/.exec(p); return m ? { download: "dl", listen: "play", manual: "manual", donate: "donate" }[m[1]] : null; }
+  if (h.event) { const m = /^(download|listen|manual|donate|store)-(.+)$/.exec(p); return m ? { store: "store", download: "dl", listen: "play", manual: "manual", donate: "donate" }[m[1]] : null; }
   return p.startsWith("/stats") ? null : "views";
 }
 const byKey = new Map(); PLUGINS.forEach((p) => { byKey.set(key(p.slug), p.slug); byKey.set(key(p.file), p.slug); });
 function plugin(h) {
-  const m = h.event ? /^(?:download|listen|manual)-(.+?)(?:-(Windows|macOS))?$/.exec(h.path) : /^\/plugins\/([^/?#]+)/.exec(h.path);
+  const m = h.event ? /^(?:download|listen|manual|store)-(.+?)(?:-(Windows|macOS))?$/.exec(h.path) : /^\/plugins\/([^/?#]+)/.exec(h.path);
   return m ? byKey.get(key(m[1])) || null : null;
 }
 function digest(hits) {
   const k = {}; for (const m in KINDS) k[m] = { n: 0, days: new Map(), win: 0, mac: 0 };
-  const pl = new Map(PLUGINS.map((p) => [p.slug, { ...p, views: 0, dl: 0, play: 0, manual: 0, win: 0, mac: 0, id: null, days: new Map() }])), donate = [], pages = [];
+  k.store = { n: 0, days: new Map() };
+  const pl = new Map(PLUGINS.map((p) => [p.slug, { ...p, views: 0, dl: 0, play: 0, manual: 0, store: 0, win: 0, mac: 0, id: null, days: new Map() }])), donate = [], pages = [];
   for (const h of hits) {
     const t = kind(h); if (!t) continue; k[t].n += h.count;
     const s = plugin(h), row = s && pl.get(s);
@@ -176,7 +177,7 @@ function draw() {
     <section class="card w8"><div class="head"><h2>Plugins</h2><span class="muted small">Tap one for details</span></div><div id="plugins-t"></div></section>
     <section class="card w4"><div class="head"><h2>From visit to download</h2></div><div class="steps">${steps.map(([t, n]) => `<div class="step"><div class="t"><span>${t}</span><b>${fmt(n)}</b></div><i style="--w:${Math.min(100, 100 * n / Math.max(1, V, k.dl.n)).toFixed(1)}%"></i></div>`).join("")}</div>
       <p class="small muted" style="margin-top:14px">${V ? `<b>${(100 * k.dl.n / V).toFixed(k.dl.n / V < .1 ? 1 : 0)}</b> download clicks for every 100 page visits. ` : ""}Counted separately, so read it as a rough picture.</p>
-      <h2 style="margin:22px 0 12px">Windows or Mac</h2>${rows([{ name: "Windows downloads", count: k.dl.win }, { name: "Mac downloads", count: k.dl.mac }], k.dl.n, "No downloads in this period yet.")}
+      <h2 style="margin:22px 0 12px">Windows or Mac</h2>${rows([{ name: "Windows downloads", count: k.dl.win }, { name: "Mac downloads", count: k.dl.mac }, { name: "Microsoft Store clicks", count: k.store.n }], k.dl.n + k.store.n, "No downloads in this period yet.")}
       <h2 style="margin:22px 0 12px">Donate buttons</h2>${rows(donate.sort((a, b) => b.count - a.count), 0, "No clicks in this period yet.")}</section>
     <section class="card w8"><div class="head"><h2>Where they are</h2></div><div class="map" id="map"></div></section>
     <section class="card w4"><div class="head"><h2>Countries</h2><span class="muted small">visits</span></div>${rows(tz.map((x) => ({ name: x.name || "Unknown", count: x.count })).slice(0, 10), sum(tz), "No countries yet.")}</section>
@@ -235,7 +236,7 @@ async function detail(slug) {
   const p = D.cur.pl.get(slug); let refs = [];
   if (p.id != null) try { const r = await api(`/stats/hits/${p.id}`, { start: D.P.start.toISOString(), end: D.P.end.toISOString(), limit: 50 }); refs = sources(r.refs || r.stats || r.hits || []); } catch { /* shown as none */ }
   const el = $("#sub"); if (!el || S.open !== slug) return;
-  el.innerHTML = `<div><h3>Where visitors to this page came from</h3>${rows(refs.slice(0, 6), 0, "No sources in this period yet.")}</div><div><h3>In this period</h3>${rows([{ name: "Page visits", count: p.views }, { name: "Demo plays", count: p.play }, { name: "Manual opened", count: p.manual }, { name: "Windows downloads", count: p.win }, { name: "Mac downloads", count: p.mac }], 0, "Nothing yet.")}</div>`;
+  el.innerHTML = `<div><h3>Where visitors to this page came from</h3>${rows(refs.slice(0, 6), 0, "No sources in this period yet.")}</div><div><h3>In this period</h3>${rows([{ name: "Page visits", count: p.views }, { name: "Demo plays", count: p.play }, { name: "Manual opened", count: p.manual }, { name: "Windows downloads", count: p.win }, { name: "Mac downloads", count: p.mac }, { name: "Microsoft Store clicks", count: p.store }], 0, "Nothing yet.")}</div>`;
 }
 
 // ------------------------------------------------------------------ the map and the hours

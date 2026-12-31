@@ -7,6 +7,8 @@ The first time you open a standalone app, Windows can show "Windows protected
 your PC". The reason: our files are not digitally signed. Until they are,
 this warning is expected.
 
+  Easiest:          get VITALS or DECANT free from the Microsoft Store.
+                    That version opens without a warning.
   To open the app:  click "More info", then "Run anyway".
   To avoid it:      right-click the downloaded .zip BEFORE you unzip it >
                     Properties > tick "Unblock" > OK.

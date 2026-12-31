@@ -188,6 +188,10 @@ nav.links > a.hot:hover { color: var(--amber); }
 .p-hero .pitch { color: var(--silver); font-size: var(--step-1); line-height: 1.5; max-width: 48ch; }
 .dl-note { font-size: var(--step--1); color: var(--steel); }
 .dl-note[data-state="missing"] { color: var(--orange); }
+.store { display: grid; gap: 8px; justify-items: start; }
+.store-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 16px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--raised); font-family: var(--display); font-weight: 600; text-decoration: none; }
+.store-btn:hover { border-color: var(--silver); }
+.store p { font-size: var(--step--1); color: var(--steel); max-width: 48ch; }
 .manual-link { display: inline-flex; align-items: center; gap: 10px; color: var(--silver); font-size: 0.92rem; text-decoration: none; border-bottom: 1px solid var(--line-2); padding-bottom: 2px; width: fit-content; }
 .manual-link:hover { color: #fff; border-color: var(--accent); }
 .manual-link svg { color: var(--accent); }

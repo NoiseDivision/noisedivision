@@ -26,8 +26,8 @@ _videos_file = pathlib.Path(__file__).resolve().parent / "videos.json"
 VIDEOS = json.loads(_videos_file.read_text()) if _videos_file.exists() else {}
 # the code signing policy's first box. Once SignPath Foundation has accepted the project, and the files are signed, use:
 #   Free code signing provided by <a href="https://about.signpath.io/">SignPath.io</a>, certificate by <a href="https://signpath.org/">SignPath Foundation</a>.
-SIGNING_STATUS = ('The files are not signed with a certificate yet, so Windows can warn about the VITALS and DECANT apps, and macOS about the installers. '
-                  'What to do then is in the <a href="../contact/#faq">FAQ</a>.')
+SIGNING_STATUS = ('The files are not signed with a certificate yet, so Windows can warn about the downloaded VITALS and DECANT apps, and macOS about the installers. '
+                  'The VITALS and DECANT apps in the Microsoft Store are signed by Microsoft. What to do about a warning is in the <a href="../contact/#faq">FAQ</a>.')
 # a sample and what was made from it, one player each (BACKDRAFT)
 SAMPLES = json.loads((pathlib.Path(__file__).resolve().parent / "samples.json").read_text())
 
@@ -220,6 +220,12 @@ def download_buttons(p):
           <a class="btn primary" href="#" data-download="{p['slug']}" data-os="win">{ICON_WIN} {t} for Windows</a>
           <a class="btn mac" href="#" data-download="{p['slug']}" data-os="mac">{ICON_MAC} {t} for <span class="kc">macOS</span></a>
         </div>"""
+
+
+def store_link(p):
+    """The app in the Microsoft Store (VITALS and DECANT): under the plugin's downloads."""
+    if not p.get("store"): return ""
+    return f'<div class="store"><a class="store-btn" href="{p["store"]}" target="_blank" rel="noopener" data-store="{p["name"]}">Get the app from Microsoft Store <span aria-hidden="true">→</span></a><p>Just the Windows app, free and signed by Microsoft. For your DAW, use the download above.</p></div>'
 
 
 DL_NOTE = "Free · Windows: .zip with the VST3 and the app · macOS: installer with AU, VST3 and the app, for Apple Silicon and Intel"
@@ -868,6 +874,7 @@ def build_plugin(p):
         <p class="pitch">{p['pitch']}</p>
         {download_buttons(p)}
         <p class="dl-note" data-note="{s}">{DL_NOTE if p.get("standalone", False) else DL_NOTE.replace(" and the app", "").replace("AU, VST3", "AU and VST3")}</p>
+        {store_link(p)}
         <a class="manual-link" href="{R}manuals/{manual_file(p)}">{ICON_PDF} User manual (PDF)</a>
         <a class="suite-link" href="{R}#suite">Want them all? Get the full suite of {len(PLUGINS)} <span aria-hidden="true">→</span></a>
       </div>

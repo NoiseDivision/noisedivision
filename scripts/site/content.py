@@ -36,14 +36,14 @@ TROUBLE_COMMON = [
     ("The plugin doesn't show up", "Check the <code>.vst3</code> is in <code>C:\\Program Files\\Common Files\\VST3</code> (Windows) and rescan. On a Mac, run the installer again and restart the DAW."),
     ("No name, maker or category in FL Studio", "Rescan with <b>Verify plugins</b> ticked in the plugin manager."),
     ("macOS says the installer can't be opened", "System Settings, Privacy &amp; Security, <b>Open Anyway</b>. The installers aren't signed with an Apple developer certificate yet."),
-    ("Windows SmartScreen warns about the app", "Click <b>More info</b>, then <b>Run anyway</b>. This only concerns the standalone app."),
+    ("Windows SmartScreen warns about the app", "Click <b>More info</b>, then <b>Run anyway</b>. This only concerns the standalone app. The Microsoft Store version (free, linked on this plugin's page) opens without it."),
     ("The window is too big or too small", "Drag the bottom-right corner. Every plugin scales from 60% to 200% and remembers the size."),
 ]
 
 # the contact page's questions (the answers in the downloads' README.txt say the same)
 FAQ = [
-    ("Windows warns me when I open the VITALS or DECANT app", "<b>Expected for now.</b> The apps aren't digitally signed, so Windows can show &ldquo;Windows protected your PC&rdquo;. Click <b>More info</b>, then <b>Run anyway</b>. Only do this with files from this website or our GitHub page. The plugins themselves open in your DAW as usual."),
-    ("There is no &ldquo;Run anyway&rdquo; button", "Then Smart App Control is on, which some Windows 11 computers have. It blocks apps that aren't signed and has no exception for single apps. Use the plugin in your DAW instead, if it loads there."),
+    ("Windows warns me when I open the VITALS or DECANT app", "<b>Expected for now.</b> The apps aren't digitally signed, so Windows can show &ldquo;Windows protected your PC&rdquo;. The easy way: get the free app from the Microsoft Store (<a href=\"https://apps.microsoft.com/detail/9PDMM2K5XJ02\">VITALS</a>, <a href=\"https://apps.microsoft.com/detail/9PD68QB6WDDM\">DECANT</a>), which opens without a warning. Or click <b>More info</b>, then <b>Run anyway</b>. Only do this with files from this website or our GitHub page. The plugins themselves open in your DAW as usual."),
+    ("There is no &ldquo;Run anyway&rdquo; button", "Then Smart App Control is on, which some Windows 11 computers have. It blocks apps that aren't signed and has no exception for single apps. Get <a href=\"https://apps.microsoft.com/detail/9PDMM2K5XJ02\">VITALS</a> or <a href=\"https://apps.microsoft.com/detail/9PD68QB6WDDM\">DECANT</a> from the Microsoft Store instead: those are signed."),
     ("Where did the standalone apps go?", "Only <b>VITALS</b> and <b>DECANT</b> have one now, because they are useful without a DAW. The other plugins work inside a DAW. An app you installed earlier keeps working, but it won't get updates: you can delete it."),
     ("My antivirus complains about a file", "If it only says the file is unknown or unsigned, that is the missing signature. If it names a virus, don't open the file and send us an e-mail with the name it shows."),
     ("macOS says the installer can't be opened", "Open System Settings, Privacy &amp; Security, scroll down and click <b>Open Anyway</b>. The installers don't have an Apple developer certificate yet."),
@@ -6101,6 +6101,8 @@ PLUGINS = [p for p in PLUGINS if p["slug"] not in LEGACY_ORDER]
 PLUGINS.sort(key=lambda p: ORDER.index(p["slug"]))
 APPS = ("vitals", "decant")            # the plugins that also come as a standalone app (as in scripts/plugins.sh, NO_STANDALONE)
 for p in PLUGINS: p["standalone"] = p["slug"] in APPS
+STORE = {"vitals": "https://apps.microsoft.com/detail/9PDMM2K5XJ02", "decant": "https://apps.microsoft.com/detail/9PD68QB6WDDM"}      # the apps in the Microsoft Store
+for p in PLUGINS: p["store"] = STORE.get(p["slug"])
 for p in LEGACY: p["standalone"] = True      # (the old downloads still hold theirs)
 
 
