@@ -9,6 +9,8 @@ const DONATE = {
   paypal: "https://www.paypal.com/ncp/payment/PBA2MTR9843BS",
   stripe: "https://donate.stripe.com/aFacN69Ps6FJeaZ1RPdUY00",   // while this is "", the button stays hidden
 };
+// Visitor statistics (GoatCounter: no cookies). The code you chose at goatcounter.com, e.g. "noisedivision"; "" = off.
+const STATS = "";
 const FILES = {
   peakslayer:  { win: "PEAKSLAYER-Windows.zip",  mac: "PEAKSLAYER-macOS.pkg" },
   shear:       { win: "SHEAR-Windows.zip",       mac: "SHEAR-macOS.pkg" },
@@ -66,6 +68,25 @@ for (const a of document.querySelectorAll("[data-download]")) {
     const note = document.querySelector(`[data-note="${key}"]`);
     if (note) { note.dataset.state = "missing"; note.textContent = "The downloads aren't up yet. Check back soon."; }
   });
+}
+
+// ---- visitor statistics: page views, plus an event for each download, manual, donate click and first play on a page
+if (STATS && location.hostname === "noisedivision.net") {
+  const el = document.createElement("script");
+  el.async = true; el.src = "https://gc.zgo.at/count.js"; el.dataset.goatcounter = `https://${STATS}.goatcounter.com/count`;
+  document.head.appendChild(el);
+  let played = false;
+  const event = (name) => { try { window.goatcounter.count({ path: name, title: name, event: true }); } catch (e) {} };
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a, button"); if (!a) return;
+    const href = a.getAttribute("href") || "";
+    if (/\/releases\/.*\.(zip|pkg)$/.test(href)) event("download-" + href.split("/").pop().replace(/\.(zip|pkg)$/, ""));
+    else if (/\.pdf$/.test(href)) event("manual-" + href.split("/").pop().replace(/(-User-Manual)?\.pdf$/, ""));
+    else if (href.includes("buymeacoffee.com")) event("donate-coffee");
+    else if (href.includes("paypal.com")) event("donate-paypal");
+    else if (href.includes("stripe.com")) event("donate-stripe");
+    else if (!played && a.matches("[class*=play]")) { played = true; event("listen-" + (location.pathname.split("/").filter(Boolean).pop() || "home")); }
+  }, true);
 }
 
 // ---- after a download: "your download has started", and a gentle ask to donate (once every 30 days per browser)
