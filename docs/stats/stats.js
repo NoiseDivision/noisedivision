@@ -36,23 +36,28 @@ async function unseal(pass, box) {
 }
 
 // ------------------------------------------------------------------ GoatCounter: 4 requests a second at most, one after another
+// The browser asks permission (OPTIONS) before each of ours, and GoatCounter counts that too: every call is two requests. A refused
+// OPTIONS reaches us only as a network error without a status, so that is tried again as well. Devices on one network may share the limit.
+const GAP = 560, TRIES = 5;
 let line = Promise.resolve(), last = 0;
 function api(path, params = {}, tok = token) {
   if (DEMO) return demo(path, params);
-  const go = async (again = 3) => {
-    const wait = last + 280 - Date.now(); if (wait > 0) await new Promise((r) => setTimeout(r, wait)); last = Date.now();
+  const go = async (again = TRIES) => {
+    const wait = last + GAP - Date.now(); if (wait > 0) await new Promise((r) => setTimeout(r, wait)); last = Date.now();
     const q = new URLSearchParams(); for (const [k, v] of Object.entries(params)) [].concat(v).forEach((x) => q.append(k, x));
-    const r = await fetch(`${API}${path}?${q}`, { headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" }, credentials: "omit", referrerPolicy: "no-referrer" });
-    if (r.status === 429 && again) { await new Promise((k) => setTimeout(k, 1200)); return go(again - 1); }
+    let r = null, fail = null;
+    try { r = await fetch(`${API}${path}?${q}`, { headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" }, credentials: "omit", referrerPolicy: "no-referrer" }); } catch (e) { fail = e; }
+    if ((!r || r.status === 429 || r.status >= 500) && again) { await new Promise((k) => setTimeout(k, 1050 + Math.random() * 900)); return go(again - 1); }   // (random, so that two devices don't stay in step)
+    if (!r) throw fail;
     if (!r.ok) throw Object.assign(new Error(`GoatCounter answered ${r.status}`), { status: r.status });
     return r.json();
   };
   const p = line.then(() => go()); line = p.catch(() => {}); return p;
 }
-async function allHits(start, end) {                                    // every page and click in the period (100 at a time)
+async function allHits(start, end, live) {                                  // every page and click in the period (100 at a time)
   const got = new Map(); let comma = false, complete = false;
   for (let i = 0; i < 8; ++i) {
-    const ids = [...got.keys()], r = await api("/stats/hits", { start, end, limit: 100, group: "day", ...(ids.length ? { exclude_paths: comma ? ids.join(",") : ids } : {}) });
+    live(); const ids = [...got.keys()], r = await api("/stats/hits", { start, end, limit: 100, group: "day", ...(ids.length ? { exclude_paths: comma ? ids.join(",") : ids } : {}) });
     const before = got.size; (r.hits || []).forEach((h) => got.set(h.path_id, h));
     if (!r.more) { complete = true; break; }
     if (got.size === before) { if (comma) break; comma = true; }
@@ -120,19 +125,21 @@ function period() {
 }
 async function load(quiet) {
   const id = ++runId; if (!quiet) document.body.classList.add("busy");
+  const live = () => { if (id !== runId) throw new Error("replaced by a newer load"); };     // another period was picked: ask nothing more for this one
   const P = period(), q = { start: P.start.toISOString(), end: P.end.toISOString() };
   try {
-    const gh = github(), cur = await allHits(q.start, q.end);
-    const list = async (page) => { try { return (await api(`/stats/${page}`, { ...q, limit: 100 })).stats || []; } catch (e) { if (e.status === 401) throw e; return []; } };
+    const gh = github(), cur = await allHits(q.start, q.end, live);
+    const list = async (page) => { live(); try { return (await api(`/stats/${page}`, { ...q, limit: 100 })).stats || []; } catch (e) { if (e.status === 401) throw e; return []; } };
     const refs = await list("toprefs"), locations = await list("locations"), systems = await list("systems"), sizes = await list("sizes"), campaigns = await list("campaigns");
-    const prev = P.prev ? await allHits(P.prev.start.toISOString(), P.prev.end.toISOString()) : null;
+    const prev = P.prev ? await allHits(P.prev.start.toISOString(), P.prev.end.toISOString(), live) : null;
     const G = await gh; if (id !== runId) return;
     D = { P, cur: digest(cur.hits), complete: cur.complete, prev: prev && digest(prev.hits), refs, locations, systems, sizes, campaigns, gh: G, when: new Date() };
     draw();
   } catch (e) {
     if (id !== runId) return;
     if (e.status === 401 || e.status === 403) return gate(e.status === 401 ? "GoatCounter no longer accepts the key. Set this device up again with a new one." : "The key isn't allowed to read statistics. Make a new one with \"Read statistics\" ticked.", true);
-    if (!D) app.querySelector("main").innerHTML = `<div class="wrap"><p class="note">Couldn't reach GoatCounter. Check your connection, or an ad blocker that stops goatcounter.com. <button class="btn" data-act="reload">Try again</button></p></div>`;
+    const why = e.status === 429 ? "GoatCounter is busy with too many requests. Wait a minute." : e.status ? `GoatCounter answered with an error (${e.status}).` : "Couldn't reach GoatCounter. Check your connection, or an ad blocker that stops goatcounter.com.";
+    if (!D) app.querySelector("main").innerHTML = `<div class="wrap"><p class="note">${why} <button class="btn" data-act="reload">Try again</button></p></div>`;
     else $("#when").textContent = "Couldn't refresh. Showing the numbers from " + D.when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   } finally { if (id === runId) document.body.classList.remove("busy"); }
 }
